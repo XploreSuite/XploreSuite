@@ -1,0 +1,17 @@
+{
+  "themes": [
+    {
+      "id": "xploresuite",
+      "name": "XploreSuite",
+      "version": "1.0.0",
+      "author": "XploreSuite",
+      "description": "XploreSuite colours, type and corners (brand/brand.json).",
+      "variants": [
+        "light",
+        "dark"
+      ],
+      "forceEnabled": true,
+      "hasSkin": false
+    }
+  ]
+}

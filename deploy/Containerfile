@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# XploreSuite server image (vendor/stalwart built by tools/build-server.sh).
+#
+# Build from the repository root (the context must be the root, not deploy/):
+#
+#   podman build -f deploy/Containerfile --build-arg PROFILE=single  -t xploresuite-server:single  .
+#   podman build -f deploy/Containerfile --build-arg PROFILE=cluster -t xploresuite-server:cluster .
+#
+# The root .containerignore (podman/buildah) and deploy/Containerfile.dockerignore
+# (docker buildx) keep the context down to tools/build-server.sh, vendor/stalwart and the few
+# compile-time data files listed there.
+# The image builds for the build host's architecture only (no cross-compilation).
+#
+# Network access happens only at build time (crates.io and the git dependencies in
+# vendor/stalwart/Cargo.toml, plus apt). Nothing is downloaded by the image's entrypoint.
+# The server itself fetches nothing by default: the admin web UI, the ASN/Geo tables and the
+# spam-filter rules are embedded at compile time (docs/egress.md).
+
+ARG RUST_IMAGE=docker.io/library/rust:1.100.1-slim-trixie
+ARG RUNTIME_IMAGE=docker.io/library/debian:13.8-slim
+
+# ---------------------------------------------------------------------------
+# Stage 1: build the server binary
+# ---------------------------------------------------------------------------
+FROM ${RUST_IMAGE} AS builder
+
+# single = "rocks keep exchange"
+# cluster = "rocks keep exchange postgres s3 redis nats foundationdb"
+# (tools/build-server.sh --print-features --profile <p> prints the list)
+ARG PROFILE=single
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CARGO_TERM_COLOR=never \
+    CARGO_NET_RETRY=10
+
+# Same build dependencies as upstream's Dockerfile: a C/C++ toolchain for RocksDB,
+# zstd and aws-lc, and libclang for bindgen (rocksdb-sys).
+RUN apt-get update && \
+    apt-get install -yq --no-install-recommends \
+        build-essential libclang-19-dev ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY tools/build-server.sh tools/build-server.sh
+COPY vendor/stalwart vendor/stalwart
+# include_bytes! inputs outside vendor/stalwart: the embedded admin UI (run
+# tools/build-admin-ui.sh before building the image) and the builtin ASN/Geo and spam data.
+COPY build/apps/xploresuite-admin.zip build/apps/xploresuite-admin.zip
+COPY vendor/ipdata/asn.csv.gz vendor/ipdata/geo.csv.gz vendor/ipdata/
+COPY vendor/spam-filter/spam-filter-rules.json.gz vendor/spam-filter/
+
+# --locked: build exactly what vendor/stalwart/Cargo.lock pins.
+# The cache mounts keep the cargo registry and target dir between builds; the
+# binary is copied out of the cache inside the same RUN so it lands in the layer.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/build/target \
+    set -eu; \
+    BIN=$(sh tools/build-server.sh --profile "$PROFILE" --target-dir /build/target -- --locked | tail -n 1); \
+    mkdir -p /out; \
+    cp "$BIN" /out/xploresuite-server; \
+    /out/xploresuite-server --version
+
+# ---------------------------------------------------------------------------
+# Stage 2: runtime
+# ---------------------------------------------------------------------------
+FROM ${RUNTIME_IMAGE}
+
+ARG PROFILE=single
+LABEL org.opencontainers.image.title="XploreSuite server" \
+      org.opencontainers.image.description="XploreSuite mail, calendar, contacts and files server (Stalwart 1.2.2 based), profile ${PROFILE}" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      io.xploresuite.build-profile="${PROFILE}"
+
+# The setup wizard proposes upstream's paths (/var/lib/stalwart/ for RocksDB,
+# /var/log/stalwart/ for the log tracer); symlinks point them into the data volume.
+# ca-certificates: outbound TLS (SMTP delivery, ACME, S3, OIDC).
+# libcap2-bin is installed only to set cap_net_bind_service on the binary (so the
+# non-root user can bind 25/443/465/993...) and is removed again in the same layer;
+# the file capability stays on the binary.
+COPY --from=builder /out/xploresuite-server /usr/local/bin/xploresuite-server
+# AGPL-3.0 and third-party notices travel with the binary (source: this repository, see NOTICE)
+COPY LICENSE NOTICE THIRD_PARTY_LICENSES /usr/share/doc/xploresuite/
+COPY vendor/stalwart/MODIFICATIONS.md /usr/share/doc/xploresuite/stalwart-MODIFICATIONS.md
+RUN export DEBIAN_FRONTEND=noninteractive && \
+    apt-get update && \
+    apt-get install -yq --no-install-recommends ca-certificates libcap2-bin && \
+    chmod 0755 /usr/local/bin/xploresuite-server && \
+    setcap 'cap_net_bind_service=+ep' /usr/local/bin/xploresuite-server && \
+    apt-get purge -yq --auto-remove libcap2-bin && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -r -g 2000 xploresuite && \
+    useradd -r -u 2000 -g 2000 -s /usr/sbin/nologin -M -d /var/lib/xploresuite xploresuite && \
+    mkdir -p /var/lib/xploresuite/data /var/lib/xploresuite/log /var/lib/xploresuite/tmp /etc/xploresuite && \
+    chown -R 2000:2000 /var/lib/xploresuite && \
+    ln -s /var/lib/xploresuite/data /var/lib/stalwart && \
+    ln -s /var/lib/xploresuite/log /var/log/stalwart
+
+USER 2000:2000
+WORKDIR /var/lib/xploresuite
+ENV TMPDIR=/var/lib/xploresuite/tmp
+VOLUME ["/var/lib/xploresuite"]
+
+# Default listeners created on first start (crates/common/src/manager/defaults.rs):
+# 25 smtp, 465 submissions, 993 imaps, 995 pop3s, 4190 sieve, 443 https, 8080 http.
+# 587 (submission), 143 (imap) and 110 (pop3) are exposed for listeners an admin may add.
+# 8080 is also the setup/recovery port (STALWART_RECOVERY_MODE_PORT).
+EXPOSE 25 465 587 143 993 110 995 4190 443 8080
+
+# No curl in the image: bash's /dev/tcp sends a plain HTTP/1.0 request to the
+# local HTTP listener (or the bootstrap/recovery listener, same port) and checks
+# for a 200 on /healthz/live (crates/http/src/request.rs).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${XPLORESUITE_HEALTH_PORT:-8080} && printf 'GET /healthz/live HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && IFS= read -r line <&3 && case \"$line\" in *' 200 '*) exit 0 ;; *) exit 1 ;; esac"]
+
+# Single node: no config.json on first start -> setup wizard on :8080, which writes
+# /var/lib/xploresuite/config.json into the volume. Cluster nodes override the
+# command with --config /etc/xploresuite/config.json (a read-only, pre-written file).
+ENTRYPOINT ["/usr/local/bin/xploresuite-server"]
+CMD ["--config", "/var/lib/xploresuite/config.json"]

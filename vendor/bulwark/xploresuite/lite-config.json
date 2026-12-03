@@ -1,0 +1,13 @@
+{
+  "appName": "XploreSuite Mail",
+  "faviconUrl": "/branding/xploresuite/favicon.svg",
+  "appLogoLightUrl": "/branding/xploresuite/mark.svg",
+  "appLogoDarkUrl": "/branding/xploresuite/mark-dark.svg",
+  "loginLogoLightUrl": "/branding/xploresuite/lockup-light.svg",
+  "loginLogoDarkUrl": "/branding/xploresuite/lockup-dark.svg",
+  "loginCompanyName": "XploreSuite",
+  "sourceCodeUrl": "https://github.com/xploresuite/xploresuite",
+  "accountManagementUrl": "/account/",
+  "noThirdPartyTraffic": true,
+  "loginShowVersion": false
+}

@@ -1,0 +1,35 @@
+# Caddy in front of the XploreSuite cluster: HTTPS only (JMAP, CalDAV, CardDAV,
+# WebDAV, admin UI, webmail, office). SMTP/IMAP/POP3/ManageSieve are raw TCP and do
+# not pass through Caddy (stock Caddy has no layer-4 proxy); see docs/deployment.md.
+#
+# XPLORESUITE_PUBLIC_HOST comes from deploy/cluster.env. With a real DNS name Caddy
+# gets a certificate from Let's Encrypt (ports 80 and 443 must reach it); with
+# "localhost" it uses its internal CA.
+{
+	email {$XPLORESUITE_ACME_EMAIL}
+}
+
+{$XPLORESUITE_PUBLIC_HOST} {
+	encode zstd gzip
+
+	reverse_proxy node1:8080 node2:8080 node3:8080 {
+		# Every node serves every HTTP route; state lives in PostgreSQL/S3/Valkey.
+		lb_policy least_conn
+		lb_try_duration 10s
+		lb_try_interval 250ms
+
+		# /healthz/ready is 200 only while the node's data store answers
+		# (crates/http/src/request.rs). node2/node3 are optional (compose profile
+		# "scale-out"); while they are not running they are simply marked down.
+		health_uri /healthz/ready
+		health_interval 10s
+		health_timeout 3s
+
+		# Caddy sends X-Forwarded-For/-Proto/-Host by default. Stalwart only uses
+		# X-Forwarded-For once the Http setting clientIpSource is "xForwardedFor"
+		# (see docs/deployment.md); until then rate limits see Caddy's address.
+
+		# JMAP EventSource and WebSocket push: no response buffering.
+		flush_interval -1
+	}
+}

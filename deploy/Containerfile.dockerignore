@@ -1,0 +1,20 @@
+# Build context filter for `docker build -f deploy/Containerfile .` (BuildKit reads
+# <Dockerfile-name>.dockerignore next to the Dockerfile). Allow-list: the image needs
+# only the build script and the Stalwart sources. Podman uses the root .containerignore.
+*
+!tools/build-server.sh
+!LICENSE
+!NOTICE
+!THIRD_PARTY_LICENSES
+!vendor/stalwart
+# Compile-time inputs outside vendor/stalwart (include_bytes!): the embedded admin UI
+# (tools/build-admin-ui.sh makes it; build it before the image) and the builtin ASN/Geo
+# tables and spam-filter rules (docs/egress.md).
+!build/apps/xploresuite-admin.zip
+!vendor/ipdata/asn.csv.gz
+!vendor/ipdata/geo.csv.gz
+!vendor/spam-filter/spam-filter-rules.json.gz
+vendor/stalwart/target
+vendor/stalwart/**/target
+vendor/stalwart/.git
+**/.DS_Store

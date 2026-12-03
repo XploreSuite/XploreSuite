@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# XploreSuite, single server: one container, embedded RocksDB, everything in one volume.
+#
+#   podman build --format docker -f deploy/Containerfile --build-arg PROFILE=single -t xploresuite-server:single .
+#   XPLORESUITE_HOSTNAME=mail.example.com podman compose -f deploy/compose.single.yml up -d
+#
+# First start: no config.json exists yet, so the server opens the setup wizard on port
+# 8080 (published on 127.0.0.1 only: reach it through an SSH tunnel) and prints a
+# temporary admin password to the log (podman compose -f deploy/compose.single.yml logs).
+# See docs/deployment.md.
+#
+# STATUS: written against the source, not yet run (no container runtime on the dev machine).
+
+name: xploresuite-single
+
+services:
+  xploresuite:
+    image: ${XPLORESUITE_IMAGE:-localhost/xploresuite-server:single}
+    restart: unless-stopped
+    hostname: ${XPLORESUITE_HOSTNAME:?set XPLORESUITE_HOSTNAME to the server's public DNS name}
+    environment:
+      # Name the node reports and uses for node-id leasing (crates/store/src/registry/local.rs).
+      STALWART_HOSTNAME: ${XPLORESUITE_HOSTNAME}
+      # Base URL in JMAP sessions and OAuth metadata; empty = derived by the server.
+      STALWART_PUBLIC_URL: ${XPLORESUITE_PUBLIC_URL:-}
+      # Optional user:password for the first-start/recovery admin; empty = the wizard
+      # prints a one-time password to the log instead.
+      STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
+    ports:
+      - "25:25"        # SMTP (MX)
+      - "465:465"      # submissions (implicit TLS)
+      - "587:587"      # submission (STARTTLS), needs a listener added in the admin UI
+      - "143:143"      # IMAP (STARTTLS), needs a listener added in the admin UI
+      - "993:993"      # IMAPS
+      - "110:110"      # POP3, needs a listener added in the admin UI
+      - "995:995"      # POP3S
+      - "4190:4190"    # ManageSieve
+      - "443:443"      # HTTPS: JMAP, CalDAV, CardDAV, WebDAV, admin UI, webmail, office
+      - "127.0.0.1:8080:8080"  # plain HTTP + setup/recovery port: local only
+    volumes:
+      - xploresuite-data:/var/lib/xploresuite
+      # Optional: serve web app bundles (admin UI, Bulwark webmail, office) from local
+      # files instead of downloading them; see docs/deployment.md "Web app bundles".
+      # - ./apps:/usr/share/xploresuite/apps:ro
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    stop_grace_period: 30s
+    healthcheck:
+      # Same check as the image HEALTHCHECK (repeated here because podman drops
+      # HEALTHCHECK from OCI-format images).
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /healthz/live HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && IFS= read -r line <&3 && case \"$$line\" in *' 200 '*) exit 0 ;; *) exit 1 ;; esac"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  xploresuite-data:

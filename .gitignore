@@ -1,0 +1,18 @@
+/build/
+/node_modules/
+.DS_Store
+
+# ibis-office web build outputs not covered by upstream's own .gitignore
+vendor/ibis-office/www/build-info.ts
+vendor/ibis-office/target
+
+# local dev run (binaries, data, credentials)
+/bin/
+/run/
+quarantine/
+
+# Python bytecode caches (tests/, tools/)
+__pycache__/
+
+# Logo explorations (kept on disk, not in git; the final mark is brand/assets/)
+brand-explorations/

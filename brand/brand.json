@@ -1,0 +1,285 @@
+{
+  "$comment": "XploreSuite brand manifest: the ONE theme source. Assets are referenced by path (relative to brand/), fonts by family. tools/apply-brand.py generates every component's theme files, icons and lockups from this file. Edit here, run tools/apply-brand.py, rebuild.",
+  "name": "XploreSuite",
+  "titlePattern": "{section} · XploreSuite",
+  "sourceUrl": "https://github.com/xploresuite/xploresuite",
+  "sourceUrlNote": "AGPL-3.0 source offer shown in every UI (About & licences). Placeholder until the owner publishes the source; change it here only.",
+  "products": {
+    "mail": "XploreSuite Mail",
+    "admin": "XploreSuite Admin",
+    "docs": "XploreSuite Docs",
+    "sheets": "XploreSuite Sheets",
+    "slides": "XploreSuite Slides"
+  },
+  "logo": {
+    "mark": "assets/mark.svg",
+    "markDark": "assets/mark.svg",
+    "source": "assets/source/mark-141.png",
+    "$comment": "Square mark, transparent background; markDark is used on dark backgrounds (same file today). source is the raster master of mark.svg (1024x1024 PNG, design 141); it is not shipped."
+  },
+  "wordmark": {
+    "font": "display",
+    "weights": {
+      "primary": 600,
+      "secondary": 400
+    },
+    "split": [
+      "Xplore",
+      "Suite"
+    ],
+    "$comment": "Rendered as live text everywhere (no baked image); SVG lockups are generated for places that need an image."
+  },
+  "fonts": {
+    "display": {
+      "family": "Sora",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/sora/OFL.txt",
+      "faces": [
+        {
+          "file": "fonts/sora/sora-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 800",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/sora/sora-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 800",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
+    },
+    "ui": {
+      "family": "Inter",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/inter/OFL.txt",
+      "faces": [
+        {
+          "file": "fonts/inter/inter-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/inter/inter-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "fonts/inter/inter-latin-ext-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/inter/inter-latin-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
+    },
+    "mono": {
+      "family": "ui-monospace",
+      "fallback": "SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "$comment": "display = headings + wordmark (Sora's 'l' has a foot, so not for body text); ui = all UI/body text (plain 'l'). woff2 + OFL from fontsource (google/fonts builds)."
+  },
+  "colors": {
+    "light": {
+      "primary": "#5a3dcd",
+      "primaryHover": "#4a30b8",
+      "primaryForeground": "#ffffff",
+      "primarySoft": "#eeeafb",
+      "ink": "#10131a",
+      "ground": "#ffffff",
+      "surface": "#f5f6f9",
+      "surfaceRaised": "#ffffff",
+      "muted": "#eef0f4",
+      "mutedForeground": "#5b6170",
+      "border": "#dde0e7",
+      "input": "#cfd3dc",
+      "ring": "#5a3dcd",
+      "danger": "#c1121f",
+      "dangerSoft": "#fbe7e8",
+      "warning": "#b26a00",
+      "warningSoft": "#fdf1df",
+      "success": "#127a3a",
+      "successSoft": "#e3f3e9",
+      "info": "#5a3dcd",
+      "infoSoft": "#eeeafb"
+    },
+    "dark": {
+      "primary": "#8b7cf0",
+      "primaryHover": "#a497f5",
+      "primaryForeground": "#0f1217",
+      "primarySoft": "#221d45",
+      "ink": "#e9ebf1",
+      "ground": "#0f1217",
+      "surface": "#151922",
+      "surfaceRaised": "#1a1f2a",
+      "muted": "#1e2430",
+      "mutedForeground": "#9aa1b2",
+      "border": "#2a3140",
+      "input": "#353d4f",
+      "ring": "#8b7cf0",
+      "danger": "#ff5c66",
+      "dangerSoft": "#3a1418",
+      "warning": "#f0a43a",
+      "warningSoft": "#35260f",
+      "success": "#3fbf73",
+      "successSoft": "#10301d",
+      "info": "#8b7cf0",
+      "infoSoft": "#221d45"
+    },
+    "bar": {
+      "background": "#0e1336",
+      "foreground": "#ffffff",
+      "mutedForeground": "#a9afcf",
+      "border": "#232a5c",
+      "hover": "#1b2150",
+      "accent": "#8b7cf0"
+    },
+    "accents": {
+      "$comment": "The four colours of the XploreSuite mark (assets/mark.svg); each app family in the switcher uses one. fg = icon colour on that accent.",
+      "saffron": {
+        "color": "#f78913",
+        "fg": "#0e1336"
+      },
+      "green": {
+        "color": "#179939",
+        "fg": "#ffffff"
+      },
+      "indigo": {
+        "color": "#5a3dcd",
+        "fg": "#ffffff"
+      },
+      "red": {
+        "color": "#e63235",
+        "fg": "#ffffff"
+      },
+      "navy": {
+        "color": "#0e1336",
+        "fg": "#ffffff"
+      }
+    }
+  },
+  "radii": {
+    "sm": "6px",
+    "md": "8px",
+    "lg": "12px",
+    "xl": "16px",
+    "pill": "999px"
+  },
+  "bar": {
+    "height": 48
+  },
+  "apps": [
+    {
+      "id": "mail",
+      "label": "Mail",
+      "href": "/webmail/",
+      "icon": "mail",
+      "accent": "red"
+    },
+    {
+      "id": "calendar",
+      "label": "Calendar",
+      "href": "/webmail/calendar",
+      "icon": "calendar",
+      "accent": "saffron"
+    },
+    {
+      "id": "contacts",
+      "label": "Contacts",
+      "href": "/webmail/contacts",
+      "icon": "contacts",
+      "accent": "saffron"
+    },
+    {
+      "id": "files",
+      "label": "Files",
+      "href": "/webmail/files",
+      "icon": "files",
+      "accent": "indigo"
+    },
+    {
+      "id": "docs",
+      "label": "Docs",
+      "href": "/office/?new=docx",
+      "icon": "docs",
+      "accent": "indigo"
+    },
+    {
+      "id": "sheets",
+      "label": "Sheets",
+      "href": "/office/?new=xlsx",
+      "icon": "sheets",
+      "accent": "green"
+    },
+    {
+      "id": "slides",
+      "label": "Slides",
+      "href": "/office/?new=pptx",
+      "icon": "slides",
+      "accent": "green"
+    },
+    {
+      "id": "account",
+      "label": "Account",
+      "href": "/account/",
+      "icon": "account",
+      "accent": "navy"
+    },
+    {
+      "id": "admin",
+      "label": "Admin",
+      "href": "/admin/",
+      "icon": "admin",
+      "accent": "navy"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Stalwart",
+      "role": "mail, calendar, contacts and file server; sign-in",
+      "license": "AGPL-3.0-only",
+      "url": "https://github.com/stalwartlabs/stalwart",
+      "note": "enterprise-licensed code removed"
+    },
+    {
+      "name": "Stalwart WebUI",
+      "role": "admin and account console",
+      "license": "AGPL-3.0-only",
+      "url": "https://github.com/stalwartlabs/webui",
+      "note": "enterprise-licensed code removed"
+    },
+    {
+      "name": "Bulwark Webmail",
+      "role": "mail, calendar, contacts and files",
+      "license": "AGPL-3.0-only",
+      "url": "https://github.com/bulwarkmail/webmail"
+    },
+    {
+      "name": "ibisOffice",
+      "role": "document, spreadsheet and presentation editor",
+      "license": "AGPL-3.0-only",
+      "url": "https://github.com/ibisjp/ibis-office",
+      "note": "Powered by ibisOffice"
+    },
+    {
+      "name": "Sora",
+      "role": "display typeface",
+      "license": "OFL-1.1",
+      "url": "https://github.com/sora-xor/sora-font"
+    },
+    {
+      "name": "Inter",
+      "role": "UI typeface",
+      "license": "OFL-1.1",
+      "url": "https://github.com/rsms/inter"
+    }
+  ],
+  "$commentContrast": "WCAG: primary #5a3dcd on white 7.04:1; dark primary #8b7cf0 on #0f1217 5.57:1; bar text white on navy #0e1336 18:1; icon on saffron uses navy."
+}

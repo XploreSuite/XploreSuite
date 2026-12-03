@@ -1,0 +1,13 @@
+{
+  "@type": "PostgreSql",
+  "host": "postgres",
+  "port": 5432,
+  "database": "stalwart",
+  "authUsername": "stalwart",
+  "authSecret": {
+    "@type": "EnvironmentVariable",
+    "variableName": "XPLORESUITE_POSTGRES_PASSWORD"
+  },
+  "useTls": false,
+  "poolMaxConnections": 20
+}

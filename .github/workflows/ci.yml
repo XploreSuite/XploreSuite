@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# XploreSuite CI: the same sections as tests/run-all.sh, split into parallel jobs.
+# Locally: tests/run-all.sh (all) or tests/run-all.sh --only <section>.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  licence:
+    name: licence gates (SEL, history, dependency licences, notices)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # license-check --history walks every commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Fetch crate and npm metadata (licence texts for gen-notices --check)
+        run: |
+          (cd vendor/stalwart && cargo fetch --locked)
+          (cd vendor/ibis-office && cargo fetch --locked)
+          (cd vendor/bulwark && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd vendor/ibis-office && npm ci --ignore-scripts --no-audit --no-fund)
+      - run: tests/run-all.sh --only licence,port-tool,egress
+        env:
+          XS_EGRESS_SOURCE_ONLY: "1"   # no artifacts are built in this job
+
+  stalwart-build:
+    name: server build (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [single, cluster]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System packages (RocksDB needs libclang)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential clang libclang-dev
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/target-stalwart
+          key: stalwart-${{ matrix.profile }}-${{ hashFiles('vendor/stalwart/Cargo.lock') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      # The server embeds the admin UI zip at compile time (xploresuite_admin.rs).
+      - run: tools/build-admin-ui.sh
+      - run: tools/build-server.sh --profile ${{ matrix.profile }}
+      - if: matrix.profile == 'single'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xploresuite-server-single
+          path: build/target-stalwart/release/stalwart
+          retention-days: 3
+
+  e2e:
+    name: protocol end-to-end tests (SMTP, IMAP, JMAP, CalDAV, CardDAV, files, OAuth)
+    needs: stalwart-build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: xploresuite-server-single
+          path: bin-download
+      - name: Install the test server at its fixed path
+        run: |
+          mkdir -p bin
+          cp bin-download/stalwart bin/xploresuite-test
+          chmod 755 bin/xploresuite-test
+      - run: tests/run-all.sh --only e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: |
+            build/test-logs
+            run/test/*/server.out
+            run/test/*/logs
+          retention-days: 7
+
+  ibis:
+    name: ibis-office tests (Rust workspace, www)
+    # GPUI's macOS backend builds without extra system libraries; the Linux backend would need
+    # X11/Wayland/xkbcommon development packages.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/target-ibis-test
+          key: ibis-test-${{ hashFiles('vendor/ibis-office/Cargo.lock') }}
+      - run: tests/run-all.sh --only ibis-rust,ibis-www
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ibis-logs
+          path: build/test-logs
+          retention-days: 7
+
+  bulwark:
+    name: Bulwark webmail (vitest, Lite Stalwart smoke)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # upstream Bulwark CI uses Node 22; on Node 26 two upstream tests fail
+          # (lib/__tests__/sw-offline-shell.test.ts, lib/__tests__/vacation-calendar.test.ts)
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: vendor/bulwark/package-lock.json
+      - name: Playwright Chromium
+        working-directory: vendor/bulwark
+        run: npx --yes playwright@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version") install --with-deps chromium
+      # run-all stages Bulwark into build/test-bulwark/ and never runs upstream's prune in place
+      # (do not export CI=true to scripts/lite/build.mjs; it would delete files from the checkout)
+      - run: tests/run-all.sh --only bulwark-unit,bulwark-lite
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulwark-logs
+          path: |
+            build/test-logs
+            build/test-bulwark/lite-*/test-results
+          retention-days: 7

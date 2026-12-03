@@ -1,0 +1,22 @@
+{
+  "_comment": "XploreSuite: Bulwark's built-in themes are off; the XploreSuite theme (themes.json) is the only one.",
+  "features": {
+    "pluginsEnabled": false,
+    "sidebarAppsEnabled": false
+  },
+  "themePolicy": {
+    "disabledBuiltinThemes": [
+      "builtin-flat-fields",
+      "builtin-qui",
+      "builtin-nord",
+      "builtin-catppuccin",
+      "builtin-solarized",
+      "builtin-roundcube-elastic",
+      "builtin-aurora-glass"
+    ],
+    "disabledThemes": [],
+    "defaultThemeId": "xploresuite",
+    "defaultColorMode": null,
+    "lockColorMode": false
+  }
+}

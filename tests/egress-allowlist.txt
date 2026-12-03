@@ -1,0 +1,223 @@
+# Hosts that may appear in XploreSuite's vendor runtime code and built artifacts (tests/egress-check.sh).
+# One host pattern a line (fnmatch: * matches any run of characters), its class, and why.
+# A host not listed here fails the check. Loopback/private/documentation IPs, single-label names and
+# the reserved names (*.example, *.test, *.invalid, *.localhost, *.local, example.com/.org/.net) pass
+# without a line. Being listed does NOT allow a fetch: tests/egress-check.sh also denies the specific
+# upstream download addresses we removed, and docs/egress.md is the register of every endpoint.
+#
+# Classes:
+#   necessary  inherent to running a mail server (DNS, delivery, ACME, browser push services)
+#   opt-in     reached only after an operator enables or configures the feature
+#   off        code present but disabled by default in XploreSuite (or dead in what we ship)
+#   link       a link a person may click, or a docs/help reference; never fetched by the software
+#   namespace  an XML/RDF/JSON namespace or identifier string; never fetched
+#   example    sample data, mock data, test or placeholder text
+#   library    error/help strings of bundled third-party libraries; never fetched
+
+# ---- necessary --------------------------------------------------------------------------------
+acme-v02.api.letsencrypt.org   necessary  ACME directory, used only when the operator enables certificate issuance
+acme-staging-v02.api.letsencrypt.org necessary  ACME staging directory, operator choice
+mta-sts.*                      necessary  MTA-STS policy of remote domains, fetched on SMTP delivery
+
+# ---- opt-in (Stalwart) -------------------------------------------------------------------------
+keys.openpgp.org               opt-in     encryption gateway key discovery; gatewayEnable is false by default
+public.pyzor.org               opt-in     Pyzor; SpamPyzor.enable is false by default
+login.microsoftonline.com      opt-in     example/default for operator-configured OAuth (SMTP relay)
+outlook.office365.com          opt-in     scope string for operator-configured Microsoft OAuth
+
+# ---- off (spam-filter HTTP lists, disabled in vendor/spam-filter/lists/http_lists.toml) ----------
+openphish.com                  off        HttpLookup STWT_OPENPHISH, enable = false
+data.phishtank.com             off        HttpLookup STWT_PHISHTANK, enable = false
+disposable.github.io           off        HttpLookup STWT_DISPOSABLE_DOMAINS, enable = false
+gist.githubusercontent.com     off        HttpLookup STWT_FREE_DOMAINS, enable = false
+
+# ---- off (Bulwark built-in outside hosts; noThirdPartyTraffic=true, server routes not in Lite) ---
+telemetry.bulwarkmail.org          off    server-side telemetry; not in Lite; off with noThirdPartyTraffic
+version.telemetry.bulwarkmail.org  off    server-side version check; not in Lite; off with noThirdPartyTraffic
+notifications.relay.bulwarkmail.org off   push relay; Lite has no Web Push; refused with noThirdPartyTraffic
+extensions.bulwarkmail.org         off    admin extension marketplace; server only; off
+connector.bulwarkmail.org          off    connector site; server only; off
+icons.duckduckgo.com               off    sender favicons via the server route /api/favicon; not in Lite
+api.mymemory.translated.net        off    translation via the server route /api/translate; not in Lite
+redirector.gvt1.com                off    desktop-app spell dictionaries; not in Lite
+randomuser.me                      example  avatars of the mock server only
+img.freepik.com                    example  avatars of the mock server only
+
+# ---- off (ibis-office desktop-only code; not compiled into the web build) ------------------------
+raw.githubusercontent.com      off        ibis desktop: version.txt (update.rs) and the public lists (desktop default); the web build uses assets/resources/ (denied in artifacts)
+
+# ---- links and help references ---------------------------------------------------------------------
+license.stalw.art              link       admin UI (vendor/webui EnterpriseUpsell dialog): enterprise trial link; the dialog opens only from enterprise-locked items, which this edition hides; never fetched
+sievepad.com                   link       admin UI Sieve editor "Debug" button: opens sievepad.com in a new tab with a copy of the script, after a warning dialog; user action only (docs/egress.md #25)
+github.com                     link       project, issue and licence links; the webui/release download addresses are tracked in docs/egress.md
+bulwarkmail.org                link       Bulwark docs links and the User-Agent comment of the server build
+www.google.com                 link       "open in Google Maps" link on an event address (off with noThirdPartyTraffic)
+stalw.art                      link       IMAP ID support-url and SMTP HELP text
+tabler.io                      link       icon credit link in the Bulwark admin policy page
+www.eci.org                    link       ibis: page where users can get CMYK profiles (opened in the browser, never downloaded)
+www.digital.go.jp              link       ibis: machine-readability rule pages
+docs.sorane.dev                link       ibis: sample markdown text
+sorane.dev                     link       ibis: test text in the PlantUML style parser
+mermaid.js.org                 link       ibis: reference in the Mermaid parser
+doc.rust-lang.org              link       ibis: reference text
+www.ecma-international.org     link       ibis: reference text
+git-scm.com                    link       ibis: reference in git reader
+git-lfs.github.com             namespace  ibis: Git LFS pointer file spec line
+chatgpt.com                    opt-in     ibis-mcp (desktop MCP server) allowed origin; not in the web build
+unix.stackexchange.com         link       gpui fork comment string
+www.apple.com                  namespace  Apple plist DTD / CalDAV property namespaces
+apple.com                      namespace  CalDAV/CardDAV namespace URIs
+me.com                         namespace  CalDAV/CardDAV namespace URIs
+calendarserver.org             namespace  CalDAV namespace
+nextcloud.org                  namespace  WebDAV namespace
+owncloud.org                   namespace  WebDAV namespace
+sabredav.org                   namespace  WebDAV namespace
+standards.calconnect.org       namespace  timezone identifiers
+schemas.microsoft.com          namespace  Exchange/Autodiscover/OOXML namespaces
+schemas.xmlsoap.org            namespace  SOAP namespace
+schemas.openxmlformats.org     namespace  OOXML namespaces
+purl.org                       namespace  Dublin Core namespaces in documents
+openoffice.org                 namespace  ODF namespaces
+hl7.org                        namespace  FHIR namespace
+www.ofdspec.org                namespace  OFD namespace
+ibis.ne.jp                     namespace  ibis document query marker
+ibisoffice.jp                  namespace  ibis PPTX extension namespace
+www.w3.org                     namespace  XML/SVG/XHTML namespaces
+schema.org                     namespace  structured-mail vocabulary names, matched, never fetched
+bulwarkmail.com                namespace  Bulwark JMAP capability URI
+creativecommons.org            namespace  licence identifiers in metadata
+avatars.githubusercontent.com  example    gpui markdown sample
+google.com                     example    gpui test text
+dane-enabled.net               example    Stalwart dev-mode test data (dev_mode feature only)
+myserver.com                   example    Stalwart dev-mode test data (dev_mode feature only)
+support.google.com             example    Stalwart dev-mode test data (dev_mode feature only)
+bulwark-webmail.vercel.app     example    Bulwark demo-mode sample mail
+x.jp                           example    ibis test string
+www.example.jp                 example    ibis placeholder text
+
+# ---- opt-in: DNS provider APIs (dns-update crate, Stalwart DNS management) ------------------------
+# Used only when an operator configures a DnsServer for automatic DNS records; the default is Manual.
+api.cloudflare.com             opt-in     DNS provider API
+api.digitalocean.com           opt-in     DNS provider API
+api.dnsimple.com               opt-in     DNS provider API
+api.dnsmadeeasy.com            opt-in     DNS provider API
+api.dns.constellix.com         opt-in     DNS provider API
+api.autodns.com                opt-in     DNS provider API
+api.bunny.net                  opt-in     DNS provider API
+api.cloudns.net                opt-in     DNS provider API
+api.domeneshop.no              opt-in     DNS provider API
+api.domrobot.com               opt-in     DNS provider API (INWX)
+api.ote.domrobot.com           opt-in     DNS provider API (INWX test)
+api.dreamhost.com              opt-in     DNS provider API
+api.dynu.com                   opt-in     DNS provider API
+api.gandi.net                  opt-in     DNS provider API
+api.gcore.com                  opt-in     DNS provider API
+api.glesys.com                 opt-in     DNS provider API
+api.godaddy.com                opt-in     DNS provider API
+api.hetzner.cloud              opt-in     DNS provider API
+api.infomaniak.com             opt-in     DNS provider API
+api.luadns.com                 opt-in     DNS provider API
+api.name.com                   opt-in     DNS provider API
+api.namecheap.com              opt-in     DNS provider API
+api.netcup.com                 opt-in     DNS provider API
+api.netlify.com                opt-in     DNS provider API
+api.nsone.net                  opt-in     DNS provider API
+api.porkbun.com                opt-in     DNS provider API
+api.softlayer.com              opt-in     DNS provider API
+api.transip.nl                 opt-in     DNS provider API
+api.ukfast.io                  opt-in     DNS provider API
+api.ultradns.com               opt-in     DNS provider API
+api.us.ovhcloud.com            opt-in     DNS provider API
+*.api.ovh.com                  opt-in     DNS provider API (OVH regions)
+*.api.kimsufi.com              opt-in     DNS provider API (OVH regions)
+*.api.soyoustart.com           opt-in     DNS provider API (OVH regions)
+api.vultr.com                  opt-in     DNS provider API
+api-ch-gva-2.exoscale.com      opt-in     DNS provider API
+auth.mythic-beasts.com         opt-in     DNS provider API
+ddnss.de                       opt-in     DNS provider API
+desec.io                       opt-in     DNS provider API
+developers.hostinger.com       opt-in     DNS provider API
+dmapi.joker.com                opt-in     DNS provider API
+dns.api.nifcloud.com           opt-in     DNS provider API
+dns.baidubce.com               opt-in     DNS provider API
+dns.googleapis.com             opt-in     DNS provider API (Google Cloud DNS)
+www.googleapis.com             opt-in     Google Cloud DNS OAuth token endpoint
+dyn.dns.he.net                 opt-in     DNS provider API (Hurricane Electric)
+freemyip.com                   opt-in     DNS provider API
+iam.api.cloud.yandex.net       opt-in     DNS provider API
+ipv64.net                      opt-in     DNS provider API
+login.microsoftonline.us       opt-in     Azure DNS (US gov) OAuth
+management.azure.com           opt-in     DNS provider API (Azure)
+management.chinacloudapi.cn    opt-in     DNS provider API (Azure China)
+management.usgovcloudapi.net   opt-in     DNS provider API (Azure US gov)
+napi.arvancloud.ir             opt-in     DNS provider API
+rest.easydns.net               opt-in     DNS provider API
+rest.websupport.sk             opt-in     DNS provider API
+route53.amazonaws.com          opt-in     DNS provider API (AWS)
+spaceship.dev                  opt-in     DNS provider API
+www.duckdns.org                opt-in     DNS provider API
+www.namesilo.com               opt-in     DNS provider API
+
+# ---- opt-in: certificate revocation (CRL/CA repository URLs inside the bundled root certificates) -
+# Fetched only by the S/MIME encryption gateway (gatewayEnable false by default).
+crl.*                          opt-in     CRL distribution points in bundled root certificates
+repository.swisssign.com       opt-in     CA repository in a bundled root certificate
+www.quovadisglobal.com         opt-in     CA repository in a bundled root certificate
+wwww.certigna.fr               opt-in     CA repository in a bundled root certificate (sic)
+
+# ---- library: help/licence strings and namespaces of bundled libraries ---------------------------
+docs.rs                        library    Rust crate docs links in error strings
+nextjs.org                     library    Next.js error links
+react.dev                      library    React error links
+react.i18next.com              library    react-i18next warning text (admin UI)
+reactrouter.com                library    React Router error text (admin UI)
+tailwindcss.com                library    Tailwind CSS licence banner in the admin UI stylesheet
+prosemirror.net                library    ProseMirror docs link
+stuk.github.io                 library    JSZip docs link
+foo.bar                        library    example in a bundled library's URL parser
+feross.org                     library    licence comment of the buffer package
+www.apache.org                 library    licence links (pdf.js, long)
+ns.adobe.com                   namespace  XMP namespaces (pdf.js, ibis PDF)
+www.xfa.org                    namespace  XFA namespace (pdf.js)
+partners.adobe.com             namespace  PDF/XMP namespace (ibis)
+www.adobe.com                  namespace  XMP/PDF namespaces (ibis)
+www.aiim.org                   namespace  PDF/A and PDF/UA identification namespaces (ibis)
+www.npes.org                   namespace  PDF/X namespace (ibis)
+www.iso.org                    namespace  ISO identifiers (ibis)
+www.unicode.org                link       Unicode reference (ibis)
+scripts.sil.org                link       OFL licence link in font metadata
+ecma-international.org         link       ECMA notice of the OOXML art borders
+bottosson.github.io            link       Oklab colour reference in a library
+gamedev.stackexchange.com      link       reference in a library
+ui.shadcn.com                  link       reference in gpui-component
+www.affinity.studio            link       ibis: reference text
+www.boldmonday.com             link       font foundry URL in bundled font metadata
+
+# ---- example: Bulwark demo-mode sample mail (lib/demo/fixtures), never requested ------------------
+zoom.us                        example    demo mail link
+notion.so                      example    demo mail link
+www.figma.com                  example    demo mail link
+vercel.com                     example    demo mail link
+i.scdn.co                      example    demo mail image (demo mode only)
+cf.bstatic.com                 example    demo mail image (demo mode only)
+open.spotify.com               example    demo mail link
+linear.app                     example    demo mail link
+sentry.io                      example    demo mail link
+app.docusign.com               example    demo mail link
+test.examplehttp               example    "test.example" joined to the next string in the wasm
+
+# ---- not hosts: "http://www." / "://" prefixes of ibis link detection joined to the next string ---
+www.a                          library    fragment, not a host
+www.c                          library    fragment, not a host
+www.css                        library    fragment, not a host
+www.hortcut                    library    fragment, not a host
+www.icon                       library    fragment, not a host
+www.interpretation             library    fragment, not a host
+www.language                   library    fragment, not a host
+www.recent                     library    fragment, not a host
+www.style                      library    fragment, not a host
+www.text-decoration            library    fragment, not a host
+www.wencodeuricomponent        library    fragment, not a host
+www.world                      library    fragment, not a host
+www.years                      library    fragment, not a host
+pptx.links.*                   library    i18n key after "://" in a format string, not a host
