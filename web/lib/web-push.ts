@@ -23,6 +23,12 @@ import {
   mailboxOverridesForAccount,
   type NotificationMutes,
 } from '@/lib/notification-mutes';
+// XploreSuite: direct Web Push from the mail server, no relay (lib/xploresuite/direct-push.ts).
+import { XS_DIRECT_PUSH } from '@/lib/xploresuite/direct-push-flag';
+import {
+  directPushApplies, directPushOwns, disableDirectPush, dropAllDirectPushRegistrations, enableDirectPush,
+  endDirectPushForSignOut, hasDirectRegistration, isDirectPushEnabled, resyncDirectPush,
+} from '@/lib/xploresuite/direct-push';
 
 // Per-account keys: a single browser may be signed in to multiple accounts,
 // each with its own JMAP PushSubscription and its own relay record. Scoping
@@ -500,7 +506,8 @@ export function isWebPushSupported(): boolean {
   if (typeof window === 'undefined') return false;
   // No service worker is registered in the static Lite build (see
   // components/service-worker-registration.tsx), so push cannot be enabled.
-  if (IS_LITE) return false;
+  // XploreSuite: unless the mail server sends it directly (lib/xploresuite/direct-push.ts).
+  if (IS_LITE && !XS_DIRECT_PUSH) return false;
   // Electron has the API, but subscribing always fails: it has no push service.
   if (isDesktopApp()) return false;
   return (
@@ -845,6 +852,8 @@ function withinPushSetupLimit<T>(run: () => Promise<T>): Promise<T> {
 export async function enableWebPush(
   params: EnableWebPushParams,
 ): Promise<EnableWebPushResult> {
+  // XploreSuite: the mail server pushes directly when it offers a VAPID key and no relay is in use.
+  if (directPushApplies(params.client, params.relayBaseUrl)) return enableDirectPush(params);
   if (!isWebPushSupported()) {
     throw new WebPushUnsupportedError(
       'This browser does not support Web Push. On iOS the site needs to be installed to the home screen.',
@@ -1098,6 +1107,7 @@ async function dropRelayRecord(relayBaseUrl: string, deviceClientId: string): Pr
 export function disableWebPush(params: DisableWebPushParams): Promise<void> {
   // Read now: a client signing out loses it while this waits its turn.
   const accountId = params.client.getAccountId();
+  if (XS_DIRECT_PUSH && hasDirectRegistration(accountId)) return disableDirectPush(params.client, accountId);
   return oneTabAtATime(() => disableWebPushForThisTab(params, accountId));
 }
 
@@ -1173,6 +1183,7 @@ async function disableWebPushForThisTab(params: DisableWebPushParams, accountId:
  * from the settings: what counts is the one it registered with.
  */
 export async function endWebPushForSignOut(client: IJMAPClient): Promise<void> {
+  if (XS_DIRECT_PUSH) await endDirectPushForSignOut(client);
   let accountId: string;
   try {
     accountId = client.getAccountId();
@@ -1190,6 +1201,7 @@ export async function endWebPushForSignOut(client: IJMAPClient): Promise<void> {
  * Whatever is left of the keys goes, so nothing keeps the browser subscription.
  */
 export async function dropAllWebPushRegistrations(): Promise<void> {
+  if (XS_DIRECT_PUSH) await dropAllDirectPushRegistrations();
   if (typeof localStorage === 'undefined') return;
   const accounts: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
@@ -1281,6 +1293,7 @@ export async function revokePushDevice(params: {
 }
 
 export async function isWebPushEnabled(accountId: string): Promise<boolean> {
+  if (XS_DIRECT_PUSH && hasDirectRegistration(accountId)) return isDirectPushEnabled(accountId);
   if (!isWebPushSupported()) return false;
   if (Notification.permission !== 'granted') return false;
   const registration = await navigator.serviceWorker.getRegistration(SW_SCOPE);
@@ -1353,6 +1366,7 @@ export function resyncWebPush(params: ResyncWebPushParams): Promise<boolean> {
 }
 
 async function runResync(accountId: string, params: ResyncWebPushParams): Promise<boolean> {
+  if (directPushOwns(params.client, params.relayBaseUrl, accountId)) return resyncDirectPush(params, accountId);
   try {
     // The browser may have lost its endpoint while our saved opt-in and
     // server registration survived. Recreate it through the normal enable

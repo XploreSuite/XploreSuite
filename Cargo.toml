@@ -47,6 +47,7 @@ members = [
     "server/crates/s3",
     "server/crates/crypto",
     "server/crates/fdb",
+    "server/crates/xs-telemetry",
     "office/crates/ibis-calc",
     "office/crates/ibis-m-lang",
     "office/crates/ibis-office-base",
@@ -119,6 +120,7 @@ default-members = [
     "server/crates/calcard",
     "server/crates/sieve",
     "server/crates/jmap-tools",
+    "server/crates/xs-telemetry",
 ]
 # The GPUI forks are separate packages patched in below, not members.
 exclude = ["office/forks"]

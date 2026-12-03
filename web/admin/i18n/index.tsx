@@ -259,8 +259,13 @@ export function AdminIntlBridge({ children }: { children: ReactNode }) {
   );
 }
 
-/** i18next's hook, on next-intl: `t` for the "admin" namespace and the page's locale. */
-export function useTranslation(): { t: TFunction; i18n: { t: TFunction; language: string } } {
+/**
+ * i18next's hook, on next-intl: `t` for the "admin" namespace and the page's locale. An
+ * i18next namespace argument (the ops pages pass "xs") is accepted and ignored: their strings
+ * are folded into the one admin catalog.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function useTranslation(_namespace?: string): { t: TFunction; i18n: { t: TFunction; language: string } } {
   const locale = useLocale();
   const page = useMessages() as Messages;
   const tr = useTranslations(NAMESPACE);

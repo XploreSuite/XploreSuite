@@ -12,20 +12,24 @@
 
 import { apiFetch } from '@/lib/browser-navigation';
 import { IS_LITE, LITE_BUILD_ID } from '@/lib/lite';
+import { XS_DIRECT_PUSH, XS_SERVICE_WORKER_FILE, xsLiteMount } from '@/lib/xploresuite/direct-push-flag';
 
 /** The build this tab runs; empty where there is none (tests). */
 export function currentBuildId(): string {
   return (IS_LITE ? LITE_BUILD_ID : process.env.NEXT_PUBLIC_BUILD_ID) ?? '';
 }
 
-const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '');
+// XploreSuite: a Stalwart-hosted Lite bundle learns its mount (/webmail) at runtime; the entry
+// document sets it before any chunk runs.
+const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '') || xsLiteMount();
 
 /** Where the service worker is registered, with this build's id. */
 export const SW_SCOPE = `${BASE_PATH}/`;
 
 export function serviceWorkerUrl(): string {
   const id = currentBuildId();
-  return `${BASE_PATH}/sw.js${id ? `?v=${encodeURIComponent(id)}` : ''}`;
+  // XploreSuite: xs-sw.js handles direct pushes from the mail server, then loads sw.js.
+  return `${BASE_PATH}/${XS_DIRECT_PUSH ? XS_SERVICE_WORKER_FILE : 'sw.js'}${id ? `?v=${encodeURIComponent(id)}` : ''}`;
 }
 
 /** The build the server serves now, or null when it can't be asked (offline, an old server). */

@@ -424,6 +424,9 @@ fn validate_push_value(
 }
 
 fn validate_push_url(url: &str) -> Result<(), OutboundError> {
+    if utils::xs_push::is_test_loopback_url(url) {
+        return Ok(()); // XploreSuite: e2e mock push service, only with the test env var
+    }
     OutboundPolicy::PublicOnly.parse_url(url).map(|_| ())
 }
 

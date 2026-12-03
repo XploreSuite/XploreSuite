@@ -7,7 +7,8 @@
 Run by the webui brand target (tools/apply-brand.py webui), which writes
 web/locales/en/admin.json (so `apply-brand.py --check` flags it when stale). Built from:
 
-  1. upstream's catalog web/admin/i18n/en.json, with the product name replaced;
+  1. upstream's catalog web/admin/i18n/en.json and our own (OWN_CATALOGS: the ops pages'
+     xs.en.json), with the product name replaced;
   2. every inline default in the admin source: t('key', 'Default {{x}}', {x}),
      t('key', {defaultValue, defaultValue_one, defaultValue_other, count, ...}) and
      i18n.t(...) - a key the upstream catalog lacks gets its default, so every key the
@@ -32,6 +33,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ADMIN = "web/admin"
 UPSTREAM_CATALOG = f"{ADMIN}/i18n/en.json"
+# XploreSuite's own console strings (i18next form, like upstream's): merged over upstream's
+# catalog before the source defaults; a key upstream already has is an error.
+OWN_CATALOGS = (f"{ADMIN}/features/xsDashboard/xs.en.json",)
 OUTPUT = "web/locales/en/admin.json"
 
 PLURAL_SUFFIX = re.compile(r"^(.*)_(zero|one|two|few|many|other)$")
@@ -448,6 +452,13 @@ def build(tokens, root=ROOT, report=None):
     """The admin catalog (ICU, nested, keys sorted) as a dict."""
     with open(os.path.join(root, UPSTREAM_CATALOG), encoding="utf-8") as f:
         upstream = json.load(f)
+    for rel in OWN_CATALOGS:
+        with open(os.path.join(root, rel), encoding="utf-8") as f:
+            own = json.load(f)
+        clash = sorted(k for k in own if k in upstream)
+        if clash:
+            raise ConvertError(f"{rel}: keys also in upstream's catalog: {clash}")
+        upstream.update(own)
     tree = json.loads(json.dumps(upstream))  # deep copy; source defaults are added to it
     added, conflicts, missing, dynamic = [], [], [], []
     seen_defaults = {}

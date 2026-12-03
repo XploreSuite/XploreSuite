@@ -26,6 +26,7 @@ pub mod text;
 pub mod tls;
 pub mod topological;
 pub mod url_params;
+pub mod xs_push; // XploreSuite: e2e test hook for Web Push
 
 use compact_str::ToCompactString;
 use futures::StreamExt;

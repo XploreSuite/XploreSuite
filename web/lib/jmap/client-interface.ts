@@ -213,6 +213,8 @@ export interface IJMAPClient {
     // Per-account delivery filter (draft-ietf-jmap-emailpush). Only sent when
     // the server advertises urn:ietf:params:jmap:emailpush.
     emailPush?: Record<string, EmailPushConfig>;
+    // XploreSuite direct Web Push: the browser subscription's RFC 8291 keys (base64url).
+    keys?: { p256dh: string; auth: string };
   }): Promise<string>;
   verifyPushSubscription(id: string, verificationCode: string): Promise<void>;
   updatePushSubscription(

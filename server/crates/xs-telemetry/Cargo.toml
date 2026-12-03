@@ -1,0 +1,14 @@
+[package]
+name = "xs-telemetry"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+description = "XploreSuite admin dashboard and live tracing: metric catalogue, ring buffers, series aggregation, trace filters and secret redaction (no dependencies)"
+publish = false
+
+[dependencies]
+
+# XploreSuite's own crate (not from Stalwart), a member of the one Cargo workspace (root
+# Cargo.toml); used by server/crates/common and server/crates/http as a path dependency.
+# No lint inheritance (it never had upstream's lint set).
+[lints]

@@ -255,7 +255,8 @@ function forgetOfflineShell(): void {
     void caches.keys()
       // The shell, and the push notifications' state (which messages were
       // shown, the quiet hours), which belongs to the accounts too.
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('bulwark-shell-') || key === 'bulwark-push-state-v1').map((key) => caches.delete(key))))
+      // XploreSuite: and direct push's (lib/xploresuite/direct-push.ts WORKER_CACHE).
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('bulwark-shell-') || key === 'bulwark-push-state-v1' || key === 'xs-direct-push-v1').map((key) => caches.delete(key))))
       .then(() => caches.open('bulwark-sw-state-v1'))
       .then((cache) => cache.put('/__bulwark/offline-shell', new Response(JSON.stringify({ on: false }), { headers: { 'Content-Type': 'application/json' } })))
       .catch(() => {});

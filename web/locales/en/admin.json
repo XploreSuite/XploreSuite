@@ -778,5 +778,205 @@
     "theme": "Theme",
     "title": "Appearance",
     "unsupported": "This server does not offer an organisation appearance yet. Each user keeps their own theme."
+  },
+  "xsCommon": {
+    "retry": "Retry"
+  },
+  "xsDash": {
+    "autoRefreshOff": "automatic refresh paused",
+    "autoRefreshOn": "refreshes every 30 s",
+    "card": {
+      "now": "now",
+      "of": "of {total}"
+    },
+    "change": {
+      "downBy": "Down {amount} compared with {against}",
+      "noEarlier": "No earlier data to compare",
+      "same": "No change from {against}",
+      "upBy": "Up {amount} compared with {against}",
+      "vs": "{amount} vs {against}"
+    },
+    "chart": {
+      "legend": "Legend",
+      "perBucket": "per interval",
+      "per_1800": "per 30 minutes",
+      "per_300": "per 5 minutes",
+      "per_60": "per minute",
+      "showTable": "Show data table",
+      "summaryCounter": "{label}: {total} in total, at most {max} {per} (at {at}).",
+      "summaryGauge": "{label}: now {last}, between {min} and {max}.",
+      "summaryNone": "{label}: no data.",
+      "time": "Time"
+    },
+    "chartTitle": {
+      "abuse": "Spam and abuse",
+      "connections": "Open connections by protocol",
+      "cpu": "CPU",
+      "disk": "Disk and mailbox storage",
+      "load": "Load average (1 minute)",
+      "mailProblems": "Delivery problems",
+      "mailThroughput": "Messages in and out",
+      "memory": "Memory",
+      "queueSize": "Outbound queue",
+      "signIns": "Sign-ins"
+    },
+    "empty": "No data yet: samples are taken every {seconds} s. Charts fill in as the server runs.",
+    "error": {
+      "info": "Could not load the server overview",
+      "refresh": "Could not refresh the metrics; showing the last data received",
+      "series": "Could not load the metrics"
+    },
+    "metric": {
+      "auth_failed": "Sign-ins failed",
+      "auth_success": "Sign-ins succeeded",
+      "conn_http": "HTTP",
+      "conn_imap": "IMAP",
+      "conn_pop3": "POP3",
+      "conn_sieve": "ManageSieve",
+      "conn_smtp": "SMTP",
+      "conn_smtp_out": "SMTP outbound",
+      "mail_bounced": "Bounced",
+      "mail_deferred": "Deferred",
+      "mail_delivered_local": "Delivered locally",
+      "mail_delivered_remote": "Delivered remotely",
+      "mail_received": "Received",
+      "mail_rejected": "Rejected",
+      "mail_submitted": "Submitted",
+      "queue_size": "Messages in queue",
+      "security_banned": "IPs banned",
+      "security_blocked": "Connections blocked",
+      "spam_junk": "Spam to Junk",
+      "spam_rejected": "Spam rejected",
+      "storage_used": "Mailbox storage",
+      "sys_cpu": "CPU",
+      "sys_disk_free": "Disk free",
+      "sys_disk_total": "Disk size",
+      "sys_load1": "Load average",
+      "sys_mem_rss": "Memory used",
+      "sys_mem_total": "Host memory"
+    },
+    "range": {
+      "long_1h": "Last hour",
+      "long_24h": "Last 24 hours",
+      "long_7d": "Last 7 days",
+      "previous_1h": "the hour before",
+      "previous_24h": "the 24 hours before",
+      "previous_7d": "the 7 days before",
+      "short_1h": "1h",
+      "short_24h": "24h",
+      "short_7d": "7d",
+      "start_1h": "1 hour ago",
+      "start_24h": "24 hours ago",
+      "start_7d": "7 days ago",
+      "total_1h": "in the last hour",
+      "total_24h": "in the last 24 hours",
+      "total_7d": "in the last 7 days"
+    },
+    "section": {
+      "connections": "Connections",
+      "health": "Server health",
+      "mail": "Mail flow",
+      "queue": "Queue",
+      "security": "Security"
+    },
+    "subtitle": "{hostname} (node {id}) · version {version} · up {uptime}",
+    "title": "Dashboard",
+    "toolbar": {
+      "allNodes": "All nodes",
+      "node": "Node",
+      "nodeId": "Node {id} · {hostname}",
+      "pauseRefresh": "Pause auto-refresh",
+      "range": "Time range",
+      "refreshNow": "Refresh now",
+      "resumeRefresh": "Resume auto-refresh",
+      "thisNode": "This node ({id})"
+    },
+    "updatedAt": "Updated at {time}",
+    "webPush": {
+      "disabled": "Web Push is not configured on this server.",
+      "enabled": "Push notifications are available. Clients subscribe with this VAPID public key.",
+      "keyLabel": "VAPID public key",
+      "title": "Web Push"
+    }
+  },
+  "xsNav": {
+    "dashboard": "Dashboard",
+    "liveTracing": "Live tracing"
+  },
+  "xsTrace": {
+    "actions": {
+      "clear": "Clear",
+      "export": "Export JSON",
+      "label": "Tracing controls",
+      "loadRecent": "Load recent",
+      "pause": "Pause",
+      "reconnect": "Reconnect",
+      "resume": "Resume",
+      "resumeCount": "{count, plural, one {Resume ({count} new)} other {Resume ({count} new)}}",
+      "start": "Start",
+      "stop": "Stop"
+    },
+    "error": {
+      "forbidden": "You do not have permission to view live tracing.",
+      "network": "The connection to the server was lost.",
+      "otherNode": "This stream is answered by node {node}.",
+      "recent": "Could not load recent events",
+      "stalled": "The server stopped sending data.",
+      "tooMany": "Too many live tracing sessions are open on this server. Close another Live tracing page or wait a moment, then reconnect."
+    },
+    "filters": {
+      "account": "Account",
+      "apply": "Apply filters",
+      "ip": "IP address",
+      "ipPlaceholder": "192.168. or 2001:db8:",
+      "label": "Filters",
+      "level": "Minimum level",
+      "levelAny": "Any (info and above)",
+      "levelError": "Errors only",
+      "levelWarn": "Warning and above",
+      "pending": "Changes apply to the next Start or Load recent.",
+      "pendingLive": "Applying restarts the live stream with the new filters.",
+      "q": "Text contains",
+      "reset": "Reset",
+      "serverSide": "Filters are applied by the server.",
+      "types": "Event types",
+      "typesInvalid": "Not an event type: {entries}. Use names like auth.failed, or a prefix ending in * like smtp.*",
+      "typesPlaceholder": "smtp.*, auth.failed"
+    },
+    "list": {
+      "count": "{count, plural, one {{count} event, newest first. The page keeps the newest {max}.} other {{count} events, newest first. The page keeps the newest {max}.}}",
+      "empty": "Press Start to watch events as they happen, or Load recent to see the latest ones.",
+      "evicted": "{count, plural, one {{count} older event was removed.} other {{count} older events were removed.}}",
+      "label": "Trace events, newest first",
+      "title": "Events",
+      "waiting": "Connected. Waiting for events that match the filters…"
+    },
+    "notice": {
+      "lagged": "{count, plural, one {The server skipped {count} event because this page could not keep up.} other {The server skipped {count} events because this page could not keep up.}}",
+      "paused": "{count, plural, one {Paused. {count} new event is waiting and will be shown when you resume.} other {Paused. {count} new events are waiting and will be shown when you resume.}}",
+      "recentDropped": "{count, plural, one {{count} recent event was no longer in the server's buffer.} other {{count} recent events were no longer in the server's buffer.}}"
+    },
+    "row": {
+      "json": "event as JSON",
+      "keys": "Keys",
+      "meta": "Event {id} · node {node} · {time}",
+      "noKeys": "No keys.",
+      "span": "Span",
+      "spanKeys": "Span keys"
+    },
+    "status": {
+      "connecting": "Connecting…",
+      "ended": "Ended by the server ({reason})",
+      "endedMax": "Ended: live sessions last at most one hour. Reconnect to continue.",
+      "error": "Error: {message}",
+      "idle": "Not connected",
+      "live": "Live",
+      "liveNode": "Live from node {node}",
+      "paused": "{count, plural, one {Paused: {count} new event waiting} other {Paused: {count} new events waiting}}",
+      "reconnecting": "Connection lost. Reconnecting (attempt {attempt} of {max})…",
+      "stopped": "Stopped"
+    },
+    "subtitle": "Watch the server's own events (info level and above) as they happen. The server removes passwords, tokens and message contents before sending them.",
+    "title": "Live tracing"
   }
 }

@@ -8,6 +8,7 @@ store = { path = "../store" }
 common = { path =  "../common" }
 utils = { path =  "../utils" }
 trc = { path = "../trc" }
+xs-telemetry = { path = "../xs-telemetry" } # XploreSuite dashboard/tracing
 telemetry = { path = "../telemetry" }
 email = { path = "../email" }
 smtp = { path = "../smtp" }

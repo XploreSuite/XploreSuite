@@ -14,6 +14,7 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 | Section | What | Needs |
 |---|---|---|
 | `licence` | `license-check.sh` (tree and `--history`, `--artifacts` after a build), `tools/check-stripped-tree.py` (SEL gate on `server/`), `tools/remove-dead-enterprise-cfg.py --check`, `deps-license-check.py` (dependency licence policy), `tools/gen-notices.sh --check` (NOTICE / THIRD_PARTY_LICENSES up to date), `tools/upstream-map.py check` | python3, cargo (metadata), filled cargo/npm caches for the notices check |
+| `xs-unit` | our own `server/crates/xs-telemetry` (`cargo test -p xs-telemetry --offline` in the one workspace: dashboard ring buffer, aggregation, storage format, trace filters, redaction), `e2e/webpush_crypto.py` (RFC 8291 Appendix A self-test of the e2e push receiver) and the console's Dashboard/Live tracing logic (`node --test web/admin/features/xs*/__tests__/*.test.mjs`) | Rust, python3, node |
 | `port-tool` | `port-tool-test.sh`: upstream-map path mapping both ways; `tools/port-upstream.sh` dry run, clean apply at mapped paths, merge-by-hand files, conflict rollback (stash + `.conflicts.diff`) on a synthetic mirror under `build/port-tool-test/` | git |
 | `egress` | `egress-check.sh`: no third-party hosts in runtime code or built artifacts | a build for the artifact part |
 | `design-tokens` | `check-design-tokens.py`: no hard-coded colours, font families or motion outside the component library and generated token files | python3 |
@@ -23,7 +24,7 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 | `office-host` | `office/www/test`: the editor's TypeScript host, compiled with `www/tsconfig.test.json`, run with `node --test` (headless) | node, `npm ci` in `office/` |
 | `web-unit` | the web app's one vitest suite (`npm run test:unit`; mail, calendar, contacts, files, settings, admin console) in a staged copy | node, `npm ci` (or `XS_WEB_NODE_MODULES`) |
 | `web-e2e` | the web app's one Playwright suite (`npm run test:e2e`; headless Chromium, 127.0.0.1 only) | Playwright Chromium |
-| `protocol-e2e` | `e2e/run.sh`: a throwaway server from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE, wrong-password rejections, the embedded web bundles. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
+| `protocol-e2e` | `e2e/run.sh`: a throwaway server from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE, wrong-password rejections, the embedded web bundles, the admin dashboard and live tracing API (`ops_*`), Web Push (VAPID + RFC 8291, decrypted at a 127.0.0.1 mock push service, `webpush_*`). See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
 | `office-live` | `e2e/office-browser.cjs`: office documents in Files in headless Chromium against the running dev instance A on localhost:8080 (open/edit/save/reload a .docx, new spreadsheet, conflict, read-only share); SKIP when it is not up | Playwright from the web build copy; dev instance A |
 
 ### Where the test sources live
@@ -36,7 +37,8 @@ them and where upstream fixes to them still port cleanly through `upstream-map.t
 |---|---|
 | Rust unit tests | in-file `#[cfg(test)]` modules and `src/tests/` folders of `server/crates/*` and `office/crates/*` |
 | Rust integration tests | `office/crates/*/tests/`, `office/tools/*/tests/`; shared office fixtures in `office/test/` (their paths are written relative to each crate's manifest in ~320 places, so they are not moved) |
-| Web unit tests | co-located `__tests__/` folders under `web/` (one vitest config: `web/vitest.config.ts`) |
+| Web unit tests | co-located `__tests__/` folders under `web/` (one vitest config: `web/vitest.config.ts`); the console's Dashboard/Live tracing logic as `node --test` files (`web/admin/features/xs*/__tests__/*.test.mjs`) |
+| Direct Web Push in a real browser | `web/scripts/lite/smoke/xs-push.spec.ts` with its own config `playwright.xs-push.config.ts` (full Chromium channel, a built bundle zip, pushes over CDP) |
 | Web end-to-end | the one Playwright config in `web/` |
 | Office host | `office/www/test/` |
 | Protocol end-to-end | `tests/e2e/` |

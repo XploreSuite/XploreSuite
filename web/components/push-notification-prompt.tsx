@@ -21,6 +21,8 @@ import {
 } from "@/lib/web-push";
 import { webPushErrorKey } from "@/lib/web-push-errors";
 import { resolveActiveRelayUrl } from "@/lib/push-relays";
+import { directPushApplies } from "@/lib/xploresuite/direct-push";
+import { useDirectPushSync } from "@/components/xploresuite/use-direct-push-sync";
 import { productName } from "@/lib/product-name";
 import { useConfig } from "@/hooks/use-config";
 import { useDevicePolicy } from "@/hooks/use-device-policy";
@@ -136,6 +138,8 @@ export function PushNotificationPrompt() {
   const accountId = client?.getAccountId() ?? null;
   // Empty when no relay may be used (third-party traffic off, no own relay).
   const relayBaseUrl = resolveActiveRelayUrl(policy, userPushRelayUrl);
+  // XploreSuite: the worker's copy of the notification settings (direct Web Push).
+  useDirectPushSync();
 
   const dismissForSession = useCallback((id: string) => {
     setSessionDismissedAccountIds((previous) => {
@@ -267,7 +271,8 @@ export function PushNotificationPrompt() {
       || wasDismissed(accountId)
       || !isWebPushSupported()
       || Notification.permission === "denied"
-      || !relayBaseUrl
+      // XploreSuite: or the mail server pushes directly.
+      || (!relayBaseUrl && !directPushApplies(client, relayBaseUrl))
     ) {
       return;
     }

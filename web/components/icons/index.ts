@@ -9,7 +9,8 @@
 // schema sends), with these closest glyphs: Boxes (packages), Cable
 // (plug-connected), CalendarRange (calendar-week), FingerprintPattern
 // (fingerprint-scan), MemoryStick (device-sd-card), SearchCode (zoom-code),
-// StopCircle (circle-square), Timer (stopwatch), TimerOff (clock-off).
+// StopCircle (circle-square), Timer (stopwatch), TimerOff (clock-off). The ops dashboard and
+// live tracing pages add History, CircleDot and Radio (exact Tabler glyphs).
 //
 // Icons chosen by name at runtime (sidebar apps, message-list tabs) resolve
 // through ./named instead.
@@ -60,6 +61,7 @@ export {
   IconChartLine as ChartLine,
   IconSelector as ChevronsUpDown,
   IconAlertCircle as CircleAlert,
+  IconCircleDot as CircleDot,
   IconCircleCheck as CircleCheck,
   IconUserCircle as CircleUser,
   IconCircleX as CircleX,
@@ -154,6 +156,7 @@ export {
   IconHeartRateMonitor as HeartRateMonitor,
   IconHelpCircle as HelpCircle,
   IconHighlight as Highlighter,
+  IconHistory as History,
   IconHome as Home,
   IconHourglass as Hourglass,
   IconPhoto as Image,
@@ -247,6 +250,7 @@ export {
   IconPuzzle as Puzzle,
   IconQrcode as QrCode,
   IconQuote as Quote,
+  IconRadio as Radio,
   IconArrowForward as Redo,
   IconRefresh as RefreshCw,
   IconClearFormatting as RemoveFormatting,

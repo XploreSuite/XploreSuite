@@ -2091,6 +2091,7 @@ dependencies = [
  "utils",
  "whatlang",
  "x509-parser",
+ "xs-telemetry",
  "xxhash-rust",
  "zip",
  "zmij",
@@ -5920,6 +5921,7 @@ dependencies = [
  "trc",
  "types",
  "utils",
+ "xs-telemetry",
 ]
 
 [[package]]
@@ -16868,6 +16870,10 @@ dependencies = [
  "types",
  "utils",
 ]
+
+[[package]]
+name = "xs-telemetry"
+version = "0.1.0"
 
 [[package]]
 name = "xxhash-rust"

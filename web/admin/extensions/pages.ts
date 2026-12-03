@@ -5,6 +5,7 @@
  */
 
 import { lazyPage } from '@admin/extensions/lazyPage';
+import { XS_PAGES } from '@admin/features/xsDashboard/xsPages'; // XploreSuite: Dashboard, Live tracing
 import { resolveObject } from '@admin/lib/schemaResolver';
 import type { PermissionCheckers } from '@admin/lib/permissions';
 import type { ObjectMatch, PageComponent, PageGate, PageMode, PageOverride, RouteMatch } from '@admin/extensions/types';
@@ -15,6 +16,7 @@ export const CUSTOM_COMPONENT_PREFIX = 'CustomComponent/';
 const ALL_MODES: readonly PageMode[] = ['list', 'create', 'edit', 'detail', 'singleton'];
 
 export const PAGES: readonly PageOverride[] = [
+  ...XS_PAGES,
   {
     match: { customComponent: 'LiveDelivery' },
     component: lazyPage(

@@ -16,7 +16,7 @@ PART A. RUST CRATES
 
 A. server  (release feature set of server/Dockerfile: sqlite postgres mysql rocks foundationdb s3 redis keep azure nats exchange)
 ------------------------------------------------------------------------------
-First-party / vendored workspace members (40); licence as declared in
+First-party / vendored workspace members (41); licence as declared in
 Cargo.toml, the component licence is in server/LICENSE (see NOTICE):
   calcard 1.2.2  [AGPL-3.0-only]  server/crates/calcard
   common 1.2.2  [not declared; component licence applies]  server/crates/common
@@ -58,6 +58,7 @@ Cargo.toml, the component licence is in server/LICENSE (see NOTICE):
   types 1.2.2  [not declared; component licence applies]  server/crates/types
   utils 1.2.2  [not declared; component licence applies]  server/crates/utils
   xploresuite 1.2.2  [AGPL-3.0-only]  server/crates/main
+  xs-telemetry 0.1.0  [AGPL-3.0-only]  server/crates/xs-telemetry
 
 Third-party crates (739); dev-only crates not listed: 6
   adler2 2.0.1  [0BSD OR MIT OR Apache-2.0]  https://github.com/oyvindln/adler2
