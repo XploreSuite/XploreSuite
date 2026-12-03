@@ -5,7 +5,11 @@
 # XploreSuite contains no proprietary code. Stalwart and Stalwart WebUI are used under
 # AGPL-3.0-only, so no Stalwart Enterprise (SEL-only licensed) code may exist anywhere: not in
 # the working tree, not in any commit, not in any build output or runtime directory.
-# Dual "AGPL-3.0-only OR <SEL identifier>" expressions are fine (we use the AGPL option).
+# Upstream offers that code under "AGPL-3.0-only OR <SEL identifier>"; XploreSuite elects and
+# distributes it under AGPL-3.0-only only, and since 2026-12-03 the strip scripts relabel every
+# dual expression to AGPL-3.0-only (tools/relabel-agpl-only.py). So the SEL identifier may not
+# appear in our tracked files at all (strict rule, check (a) below), except in the one election
+# sentence of vendor/stalwart/MODIFICATIONS.md and vendor/webui/MODIFICATIONS.md.
 # In this file the SEL identifier is always assembled at run time ("LicenseRef" + "-SEL"), so the
 # gate never flags itself; never write it literally anywhere else in the repo.
 #
@@ -15,8 +19,14 @@
 # Checks:
 #   (a) the SEL identifier anywhere in file content, case-insensitive and in any form: SPDX
 #       headers in any comment style or spacing, SPDX snippet blocks, minified one-line JS,
-#       JSON/YAML/TOML licence values, prose. Only an occurrence inside a dual AGPL expression
-#       ("AGPL-3.0[-only|-or-later] OR <id>", or the reverse order) is allowed,
+#       JSON/YAML/TOML licence values, prose.
+#       STRICT rule (working tree, and every commit from STRICT_FROM on, see --history below):
+#       every occurrence fails, dual expressions included, and the allowlist does not apply;
+#       the only exception is the exact election sentence (ELECTION below) in
+#       vendor/stalwart/MODIFICATIONS.md and vendor/webui/MODIFICATIONS.md.
+#       DUAL rule (older commits, <dir> mode for upstream snapshots, --artifacts): an occurrence
+#       inside a dual AGPL expression ("AGPL-3.0[-only|-or-later] OR <id>", or the reverse
+#       order) is allowed, and the allowlist applies (not in --artifacts),
 #   (b) a Cargo.toml that defines or enables an `enterprise` feature (TOML comments ignored),
 #   (c) an SEL licence file (file name starting with the SEL identifier, e.g. LICENSES/<id>.txt),
 #   (d) a git submodule (.gitmodules or a gitlink): upstream code comes as plain-file snapshots,
@@ -48,6 +58,13 @@
 # (an upstream snapshot) an entry for vendor/<name>/<rest> also applies to <rest>. The allowlist
 # is never applied in --artifacts mode. Nothing else is ignored.
 #
+# History and the strict rule: commits before the AGPL-only relabel legitimately hold upstream's
+# dual headers (main 3bae01e has about 2,560 of them) and our older docs quote the identifier, and
+# history is never rewritten. So --history applies the strict rule of check (a) to STRICT_FROM (the
+# commit that relabelled vendor/ to AGPL-3.0-only) and to every commit that descends from it, and
+# the dual rule to all other commits. All other checks are the same for every commit. STRICT_FROM
+# must exist in the repository (--history fails otherwise).
+#
 # Known pre-existing history (KNOWN_HISTORY below): the two first commits contain the prebuilt
 # WebUI URL in vendor/stalwart/crates/common/src/manager/defaults.rs (upstream's default admin
 # app); the egress-rewire and hardening commits (cut before the branding branch removed it) hold
@@ -71,13 +88,17 @@
 #   the bytes around it (run/ may hold mail and secrets).
 #
 # Usage:
-#   tests/license-check.sh                   working tree (tracked + untracked, non-ignored)
+#   tests/license-check.sh                   working tree (tracked + untracked, non-ignored);
+#                                            strict rule for check (a)
 #   tests/license-check.sh <dir>             only <dir>: a git work tree (at its top level) ->
 #                                            its tracked + untracked files; otherwise every
-#                                            file except node_modules/ and .git/
-#   tests/license-check.sh --history         every commit reachable from any ref or reflog
+#                                            file except node_modules/ and .git/; dual rule
+#                                            (an upstream snapshot, e.g. a stripped worktree)
+#   tests/license-check.sh --history         every commit reachable from any ref or reflog;
+#                                            strict rule from STRICT_FROM on
 #   tests/license-check.sh --history --ref <ref>   only commits reachable from <ref>; strict:
-#                                            KNOWN_HISTORY is not applied, any hit fails
+#                                            KNOWN_HISTORY is not applied, any hit fails;
+#                                            strict rule from STRICT_FROM on
 #   tests/license-check.sh --artifacts       bin/, build/, run/ (see above)
 #   tests/license-check.sh --artifacts <dir> every file in <dir>, as artifacts (no allowlist)
 set -Eeuo pipefail
@@ -103,6 +124,10 @@ fi
 ID="LicenseRef""-SEL"
 ID_ERE="licenseref""-sel"
 URL="github.com/stalwartlabs/""webui/releases"
+# The one sentence that may name the identifier (vendor/{stalwart,webui}/MODIFICATIONS.md).
+ELECTION="Upstream offers this code under AGPL-3.0-only OR $ID; XploreSuite elects and distributes it under AGPL-3.0-only."
+# First commit held to the strict rule in --history: vendor(stalwart,webui): apply AGPL-only relabel.
+STRICT_FROM=41410e930b126eb931665f729e26ced9ac9058e2
 # Fingerprints of the removed WebUI enterprise modules (upstream v2.1.2 src/features/dashboard/**,
 # src/features/tracing/**): absent from the stripped AGPL tree, present in upstream's SEL files.
 FINGERPRINTS="x:""Trace
@@ -320,6 +345,13 @@ P='
 use strict; use warnings;
 my ($cmd, @args) = @ARGV;
 my $mode = $ENV{LC_MODE}; my $id = $ENV{LC_ID}; my $url = $ENV{LC_URL};
+my $election = $ENV{LC_ELECTION};
+my %strict;                                 # history: commits held to the strict rule
+if ($mode eq "history" && length($ENV{LC_STRICT} // "")) {
+  open my $sf, "<", $ENV{LC_STRICT} or die "license-check: $ENV{LC_STRICT}: $!\n";
+  while (<$sf>) { chomp; $strict{$_} = 1 if length; }
+  close $sf;
+}
 my @fp = grep { length } split /\n/, $ENV{LC_FP};
 my @words = map { lc } grep { length } split /\n/, $ENV{LC_WORDS};
 my %allow;
@@ -352,8 +384,14 @@ sub classify_line {
   my ($loc, $ln, $text) = @_;
   my $path = $loc;
   $path =~ s/^[0-9a-f]{40}:// if $mode eq "history";
+  my $strict = $mode eq "tree" || ($mode eq "history" && $strict{substr($loc, 0, 40)});
+  if ($strict) {                            # (a) strict: any occurrence, no allowlist
+    my $t = $text;
+    $t =~ s/\Q$election\E/ /g if $path =~ m{\Avendor/(?:stalwart|webui)/MODIFICATIONS\.md\z};
+    while ($t =~ /\Q$id\E/gi) { emit("a", $loc, $ln, $t, $-[0], $+[0]); }
+  }
   if (my $res = $allow{$path}) { $text =~ s/$_//g for @$res; }
-  while ($text =~ /\Q$id\E/gi) {            # (a) the identifier outside a dual AGPL expression
+  while (!$strict && $text =~ /\Q$id\E/gi) { # (a) dual rule: the identifier outside a dual AGPL expression
     my ($s, $e) = ($-[0], $+[0]);
     my $pre = substr($text, $s > 80 ? $s - 80 : 0, $s > 80 ? 80 : $s);
     my $post = substr($text, $e, 80); $post =~ s/^[\w.+-]*//;
@@ -495,7 +533,9 @@ if ($cmd eq "files") {
 '
 SCAN_MODE=tree      # tree|dir|history|artifacts
 SCAN_OUT=/dev/null  # hits file the scanners append to
-scan() { LC_MODE="$SCAN_MODE" LC_ID="$ID" LC_URL="$URL" LC_FP="$FINGERPRINTS" LC_WORDS="$WORDS" LC_ALLOW="$ALLOW" perl -e "$P" "$@"; }
+SCAN_STRICT=""      # history: file of commits held to the strict rule of check (a)
+scan() { LC_MODE="$SCAN_MODE" LC_ID="$ID" LC_URL="$URL" LC_FP="$FINGERPRINTS" LC_WORDS="$WORDS" LC_ALLOW="$ALLOW" \
+         LC_ELECTION="$ELECTION" LC_STRICT="$SCAN_STRICT" perl -e "$P" "$@"; }
 
 # Cargo.toml hits (<loc>\0<lineno>[:\0]<content>) whose match is not only inside a TOML comment.
 P_TOML='
@@ -596,7 +636,11 @@ check_tree() { # check_tree <dir> <tree|dir>
     check_errs "$found"
     local a b c d e f g_ h x
     a="$(hits a "$found")"
-    report a "no SEL-only licence identifier" "SEL identifier outside a dual AGPL expression" "$a"
+    if [ "$mode" = tree ]; then
+        report a "no SEL licence identifier (only the MODIFICATIONS.md election sentence)" "SEL identifier in tracked files (strict: only the MODIFICATIONS.md election sentence may name it)" "$a"
+    else
+        report a "no SEL-only licence identifier" "SEL identifier outside a dual AGPL expression" "$a"
+    fi
     b="$(hits b "$found")"
     report b "no enterprise feature in any Cargo.toml" "enterprise feature defined or enabled" "$b"
     c="$(names "$list" "$NAME_SEL_LICENCE"; hits c "$found")"
@@ -632,6 +676,13 @@ check_history() {
     n="$(printf '%s\n' "$commits" | g -c .)"
     echo "license-check: history of $ROOT${HIST_REF:+ reachable from $HIST_REF} ($n commits)"
     [ "$n" -gt 0 ] || die "no commits"
+    # strict rule of check (a): STRICT_FROM and every commit descending from it
+    git cat-file -e "$STRICT_FROM^{commit}" 2>/dev/null \
+        || die "STRICT_FROM commit $STRICT_FROM is not in this repository (shallow clone?)"
+    SCAN_STRICT="$SCR/strict-commits"
+    { printf '%s\n' "$commits" | git rev-list --stdin --ancestry-path "^$STRICT_FROM"
+      printf '%s\n' "$commits" | g -x -F "$STRICT_FROM"; } | sort -u > "$SCAN_STRICT"
+    echo "license-check: strict SEL identifier rule for $(wc -l < "$SCAN_STRICT" | tr -d ' ') of them (from ${STRICT_FROM:0:12} on), dual rule for the rest"
     : > "$found"; : > "$names_f"; : > "$SCR/history-map"
     SCAN_MODE=history; SCAN_OUT="$found"
     for sha in $commits; do
@@ -679,7 +730,7 @@ check_history() {
         close $w or die' "$SCR/known-history" "$warnf" < "$found" > "$real"
     local a b c d e f g_ h x
     a="$(hits a "$real")"
-    report a "no SEL-only licence identifier in any commit" "SEL identifier in history" "$a"
+    report a "no SEL licence identifier in any commit (strict from ${STRICT_FROM:0:12}, dual rule before)" "SEL identifier in history" "$a"
     b="$(hits b "$real")"
     report b "no enterprise feature in any commit" "enterprise feature in history" "$b"
     c="$(g -i -E "^[0-9a-f]{40}:(.*/)?$ID_ERE[^/]*\$" "$names_f"; hits c "$real")"

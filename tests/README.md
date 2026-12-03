@@ -26,7 +26,10 @@ Individual scripts:
 
 - `license-check.sh`: licence gate, fails closed (exit 1 on a finding, exit 2 if the check itself
   cannot run; an error never counts as a pass). No Stalwart Enterprise (SEL-only) code anywhere:
-  no SEL-only licence identifier in any form (only dual AGPL expressions), no SEL licence file or
+  in the working tree, and in every commit from the AGPL-only relabel (`STRICT_FROM`, 2026-12-03)
+  on, no mention of the SEL licence identifier at all (dual expressions included) except the
+  election sentence in `vendor/{stalwart,webui}/MODIFICATIONS.md`; in older commits, `<dir>` mode
+  and artifacts, no SEL-only licence identifier in any form (dual AGPL expressions allowed); no SEL licence file or
   licence text, no `enterprise` Cargo feature, no SEL-only WebUI modules or their fingerprints, no
   reference to upstream's prebuilt WebUI download, no submodules. The script header lists every
   check, the allowlist (exact path + pattern, with the reason) and the known pre-existing history.
