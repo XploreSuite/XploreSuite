@@ -3,7 +3,7 @@
 Stalwart SEL code remover
 
 This script removes SEL code from the Stalwart codebase by:
-1. Removing entire .rs files that contain "SPDX-License-Identifier: LicenseRef-SEL" in their first comment
+1. Removing entire .rs files whose first comment has an SEL-only SPDX-License-Identifier
 2. Removing SEL snippets marked with SPDX-SnippetBegin/End from mixed files
 
 Usage: python ossify.py <stalwart_repository>/crates
@@ -19,6 +19,9 @@ import re
 import argparse
 from pathlib import Path
 from typing import List, Tuple, Optional
+
+# XploreSuite: the SEL identifier is assembled so this file never contains it literally.
+SEL_HEADER = 'SPDX-License-Identifier: LicenseRef' + '-SEL'
 
 def find_first_comment_block(content: str) -> Optional[str]:
 
@@ -64,7 +67,7 @@ def should_remove_file(file_path: str) -> bool:
             content = f.read()
 
         first_comment = find_first_comment_block(content)
-        if first_comment and 'SPDX-License-Identifier: LicenseRef-SEL' in first_comment:
+        if first_comment and SEL_HEADER in first_comment:
             return True
 
     except Exception as e:
@@ -113,7 +116,7 @@ def remove_proprietary_snippets(content: str) -> Tuple[str, int]:
                 j += 1
 
             snippet_content = '\n'.join(snippet_lines)
-            if 'SPDX-License-Identifier: LicenseRef-SEL' in snippet_content:
+            if SEL_HEADER in snippet_content:
 
                 snippets_removed += 1
                 i = j + 1

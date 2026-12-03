@@ -224,8 +224,8 @@ under the same license.
 
 Upstream Stalwart is dual-licensed (AGPL-3.0 or the proprietary Stalwart Enterprise License). No
 Enterprise-licensed code is included here, so the Enterprise License does not apply to this copy.
-File headers that read `AGPL-3.0-only OR LicenseRef-SEL` are upstream's dual-licence notices; in
-this copy those files are used under the AGPL-3.0-only option.
+XploreSuite elects the AGPL option: upstream's dual-licence notices in file headers and `Cargo.toml`
+`license` fields were relabelled to `AGPL-3.0-only` (see [MODIFICATIONS.md](MODIFICATIONS.md)).
 
 Each file in this project contains a license notice at the top, indicating the applicable license(s). The license notice follows the [REUSE guidelines](https://reuse.software/) to ensure clarity and consistency. The full text of each license used in this copy is available in the [LICENSES](./LICENSES/) directory.
 

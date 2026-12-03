@@ -18,40 +18,40 @@ A. vendor/stalwart  (release feature set of vendor/stalwart/Dockerfile: sqlite p
 ------------------------------------------------------------------------------
 First-party / vendored workspace members (40); licence as declared in
 Cargo.toml, the component licence is in vendor/stalwart/LICENSE (see NOTICE):
-  calcard 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/calcard
+  calcard 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/calcard
   common 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/common
   coordinator 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/coordinator
-  crypto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/crypto
+  crypto 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/crypto
   dav 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/dav
   dav-proto 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/dav-proto
   directory 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/directory
   email 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/email
   event_macro 1.0.1  [not declared; component licence applies]  vendor/stalwart/crates/trc/event-macro
   exchange 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/exchange
-  exchange-proto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/exchange-proto
-  fdb 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/fdb
+  exchange-proto 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/exchange-proto
+  fdb 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/fdb
   groupware 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/groupware
   http 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/http
   http_proto 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/http-proto
   imap 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/imap
   imap_proto 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/imap-proto
   jmap 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/jmap
-  jmap-tools 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/jmap-tools
+  jmap-tools 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/jmap-tools
   jmap_proto 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/jmap-proto
   managesieve 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/managesieve
   nlp 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/nlp
   pop3 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/pop3
   registry 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/registry
-  s3 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/s3
+  s3 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/s3
   scim 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/scim
   scim-proto 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/scim-proto
   services 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/services
-  sieve-rs 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/sieve
-  smtp 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/smtp
-  smtp-proto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/smtp-proto
-  smtp-report 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/smtp-report
+  sieve-rs 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/sieve
+  smtp 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/smtp
+  smtp-proto 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/smtp-proto
+  smtp-report 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/smtp-report
   spam-filter 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/spam-filter
-  stalwart 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  vendor/stalwart/crates/main
+  stalwart 1.2.2  [AGPL-3.0-only]  vendor/stalwart/crates/main
   store 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/store
   telemetry 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/telemetry
   text-extract 1.2.2  [not declared; component licence applies]  vendor/stalwart/crates/text-extract
