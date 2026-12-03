@@ -71,6 +71,15 @@ export const PAGES: readonly PageOverride[] = [
       (m) => m.SenderListPage,
     ),
   },
+  // XploreSuite: Organisation > Appearance (theme default + lock), web/lib/xploresuite/org-appearance.ts.
+  {
+    match: { object: 'x:XsAppearance' },
+    modes: ['singleton'],
+    component: lazyPage(
+      () => import('@admin/features/xploresuite/OrgAppearancePage'),
+      (m) => m.OrgAppearancePage,
+    ),
+  },
   {
     match: { object: 'VacationResponse' },
     modes: ['singleton'],

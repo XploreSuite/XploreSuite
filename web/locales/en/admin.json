@@ -758,5 +758,25 @@
     "consoleToolbar": "Console",
     "signInAgain": "Sign in again",
     "signInAsOther": "Sign in as another user"
+  },
+  "xsAppearance": {
+    "defaultTheme": "Organisation theme",
+    "defaultThemeHint": "Everyone who has not picked a theme in Settings '>' Appearance sees this one.",
+    "description": "The theme of the mail, calendar, contacts, files, office and admin apps for everyone in the organisation.",
+    "discard": "Discard changes",
+    "loadFailed": "The organisation appearance could not be loaded: {error}",
+    "loading": "Loading the organisation appearance…",
+    "lock": "Lock the theme",
+    "lockHint": "Users see the organisation theme and cannot pick another. They can still switch between light and dark.",
+    "lockNeedsTheme": "Choose an organisation theme to lock it.",
+    "productDefault": "Product default (Calm Indigo)",
+    "retry": "Try again",
+    "save": "Save",
+    "saveFailed": "Not saved: {error}",
+    "saved": "Saved. Users get the new theme the next time they open or return to the app.",
+    "saving": "Saving…",
+    "theme": "Theme",
+    "title": "Appearance",
+    "unsupported": "This server does not offer an organisation appearance yet. Each user keeps their own theme."
   }
 }
