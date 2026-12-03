@@ -2,15 +2,10 @@
 """Brand target: Stalwart WebUI (web/admin) -> XploreSuite Admin / Account.
 
 Generated (never edit by hand):
-  web/admin/public/xploresuite/        shared shell bundle (bar, switcher, fonts, icons)
-  web/admin/public/favicon.ico         XploreSuite favicon (replaces upstream's)
-  web/admin/public/logo.svg            XploreSuite mark (OAuth client logo)
-  web/admin/public/oauth-client.json   client name/logo shown on the consent page
   web/admin/xploresuite/theme.css      WebUI's CSS variables mapped onto the theme tokens
   web/admin/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
   web/locales/en/admin.json           the console's messages (next-intl namespace "admin"): _admin_messages.py
 """
-import json
 import os
 import runpy
 
@@ -97,20 +92,6 @@ export default function BrandLogo() {{
   );
 }}
 """
-
-
-def oauth_client(ctx):
-    doc = {
-        "client_name": ctx.tokens["products"]["admin"],
-        "client_uri": ctx.tokens["sourceUrl"],
-        "logo_uri": "logo.svg",
-        "redirect_uris": ["oauth/callback"],
-        "post_logout_redirect_uris": ["login"],
-        "token_endpoint_auth_method": "none",
-        "grant_types": ["authorization_code", "refresh_token"],
-        "response_types": ["code"],
-    }
-    return json.dumps(doc, indent=2) + "\n"
 
 
 def apply(ctx):

@@ -41,7 +41,7 @@ upstream git history in this repository; see [UPSTREAM.md](UPSTREAM.md).
 ## Building
 
 ```sh
-tools/build-admin-ui.sh                    # admin console bundle (embedded in the server)
+tools/build-web.sh                         # web app + admin/account console bundle (embedded in the server)
 tools/build-server.sh                      # -> build/target/release/xploresuite
 tools/build-office-wasm.sh --release        # office WASM (needs `npm ci` once in office/)
 tests/run-all.sh                           # every test suite and gate

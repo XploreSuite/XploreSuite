@@ -50,6 +50,90 @@ strip = "tools/strip-webui-enterprise.sh"
 upstream = ""
 ours = "web/admin/"
 
+[[webui.path]]
+upstream = "src/"
+ours = "web/admin/"
+
+[[webui.path]]
+upstream = "package.json"
+skip = "one package for web and admin: the console's dependencies are in web/package.json (merge upstream dependency bumps there by hand)"
+
+[[webui.path]]
+upstream = "package-lock.json"
+skip = "one lockfile, web/package-lock.json; regenerate with npm after a port"
+
+[[webui.path]]
+upstream = "vite.config.ts"
+skip = "no Vite build: the console is built by the web app's Next.js build (tools/build-web.sh)"
+
+[[webui.path]]
+upstream = "index.html"
+skip = "no own HTML entry: the console is the web app's admin, account and setup routes"
+
+[[webui.path]]
+upstream = "tsconfig.json"
+skip = "web/tsconfig.json covers the console (@admin/ alias)"
+
+[[webui.path]]
+upstream = "tsconfig.app.json"
+skip = "web/tsconfig.json covers the console (@admin/ alias)"
+
+[[webui.path]]
+upstream = "tsconfig.node.json"
+skip = "only configured the Vite build, which is gone"
+
+[[webui.path]]
+upstream = "eslint.config.js"
+skip = "web/eslint.config.mjs lints the console"
+
+[[webui.path]]
+upstream = "build.sh"
+skip = "replaced by tools/build-web.sh (one bundle for web and console)"
+
+[[webui.path]]
+upstream = "public/"
+skip = "the web app serves the shell, icons and favicon (web/public); the OAuth client document went with the console's own sign-in"
+
+[[webui.path]]
+upstream = "src/main.tsx"
+skip = "the console's entry is web/admin/AdminApp.tsx, rendered by the web app's routes"
+
+[[webui.path]]
+upstream = "src/App.tsx"
+skip = "providers moved into web/admin/AdminApp.tsx"
+
+[[webui.path]]
+upstream = "src/vite-env.d.ts"
+skip = "no Vite: Next.js NEXT_PUBLIC_* env instead"
+
+[[webui.path]]
+upstream = "src/pages/AdminPanel.lazy.tsx"
+skip = "web/admin/AdminApp.tsx loads AdminPanel lazily itself"
+
+[[webui.path]]
+upstream = "src/pages/NotFound.tsx"
+skip = "unknown console paths fall back inside AdminPanel; the web app has its own not-found page"
+
+[[webui.path]]
+upstream = "src/pages/LoginPage.tsx"
+skip = "one sign-in: the web app's (components/xploresuite/xs-sign-in.tsx)"
+
+[[webui.path]]
+upstream = "src/pages/OAuthCallback.tsx"
+skip = "one sign-in: the web app's OAuth callback"
+
+[[webui.path]]
+upstream = "src/services/auth/oauth.ts"
+skip = "one sign-in: the web app's OAuth flow (lib/auth/lite-oauth.ts); scopes in lib/admin-bridge/sign-in.ts"
+
+[[webui.path]]
+upstream = "src/lib/oauthClientId.ts"
+skip = "one OAuth client: the web app's (lib/auth/lite-tokens.ts getLiteClientId)"
+
+[[webui.path]]
+upstream = "src/lib/basePath.ts"
+skip = "the console's base comes from its route (web/admin/lib/adminBase.ts)"
+
 [bulwark]
 repository = "https://github.com/bulwarkmail/webmail"
 tag = "1.22.1"

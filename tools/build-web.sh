@@ -1,10 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Build the XploreSuite webmail (Bulwark Lite, Stalwart target) and package it as a
-# Stalwart Application bundle:
+# Build the XploreSuite web app (Bulwark Lite, Stalwart target: mail, calendar, contacts, files,
+# settings, the admin / account console and the setup wizard from web/admin) and package it as
+# ONE Stalwart Application bundle, mounted at /webmail, /admin and /account:
 #   build/web/xploresuite-web.zip   (stalwart-app.json manifest at the root)
 #
-# 1. python3 -I tools/apply-brand.py bulwark      (theme, shell, config/policy extras, overlay)
+# 1. python3 -I tools/apply-brand.py bulwark webui (theme, shell, config/policy extras, overlay;
+#    the console's theme and messages)
 # 2. sync web into build/bulwark-brand-src, leaving out what the Lite export
 #    removes (scripts/lite/prepare.mjs --dry-run) so nothing has to be deleted there
 # 3. overlay the XploreSuite assets over Bulwark's logo/icon files and rename the product
@@ -14,8 +16,7 @@
 #    NOTICE and THIRD_PARTY_LICENSES (tools/add-notices-to-bundle.sh)
 #
 # Node: Homebrew's (/opt/homebrew/bin/node, npm 11), the one fixed path the firewall knows.
-# node_modules are cloned from build/bulwark-lite-src3 when its package-lock.json matches,
-# otherwise installed with `npm ci`. Nothing is deleted by this script (stale bundle files are
+# node_modules are a copy-on-write clone of web/node_modules (see below), `npm ci` only without it. Nothing is deleted by this script (stale bundle files are
 # moved to build/brand-stale/).
 set -eu
 
@@ -32,15 +33,15 @@ export NEXT_TELEMETRY_DISABLED=1
 
 mkdir -p "$SRC" "$OUT" "$LOGS"
 
-echo "== apply-brand bulwark"
-python3 -I "$ROOT/tools/apply-brand.py" bulwark
+echo "== apply-brand bulwark webui"
+python3 -I "$ROOT/tools/apply-brand.py" bulwark webui
 
 echo "== sync web -> $SRC"
 EXCLUDES="$LOGS/webmail-brand-exclude.txt"
 # Anchored rsync patterns; [ and ] are wildcard classes to rsync, so escape them.
 "$NODE_BIN/node" "$VENDOR/scripts/lite/prepare.mjs" --dry-run \
   | sed -n 's/^  - //p' | sed -e 's/\[/\\[/g' -e 's/\]/\\]/g' -e 's|^|/|' >"$EXCLUDES"
-printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src /admin >>"$EXCLUDES"
+printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src >>"$EXCLUDES"
 rsync -a --exclude-from="$EXCLUDES" "$VENDOR/" "$SRC/"
 # The generated bundle is mirrored exactly: files it no longer has (and stale copies in an
 # earlier export) are moved aside to build/brand-stale/, never deleted. (macOS openrsync
@@ -60,14 +61,25 @@ echo "== XploreSuite overlay and product name"
 rsync -a "$VENDOR/xploresuite/overlay/" "$SRC/"
 python3 -I "$ROOT/tools/brand_targets/bulwark.py" rename "$SRC"
 
+# node_modules: a copy-on-write clone of web/node_modules (no extra disk until files change), made
+# for the lock it was cloned with (stamp .xs-package-lock.json). A build copy made for another lock
+# is moved aside to build/node_modules-stale/ (never deleted). npm ci only without web/node_modules.
+STAMP="$SRC/node_modules/.xs-package-lock.json"
+if [ -d "$SRC/node_modules" ] && ! cmp -s "$STAMP" "$VENDOR/package-lock.json"; then
+  ASIDE="$ROOT/build/node_modules-stale/$(date +%Y%m%d%H%M%S)"
+  echo "== node_modules: lock changed, moving the old copy to $ASIDE"
+  mkdir -p "$(dirname "$ASIDE")"
+  mv "$SRC/node_modules" "$ASIDE"
+fi
 if [ ! -d "$SRC/node_modules" ]; then
-  if [ -d "$SEED/node_modules" ] && cmp -s "$SEED/package-lock.json" "$SRC/package-lock.json"; then
-    echo "== node_modules: clone from $SEED"
-    cp -Rc "$SEED/node_modules" "$SRC/node_modules"
+  if [ -d "$VENDOR/node_modules" ]; then
+    echo "== node_modules: copy-on-write clone of $VENDOR/node_modules"
+    cp -c -R "$VENDOR/node_modules" "$SRC/node_modules"
   else
-    echo "== node_modules: npm ci"
+    echo "== node_modules: npm ci (no $VENDOR/node_modules to clone)"
     (cd "$SRC" && "$NODE_BIN/npm" ci --no-audit --no-fund) >"$LOGS/webmail-npm-ci.log" 2>&1
   fi
+  cp "$VENDOR/package-lock.json" "$STAMP"
 fi
 
 echo "== build (log: build/logs/webmail-brand-build.log)"
