@@ -6,8 +6,8 @@
 
 import { useRef, type ComponentProps } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Search, X } from 'lucide-react';
-import { Input } from '@admin/components/ui/input';
+import { Search, X } from '@/components/icons';
+import { Input } from '@/components/ui/input';
 import { cn } from '@admin/lib/utils';
 
 type SearchInputProps = Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'> & {

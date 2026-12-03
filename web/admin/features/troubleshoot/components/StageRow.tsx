@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { ChevronRight, CircleCheck, CircleX, Globe, Loader2, Mail, TriangleAlert } from 'lucide-react';
-import { Badge } from '@admin/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
+import { ChevronRight, CircleCheck, CircleX, Globe, Loader2, Mail, TriangleAlert } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@admin/lib/utils';
 import { formatElapsed } from '@admin/lib/format';
 import { phaseLabel, stageBody } from '../stageText';

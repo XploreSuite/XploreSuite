@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@admin/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FormSectionCard } from '@admin/components/forms/FormSections';
 import { htmlToText, previewDocument, vacationPreview } from '../model';
 import type { FieldValues } from '@admin/components/forms/formLogic';

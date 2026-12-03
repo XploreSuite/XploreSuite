@@ -5,17 +5,10 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Sparkles } from 'lucide-react';
-
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@admin/components/ui/dialog';
-import { Button } from '@admin/components/ui/button';
+import { Sparkles } from '@/components/icons';
+// XploreSuite: the web app's one dialog shell.
+import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 interface EnterpriseUpsellProps {
   open: boolean;
@@ -26,24 +19,26 @@ export function EnterpriseUpsell({ open, onClose }: EnterpriseUpsellProps) {
   const { t } = useTranslation();
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="gap-6">
-        <DialogHeader className="space-y-4">
-          <span
-            className="grid size-11 place-items-center rounded-[13px] bg-highlight text-highlight-foreground max-sm:mx-auto"
-            aria-hidden="true"
-          >
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <DialogTitle>{t('enterprise.trialTitle')}</DialogTitle>
-          <DialogDescription>{t('enterprise.trialDescription')}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:items-center">
+    <Dialog
+      isOpen={open}
+      onClose={onClose}
+      title={t('enterprise.trialTitle')}
+      description={t('enterprise.trialDescription')}
+      icon={
+        <span
+          className="grid size-11 shrink-0 place-items-center rounded-(--xs-r-card) bg-highlight text-highlight-foreground"
+          aria-hidden="true"
+        >
+          <Sparkles className="h-5 w-5" />
+        </span>
+      }
+      footer={
+        <>
           <a
             href="https://stalw.art/compare#why-isnt-feature-x-open-source"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-center text-xs font-medium text-muted-foreground underline-offset-4 hover:text-brand-text hover:underline sm:mr-auto sm:text-left"
+            className="me-auto text-xs font-medium text-muted-foreground underline-offset-4 hover:text-brand-text hover:underline"
           >
             {t('enterprise.whyNotFree')}
           </a>
@@ -55,8 +50,8 @@ export function EnterpriseUpsell({ open, onClose }: EnterpriseUpsellProps) {
               {t('enterprise.trialButton')}
             </a>
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    />
   );
 }

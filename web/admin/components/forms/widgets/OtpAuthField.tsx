@@ -8,12 +8,12 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
-import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldOff } from '@/components/icons';
 import { CopyButton } from '@admin/components/common/CopyButton';
 
-import { Button } from '@admin/components/ui/button';
-import { Input } from '@admin/components/ui/input';
-import { Label } from '@admin/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { SECRET_MASK } from '@admin/lib/jmapUtils';
 import type { WidgetProps } from '@admin/components/forms/widgets/types';
 import type { FieldTypeObject } from '@admin/types/schema';

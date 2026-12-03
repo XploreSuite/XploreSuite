@@ -26,8 +26,8 @@ Command.displayName = "Command";
 
 const CommandInput = React.forwardRef<
   React.ComponentRef<typeof CommandPrimitive.Input>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input> & { /** Drawn after the field (a key hint). */ trailing?: React.ReactNode }
+>(({ className, trailing, ...props }, ref) => (
   <div data-slot="command-input-wrapper" className="flex items-center gap-2 border-b border-(--xs-c-border) px-3">
     <Search className="size-4 shrink-0 text-(--xs-c-muted)" aria-hidden="true" />
     <CommandPrimitive.Input
@@ -39,6 +39,7 @@ const CommandInput = React.forwardRef<
       )}
       {...props}
     />
+    {trailing}
   </div>
 ));
 CommandInput.displayName = "CommandInput";

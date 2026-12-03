@@ -7,9 +7,9 @@
 import { useState } from 'react';
 import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus } from '@/components/icons';
 
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 import { EnterpriseUpsell } from '@admin/components/common/EnterpriseUpsell';
 import { useIsCommunity, usePermissionCheckers } from '@admin/hooks/usePermissions';

@@ -10,7 +10,8 @@ import { useTranslation } from '@admin/i18n';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';
 import { useResolvedView } from '@admin/hooks/useResolvedView';
-import { toast } from '@admin/hooks/use-toast';
+// XploreSuite: the web app's toasts (one toast host).
+import { toast } from '@/stores/toast-store';
 import {
   buildCreateDefaults,
   buildEmbeddedDefaults,
@@ -310,7 +311,7 @@ export function useDynamicForm(
           if (showCreatedValues && Object.keys(extras).length > 0) {
             dispatch({ type: 'created', result: { id: String(created.id), values: extras } });
           } else {
-            toast({ title: t('form.createdSuccess', 'Created successfully'), variant: 'success' });
+            toast.success(t('form.createdSuccess', 'Created successfully'));
             dispatch({ type: 'commit' });
             leaveToList();
           }
@@ -324,14 +325,14 @@ export function useDynamicForm(
 
       const patch = buildUpdatePatch(state.original, state.data, fields);
       if (Object.keys(patch).length === 0) {
-        toast({ title: t('form.noChangesToSave', 'No changes to save'), variant: 'default' });
+        toast.info(t('form.noChangesToSave', 'No changes to save'));
         return;
       }
       const { blobs, payload } = collectBlobUploads(patch, fields, state.original);
       const updateId = isSingleton ? 'singleton' : objectId!;
       const result = await setMutation.mutateAsync({ update: { [updateId]: payload }, blobs, accountId });
       if (result.updated && updateId in result.updated) {
-        toast({ title: t('form.savedSuccess', 'Saved successfully'), variant: 'success' });
+        toast.success(t('form.savedSuccess', 'Saved successfully'));
         dispatch({ type: 'commit' });
         if (!isSingleton) leaveToList();
       } else if (result.notUpdated?.[updateId]) {
@@ -351,12 +352,9 @@ export function useDynamicForm(
       const result = await setMutation.mutateAsync({ destroy: [objectId], accountId });
       if (result.destroyed?.includes(objectId)) {
         const label = resolved.list?.singularName ?? resolved.object.objectType.description;
-        toast({
-          title: t('form.deletedSuccess', '{{name}} deleted successfully', {
+        toast.success(t('form.deletedSuccess', '{{name}} deleted successfully', {
             name: label.charAt(0).toUpperCase() + label.slice(1),
-          }),
-          variant: 'success',
-        });
+          }));
         dispatch({ type: 'commit' });
         leaveToList();
       } else if (result.notDestroyed?.[objectId]) {

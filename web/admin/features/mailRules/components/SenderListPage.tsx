@@ -6,14 +6,15 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Loader2, Plus, X } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { Loader2, Plus, X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { SearchInput } from '@admin/components/common/SearchInput';
-import { Textarea } from '@admin/components/ui/textarea';
+import { Textarea } from '@/components/ui/textarea';
 import { Markdown } from '@admin/components/common/Markdown';
 import { ListError, ListMessage, ListSpinner } from '@admin/components/lists/ListStates';
 import { useJmapSet } from '@admin/data/mutations';
-import { toast } from '@admin/hooks/use-toast';
+// XploreSuite: the web app's toasts (one toast host).
+import { toast } from '@/stores/toast-store';
 import { useHasObjectPermission } from '@admin/hooks/usePermissions';
 import { useResolvedView } from '@admin/hooks/useResolvedView';
 import { formatList, formatNumber } from '@admin/lib/format';
@@ -151,11 +152,7 @@ function AddEntries({
       });
       setDraft([...plan.invalid, ...failed].join('\n'));
     } catch (err) {
-      toast({
-        title: t('senderLists.addFailed', 'Could not add the entries'),
-        description: errorMessage(err),
-        variant: 'destructive',
-      });
+      toast.error(t('senderLists.addFailed', 'Could not add the entries'), errorMessage(err));
     }
   };
 
@@ -279,18 +276,10 @@ export function SenderListPage({ viewName }: PageProps) {
       const result = await remove.mutateAsync({ destroy: [entry.id], accountId });
       const error = result.notDestroyed?.[entry.id];
       if (error) {
-        toast({
-          title: t('senderLists.removeFailed', 'Could not remove {{address}}', { address: entry.address }),
-          description: friendlySetError(error),
-          variant: 'destructive',
-        });
+        toast.error(t('senderLists.removeFailed', 'Could not remove {{address}}', { address: entry.address }), friendlySetError(error));
       }
     } catch (err) {
-      toast({
-        title: t('senderLists.removeFailed', 'Could not remove {{address}}', { address: entry.address }),
-        description: errorMessage(err),
-        variant: 'destructive',
-      });
+      toast.error(t('senderLists.removeFailed', 'Could not remove {{address}}', { address: entry.address }), errorMessage(err));
     } finally {
       setRemoving((prev) => {
         const next = new Set(prev);

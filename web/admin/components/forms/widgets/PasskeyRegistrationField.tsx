@@ -6,11 +6,11 @@
 
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { FingerprintPattern, Loader2, ShieldCheck } from 'lucide-react';
+import { FingerprintPattern, Loader2, ShieldCheck } from '@/components/icons';
 
-import { Button } from '@admin/components/ui/button';
-import { Input } from '@admin/components/ui/input';
-import { Label } from '@admin/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useFormContext } from '@admin/components/forms/formContext';
 import { getAccountId, jmapCall, jmapGetOne } from '@admin/services/jmap/client';
 import { JmapMethodError } from '@admin/services/errors';

@@ -6,9 +6,9 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { LocateFixed } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Combobox, type ComboboxOption } from '@admin/components/ui/combobox';
+import { LocateFixed } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { useFormContext } from '@admin/components/forms/formContext';
 import { formatUtcOffset } from '@admin/lib/format';
 import { getEnum } from '@admin/lib/schemaResolver';

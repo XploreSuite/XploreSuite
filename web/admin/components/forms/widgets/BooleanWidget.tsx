@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { Switch } from '@admin/components/ui/switch';
+import { Switch } from '@/components/ui/switch';
 import type { WidgetProps } from '@admin/components/forms/widgets/types';
 import type { FieldTypeBoolean } from '@admin/types/schema';
 

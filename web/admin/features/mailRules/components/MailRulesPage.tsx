@@ -6,8 +6,8 @@
 
 import { Link } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { Plus } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { Plus } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { ListError, ListSpinner } from '@admin/components/lists/ListStates';
 import { useHasObjectPermission, usePermissionCheckers } from '@admin/hooks/usePermissions';
 import { useResolvedView } from '@admin/hooks/useResolvedView';

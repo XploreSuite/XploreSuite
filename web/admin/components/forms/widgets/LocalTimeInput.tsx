@@ -6,9 +6,9 @@
 
 import { Fragment, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Clock, X } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { Clock, X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatLocalTime, localeClock, type LocaleClock } from '@admin/lib/format';
 import {
   HOURS_PER_HALF_DAY,

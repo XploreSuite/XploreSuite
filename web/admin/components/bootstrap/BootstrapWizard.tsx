@@ -7,9 +7,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
 
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { cn } from '@admin/lib/utils';
-import { ArrowLeft, ArrowRight, Loader2, Rocket } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Rocket } from '@/components/icons';
 
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { FormProvider } from '@admin/components/forms/FormProvider';

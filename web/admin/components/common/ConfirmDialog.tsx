@@ -6,17 +6,10 @@
 
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Loader2 } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@admin/components/ui/alert-dialog';
-import { Button } from '@admin/components/ui/button';
+import { Loader2 } from '@/components/icons';
+// XploreSuite: the web app's one dialog shell (role alertdialog, focus trap, Escape).
+import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -82,20 +75,19 @@ export function ConfirmDialog({
   };
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) dismiss();
-      }}
-    >
-      <AlertDialogContent onEscapeKeyDown={(e) => pending && e.preventDefault()}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description !== undefined && <AlertDialogDescription>{description}</AlertDialogDescription>}
-        </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{cancelLabel ?? t('common.cancel', 'Cancel')}</AlertDialogCancel>
+    <Dialog
+      isOpen={open}
+      onClose={dismiss}
+      role="alertdialog"
+      size="sm"
+      title={title}
+      description={description}
+      preventOutsideClose={pending}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={dismiss} disabled={pending}>
+            {cancelLabel ?? t('common.cancel', 'Cancel')}
+          </Button>
           <Button
             type="button"
             variant={variant === 'destructive' ? 'destructive' : 'default'}
@@ -103,12 +95,14 @@ export function ConfirmDialog({
             disabled={pending}
             aria-busy={pending || undefined}
           >
-            {pending && <Loader2 className="animate-spin" />}
+            {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
             {confirmLabel ??
               (variant === 'destructive' ? t('common.delete', 'Delete') : t('common.confirm', 'Confirm'))}
           </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </>
+      }
+    >
+      {children}
+    </Dialog>
   );
 }

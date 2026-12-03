@@ -8,11 +8,11 @@ import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
 import { useBufferedValue } from '@admin/hooks/useBufferedValue';
 
-import { Input } from '@admin/components/ui/input';
-import { Button } from '@admin/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { cn } from '@admin/lib/utils';
 
-import { X, Plus } from 'lucide-react';
+import { X, Plus } from '@/components/icons';
 
 function BufferedExprInput({
   value,

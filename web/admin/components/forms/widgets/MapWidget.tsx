@@ -6,10 +6,10 @@
 
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Input } from '@admin/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { ChevronRight, Loader2, Plus, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
 import { PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';

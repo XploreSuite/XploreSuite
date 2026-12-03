@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { useHasObjectPermission, usePermissionCheckers } from '@admin/hooks/usePermissions';

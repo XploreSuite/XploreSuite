@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronUp } from '@/components/icons';
 
 import type { Column } from '@admin/types/schema';
 import type { ListSort } from './listUrlState';

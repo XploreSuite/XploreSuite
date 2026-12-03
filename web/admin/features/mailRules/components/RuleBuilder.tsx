@@ -6,8 +6,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { AlertTriangle, Plus } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { AlertTriangle, Plus } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { FieldError } from '@admin/components/forms/FieldRow';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
 import { ValueRow } from '@admin/components/values/FieldValue';

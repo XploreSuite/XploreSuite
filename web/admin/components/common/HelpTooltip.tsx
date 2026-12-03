@@ -5,8 +5,8 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { HelpCircle, type LucideIcon } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@admin/components/ui/tooltip';
+import { HelpCircle, type AppIcon as LucideIcon } from '@/components/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Markdown } from '@admin/components/common/Markdown';
 import { cn } from '@admin/lib/utils';
 

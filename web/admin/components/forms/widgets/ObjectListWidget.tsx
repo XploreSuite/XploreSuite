@@ -6,8 +6,8 @@
 
 import { useId, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { ChevronRight, Plus, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
 import { PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';
 import { FieldControl } from '@admin/components/forms/widgets/FieldControl';

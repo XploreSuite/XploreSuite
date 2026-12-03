@@ -6,8 +6,9 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Dialog, DialogContent, DialogTitle } from '@admin/components/ui/dialog';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@admin/components/ui/command';
+// XploreSuite: the web app's one dialog shell.
+import { Dialog } from '@/components/ui/dialog';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { friendlyName, getActionInfo, getObjectKind, useGlobalSearch } from '@admin/hooks/useGlobalSearch';
 import type { SearchIndexEntry } from '@admin/stores/schemaStore';
 
@@ -44,9 +45,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }, [open, reset]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-[15%] translate-y-0 overflow-hidden p-0" showCloseButton={false}>
-        <DialogTitle className="sr-only">{t('globalSearch.title', 'Search')}</DialogTitle>
+    <Dialog
+      isOpen={open}
+      onClose={closePalette}
+      title={t('globalSearch.title', 'Search')}
+      size="lg"
+      showClose={false}
+      bodyClassName="px-0 pb-0"
+      /* in the page: picking an entry navigates this console */
+      inPage
+    >
         <Command
           shouldFilter={false}
           loop
@@ -94,7 +102,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             ))}
           </CommandList>
         </Command>
-      </DialogContent>
     </Dialog>
   );
 }

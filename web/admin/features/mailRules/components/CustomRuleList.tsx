@@ -24,20 +24,21 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, GripVertical, MoreHorizontal } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Switch } from '@admin/components/ui/switch';
+import { AlertTriangle, GripVertical, MoreHorizontal } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@admin/components/ui/dropdown-menu';
+} from '@/components/ui/dropdown-menu';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 import { ListMessage } from '@admin/components/lists/ListStates';
 import { useJmapBulkSet, useJmapSet } from '@admin/data/mutations';
-import { toast } from '@admin/hooks/use-toast';
+// XploreSuite: the web app's toasts (one toast host).
+import { toast } from '@/stores/toast-store';
 import { errorMessage, friendlySetError } from '@admin/lib/jmapErrors';
 import type { PermissionCheckers } from '@admin/lib/permissions';
 import { cn } from '@admin/lib/utils';
@@ -249,14 +250,10 @@ export function CustomRuleList({ rules, accountId, editHref, allowed, checkers, 
   const reorder = async (next: string[]) => {
     const changes = reorderPositions(rules, next, pinnedRuleIds(rules, checkers));
     if (changes === null) {
-      toast({
-        title: t('mailRules.reorderFailed', 'Could not reorder the rules'),
-        description: t(
+      toast.error(t('mailRules.reorderFailed', 'Could not reorder the rules'), t(
           'mailRules.reorderPinned',
           'This order would move a forwarding rule, and your account is not allowed to change forwarding rules.',
-        ),
-        variant: 'destructive',
-      });
+        ));
       return;
     }
     if (changes.size === 0) return;
@@ -265,18 +262,10 @@ export function CustomRuleList({ rules, accountId, editHref, allowed, checkers, 
       const outcome = await bulk.mutateAsync({ action: 'updateEach', patches: positionPatches(changes), accountId });
       const [failed] = Object.values(outcome.failed);
       if (failed) {
-        toast({
-          title: t('mailRules.reorderFailed', 'Could not reorder the rules'),
-          description: friendlySetError(failed),
-          variant: 'destructive',
-        });
+        toast.error(t('mailRules.reorderFailed', 'Could not reorder the rules'), friendlySetError(failed));
       }
     } catch (err) {
-      toast({
-        title: t('mailRules.reorderFailed', 'Could not reorder the rules'),
-        description: errorMessage(err),
-        variant: 'destructive',
-      });
+      toast.error(t('mailRules.reorderFailed', 'Could not reorder the rules'), errorMessage(err));
     } finally {
       setPendingOrder(null);
     }
@@ -297,24 +286,16 @@ export function CustomRuleList({ rules, accountId, editHref, allowed, checkers, 
       const result = await single.mutateAsync({ update: { [rule.id]: { isEnabled } }, accountId });
       const notUpdated = result.notUpdated?.[rule.id];
       if (notUpdated) {
-        toast({
-          title: t('form.failedToSave', 'Failed to save.'),
-          description: friendlySetError(notUpdated),
-          variant: 'destructive',
-        });
+        toast.error(t('form.failedToSave', 'Failed to save.'), friendlySetError(notUpdated));
       }
     } catch (err) {
-      toast({
-        title: t('form.failedToSave', 'Failed to save.'),
-        description: errorMessage(err),
-        variant: 'destructive',
-      });
+      toast.error(t('form.failedToSave', 'Failed to save.'), errorMessage(err));
     }
   };
 
   const destroy = async (rule: MailRule) => {
     const failed = (description: string) =>
-      toast({ title: t('form.failedToDelete', 'Failed to delete.'), description, variant: 'destructive' });
+      toast.error(t('form.failedToDelete', 'Failed to delete.'), description);
     try {
       const result = await single.mutateAsync({ destroy: [rule.id], accountId });
       const notDestroyed = result.notDestroyed?.[rule.id];

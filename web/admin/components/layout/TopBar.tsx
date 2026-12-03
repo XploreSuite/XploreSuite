@@ -6,8 +6,8 @@
 
 import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { LogOut, Menu, Search, User } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { LogOut, Menu, Search, User } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { CommandPalette } from '@admin/components/common/CommandPalette';
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@admin/components/ui/dropdown-menu';
+} from '@/components/ui/dropdown-menu';
 import { DynamicIcon } from '@admin/components/common/DynamicIcon';
 import { useUIStore } from '@admin/stores/uiStore';
 import { useAuthStore } from '@admin/stores/authStore';

@@ -6,11 +6,11 @@
 
 import { useId, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Loader2, Play } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Input } from '@admin/components/ui/input';
-import { Label } from '@admin/components/ui/label';
-import { Card, CardContent } from '@admin/components/ui/card';
+import { Loader2, Play } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
 import { isValidTarget } from '../stages';
 
 interface DeliveryTraceFormProps {

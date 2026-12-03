@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { ObjectFieldFrame, ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
 import { useNoPermissionMessage } from '@admin/lib/objectOptions';
 import { useObjectOptions, useDisplayName, type ObjectOption } from '@admin/data/objectOptions';

@@ -6,10 +6,10 @@
 
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { ChevronRight } from 'lucide-react';
-import { Badge } from '@admin/components/ui/badge';
+import { ChevronRight } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@admin/lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { HelpTooltip } from '@admin/components/common/HelpTooltip';
 import { formatDateTime } from '@admin/lib/format';
 import { resolveWidget } from '@admin/extensions/widgets';

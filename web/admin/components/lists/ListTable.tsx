@@ -8,7 +8,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Link, useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 
-import { Checkbox } from '@admin/components/ui/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@admin/lib/utils';
 import type { Column, Field, Schema } from '@admin/types/schema';
 import { isEmptyValue } from '@admin/lib/embeddedSchema';

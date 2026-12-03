@@ -6,8 +6,8 @@
 
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { useBufferedValue } from '@admin/hooks/useBufferedValue';
-import { Input } from '@admin/components/ui/input';
-import { Textarea } from '@admin/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import type { NumberFormat } from '@admin/types/schema';
 
 interface BufferedInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {

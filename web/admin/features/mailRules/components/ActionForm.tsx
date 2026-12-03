@@ -6,9 +6,9 @@
 
 import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation, type TFunction } from '@admin/i18n';
-import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Switch } from '@admin/components/ui/switch';
+import { Plus, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { FieldRow, type FieldRowProps } from '@admin/components/forms/FieldRow';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
 import { useFormContext } from '@admin/components/forms/formContext';

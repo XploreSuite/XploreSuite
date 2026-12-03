@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/components/icons';
 
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import type { PageRange } from './listQuery';
 
 interface PaginationProps {

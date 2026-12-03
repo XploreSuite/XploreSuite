@@ -6,8 +6,8 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Lock } from 'lucide-react';
-import { Label } from '@admin/components/ui/label';
+import { Lock } from '@/components/icons';
+import { Label } from '@/components/ui/label';
 import { Markdown } from '@admin/components/common/Markdown';
 import { HelpTooltip } from '@admin/components/common/HelpTooltip';
 import { FieldValue } from '@admin/components/values/FieldValue';

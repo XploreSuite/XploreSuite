@@ -6,9 +6,9 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { Plus, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FieldError, FieldRow } from '@admin/components/forms/FieldRow';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
 import { missingNestedFields } from '@admin/components/forms/formLogic';

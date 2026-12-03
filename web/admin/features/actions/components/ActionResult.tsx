@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { CircleAlert, CircleCheck, Zap } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Card, CardContent } from '@admin/components/ui/card';
+import { CircleAlert, CircleCheck, Zap } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { DynamicView } from '@admin/components/views/DynamicView';
 import type { ObjectVariant, Schema } from '@admin/types/schema';
 

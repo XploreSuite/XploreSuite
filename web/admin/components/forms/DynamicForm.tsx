@@ -7,8 +7,8 @@
 import { useEffect, useId, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { ArrowLeft, Check, Loader2, RefreshCw, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { ArrowLeft, Check, Loader2, RefreshCw, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 import { FloatingActionBar, FloatingActionDivider, FloatingActionDot } from '@admin/components/common/FloatingActionBar';
 import { useCanAccess } from '@admin/hooks/usePermissions';

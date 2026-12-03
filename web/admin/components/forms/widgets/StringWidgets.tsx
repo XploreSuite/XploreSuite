@@ -6,11 +6,11 @@
 
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from '@/components/icons';
 import { useResetOnChange } from '@admin/hooks/useBufferedValue';
-import { Input } from '@admin/components/ui/input';
-import { Textarea } from '@admin/components/ui/textarea';
-import { Button } from '@admin/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 import { SECRET_MASK } from '@admin/lib/jmapUtils';
 import { cn } from '@admin/lib/utils';
 import { BufferedInput, BufferedTextarea } from '@admin/components/forms/widgets/BufferedInputs';

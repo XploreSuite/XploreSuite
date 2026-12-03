@@ -6,8 +6,8 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Loader2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { Loader2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { useBlobText } from '@admin/data/objects';
 import { errorMessage } from '@admin/lib/jmapErrors';
 import { BufferedTextarea } from '@admin/components/forms/widgets/BufferedInputs';

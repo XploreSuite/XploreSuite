@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, X } from '@/components/icons';
 
-import { Badge } from '@admin/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { ObjectFieldFrame, ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
 import { useNoPermissionMessage } from '@admin/lib/objectOptions';
 import { useObjectOptions, useDisplayName } from '@admin/data/objectOptions';

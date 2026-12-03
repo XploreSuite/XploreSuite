@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BufferedInput } from '@admin/components/forms/widgets/BufferedInputs';
 import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';
 import type { WidgetProps } from '@admin/components/forms/widgets/types';

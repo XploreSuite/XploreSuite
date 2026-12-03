@@ -6,9 +6,9 @@
 
 import { Suspense, useRef, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { Calendar as CalendarIcon, X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatLocalDate } from '@admin/lib/format';
 import {
   formatLocalDateValue,

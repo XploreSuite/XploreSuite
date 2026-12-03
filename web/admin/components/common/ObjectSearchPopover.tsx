@@ -7,11 +7,11 @@
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
 import type { ReactNode } from 'react';
-import { ChevronsUpDown, Loader2, Search } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@admin/components/ui/command';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@admin/components/ui/tooltip';
+import { ChevronsUpDown, Loader2, Search } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { errorMessage } from '@admin/lib/jmapErrors';
 import { cn } from '@admin/lib/utils';
 import type { ObjectOption } from '@admin/data/objectOptions';

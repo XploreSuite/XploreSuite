@@ -6,16 +6,16 @@
 
 import { Link } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { Lock, MoreHorizontal } from 'lucide-react';
+import { Lock, MoreHorizontal } from '@/components/icons';
 
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@admin/components/ui/dropdown-menu';
+} from '@/components/ui/dropdown-menu';
 import type { ResolvedItemAction } from './listActions';
 
 type NavigateAction = Extract<ResolvedItemAction, { kind: 'navigate' }>;

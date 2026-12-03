@@ -6,8 +6,8 @@
 
 import { useId } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { Plus, Trash2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { useEnclosingSchema, useFormContext, useInPanel } from '@admin/components/forms/formContext';
 import { LocalTimeInput } from '@admin/components/forms/widgets/LocalTimeInput';
 import { WeekChart } from '@admin/components/values/WeeklyScheduleValue';

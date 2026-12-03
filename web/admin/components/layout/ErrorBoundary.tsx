@@ -5,8 +5,8 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { TriangleAlert } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { TriangleAlert } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import i18n from '@admin/i18n';
 
 interface ErrorBoundaryProps {

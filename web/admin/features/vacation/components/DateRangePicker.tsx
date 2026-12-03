@@ -6,9 +6,9 @@
 
 import { Suspense, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { ArrowRight, CalendarRange, X } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { ArrowRight, CalendarRange, X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar, CalendarFallback } from '@admin/components/forms/widgets/DateTimeWidget';
 import { LocalTimeInput } from '@admin/components/forms/widgets/LocalTimeInput';
 import { formatDateTime } from '@admin/lib/format';

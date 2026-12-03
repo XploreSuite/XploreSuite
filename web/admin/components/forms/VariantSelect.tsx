@@ -6,7 +6,7 @@
 
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FieldLabel } from '@admin/components/forms/FieldRow';
 import { fieldIds, useFieldScope, useFormContext, useInPanel } from '@admin/components/forms/formContext';
 import { VARIANT_FIELD } from '@admin/components/forms/formLogic';

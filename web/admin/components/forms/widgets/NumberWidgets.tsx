@@ -6,11 +6,11 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { X } from 'lucide-react';
+import { X } from '@/components/icons';
 import { useResetOnChange } from '@admin/hooks/useBufferedValue';
-import { Input } from '@admin/components/ui/input';
-import { Button } from '@admin/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { bytesToHuman, humanToBytes, msToHuman, humanToMs, SIZE_UNITS, DURATION_UNITS } from '@admin/lib/durationFormat';
 import { BufferedNumberInput } from '@admin/components/forms/widgets/BufferedInputs';
 import { useDurationUnitLabel } from '@admin/components/forms/widgets/useDurationUnitLabel';

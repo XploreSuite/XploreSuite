@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
 
 import { useJmapBulkSet, useJmapSet, type BulkTarget } from '@admin/data/mutations';
-import { toast } from '@admin/hooks/use-toast';
+import { toast } from '@/stores/toast-store';
 import {
   bulkResultSummary,
   destroyedOutcome,
@@ -40,7 +40,8 @@ export interface ListActions {
 function reportOutcome(outcome: SetOutcome, kind: 'delete' | 'update') {
   const failures = Object.keys(outcome.failed).length > 0 ? outcome.failed : null;
   const summary = bulkResultSummary(outcome.succeeded.length, failures, kind);
-  if (summary) toast({ title: summary.title, description: summary.description, variant: summary.variant });
+  // XploreSuite: the web app's toasts (one toast host).
+  if (summary) toast[summary.variant === 'success' ? 'success' : 'error'](summary.title, summary.description);
 }
 
 export function useListActions(objectName: string | undefined): ListActions {

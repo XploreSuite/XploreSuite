@@ -17,7 +17,7 @@ import { useAuthStore as useWebAuthStore, redirectToLogin, saveRedirectAfterLogi
 import { useAuthStore } from '@admin/stores/authStore';
 import { signOutOfWeb } from '@/lib/admin-bridge/web-session';
 import { LoadingFallback } from '@admin/components/common/LoadingFallback';
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 
 /** What the gate shows for a web session state (pure, for tests). */
 export type GateView = 'checking' | 'redirecting' | 'expired' | 'no-token' | 'ready';

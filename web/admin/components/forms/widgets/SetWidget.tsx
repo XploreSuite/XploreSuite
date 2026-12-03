@@ -6,9 +6,9 @@
 
 import { useId, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Plus } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Input } from '@admin/components/ui/input';
+import { Plus } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { EnumMultiSelect } from '@admin/components/forms/widgets/EnumWidgets';
 import { ObjectIdMultiSelect } from '@admin/components/forms/widgets/ObjectIdWidgets';
 import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';

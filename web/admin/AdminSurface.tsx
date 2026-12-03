@@ -6,7 +6,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import type { AdminMode } from '@admin/lib/adminBase';
 
 function Loading() {

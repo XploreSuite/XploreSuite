@@ -6,7 +6,7 @@
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from '@admin/lib/router';
-import { List, Plus, Settings } from 'lucide-react';
+import { List, Plus, Settings } from '@/components/icons';
 import { useSchemaStore, type SearchIndexEntry } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';
 import { isCreateOnly } from '@admin/lib/permissions';

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { useTranslation } from '@admin/i18n';
 import { cn } from '@admin/lib/utils';
 

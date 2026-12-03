@@ -5,8 +5,8 @@
  */
 
 import { useId } from 'react';
-import { ChevronRight, Zap } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { ChevronRight, Zap } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import type { ObjectVariant } from '@admin/types/schema';
 import type { ActionGroup } from '../actionModel';
 

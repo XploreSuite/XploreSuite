@@ -6,13 +6,13 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Search } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
-import { Checkbox } from '@admin/components/ui/checkbox';
-import { Input } from '@admin/components/ui/input';
-import { Label } from '@admin/components/ui/label';
-import { Combobox, type ComboboxOption } from '@admin/components/ui/combobox';
-import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { Search } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { HelpTooltip } from '@admin/components/common/HelpTooltip';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';
 import { getEnum } from '@admin/lib/schemaResolver';

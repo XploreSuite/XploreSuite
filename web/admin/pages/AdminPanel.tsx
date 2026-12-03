@@ -31,7 +31,7 @@ import { friendlyName } from '@admin/hooks/useGlobalSearch';
 import { rememberLastVisited, sectionLandingLink } from '@admin/lib/lastVisited';
 import { parseAdminRoute } from '@admin/lib/adminRoute';
 import { resolveObject } from '@admin/lib/schemaResolver';
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { isAccessDenied } from '@admin/lib/accessDenied';
 import { decideSetup } from '@admin/lib/setupRoute';
 import { signOutOfWeb } from '@/lib/admin-bridge/web-session';

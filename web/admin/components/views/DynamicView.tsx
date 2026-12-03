@@ -5,7 +5,7 @@
  */
 
 import type { ComponentType } from 'react';
-import { Badge } from '@admin/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { ValueRow } from '@admin/components/values/FieldValue';
 import { cn } from '@admin/lib/utils';
 import { resolveForm, resolveSchema, resolveVariantForm } from '@admin/lib/schemaResolver';

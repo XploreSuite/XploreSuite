@@ -18,7 +18,7 @@ import { errorMessage } from '@admin/lib/jmapErrors';
 import { isAccessDenied } from '@admin/lib/accessDenied';
 import { LoadingFallback } from '@admin/components/common/LoadingFallback';
 import { ErrorBoundary } from '@admin/components/layout/ErrorBoundary';
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { signOutOfWeb } from '@/lib/admin-bridge/web-session';
 
 const BootstrapWizard = lazy(() =>

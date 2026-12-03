@@ -22,8 +22,7 @@ import { useAuthStore } from '@admin/stores/authStore';
 import { ErrorBoundary } from '@admin/components/layout/ErrorBoundary';
 import { ProtectedRoute } from '@admin/components/layout/ProtectedRoute';
 import { LoadingFallback } from '@admin/components/common/LoadingFallback';
-import { Toaster } from '@admin/components/ui/toaster';
-import { TooltipProvider } from '@admin/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { bindAdminToWebSession } from '@/lib/admin-bridge/web-session';
 import { getPathPrefix } from '@/lib/browser-navigation';
 import { getLiteMount, LITE_PENDING_PATH_KEY } from '@/lib/lite';
@@ -101,7 +100,7 @@ export default function AdminApp({ mode, locale }: { mode: AdminMode; locale: st
                 </ProtectedRoute>
               </Suspense>
             </AdminRouter>
-            <Toaster />
+            {/* XploreSuite: toasts go to the web app's one toast host (app/(main)/[locale] layout). */}
           </TooltipProvider>
         </ErrorBoundary>
       </QueryProvider>

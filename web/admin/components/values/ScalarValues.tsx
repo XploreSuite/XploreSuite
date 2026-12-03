@@ -5,8 +5,8 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Check, Loader2, X } from 'lucide-react';
-import { Badge } from '@admin/components/ui/badge';
+import { Check, Loader2, X } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
 import { useDisplayName } from '@admin/data/objectOptions';
 import { formatDuration, formatNumber, formatSize } from '@admin/lib/format';
 import { getEnumVariant } from '@admin/lib/schemaResolver';

@@ -6,13 +6,14 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Bug } from 'lucide-react';
+import { Bug } from '@/components/icons';
 
-import { Button } from '@admin/components/ui/button';
-import { Checkbox } from '@admin/components/ui/checkbox';
-import { Label } from '@admin/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
-import { toast } from '@admin/hooks/use-toast';
+// XploreSuite: the web app's toasts (one toast host).
+import { toast } from '@/stores/toast-store';
 import { dismissSievepadWarning, isSievepadWarningDismissed, openInSievepad } from '@admin/lib/sievepad';
 import { useFormContext } from '@admin/components/forms/formContext';
 import type { WidgetProps } from '@admin/components/forms/widgets/types';
@@ -29,7 +30,7 @@ export function SievepadButton({ scriptName, source }: SievepadButtonProps) {
 
   const open = () => {
     openInSievepad(scriptName || t('sievepad.defaultName', 'Sieve script'), source).catch(() => {
-      toast({ title: t('sievepad.failed', 'Failed to open Sievepad.'), variant: 'destructive' });
+      toast.error(t('sievepad.failed', 'Failed to open Sievepad.'));
     });
   };
 

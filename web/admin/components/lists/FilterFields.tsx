@@ -7,9 +7,9 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
 
-import { Input } from '@admin/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
-import { Combobox } from '@admin/components/ui/combobox';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { ObjectPicker } from '@admin/components/common/ObjectPicker';
 import { SearchInput } from '@admin/components/common/SearchInput';
 import { getEnum } from '@admin/lib/schemaResolver';

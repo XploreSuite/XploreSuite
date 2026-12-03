@@ -6,7 +6,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { toast } from '@admin/hooks/use-toast';
+// XploreSuite: the web app's toasts (one toast host).
+import { toast } from '@/stores/toast-store';
 import { copyText } from '@admin/lib/clipboard';
 
 export interface UseCopyToClipboardOptions {
@@ -47,14 +48,10 @@ export function useCopyToClipboard({
       } else {
         setCopiedKey(null);
         if (notifyOnError) {
-          toast({
-            title: t('common.copyFailed', 'Copy failed'),
-            description: t(
+          toast.error(t('common.copyFailed', 'Copy failed'), t(
               'common.clipboardBlocked',
               'Your browser blocked clipboard access. Select the value and copy it manually.',
-            ),
-            variant: 'destructive',
-          });
+            ));
         }
       }
       return ok;

@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons';
 import { cn } from '@admin/lib/utils';
 import { CopyButton } from '@admin/components/common/CopyButton';
 import { DefaultLogo } from '@admin/components/common/Logo';

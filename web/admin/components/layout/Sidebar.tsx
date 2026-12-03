@@ -7,13 +7,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { ChevronRight, Lock } from 'lucide-react';
+import { ChevronRight, Lock } from '@/components/icons';
 import { cn } from '@admin/lib/utils';
-import { Button } from '@admin/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { DynamicIcon } from '@admin/components/common/DynamicIcon';
 import { EnterpriseUpsell } from '@admin/components/common/EnterpriseUpsell';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@admin/components/ui/tooltip';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUIStore } from '@admin/stores/uiStore';
 import type { Layout } from '@admin/types/schema';
 import { activeViewName, layoutNavNodes, navNodeKey, someLink, viewPath, type NavNode } from './navTree';

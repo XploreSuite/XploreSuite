@@ -5,8 +5,8 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import { Check, Copy } from 'lucide-react';
-import { Button, type ButtonProps } from '@admin/components/ui/button';
+import { Check, Copy } from '@/components/icons';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { useCopyToClipboard } from '@admin/hooks/useCopyToClipboard';
 import { cn } from '@admin/lib/utils';
 

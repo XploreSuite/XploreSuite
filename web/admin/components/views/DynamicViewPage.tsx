@@ -6,8 +6,8 @@
 
 import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { ArrowLeft, Loader2 } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { resolveObject, resolveList, getDisplayProperty } from '@admin/lib/schemaResolver';
 import { coerceLabel } from '@admin/lib/objectOptions';

@@ -6,8 +6,8 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@admin/i18n';
-import { ArrowLeft, Zap } from 'lucide-react';
-import { Button } from '@admin/components/ui/button';
+import { ArrowLeft, Zap } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { FieldRow } from '@admin/components/forms/FieldRow';
 import { FormSectionCard } from '@admin/components/forms/FormSections';
 import { FormProvider } from '@admin/components/forms/FormProvider';
