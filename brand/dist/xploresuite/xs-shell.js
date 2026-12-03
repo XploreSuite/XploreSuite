@@ -110,7 +110,7 @@
   document.documentElement.classList.add('xs-has-bar');
 
   function normPath(p) {
-    // Bulwark puts a locale segment after its base path: /webmail/de/calendar -> /webmail/calendar
+    // The webmail puts a locale segment after its base path: /webmail/de/calendar -> /webmail/calendar
     return p.replace(/^(\/webmail)\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?(?=\/|$)/, '$1');
   }
   function currentApp() {
