@@ -114,6 +114,8 @@ export interface HostFailure {
   message?: string;
   /** Lead the user to 'save as'. Absent: true for locked/conflict/readOnly/notFound/noPermission. */
   offerSaveAs?: boolean;
+  /** XploreSuite: the host already told the user (its own dialog): the editor notes it in the status bar only (no alert, no 'save as'); the changes are kept. */
+  silent?: boolean;
 }
 
 export interface HostFolderRef {
@@ -333,7 +335,7 @@ declare global {
 export function mount(container: HTMLElement, init: IbisOfficeMount): Promise<IbisOfficeHandle> {
   const loader = window.IbisOffice;
   if (!loader?.mount) {
-    return Promise.reject(new Error('ibisOffice: the loader (main.js, with ?host=1) is not in this page'));
+    return Promise.reject(new Error('office: the loader (main.js, with ?host=1) is not in this page'));
   }
   return loader.mount(container, init);
 }
@@ -510,7 +512,7 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
       }
       if (!blank) {
         if (!sameOrigin) {
-          throw new IbisOfficeConnectError('originMismatch', 'ibisOffice: the iframe is not of the same origin as the host');
+          throw new IbisOfficeConnectError('originMismatch', 'office: the iframe is not of the same origin as the host');
         }
         loader = (win as Window).IbisOffice;
         if (loader) {
@@ -519,14 +521,14 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
       }
     }
     if (Date.now() > deadline) {
-      throw new IbisOfficeConnectError('loaderTimeout', 'ibisOffice: the loader did not start in time');
+      throw new IbisOfficeConnectError('loaderTimeout', 'office: the loader did not start in time');
     }
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   if (loader.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-    throw new IbisOfficeConnectError('protocolMismatch', `ibisOffice: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, ibisOffice ${loader.protocol})`);
+    throw new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, editor ${loader.protocol})`);
   }
-  const wait = timeoutPromise<never>(Math.max(1, deadline - Date.now()), new IbisOfficeConnectError('loaderTimeout', 'ibisOffice: the loader did not become ready in time'));
+  const wait = timeoutPromise<never>(Math.max(1, deadline - Date.now()), new IbisOfficeConnectError('loaderTimeout', 'office: the loader did not become ready in time'));
   try {
     await Promise.race([loader.ready, wait.promise]);
   } finally {
@@ -561,7 +563,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       window.removeEventListener('message', onHello);
-      reject(new IbisOfficeConnectError('helloTimeout', 'ibisOffice: no hello from the iframe in time'));
+      reject(new IbisOfficeConnectError('helloTimeout', 'office: no hello from the iframe in time'));
     }, timeoutMs);
     function onHello(event: MessageEvent): void {
       const data = event.data as { source?: string; type?: string; protocol?: number } | null;
@@ -571,7 +573,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
       clearTimeout(timer);
       window.removeEventListener('message', onHello);
       if (data.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-        reject(new IbisOfficeConnectError('protocolMismatch', `ibisOffice: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, ibisOffice ${String(data.protocol)})`));
+        reject(new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
       } else {
         resolve();
       }
@@ -588,7 +590,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   let onEvent = init.onEvent;
 
   const ready = new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new IbisOfficeConnectError('connectTimeout', 'ibisOffice: the iframe did not answer connect in time')), timeoutMs);
+    const timer = setTimeout(() => reject(new IbisOfficeConnectError('connectTimeout', 'office: the iframe did not answer connect in time')), timeoutMs);
     const first = (event: MessageEvent): void => {
       const data = event.data as { type?: string; message?: string } | null;
       if (data?.type === 'ready') {
@@ -596,7 +598,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
         resolve();
       } else if (data?.type === 'error') {
         clearTimeout(timer);
-        reject(new IbisOfficeConnectError('refused', data.message ?? 'ibisOffice: refused'));
+        reject(new IbisOfficeConnectError('refused', data.message ?? 'office: refused'));
       }
     };
     port.addEventListener('message', first);
@@ -674,13 +676,13 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   const request = <T>(method: string, params: unknown, transfer: Transferable[] = [], ms = 120000): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       if (destroyed) {
-        reject(new Error('ibisOffice: destroyed'));
+        reject(new Error('office: destroyed'));
         return;
       }
       const id = nextId++;
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error(`ibisOffice: ${method} timed out`));
+        reject(new Error(`office: ${method} timed out`));
       }, ms);
       pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
       port.postMessage({ id, method, params }, transfer);

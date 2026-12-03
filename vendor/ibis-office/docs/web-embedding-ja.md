@@ -203,7 +203,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 
 ### ホストが渡す関数（`host`）
 
-どれも省略でき、`Promise` を返します。失敗は `{ ok: false, reason, message?, offerSaveAs? }` で、`reason` は `locked`・`conflict`・`readOnly`・`noPermission`・`notFound`・`exists`・`tooLarge`・`unauthorized`・`network`・`other`、`message` は利用者に見せる文です（言語はホストが決めます）。
+どれも省略でき、`Promise` を返します。失敗は `{ ok: false, reason, message?, offerSaveAs?, silent? }` で（`silent: true` は XploreSuite の追加: ホストが自分のダイアログで知らせ済みのとき、エディターはステータスバーにだけ出し、警告も「名前を付けて保存」も出しません。変更は残ります）、`reason` は `locked`・`conflict`・`readOnly`・`noPermission`・`notFound`・`exists`・`tooLarge`・`unauthorized`・`network`・`other`、`message` は利用者に見せる文です（言語はホストが決めます）。
 
 | 関数 | 呼ばれるとき | 受け取るもの | 成功のときの戻り値 |
 |---|---|---|---|
