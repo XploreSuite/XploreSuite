@@ -1,4 +1,5 @@
 import type { ProAppTabKind } from "@/stores/pro-tab-store";
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 export interface TourStep {
   id: string;
@@ -115,14 +116,14 @@ export const BASE_TOUR_STEPS: TourStep[] = [
     placement: "left",
     view: "reader",
     beforeAction: () => {
-      // Click the "Welcome to Bulwark Mail!" email (or the first email) to open the viewer
+      // Click the "Welcome to XploreSuite Mail!" email (or the first email) to open the viewer
       const emailList = document.querySelector('[data-tour="email-list"]');
       if (!emailList) return;
       // Try to find the welcome email by subject text
       const items = emailList.querySelectorAll('.cursor-pointer');
       let target: HTMLElement | null = null;
       for (const item of items) {
-        if (item.textContent?.includes("Welcome to Bulwark Mail")) {
+        if (item.textContent?.includes(`Welcome to ${XS_PRODUCT}`)) {
           target = item as HTMLElement;
           break;
         }

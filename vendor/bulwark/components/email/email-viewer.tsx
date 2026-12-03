@@ -221,6 +221,7 @@ import { usePluginSender } from "@/hooks/use-plugin-sender";
 import { useBrandDomain } from "@/hooks/use-brand-domain";
 import { BrandVerifiedBadge } from "@/components/email/brand-verified-badge";
 import { MessageDetailsPanel, MessageRecipientsLine, senderCheckText } from "./message-details";
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /** The More menu's two drill-downs: a folder list and a tag list. */
 type MoreMenuSub = MessageSubmenuKey;
@@ -4594,14 +4595,14 @@ export function EmailViewer({
   if (!email) {
     if (isDemoMode) {
       const logoSrc = withBasePath(resolvedTheme === 'dark'
-        ? '/branding/Bulwark_Logo_with_Lettering_White_and_Color.svg'
-        : '/branding/Bulwark_Logo_with_Lettering_Dark_Color.svg');
+        ? '/branding/xploresuite/lockup-dark.svg'
+        : '/branding/xploresuite/lockup-light.svg');
       return shell(
         <div className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-gradient-to-br from-muted/30 to-muted/50">
           <div className="m-auto text-center p-8 max-w-md">
             <img
               src={logoSrc}
-              alt="Bulwark Mail"
+              alt={XS_PRODUCT}
               className="h-12 mx-auto mb-6"
             />
             <h2 className="text-xl font-semibold text-foreground mb-3">{tDemoWelcome('title')}</h2>

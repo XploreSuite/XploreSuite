@@ -9608,8 +9608,8 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
         receivedAt: new Date().toISOString(),
         from: [{ name: "GitHub", email: "notifications@github.com" }],
         to: [{ email: "you@example.com" }],
-        subject: "[bulwark-webmail] New pull request #42: Add OAuth2 module",
-        preview: "dependabot[bot] opened a pull request in bulwarkmail/webmail. This PR adds a comprehensive authentication module with OAuth2 PKCE support...",
+        subject: "[webmail] New pull request #42: Add OAuth2 module",
+        preview: "dependabot[bot] opened a pull request in example/webmail. This PR adds a comprehensive authentication module with OAuth2 PKCE support...",
         hasAttachment: false,
       },
       {

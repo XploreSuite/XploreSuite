@@ -45,7 +45,7 @@ const METADATA_END = '@metadata:end */';
 const NEXTCLOUD_BLOCK_MARKER = "### Nextcloud Mail: Filters ### DON'T EDIT ###";
 
 const BULWARK_EXTERNAL_HEADER_RE =
-  /^[ \t]*#[ \t]*---[ \t]*External rules \(managed outside Bulwark\)[ \t]*---[ \t]*\r?\n/m;
+  /^[ \t]*#[ \t]*---[ \t]*External rules \(managed outside [^()\r\n]+\)[ \t]*---[ \t]*\r?\n/m; // any product name (XploreSuite; older saves say Bulwark)
 
 const FIELD_FROM_HEADER: Record<string, FilterConditionField> = {
   from: 'from',

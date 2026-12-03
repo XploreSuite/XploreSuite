@@ -471,7 +471,7 @@ async function syncStalwartAuthContext(
       if (data.warning) console.warn(`[auth] ${data.warning}`);
     }
   } catch (error) {
-    debug.warn('auth', 'Failed to sync Stalwart auth context:', error);
+    debug.warn('auth', 'Failed to sync the server auth context:', error);
   }
 }
 

@@ -10,12 +10,13 @@ import { getByPath } from '../settings-search';
 const text = (key: string) => getByPath(en, key) as string;
 
 // Words that keep their capital inside a sentence-case label.
-const PROPER = /^(ASCII-armored|JMAP|Sieve|HTML|PGP|S\/MIME|TOTP|API|IPs|ASCII|BCC|Pro|Junk|Trash|Bulwark|Webmail|Siege|Spam|ID|URL|OAuth\/OIDC\)|\(OAuth\/OIDC\)|Mountain|View|Cc|To|ALL|ANY|Z|→|&)$/;
+const PROPER = /^(ASCII-armored|JMAP|Sieve|HTML|PGP|S\/MIME|TOTP|API|IPs|ASCII|BCC|Pro|Junk|Trash|Bulwark|XploreSuite|Webmail|Siege|Spam|ID|URL|OAuth\/OIDC\)|\(OAuth\/OIDC\)|Mountain|View|Cc|To|ALL|ANY|Z|→|&)$/;
 
 // Every word after the first, and each part of a hyphenated word after its
 // first part: "Sub-Addressing" counts "Addressing".
 function titleCaseWords(value: string): string[] {
-  const words = value.split(/\s+/).flatMap((word, i) => {
+  // XploreSuite: the product name ("XploreSuite Mail") is a proper noun
+  const words = value.replace(/XploreSuite Mail/g, 'XploreSuite').split(/\s+/).flatMap((word, i) => {
     const parts = word.split('-');
     return i === 0 ? parts.slice(1) : parts;
   });

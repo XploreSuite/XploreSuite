@@ -19,6 +19,7 @@
  * Stalwart doesn't treat as first-party reaches only what these name (no
  * scope: nothing but the session); 0.16 ignores them.
  */
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 export const STALWART_LOGIN_SCOPE = [
   'openid',
   'offline_access',
@@ -145,7 +146,7 @@ export const STALWART_LOOPBACK_REDIRECT_URI = 'http://127.0.0.1/bulwark-webmail/
  */
 export function stalwartClientRegistration(): Record<string, unknown> {
   return {
-    client_name: 'Bulwark Webmail',
+    client_name: XS_PRODUCT,
     redirect_uris: [STALWART_LOOPBACK_REDIRECT_URI],
     token_endpoint_auth_method: 'none',
     grant_types: ['authorization_code', 'refresh_token'],

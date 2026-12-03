@@ -8,6 +8,7 @@
 //   2. message/disposition-notification — the machine-readable fields
 // The optional third part (original message/headers) is omitted; RFC 8098 §3.1
 // permits a two-part report.
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 export interface MdnOptions {
   /** Address that requested the receipt (Disposition-Notification-To) — the MDN recipient. */
@@ -28,7 +29,7 @@ export interface MdnOptions {
   originalRecipient?: string;
   /** true => automatic-action (setting "always"); false => manual-action (user clicked send). */
   automatic?: boolean;
-  /** Reporting-UA value, e.g. "mail.dornig.de; Bulwark Webmail". */
+  /** Reporting-UA value, e.g. "mail.example.com; XploreSuite Mail" (product from brand/brand.json). */
   reportingUa?: string;
   /** Localized full Subject line. Defaults to "Read: <originalSubject>". */
   subject?: string;
@@ -141,7 +142,7 @@ export function buildMdnMessage(opts: MdnOptions): string {
     ? "automatic-action/MDN-sent-automatically; displayed"
     : "manual-action/MDN-sent-manually; displayed";
 
-  const reportingUa = stripHeaderControls(opts.reportingUa || "") || `${domain}; Bulwark Webmail`;
+  const reportingUa = stripHeaderControls(opts.reportingUa || "") || `${domain}; ${XS_PRODUCT}`;
 
   // Human-readable part. Caller passes a localized humanText; fall back to
   // English. Encoded as UTF-8/base64 below so any language survives.

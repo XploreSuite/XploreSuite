@@ -420,7 +420,7 @@ export const useAccountSecurityStore = create<AccountSecurityState>()((set, get)
       set({ isStalwart, isProbing: false });
       return isStalwart;
     } catch (error) {
-      debug.error('Stalwart probe failed:', error);
+      debug.error('Account security probe failed:', error);
       set({ isStalwart: false, isProbing: false });
       return false;
     }

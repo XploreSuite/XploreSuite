@@ -6,9 +6,14 @@
  * instead of the server's folder name. A name the user chose stays as it is.
  */
 
+// XploreSuite: our server names them "Calendar (<address>)" / "Address Book (<address>)" (or with the
+// brand name in front); accounts created before the rebrand keep the upstream "Stalwart …" names.
+import { XS_NAME } from "@/components/xploresuite/xs-brand.generated";
+const BRAND_RE = XS_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PREFIX = `(?:Stalwart |${BRAND_RE} )?`;
 const SERVER_DEFAULT_NAMES = {
-  calendar: /^Stalwart Calendar(?: \([^()]*\))?$/,
-  addressBook: /^Stalwart Address Book(?: \([^()]*\))?$/,
+  calendar: new RegExp(`^${PREFIX}Calendar(?: \\([^()]*\\))?$`),
+  addressBook: new RegExp(`^${PREFIX}Address Book(?: \\([^()]*\\))?$`),
 } as const;
 
 export type DefaultCollectionKind = keyof typeof SERVER_DEFAULT_NAMES;

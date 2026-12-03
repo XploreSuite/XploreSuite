@@ -91,6 +91,7 @@ import { noThirdPartyTraffic } from '../third-party-mode';
 import { openExternalLink } from '../plugin-hook-result';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
 import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /**
  * Methods only callable from the privileged (same-origin) tier. These expose
@@ -1191,7 +1192,7 @@ async function doCreatePRF(
     const credential = await navigator.credentials.create({
       publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
-        rp: { name: "Bulwark Webmail", id: rpId },
+        rp: { name: XS_PRODUCT, id: rpId },
         user: {
           id: crypto.getRandomValues(new Uint8Array(16)),
           name: name,
@@ -2091,7 +2092,7 @@ async function doAppGetInfo(): Promise<AppInfoView> {
   let config: Awaited<ReturnType<typeof fetchConfig>> | null = null;
   try { config = await fetchConfig(); } catch { config = null; }
   return {
-    product: 'Bulwark Mail',
+    product: XS_PRODUCT,
     name: config?.appName || 'Webmail',
     version: process.env.NEXT_PUBLIC_APP_VERSION || '',
     edition: IS_LITE ? 'lite' : 'full',

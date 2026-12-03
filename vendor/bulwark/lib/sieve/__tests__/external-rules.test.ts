@@ -189,7 +189,7 @@ describe('external rule preservation (issue #201)', () => {
 
       expect(script).toContain('# Rule: Bulwark Rule');
       expect(script).toContain('# Nextcloud Mail');
-      expect(script).toContain('# --- External rules (managed outside Bulwark) ---');
+      expect(script).toContain('# --- External rules (managed outside XploreSuite Mail) ---');
       const bulwarkIdx = script.indexOf('# Rule: Bulwark Rule');
       const externalIdx = script.indexOf('# Nextcloud Mail');
       expect(bulwarkIdx).toBeLessThan(externalIdx);
@@ -335,7 +335,7 @@ describe('external rule preservation (issue #201)', () => {
       expect(second).toBe(first);
       expect(third).toBe(first);
       expect(first).not.toMatch(/\n\n\n/);
-      expect(first).toContain('# --- External rules (managed outside Bulwark) ---\n# rule:[First]');
+      expect(first).toContain('# --- External rules (managed outside XploreSuite Mail) ---\n# rule:[First]');
       expect(first).toContain('}\n\n# rule:[Second]');
     });
   });
@@ -425,8 +425,19 @@ describe('external rule preservation (issue #201)', () => {
         });
       }
 
-      const headerCount = (script.match(/# --- External rules \(managed outside Bulwark\) ---/g) || []).length;
+      const headerCount = (script.match(/# --- External rules \(managed outside [^()\n]+\) ---/g) || []).length;
       expect(headerCount).toBe(1);
+    });
+
+    it('reads a script written under the upstream name and writes one header with the brand name', () => {
+      // XploreSuite: scripts saved before the rebrand carry "managed outside Bulwark".
+      const old = generateScript([makeBulwarkRule({ name: 'Test' })]) +
+        '\n# --- External rules (managed outside Bulwark) ---\n' + nextcloudScript;
+      const parsed = parseScript(old);
+      expect(parsed.rules.filter(r => r.originLabel === 'Nextcloud')).toHaveLength(1);
+      const script = generateScript(parsed.rules, parsed.vacation, { externalRequires: parsed.externalRequires });
+      expect(script).not.toContain('managed outside Bulwark');
+      expect((script.match(/# --- External rules \(managed outside [^()\n]+\) ---/g) || []).length).toBe(1);
     });
 
     it('ignores marker lines inside a rule value, so the value never turns into live Sieve', () => {

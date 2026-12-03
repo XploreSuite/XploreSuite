@@ -90,7 +90,7 @@ describe('checkPluginManifest', () => {
 
   it('refuses a plugin that needs a newer Bulwark', () => {
     expect(checkPluginManifest({ ...BASE, minAppVersion: '9.0.0' }, { appVersion: '1.9.2' }).errors.join())
-      .toMatch(/Needs Bulwark 9\.0\.0/);
+      .toMatch(/Needs XploreSuite Mail 9\.0\.0/);
   });
 
   it('refuses a privileged plugin without crypto:full', () => {

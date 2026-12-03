@@ -5,6 +5,7 @@ import { VACATION_FORWARD_MARKER, isValidVacationForward, normalizeVacationForwa
 import { isValidVacationAudience, normalizeVacationAudience } from '@/lib/sieve/vacation-audience';
 import { usesRegex } from '@/lib/sieve/regex';
 import { renderServerRules } from '@/lib/sieve/server-rules';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 const HEADER_MAP: Record<string, string> = {
   from: 'From',
@@ -614,7 +615,7 @@ export function generateScript(
     .filter((block) => block.length > 0);
   if (externalBlocks.length > 0) {
     lines.push('');
-    lines.push('# --- External rules (managed outside Bulwark) ---');
+    lines.push(`# --- External rules (managed outside ${XS_PRODUCT}) ---`);
     lines.push(externalBlocks.join('\n\n'));
   }
 

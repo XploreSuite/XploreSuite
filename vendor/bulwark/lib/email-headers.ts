@@ -2,6 +2,7 @@ import { AuthenticationResults } from './jmap/types';
 import { parseUnsubscribeUrls } from './validation';
 import { toAsciiDomain } from './idn';
 import { trustedAuthservIds } from './trusted-authserv';
+import { XS_NAME } from "@/components/xploresuite/xs-brand.generated";
 
 type SpfResult = 'pass' | 'fail' | 'softfail' | 'neutral' | 'none' | 'temperror' | 'permerror';
 type SpfEntry = NonNullable<NonNullable<AuthenticationResults['spf']>['all']>[number];
@@ -177,7 +178,12 @@ const SUBMISSION_PROTOCOL_RE = /\bwith\s+(?:UTF8)?(?:E?SMTP|LMTP)S?A\b/i;
  * the same words, but never in the place of that server's id and date.
  * Lower case, without a trailing dot.
  */
-const STALWART_RECEIVED_RE = /\bby\s+([^\s;()]+)\s+\(Stalwart SMTP\)\s+with\s+[a-z0-9]+\s+id\s+[a-z0-9]+\s*(?:;[^;]*)?$/i;
+// XploreSuite: the server names itself after the brand (brand/brand.json); mail received before the
+// rebrand still carries the upstream name.
+const STALWART_RECEIVED_RE = new RegExp(
+  String.raw`\bby\s+([^\s;()]+)\s+\((?:Stalwart|` + XS_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + String.raw`) SMTP\)\s+with\s+[a-z0-9]+\s+id\s+[a-z0-9]+\s*(?:;[^;]*)?$`,
+  'i',
+);
 
 function stalwartReceivedHost(value: string): string | undefined {
   const host = STALWART_RECEIVED_RE.exec(value)?.[1];

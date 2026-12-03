@@ -3,6 +3,7 @@ import { CALENDAR_PRESETS } from '@/lib/jmap/share-rights';
 import { demoAt, demoDate, demoISODate } from '../demo-utils';
 import { PRINCIPAL } from './directory';
 import { type Person, NORA, ALICE, BOB, PRIYA, AHMED, LISA, MICHAEL, SARAH, CARLOS, MARCUS, EMMA, DAVID, KENJI, JAMES } from './people';
+import { XS_NAME } from "@/components/xploresuite/xs-brand.generated";
 
 export const CAL = {
   work: 'demo-calendar-work',
@@ -239,7 +240,7 @@ export function createGoNoGoInvitationIcs(): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Meridian Labs//Bulwark Demo//EN',
+    `PRODID:-//Meridian Labs//${XS_NAME} Demo//EN`,
     'METHOD:REQUEST',
     'BEGIN:VEVENT',
     `UID:${event.uid}`,

@@ -17,6 +17,7 @@
  * their own and any failure means "not supported" for that account.
  */
 
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 export const METADATA_CAPABILITY = 'urn:ietf:params:jmap:metadata';
 export const BULWARK_NAMESPACE = 'org.bulwarkmail';
 /** Largest value Stalwart's default config takes in one namespace. */
@@ -40,7 +41,7 @@ export class MetadataRefusedError extends Error {
 }
 
 export class MetadataUnsupportedError extends Error {
-  constructor(message = 'This server keeps no metadata for Bulwark') {
+  constructor(message = `This server keeps no metadata for ${XS_PRODUCT}`) {
     super(message);
     this.name = 'MetadataUnsupportedError';
   }

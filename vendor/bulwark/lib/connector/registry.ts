@@ -31,6 +31,7 @@ import { ADMIN_PAGE_IDS, adminPath, isAdminPageId } from '@/lib/admin/admin-nav'
 import type { SettingsSearchTab } from '@/lib/settings-search';
 import { buildSettingsPath, buildFilesPath } from '@/lib/deep-links';
 import { RELEASE_VERSION } from '@/lib/release-version';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /**
  * Mirrors `SettingsSearchTab`, plus the ids of tabs that have since been
@@ -82,7 +83,7 @@ export interface Target {
 export const TARGETS: readonly Target[] = [
   {
     name: 'app',
-    label: 'Bulwark',
+    label: XS_PRODUCT,
     resolve: () => ({ path: '/mail' }),
   },
   {

@@ -2,6 +2,7 @@ import type { ContactCard, NameComponent, ContactOnlineService, AnniversaryDate,
 import { generateUUID } from "@/lib/utils";
 import { parseBase64DataUri } from "@/lib/data-uri";
 import { contactKeywordNames } from "@/lib/contacts/keywords";
+import { XS_NAME, XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 // Convert RFC 9553 AnniversaryDate (PartialDate|Timestamp|string) to a vCard
 // 4.0 date, which uses the ISO 8601 basic format (RFC 6350 §4.3.1): 19850412,
@@ -1179,7 +1180,7 @@ function buildContact(raw: Record<string, string[]>): ContactCard | null {
 
 // PRODID names the product that wrote the file, not the one that first made
 // the card, so the card's own prodId is not written back.
-const VCARD_PRODID = "-//Bulwark Mail//Bulwark Webmail//EN";
+const VCARD_PRODID = `-//${XS_NAME}//${XS_PRODUCT}//EN`;
 
 function hasUriScheme(value: string): boolean {
   return /^[a-z][a-z0-9+.-]*:/i.test(value);

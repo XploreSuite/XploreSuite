@@ -7,9 +7,9 @@ describe('totpIssuer', () => {
   });
 
   it('keeps Stalwart on a stock install', () => {
-    expect(totpIssuer('Webmail')).toBe('Stalwart');
-    expect(totpIssuer('')).toBe('Stalwart');
-    expect(totpIssuer('  ')).toBe('Stalwart');
-    expect(totpIssuer(undefined)).toBe('Stalwart');
+    expect(totpIssuer('Webmail')).toBe('XploreSuite');
+    expect(totpIssuer('')).toBe('XploreSuite');
+    expect(totpIssuer('  ')).toBe('XploreSuite');
+    expect(totpIssuer(undefined)).toBe('XploreSuite');
   });
 });
