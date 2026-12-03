@@ -64,7 +64,7 @@ function StatusSwitch({ checked, onChange, activeLabel, inactiveLabel }: {
     <div className="flex items-center gap-3">
       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
         checked
-          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+          ? 'bg-success-soft text-success'
           : 'bg-muted text-muted-foreground'
       }`}>
         {checked ? activeLabel : inactiveLabel}
@@ -526,7 +526,7 @@ export function VacationSettings() {
   if (error) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <div className="text-sm text-red-600 dark:text-red-400 py-4">
+        <div className="text-sm text-destructive py-4">
           {t('fetch_error')}
         </div>
       </SettingsSection>
@@ -543,7 +543,7 @@ export function VacationSettings() {
         ) : null}
       </div>
       {notRunning && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-amber-500/10 px-3 py-2 text-sm text-amber-600 dark:text-amber-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span className="flex-1 min-w-0">{t('warnings.not_running')}</span>
           <Button size="xs" variant="outline" onClick={() => void handleSave()} disabled={isSaving || hasBlockingError}>
@@ -762,7 +762,7 @@ function FieldMessage({ id, text, warning = false }: { id?: string; text: string
       id={id}
       className={cn(
         'flex items-start gap-1.5 -mt-1 pb-2 text-xs',
-        warning ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400',
+        warning ? 'text-warning' : 'text-destructive',
       )}
     >
       <AlertTriangle className="w-3.5 h-3.5 mt-px flex-shrink-0" />

@@ -137,10 +137,10 @@ The runtime image:
   by default are smtp 25, submissions 465, imaps 993, pop3s 995, sieve 4190, https 443 and
   http 8080 (`crates/common/src/manager/defaults.rs`); 587, 143 and 110 need a listener
   added in the admin UI first.
-- The entrypoint downloads nothing, and neither does the server by default: the admin web
-  UI (`embedded://xploresuite-admin`, our `web/admin` build), the ASN/Geo tables and the
-  spam-filter rules are embedded in the binary (`docs/egress.md`). Build the admin bundle
-  first (`tools/build-admin-ui.sh`, writes `build/web/xploresuite-admin.zip`): the server
+- The entrypoint downloads nothing, and neither does the server by default: the web app with
+  the admin console (our `web/` + `web/admin` build), the ASN/Geo tables and the
+  spam-filter rules are embedded in the binary (`docs/egress.md`). Build the web bundle
+  first (`tools/build-web.sh`, writes `build/web/xploresuite-web.zip`): the server
   build and the image include it at compile time.
 
 ## Single server

@@ -108,9 +108,9 @@ const icons = {
 // (repos/branding/APP.md).
 const iconStyles = {
   success: "text-muted-foreground",
-  error: "text-red-600 dark:text-red-400",
+  error: "text-(--xs-c-bad-fg)", // XploreSuite: theme tokens
   info: "text-muted-foreground",
-  warning: "text-amber-600 dark:text-amber-400",
+  warning: "text-(--xs-c-warn-fg)",
 };
 
 const progressBarStyles = {
@@ -285,7 +285,7 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
       )}
       style={
         flungTo !== null
-          ? { transform: `translateX(${flungTo}px)`, opacity: 0, transition: "transform 200ms ease-out, opacity 200ms ease-out" }
+          ? { transform: `translateX(${flungTo}px)`, opacity: 0, transition: "transform var(--xs-dur-base) var(--xs-ease-exit), opacity var(--xs-dur-base) var(--xs-ease-exit)" }
           : dragX !== 0
             ? { transform: `translateX(${dragX}px)`, opacity: Math.max(0.3, 1 - Math.abs(dragX) / 240) }
             : undefined

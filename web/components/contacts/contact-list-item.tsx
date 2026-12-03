@@ -57,7 +57,7 @@ export function ContactListItem({ contact, isSelected, isChecked, hasSelection, 
       position: fixed; top: -9999px; left: 0;
       padding: 8px 16px; background-color: var(--color-primary, #3b82f6);
       color: var(--color-primary-foreground, #ffffff); border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-size: 14px; font-weight: 500;
+      box-shadow: var(--xs-shadow-pop); font-size: 14px; font-weight: 500;
       z-index: 9999; white-space: nowrap; pointer-events: none;
     `;
     preview.textContent = ids.length === 1 && name ? name : t("drag_count", { count: ids.length });

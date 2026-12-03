@@ -312,7 +312,7 @@ function DefaultRow({ setting, policy, scopeId, onChange }: { setting: Presettab
         {scoped && !preset.own && preset.everyone !== undefined && (
           <p className={noteClass}>From Everyone</p>
         )}
-        {conflict && <p className="text-xs text-amber-700 dark:text-amber-400">{conflict}</p>}
+        {conflict && <p className="text-xs text-warning">{conflict}</p>}
       </div>
     </SettingItem>
   );

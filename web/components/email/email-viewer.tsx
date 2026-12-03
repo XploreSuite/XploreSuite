@@ -4935,10 +4935,10 @@ export function EmailViewer({
             data-overflow-priority="4"
             data-overflow-action="spam"
             data-testid="reader-not-spam"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer ? "order-1" : "hover:bg-emerald-50 dark:hover:bg-emerald-950/30")}
+            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer ? "order-1" : "hover:bg-success-soft")}
             title={t('spam.not_spam_title')}
           >
-            <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-emerald-600 dark:text-emerald-400")} />
+            <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-success")} />
             {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('spam.not_spam_title')}</span>}
           </Button>
         )}
@@ -5093,14 +5093,14 @@ export function EmailViewer({
               "flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0",
               mvViewer
                 ? "order-2"
-                : isInJunkFolder ? "hover:bg-emerald-50 dark:hover:bg-emerald-950/30" : "hover:bg-red-50 dark:hover:bg-red-950/30"
+                : isInJunkFolder ? "hover:bg-success-soft" : "hover:bg-destructive-soft"
             )}
             title={isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}
           >
             {isInJunkFolder ? (
-              <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-emerald-600 dark:text-emerald-400")} />
+              <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-success")} />
             ) : (
-              <ShieldAlert className={cn("h-4 w-4", !mvViewer && "text-red-600 dark:text-red-400")} />
+              <ShieldAlert className={cn("h-4 w-4", !mvViewer && "text-destructive")} />
             )}
             {showToolbarLabels && <span data-toolbar-label="" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}</span>}
           </Button>
@@ -5320,7 +5320,7 @@ export function EmailViewer({
     {!isScheduled && isMobile && moreMenuOpen && (
       <div
         className={cn(
-          "bg-black/50 z-[60]",
+          "bg-scrim z-[60]",
           isPaneScoped ? "absolute inset-0" : "fixed inset-0 sm:hidden",
         )}
         onClick={() => setMoreMenuOpen(false)}
@@ -5464,7 +5464,7 @@ export function EmailViewer({
                   >
                     <Star className={cn(
                       "w-4 h-4 lg:w-5 lg:h-5 transition-colors",
-                      isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
+                      isStarred ? "fill-warning text-warning" : "text-muted-foreground/40"
                     )} />
                   </IconButton>
                 )}
@@ -5703,7 +5703,7 @@ export function EmailViewer({
                           aria-label={isStarred ? t('unstar') : t('star')}
                           aria-pressed={!!isStarred}
                         >
-                          <Star className={cn("w-5 h-5", isStarred && "fill-amber-400 text-amber-400")} />
+                          <Star className={cn("w-5 h-5", isStarred && "fill-warning text-warning")} />
                         </button>)}
                         {!isDraft && !isScheduled && (
                           <button
@@ -6178,7 +6178,7 @@ export function EmailViewer({
                 onAuxClick={(e) => gateLinkClick(e, { emailId: email?.id })}
                 dangerouslySetInnerHTML={plainBodyHtml}
                 style={{
-                  ...(plainTextFont === 'mono' && { fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace' }),
+                  ...(plainTextFont === 'mono' && { fontFamily: 'var(--xs-font-mono)' }),
                   fontSize: reading.plainFontSize(14),
                   ...(reading.comfortableWidth && { maxWidth: '80ch', marginInline: 'auto' }),
                   lineHeight: '1.6',

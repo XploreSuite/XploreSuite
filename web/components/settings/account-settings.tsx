@@ -221,8 +221,8 @@ export function AccountSettings() {
         {/* Demo mode indicator */}
         {isDemoMode && (
           <SettingItem label={t('account_type_label')}>
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-600 dark:text-amber-400">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-warning">
+              <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
               {t('demo_account')}
             </span>
           </SettingItem>
@@ -448,7 +448,7 @@ function AccountRow({
             {toUnicodeEmail(text.title)}
           </span>
           {account.isDefault && (
-            <Star className="w-3 h-3 text-amber-500 flex-shrink-0 fill-amber-500" aria-label={labels.default} />
+            <Star className="w-3 h-3 text-warning flex-shrink-0 fill-warning" aria-label={labels.default} />
           )}
         </div>
         {text.subtitle && (
@@ -471,7 +471,7 @@ function AccountRow({
           <button
             type="button"
             onClick={onSetDefault}
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-amber-500 transition-colors"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-warning transition-colors"
             title={labels.setDefault}
             aria-label={labels.setDefault}
           >

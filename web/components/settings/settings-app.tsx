@@ -1213,7 +1213,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       )}
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-h-0", mvShell && "mb-4 mx-4")}>
       {!isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
           <NavigationRail
             collapsed
             quota={quota}

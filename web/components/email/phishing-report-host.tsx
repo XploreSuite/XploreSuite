@@ -91,7 +91,7 @@ export function PhishingReportHost() {
   return (
     <ModalWindow title={t('confirm_title')} onClose={cancel}>
       <div
-        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] animate-in fade-in duration-150"
+        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-center justify-center bg-scrim p-4 backdrop-blur-[1px] animate-in fade-in duration-150"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) cancel();
         }}

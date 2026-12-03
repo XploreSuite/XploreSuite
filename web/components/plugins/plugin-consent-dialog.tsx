@@ -29,7 +29,7 @@ export function PluginConsentDialog(): React.JSX.Element | null {
   return (
     <ModalWindow title={t('title', { name: current.pluginName })} onClose={() => resolveHead(false)}>
       <div
-        data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 p-4"
+        data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4"
         onMouseDown={(e) => { if (e.target === e.currentTarget) resolveHead(false); }}
       >
         <div

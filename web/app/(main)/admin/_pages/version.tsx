@@ -174,7 +174,7 @@ export function VersionPage() {
           )}
           {status?.advisory && (
             <SettingItem label="Advisory">
-              <span className="text-sm font-mono text-red-600 dark:text-red-400">{status.advisory}</span>
+              <span className="text-sm font-mono text-destructive">{status.advisory}</span>
             </SettingItem>
           )}
         </SettingsSection>
@@ -215,13 +215,13 @@ export function VersionPage() {
             </a>
           </SettingItem>
           <SettingItem label="Disabled by env" description="Set BULWARK_UPDATE_CHECK=off to disable.">
-            <span className={`text-sm font-medium ${data.disabledByEnv ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+            <span className={`text-sm font-medium ${data.disabledByEnv ? 'text-warning' : 'text-muted-foreground'}`}>
               {data.disabledByEnv ? 'Yes' : 'No'}
             </span>
           </SettingItem>
           {data.disabledByNoThirdPartyTraffic && (
             <SettingItem label="Off: no third-party traffic" description="NO_THIRD_PARTY_TRAFFIC is on, so this server never asks the version endpoint. See Users > Security.">
-              <span className="text-sm font-medium text-amber-600 dark:text-amber-400">Yes</span>
+              <span className="text-sm font-medium text-warning">Yes</span>
             </SettingItem>
           )}
         </SettingsSection>

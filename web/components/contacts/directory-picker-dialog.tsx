@@ -92,7 +92,7 @@ export function DirectoryPickerDialog({ client, onClose, onAdd }: DirectoryPicke
 
   return (
     <ModalWindow title={tSend("picker_title")} onClose={onClose}>
-      <div data-modal-backdrop="" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+      <div data-modal-backdrop="" className="fixed inset-0 bg-scrim flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
         <div
           ref={modalRef}
           role="dialog"

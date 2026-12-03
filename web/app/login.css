@@ -111,11 +111,11 @@ html[data-login-bg] .login-backdrop::after {
   border-radius: var(--radius-lg, 0.5rem);
   background: var(--color-card);
   color: var(--color-card-foreground);
-  box-shadow: 0 10px 30px -12px rgb(15 23 42 / 0.18), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  box-shadow: var(--xs-shadow-dlg);
 }
 
 :root.dark .login-card {
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+  box-shadow: var(--xs-shadow-dlg);
 }
 
 .login-footer {
@@ -132,11 +132,11 @@ html[data-login-bg] .login-backdrop::after {
  */
 html[data-login-bg] .login-panel {
   border-radius: var(--radius-lg, 0.5rem);
-  box-shadow: 0 10px 30px -12px rgb(15 23 42 / 0.18), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  box-shadow: var(--xs-shadow-dlg);
 }
 
 :root.dark[data-login-bg] .login-panel {
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+  box-shadow: var(--xs-shadow-dlg);
 }
 
 html[data-login-bg] .login-card {

@@ -282,7 +282,7 @@ export function EmailHoverActions({
         aria-haspopup={actionId === "tag" ? "menu" : undefined}
         aria-expanded={actionId === "tag" ? tagPickerOpen : undefined}
         className={cn(
-          "transition-colors duration-100 text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10",
+          "transition-colors duration-100 text-muted-foreground hover:bg-accent",
           // Gmail's are round 40px targets that darken rather than change hue.
           mountainView ? "p-2 rounded-full hover:text-foreground" : cn("p-1.5 rounded-md", className),
         )}
@@ -290,7 +290,7 @@ export function EmailHoverActions({
         <DisplayIcon
           className={cn(
             mountainView ? "w-5 h-5" : "w-4 h-4",
-            actionId === "star" && isStarred && "fill-amber-400 text-amber-400",
+            actionId === "star" && isStarred && "fill-warning text-warning",
           )}
         />
       </button>
@@ -310,7 +310,7 @@ export function EmailHoverActions({
             title={entry.label}
             aria-label={entry.label}
             className={cn(
-              "transition-colors duration-100 text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10",
+              "transition-colors duration-100 text-muted-foreground hover:bg-accent",
               mountainView ? "p-2 rounded-full hover:text-foreground" : "p-1.5 rounded-md hover:text-foreground",
             )}
           >

@@ -385,7 +385,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                     )}
 
                     {!identity.mayDelete && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 flex items-center gap-1">
+                      <p className="text-xs text-warning mt-2 flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" />
                         {t('cannot_delete')}
                       </p>

@@ -468,7 +468,7 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 bg-scrim backdrop-blur-[1px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
       onPointerDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget;
       }}

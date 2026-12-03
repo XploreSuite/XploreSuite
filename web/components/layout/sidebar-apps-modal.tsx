@@ -216,8 +216,8 @@ function ManagedAppsList() {
               <span className={cn(
                 'text-[0.625rem] px-1.5 py-0.5 rounded-full font-medium',
                 app.openMode === 'inline'
-                  ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400'
-                  : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+                  ? 'bg-info-soft text-info'
+                  : 'bg-muted text-foreground'
               )}>
                 {app.openMode === 'inline' ? t('inline_badge') : t('tab_badge')}
               </span>
@@ -343,8 +343,8 @@ export function SidebarAppsModal({ isOpen, onClose }: SidebarAppsModalProps) {
                   <span className={cn(
                     'text-[0.625rem] px-1.5 py-0.5 rounded-full font-medium',
                     app.openMode === 'inline'
-                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400'
-                      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+                      ? 'bg-info-soft text-info'
+                      : 'bg-muted text-foreground'
                   )}>
                     {app.openMode === 'inline' ? t('inline_badge') : t('tab_badge')}
                   </span>

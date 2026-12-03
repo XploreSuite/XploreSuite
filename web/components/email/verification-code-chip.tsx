@@ -62,11 +62,11 @@ export function VerificationCodeChip({ code, variant = "default", className }: V
         : cn(CHIP_BOX_CLASS, "flex-shrink-0 bg-background/60 font-medium text-foreground hover:bg-muted", className)}
     >
       {variant === "mountain-view" ? (
-        <span className={cn(MV_CHIP_BADGE_CLASS, copied ? "bg-success" : "bg-amber-500")}>
+        <span className={cn(MV_CHIP_BADGE_CLASS, copied ? "bg-success" : "bg-warning")}>
           <Icon className={MV_CHIP_BADGE_ICON_CLASS} />
         </span>
       ) : (
-        <Icon className={cn(CHIP_ICON_CLASS, copied ? "text-success" : "text-amber-600 dark:text-amber-400")} />
+        <Icon className={cn(CHIP_ICON_CLASS, copied ? "text-success" : "text-warning")} />
       )}
       <span className="font-mono tracking-wide">{code}</span>
     </button>

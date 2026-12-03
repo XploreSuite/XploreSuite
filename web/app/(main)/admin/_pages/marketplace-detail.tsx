@@ -419,7 +419,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
               <Button
                 size="sm"
                 variant={previewIsInstalled ? 'outline' : 'default'}
-                className={cn('gap-1.5', previewDirection > 0 && !previewIsInstalled && 'bg-blue-600 text-white hover:bg-blue-700')}
+                className={cn('gap-1.5', previewDirection > 0 && !previewIsInstalled && 'bg-primary text-primary-foreground hover:bg-primary/90')}
                 onClick={() => handleInstall(preview.version)}
                 disabled={!!busy || !canInstallPreview}
                 title={!previewFits
@@ -537,7 +537,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
               {preview && <span>Previewing v{preview.version}{preview.channel === 'beta' ? ' (beta)' : ''}</span>}
               {bundle.size > 0 && <span>Bundle: {fmtSize(bundle.size)}</span>}
               {bundle.signature?.status === 'verified' && (
-                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400" title={`Signed by the directory, key ${bundle.signature.keyId}`}>
+                <span className="inline-flex items-center gap-1 text-success" title={`Signed by the directory, key ${bundle.signature.keyId}`}>
                   <ShieldCheck className="h-3 w-3" /> Signed by the directory
                 </span>
               )}
@@ -621,8 +621,8 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
                       <td className={cn(tdClass, 'whitespace-nowrap text-xs text-muted-foreground')}>{fmtSize(v.size)}</td>
                       <td className={cn(tdClass, 'text-xs')}>
                         <div className="flex flex-col items-start gap-1">
-                          {isInstalled && <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><Check className="h-3 w-3" /> Installed</span>}
-                          {v.yanked && <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300" title={v.yanked.reason ?? undefined}><AlertTriangle className="h-3 w-3" /> Withdrawn</span>}
+                          {isInstalled && <span className="inline-flex items-center gap-1 text-success"><Check className="h-3 w-3" /> Installed</span>}
+                          {v.yanked && <span className="inline-flex items-center gap-1 text-warning" title={v.yanked.reason ?? undefined}><AlertTriangle className="h-3 w-3" /> Withdrawn</span>}
                           {!runs && <span className="text-muted-foreground">Not for v{CURRENT_APP_VERSION}</span>}
                           {kept && !isInstalled && <span className="inline-flex items-center gap-1 text-muted-foreground"><RotateCcw className="h-3 w-3" /> Kept here</span>}
                         </div>
@@ -726,7 +726,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
                       className={cn(
                         'flex items-start gap-2 rounded-md px-2 py-1.5 text-sm',
                         risky
-                          ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
+                          ? 'bg-warning-soft text-warning'
                           : 'bg-muted/50 text-foreground',
                       )}
                     >
@@ -836,8 +836,8 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
 
 const NOTICE_TONES = {
   danger: 'border-destructive/30 bg-destructive/10 text-destructive',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300',
-  info: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300',
+  warning: 'border-warning/40 bg-warning-soft text-warning',
+  info: 'border-info/40 bg-info-soft text-info',
 } as const;
 
 function Notice({ tone, title, children }: { tone: 'info' | 'warning' | 'danger'; title: string; children?: React.ReactNode }) {

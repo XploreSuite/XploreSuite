@@ -166,7 +166,7 @@ function AppForm({
         >
           <span
             className={cn(
-              "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+              "inline-block h-3.5 w-3.5 rounded-full bg-background transition-transform",
               formData.showOnMobile ? "translate-x-4.5" : "translate-x-0.5"
             )}
           />
@@ -218,7 +218,7 @@ function ManagedAppsSection() {
               <span className={cn(
                 "text-[0.625rem] px-1.5 py-0.5 rounded-full flex-shrink-0",
                 app.openMode === "inline"
-                  ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                  ? "bg-info/10 text-info"
                   : "bg-muted text-muted-foreground"
               )}>
                 {app.openMode === "inline" ? tApps("inline_badge") : tApps("tab_badge")}
@@ -346,7 +346,7 @@ export function SidebarAppsSettings() {
                 <span className={cn(
                   "text-[0.625rem] px-1.5 py-0.5 rounded-full flex-shrink-0",
                   app.openMode === "inline"
-                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                    ? "bg-info/10 text-info"
                     : "bg-muted text-muted-foreground"
                 )}>
                   {app.openMode === "inline" ? tApps("inline_badge") : tApps("tab_badge")}

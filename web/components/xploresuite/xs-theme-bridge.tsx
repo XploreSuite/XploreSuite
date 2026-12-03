@@ -9,14 +9,17 @@
 //   - on load and on every 'xs-themechange' (the bar's toggle, another tab, the
 //     system switching while on 'system'): Bulwark takes the product preference;
 //   - when Bulwark's Settings > Appearance changes the mode: the product
-//     preference follows, through the shell when it is there.
+//     preference follows, through the theme runtime (which also sets data-xs-mode
+//     and tells the shell).
+// It also starts the theme choice and its sync (stores/xs-theme-store): which of the
+// five themes, the organisation default or lock, the user's devices in step.
 import { useEffect } from "react";
 import { useThemeStore } from "@/stores/theme-store";
+import { setModePreference } from "@/components/ui/theme/theme-runtime";
+import { startXsThemeSync } from "@/stores/xs-theme-store";
 
 type Pref = "light" | "dark" | "system";
 const KEY = "xs-theme";
-
-type Shell = { setThemePreference?: (p: Pref) => void };
 
 function readPref(): Pref {
   try {
@@ -27,15 +30,12 @@ function readPref(): Pref {
 }
 
 function writePref(p: Pref): void {
-  const shell = (window as { XploreSuiteShell?: Shell }).XploreSuiteShell;
-  if (shell?.setThemePreference) shell.setThemePreference(p);
-  else {
-    try { localStorage.setItem(KEY, p); } catch { /* storage unavailable */ }
-  }
+  setModePreference(p);
 }
 
 export function XsThemeBridge() {
   useEffect(() => {
+    startXsThemeSync();
     const store = useThemeStore;
     const follow = (p: Pref) => {
       if (store.getState().theme !== p) store.getState().setTheme(p, { chosen: p !== "system" });

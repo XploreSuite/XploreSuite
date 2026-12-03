@@ -20,7 +20,7 @@ export interface OAuthStatusAction {
 export interface OAuthStatusCardProps {
   /** Icon badge shown below the logo (defaults to a spinner) */
   icon?: AppIcon;
-  /** Tailwind color classes for the icon badge, e.g. "bg-green-500/10 text-green-600" */
+  /** Tailwind color classes for the icon badge, e.g. "bg-success/10 text-success" */
   iconClassName?: string;
   title: string;
   message?: string;
@@ -58,7 +58,7 @@ export function OAuthStatusCard({
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center bg-linear-to-br from-background via-background to-muted/20 px-4 py-10">
       <div className="w-full max-w-100 mx-auto">
-        <div className="rounded-2xl border border-border/60 bg-background/80 backdrop-blur-sm shadow-xl shadow-black/5 dark:shadow-black/20 overflow-hidden">
+        <div className="rounded-2xl border border-border/60 bg-background/80 backdrop-blur-sm shadow-xl overflow-hidden">
           {/* Header with instance branding */}
           <div className="px-8 pt-10 pb-6 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 mb-5">

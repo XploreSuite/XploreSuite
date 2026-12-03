@@ -237,7 +237,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
         )}
 
         {error && (
-          <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400" data-testid="template-save-error">{error}</p>
+          <p role="alert" className="mb-3 text-sm text-destructive" data-testid="template-save-error">{error}</p>
         )}
 
         {editable && isCreating && (
@@ -283,7 +283,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                     <Star
                       className={cn(
                         'w-4 h-4 transition-colors',
-                        template.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground'
+                        template.isFavorite ? 'fill-warning text-warning' : 'text-muted-foreground'
                       )}
                     />
                   </IconButton>
@@ -307,7 +307,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                     </p>
                   )}
                   {isPersonal && actions.localOnly[template.id] && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400 mt-1" data-testid="template-local-only">
+                    <p className="text-xs text-warning mt-1" data-testid="template-local-only">
                       {actions.localOnly[template.id] === 'too-large' ? tOrg('local_only_too_large') : tOrg('local_only_no_room')}
                     </p>
                   )}

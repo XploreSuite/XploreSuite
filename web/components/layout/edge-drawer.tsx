@@ -22,7 +22,7 @@ export function DrawerScrim({ onClose, contained, className, "data-testid": test
       aria-hidden="true"
       data-testid={testId}
       data-drawer-scrim=""
-      className={cn("inset-0 bg-black/50 z-40", contained ? "absolute" : "fixed", className)}
+      className={cn("inset-0 bg-scrim z-40", contained ? "absolute" : "fixed", className)}
       onClick={() => onClose()}
     />
   );

@@ -878,7 +878,7 @@ function ImageItem({ label, description, previewOn, accept, value, badge, placeh
             <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />
             <div className={cn(
               'h-8 w-auto rounded flex items-center justify-center px-2',
-              previewOn === 'dark' ? 'bg-neutral-900' : previewOn === 'light' ? 'border border-border bg-white' : 'bg-muted',
+              previewOn === 'dark' ? 'bg-foreground' : previewOn === 'light' ? 'border border-border bg-white' : 'bg-muted',
             )}>
               {/* The key: a URL that failed while it was being typed hides the image, and the next one must show again. */}
               <img

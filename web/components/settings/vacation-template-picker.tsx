@@ -97,7 +97,7 @@ export function VacationTemplatePicker({ library, base, onApply }: {
                   className={FIELD}
                 />
                 {tried && addressError
-                  ? <p id={`${id}-deputy-error`} className="mt-1 text-xs text-red-600 dark:text-red-400">{t('deputy_missing')}</p>
+                  ? <p id={`${id}-deputy-error`} className="mt-1 text-xs text-destructive">{t('deputy_missing')}</p>
                   : <p id={`${id}-deputy-hint`} className="mt-1 text-xs text-muted-foreground">{t('deputy_hint')}</p>}
               </div>
             )}
@@ -114,7 +114,7 @@ export function VacationTemplatePicker({ library, base, onApply }: {
                   aria-invalid={tried && nameError}
                   className={FIELD}
                 />
-                {tried && nameError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('deputy_name_missing')}</p>}
+                {tried && nameError && <p className="mt-1 text-xs text-destructive">{t('deputy_name_missing')}</p>}
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3">

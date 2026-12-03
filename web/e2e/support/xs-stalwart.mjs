@@ -1,0 +1,611 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// XploreSuite e2e: one dependency-free process on 127.0.0.1 that plays the
+// mail server for the web bundle, so the browser tests need no real server and
+// never leave the machine.
+//
+//   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=4190
+//     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web]
+//
+// Two halves, one origin (as with a real Stalwart, the app is same-origin with
+// its server):
+//
+//   - The Application host: every path whose first segment is a mount prefix
+//     is answered by emulateStalwartRequest (scripts/lite/lib.mjs, the same
+//     code scripts/lite/serve.mjs --stalwart uses): exact zip-entry lookup,
+//     otherwise the root index.html with <base href> and the OAuth client id
+//     meta tag rewritten, Stalwart's MIME map and cache headers. The first
+//     prefix is the home mount (/webmail); /admin and /account are the
+//     section mounts of the one bundle.
+//   - A stand-in for Stalwart's own routes (the reserved first segments:
+//     /.well-known, /auth, /api, /jmap): OAuth 2 authorization code + PKCE
+//     with a small sign-in form, token and refresh (rotating), revocation;
+//     the JMAP session and a generic JMAP method responder with a little mail
+//     data; the admin console's /api/schema and /api/account.
+//
+// Test control (not a Stalwart route, never mounted): /__xs-mock/
+//   POST /__xs-mock/reset              forget tokens and the log, scenario "admin"
+//   POST /__xs-mock/scenario?name=...  admin | setup | forbidden | schema-error
+//   POST /__xs-mock/expire-access      every access token stops working (refresh tokens still do)
+//   POST /__xs-mock/expire-all         every access and refresh token stops working
+//   GET  /__xs-mock/log                requests seen (method, path, status), revoked and live refresh tokens
+//
+// Scenarios: "admin" (a set-up server, full rights), "setup" (a server that
+// waits for its first-run setup: only the bootstrap object is visible),
+// "forbidden" (the account may not administer: /api/schema and /api/account
+// answer 403), "schema-error" (/api/schema answers 500, as a server mid-restart).
+//
+// It binds 127.0.0.1 only and makes no outgoing connection.
+/* global Buffer, URL, URLSearchParams, setInterval, clearInterval, process, console */
+import { createHash, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import { readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, listZipEntries, readZipEntry } from "../../scripts/lite/lib.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const HOST = "127.0.0.1";
+
+export const E2E_USER = "admin@example.test";
+export const E2E_PASSWORD = "xs-e2e-password";
+export const E2E_ACCOUNT_ID = "c1";
+
+function argValue(argv, name) {
+  const hit = argv.find((a) => a.startsWith(`--${name}=`));
+  return hit === undefined ? undefined : hit.slice(name.length + 3);
+}
+
+function loadEntries(source) {
+  const stat = statSync(source);
+  if (stat.isFile()) {
+    const buffer = readFileSync(source);
+    return new Map(listZipEntries(buffer).map((entry) => [entry.name, readZipEntry(buffer, entry)]));
+  }
+  return new Map(collectZipEntries(source).map(({ name, data }) => [name, data]));
+}
+
+// ---------------------------------------------------------------------------
+// Mail data and the admin schema
+// ---------------------------------------------------------------------------
+
+const RIGHTS = {
+  mayReadItems: true, mayAddItems: true, mayRemoveItems: true, maySetSeen: true, maySetKeywords: true,
+  mayCreateChild: true, mayRename: true, mayDelete: true, maySubmit: true,
+};
+
+function mailbox(id, name, role, sortOrder, total = 0, unread = 0) {
+  return {
+    id, name, parentId: null, role, sortOrder, totalEmails: total, unreadEmails: unread,
+    totalThreads: total, unreadThreads: unread, myRights: RIGHTS, isSubscribed: true,
+  };
+}
+
+const FIXTURES = {
+  Mailbox: [
+    mailbox("mb-inbox", "Inbox", "inbox", 1),
+    mailbox("mb-drafts", "Drafts", "drafts", 2),
+    mailbox("mb-sent", "Sent", "sent", 3),
+    mailbox("mb-archive", "Archive", "archive", 4),
+    mailbox("mb-junk", "Junk", "junk", 5),
+    mailbox("mb-trash", "Trash", "trash", 6),
+  ],
+  Identity: [
+    { id: "id-1", name: "E2E Admin", email: E2E_USER, replyTo: null, bcc: null, textSignature: "", htmlSignature: "", mayDelete: false },
+  ],
+  "x:Domain": [
+    { id: "d1", name: "example.test", description: "Primary domain" },
+    { id: "d2", name: "example.org", description: null },
+  ],
+};
+
+const SINGLETONS = {
+  VacationResponse: { isEnabled: false, fromDate: null, toDate: null, subject: null, textBody: null, htmlBody: null },
+  "x:SystemSettings": { defaultHostname: "mail.example.test" },
+  "x:Bootstrap": { serverHostname: "", defaultDomain: "" },
+};
+
+const SCHEMA = JSON.parse(readFileSync(join(HERE, "fixtures", "admin-schema.json"), "utf8"));
+delete SCHEMA._comment;
+
+const ADMIN_PERMISSIONS = SCHEMA.enums.Permission.map((p) => p.name).filter((p) => !p.startsWith("bootstrap"));
+const SETUP_PERMISSIONS = ["bootstrapGet", "bootstrapUpdate"];
+
+function jmapSession() {
+  const mailCapability = {
+    maxMailboxesPerEmail: null, maxMailboxDepth: 10, maxSizeMailboxName: 255,
+    maxSizeAttachmentsPerEmail: 50_000_000, emailQuerySortOptions: ["receivedAt", "from", "to", "subject", "size"],
+    mayCreateTopLevelMailbox: true,
+  };
+  return {
+    capabilities: {
+      "urn:ietf:params:jmap:core": {
+        maxSizeUpload: 50_000_000, maxConcurrentUpload: 4, maxSizeRequest: 10_000_000, maxConcurrentRequests: 4,
+        maxCallsInRequest: 32, maxObjectsInGet: 500, maxObjectsInSet: 500, collationAlgorithms: ["i;ascii-casemap", "i;unicode-casemap"],
+      },
+      "urn:ietf:params:jmap:mail": {},
+      "urn:ietf:params:jmap:submission": {},
+      "urn:ietf:params:jmap:vacationresponse": {},
+      "urn:stalwart:jmap": {},
+    },
+    accounts: {
+      [E2E_ACCOUNT_ID]: {
+        name: E2E_USER,
+        isPersonal: true,
+        isReadOnly: false,
+        accountCapabilities: {
+          "urn:ietf:params:jmap:mail": mailCapability,
+          "urn:ietf:params:jmap:submission": { maxDelayedSend: 0, submissionExtensions: {} },
+          "urn:ietf:params:jmap:vacationresponse": {},
+          "urn:stalwart:jmap": {},
+        },
+      },
+    },
+    primaryAccounts: {
+      "urn:ietf:params:jmap:core": E2E_ACCOUNT_ID,
+      "urn:ietf:params:jmap:mail": E2E_ACCOUNT_ID,
+      "urn:ietf:params:jmap:submission": E2E_ACCOUNT_ID,
+      "urn:ietf:params:jmap:vacationresponse": E2E_ACCOUNT_ID,
+      "urn:stalwart:jmap": E2E_ACCOUNT_ID,
+    },
+    username: E2E_USER,
+    apiUrl: "/jmap/",
+    downloadUrl: "/jmap/download/{accountId}/{blobId}/{name}?accept={type}",
+    uploadUrl: "/jmap/upload/{accountId}/",
+    eventSourceUrl: "/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}",
+    state: "s1",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Generic JMAP responder
+// ---------------------------------------------------------------------------
+
+/** RFC 8620 3.7 result reference path: a JSON pointer where `*` maps over an array. */
+function evaluatePointer(value, path) {
+  const tokens = String(path).split("/").slice(1).map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"));
+  let current = [value];
+  let mapped = false;
+  for (const token of tokens) {
+    const next = [];
+    for (const item of current) {
+      if (token === "*") {
+        if (!Array.isArray(item)) throw new Error("not an array");
+        mapped = true;
+        for (const element of item) next.push(element);
+      } else {
+        if (item === null || typeof item !== "object" || !(token in item)) throw new Error(`no ${token}`);
+        next.push(item[token]);
+      }
+    }
+    current = next;
+  }
+  if (!mapped) return current[0];
+  return current.flatMap((v) => (Array.isArray(v) ? v : [v]));
+}
+
+function resolveReferences(args, previous) {
+  const out = {};
+  for (const [key, value] of Object.entries(args ?? {})) {
+    if (!key.startsWith("#")) {
+      out[key] = value;
+      continue;
+    }
+    const ref = previous.get(value?.resultOf);
+    if (!ref || ref.name !== value.name) throw new Error("invalidResultReference");
+    out[key.slice(1)] = evaluatePointer(ref.result, value.path);
+  }
+  return out;
+}
+
+function recordsOf(type) {
+  return FIXTURES[type] ?? [];
+}
+
+let setCounter = 0;
+
+function answer(type, method, args) {
+  const accountId = args.accountId ?? E2E_ACCOUNT_ID;
+  switch (method) {
+    case "echo":
+      return args;
+    case "get": {
+      const singleton = SINGLETONS[type];
+      if (singleton) {
+        const wanted = args.ids ?? ["singleton"];
+        return {
+          accountId, state: "s1",
+          list: wanted.includes("singleton") ? [{ id: "singleton", ...singleton }] : [],
+          notFound: wanted.filter((id) => id !== "singleton"),
+        };
+      }
+      const records = recordsOf(type);
+      const ids = args.ids ?? null;
+      return {
+        accountId, state: "s1",
+        list: ids === null ? records : records.filter((r) => ids.includes(r.id)),
+        notFound: ids === null ? [] : ids.filter((id) => !records.some((r) => r.id === id)),
+      };
+    }
+    case "query": {
+      const all = recordsOf(type).map((r) => r.id);
+      const position = Math.max(0, Number(args.position ?? 0));
+      const limit = args.limit == null ? all.length : Number(args.limit);
+      return {
+        accountId, queryState: "q1", canCalculateChanges: false, position,
+        ids: all.slice(position, position + limit),
+        ...(args.calculateTotal ? { total: all.length } : {}),
+      };
+    }
+    case "changes":
+      return {
+        accountId, oldState: args.sinceState ?? "s1", newState: "s1", hasMoreChanges: false,
+        created: [], updated: [], destroyed: [], ...(type === "Mailbox" ? { updatedProperties: null } : {}),
+      };
+    case "queryChanges":
+      return { accountId, oldQueryState: args.sinceQueryState ?? "q1", newQueryState: "q1", added: [], removed: [], total: recordsOf(type).length };
+    case "set": {
+      const created = {};
+      for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
+      const updated = {};
+      for (const id of Object.keys(args.update ?? {})) updated[id] = null;
+      return {
+        accountId, oldState: "s1", newState: "s1",
+        created: Object.keys(created).length ? created : null,
+        updated: Object.keys(updated).length ? updated : null,
+        destroyed: args.destroy?.length ? args.destroy : null,
+        notCreated: null, notUpdated: null, notDestroyed: null,
+      };
+    }
+    default:
+      return { error: { type: "unknownMethod", description: `${type}/${method} is not part of the test server` } };
+  }
+}
+
+function jmapAnswer(request) {
+  const previous = new Map();
+  const methodResponses = [];
+  for (const call of Array.isArray(request?.methodCalls) ? request.methodCalls : []) {
+    const [name, rawArgs, callId] = call;
+    let args;
+    try {
+      args = resolveReferences(rawArgs, previous);
+    } catch {
+      methodResponses.push(["error", { type: "invalidResultReference" }, callId]);
+      continue;
+    }
+    const [type, method] = String(name).split("/");
+    const result = answer(type, method, args);
+    if (result && result.error) {
+      methodResponses.push(["error", result.error, callId]);
+      continue;
+    }
+    methodResponses.push([name, result, callId]);
+    previous.set(callId, { name, result });
+  }
+  return { methodResponses, sessionState: "s1" };
+}
+
+// ---------------------------------------------------------------------------
+// HTTP helpers
+// ---------------------------------------------------------------------------
+
+function readBody(req) {
+  return new Promise((resolveBody, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > 5_000_000) {
+        reject(new Error("body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolveBody(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, body, headers = {}) {
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers });
+  res.end(JSON.stringify(body));
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+  res.end(html);
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+const base64url = (buffer) => buffer.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const token = (prefix) => `${prefix}-${base64url(randomBytes(18))}`;
+
+// ---------------------------------------------------------------------------
+// The server
+// ---------------------------------------------------------------------------
+
+export function createXsStalwart({ entries, prefixes, oauthClientId }) {
+  const home = prefixes[0];
+  const state = {
+    scenario: "admin",
+    codes: new Map(),
+    access: new Map(),
+    refresh: new Map(),
+    revoked: [],
+    log: [],
+  };
+
+  function reset() {
+    state.scenario = "admin";
+    state.codes.clear();
+    state.access.clear();
+    state.refresh.clear();
+    state.revoked.length = 0;
+    state.log.length = 0;
+  }
+
+  function issueTokens(grant) {
+    const access = token("at");
+    const refresh = token("rt");
+    state.access.set(access, { ...grant, expiresAt: Date.now() + 3600_000 });
+    state.refresh.set(refresh, { ...grant, access });
+    return { access_token: access, token_type: "Bearer", expires_in: 3600, refresh_token: refresh, scope: grant.scope };
+  }
+
+  function bearer(req) {
+    const header = req.headers.authorization ?? "";
+    const match = /^Bearer\s+(.+)$/i.exec(header);
+    if (!match) return null;
+    const grant = state.access.get(match[1].trim());
+    if (!grant || grant.expiresAt < Date.now()) return null;
+    return grant;
+  }
+
+  function signInPage(res, status, params, error) {
+    const hidden = Object.entries(params)
+      .map(([k, v]) => `<input type="hidden" name="${escapeHtml(k)}" value="${escapeHtml(v)}">`)
+      .join("");
+    sendHtml(res, status, `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign in - test identity provider</title></head>
+<body><main>
+<h1>Sign in</h1>
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<form method="post" action="/auth/authorize">
+${hidden}
+<label>Email <input name="username" type="email" autocomplete="username" required></label>
+<label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button>
+</form>
+</main></body></html>`);
+  }
+
+  /** The authorization request's own problems (empty: fine). */
+  function authorizeProblems(params, origin) {
+    const problems = [];
+    if (params.response_type !== "code") problems.push("response_type must be code");
+    if (params.client_id !== oauthClientId) problems.push(`unknown client_id ${params.client_id}`);
+    if (params.redirect_uri !== `${origin}${home}/oauth/callback`) problems.push(`redirect_uri ${params.redirect_uri} is not registered`);
+    if (!params.code_challenge || params.code_challenge_method !== "S256") problems.push("PKCE S256 is required");
+    if (!params.state) problems.push("state is required");
+    return problems;
+  }
+
+  async function stalwartRoute(req, res, url, origin) {
+    const path = url.pathname;
+    const method = req.method ?? "GET";
+
+    if (method === "GET" && (path === "/.well-known/oauth-authorization-server" || path === "/.well-known/openid-configuration")) {
+      return sendJson(res, 200, {
+        issuer: origin,
+        authorization_endpoint: "/auth/authorize",
+        token_endpoint: "/auth/token",
+        revocation_endpoint: "/auth/revoke",
+        scopes_supported: ["openid", "email", "profile", "offline_access"],
+        response_types_supported: ["code"],
+        grant_types_supported: ["authorization_code", "refresh_token"],
+        code_challenge_methods_supported: ["S256"],
+        token_endpoint_auth_methods_supported: ["none"],
+      });
+    }
+
+    if (path === "/auth/authorize") {
+      const params = method === "POST"
+        ? Object.fromEntries(new URLSearchParams(await readBody(req)))
+        : Object.fromEntries(url.searchParams);
+      const { username, password, ...request } = params;
+      const problems = authorizeProblems(request, origin);
+      if (problems.length) return sendHtml(res, 400, `<!DOCTYPE html><title>Bad request</title><p role="alert">${escapeHtml(problems.join("; "))}</p>`);
+      if (method === "GET") return signInPage(res, 200, request, null);
+      if (method !== "POST") return sendJson(res, 405, { error: "method_not_allowed" });
+      if (username !== E2E_USER || password !== E2E_PASSWORD) return signInPage(res, 401, request, "Wrong email or password.");
+      const code = token("code");
+      state.codes.set(code, {
+        clientId: request.client_id, redirectUri: request.redirect_uri, challenge: request.code_challenge,
+        scope: request.scope ?? "", user: username, expiresAt: Date.now() + 60_000,
+      });
+      const target = new URL(request.redirect_uri);
+      target.searchParams.set("code", code);
+      target.searchParams.set("state", request.state);
+      res.writeHead(302, { location: target.toString(), "cache-control": "no-store" });
+      return res.end();
+    }
+
+    if (path === "/auth/token" && method === "POST") {
+      const form = new URLSearchParams(await readBody(req));
+      const grantType = form.get("grant_type");
+      if (grantType === "authorization_code") {
+        const code = form.get("code") ?? "";
+        const grant = state.codes.get(code);
+        state.codes.delete(code); // one attempt per code, right or wrong
+        if (!grant || grant.expiresAt < Date.now()) return sendJson(res, 400, { error: "invalid_grant" });
+        if (form.get("client_id") !== grant.clientId || form.get("redirect_uri") !== grant.redirectUri) {
+          return sendJson(res, 400, { error: "invalid_grant", error_description: "client or redirect_uri differs from the authorization request" });
+        }
+        const verifier = form.get("code_verifier") ?? "";
+        if (base64url(createHash("sha256").update(verifier).digest()) !== grant.challenge) {
+          return sendJson(res, 400, { error: "invalid_grant", error_description: "PKCE verification failed" });
+        }
+        return sendJson(res, 200, issueTokens({ user: grant.user, clientId: grant.clientId, scope: grant.scope }));
+      }
+      if (grantType === "refresh_token") {
+        const refresh = form.get("refresh_token") ?? "";
+        const grant = state.refresh.get(refresh);
+        if (!grant || form.get("client_id") !== grant.clientId) return sendJson(res, 400, { error: "invalid_grant" });
+        // Rotation: the old refresh token and its access token stop working.
+        state.refresh.delete(refresh);
+        state.access.delete(grant.access);
+        return sendJson(res, 200, issueTokens({ user: grant.user, clientId: grant.clientId, scope: grant.scope }));
+      }
+      return sendJson(res, 400, { error: "unsupported_grant_type" });
+    }
+
+    if (path === "/auth/revoke" && method === "POST") {
+      const revokedToken = new URLSearchParams(await readBody(req)).get("token") ?? "";
+      const refresh = state.refresh.get(revokedToken);
+      if (refresh) {
+        state.access.delete(refresh.access);
+        state.refresh.delete(revokedToken);
+      }
+      state.access.delete(revokedToken);
+      state.revoked.push(revokedToken);
+      res.writeHead(200, { "cache-control": "no-store" });
+      return res.end();
+    }
+
+    // Push: an open stream with a comment now and then (EventSource sends no bearer token).
+    if (path.startsWith("/jmap/eventsource")) {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      res.write(": xs-e2e\n\n");
+      const timer = setInterval(() => res.write(": ping\n\n"), 15_000);
+      req.on("close", () => clearInterval(timer));
+      return;
+    }
+
+    // Everything below needs a valid access token.
+    const grant = bearer(req);
+    const unauthorized = () => sendJson(res, 401, { type: "about:blank", status: 401, title: "Unauthorized" }, { "www-authenticate": 'Bearer realm="XploreSuite"' });
+
+    if (method === "GET" && (path === "/.well-known/jmap" || path === "/jmap/session")) {
+      return grant ? sendJson(res, 200, jmapSession()) : unauthorized();
+    }
+    if (method === "POST" && (path === "/jmap" || path === "/jmap/")) {
+      if (!grant) return unauthorized();
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        return sendJson(res, 400, { type: "urn:ietf:params:jmap:error:notJSON", status: 400 });
+      }
+      return sendJson(res, 200, jmapAnswer(body));
+    }
+    if (method === "POST" && path.startsWith("/jmap/upload/")) {
+      if (!grant) return unauthorized();
+      const data = await readBody(req);
+      return sendJson(res, 201, { accountId: E2E_ACCOUNT_ID, blobId: token("blob"), type: req.headers["content-type"] ?? "application/octet-stream", size: Buffer.byteLength(data) });
+    }
+    if (method === "GET" && path === "/api/schema") {
+      if (!grant) return unauthorized();
+      if (state.scenario === "forbidden") return sendJson(res, 403, { type: "about:blank", status: 403, title: "Forbidden" });
+      if (state.scenario === "schema-error") return sendJson(res, 500, { type: "about:blank", status: 500, title: "Internal Server Error" });
+      return sendJson(res, 200, SCHEMA);
+    }
+    if (method === "GET" && path === "/api/account") {
+      if (!grant) return unauthorized();
+      if (state.scenario === "forbidden") return sendJson(res, 403, { type: "about:blank", status: 403, title: "Forbidden" });
+      return sendJson(res, 200, {
+        permissions: state.scenario === "setup" ? SETUP_PERMISSIONS : ADMIN_PERMISSIONS,
+        edition: "community",
+        locale: "en",
+      });
+    }
+
+    return sendJson(res, 404, { type: "about:blank", status: 404, title: "Not Found" });
+  }
+
+  function control(req, res, url) {
+    const path = url.pathname.slice("/__xs-mock".length);
+    if (path === "/reset" && req.method === "POST") {
+      reset();
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === "/scenario" && req.method === "POST") {
+      const name = url.searchParams.get("name") ?? "";
+      if (!["admin", "setup", "forbidden", "schema-error"].includes(name)) return sendJson(res, 400, { error: `unknown scenario ${name}` });
+      state.scenario = name;
+      return sendJson(res, 200, { ok: true, scenario: name });
+    }
+    if (path === "/expire-access" && req.method === "POST") {
+      state.access.clear();
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === "/expire-all" && req.method === "POST") {
+      state.access.clear();
+      state.refresh.clear();
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === "/log" && req.method === "GET") {
+      return sendJson(res, 200, { scenario: state.scenario, requests: state.log, revoked: state.revoked, issuedRefreshTokens: [...state.refresh.keys()] });
+    }
+    return sendJson(res, 404, { error: "unknown control endpoint" });
+  }
+
+  return createServer((req, res) => {
+    const url = new URL(req.url ?? "/", "http://placeholder");
+    const origin = `http://${req.headers.host ?? `${HOST}`}`;
+    const first = url.pathname.split("/")[1] ?? "";
+    if (first === "__xs-mock") return control(req, res, url);
+    if (isReservedStalwartSegment(first)) {
+      res.on("finish", () => {
+        state.log.push({ method: req.method, path: url.pathname, status: res.statusCode });
+        if (state.log.length > 2000) state.log.splice(0, state.log.length - 2000);
+      });
+      stalwartRoute(req, res, url, origin).catch((err) => {
+        if (!res.headersSent) sendJson(res, 500, { error: String(err?.message ?? err) });
+        else res.end();
+      });
+      return;
+    }
+    const { status, headers, body } = emulateStalwartRequest({ pathname: url.pathname, entries, prefixes, oauthClientId });
+    res.writeHead(status, headers);
+    res.end(req.method === "HEAD" ? undefined : body);
+  });
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const bundle = argValue(argv, "bundle");
+  const port = Number(argValue(argv, "port") ?? 4190);
+  const prefixes = (argValue(argv, "prefixes") ?? "/webmail,/admin,/account").split(",").map((p) => p.trim()).filter(Boolean);
+  const oauthClientId = argValue(argv, "oauth-client-id") ?? "xploresuite-web";
+  if (!bundle) {
+    console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");
+    process.exit(2);
+  }
+  let entries;
+  try {
+    entries = loadEntries(resolve(bundle));
+  } catch (err) {
+    console.error(`[xs-stalwart] cannot read the bundle ${bundle}: ${err.message}`);
+    process.exit(2);
+  }
+  if (!entries.has("index.html")) {
+    console.error(`[xs-stalwart] ${bundle} has no index.html at its root: not a Stalwart Application bundle`);
+    process.exit(2);
+  }
+  const server = createXsStalwart({ entries, prefixes, oauthClientId });
+  server.on("error", (err) => {
+    console.error(`[xs-stalwart] ${err.message}`);
+    process.exit(1);
+  });
+  server.listen(port, HOST, () => {
+    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}`);
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

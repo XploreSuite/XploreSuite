@@ -10,9 +10,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  STALWART_BOOT_FILE, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
+  STALWART_BOOT_FILE, STALWART_DEFAULT_PREFIX, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
   buildCaddyExample, buildConnectorCapabilities, buildHeaders, buildLiteConfig, buildLitePolicy, buildManifest, buildNginxExample, buildNotFoundShim, buildReadme, readNotFoundMessages, buildRedirects, buildRootRedirect,
-  buildStalwartAppManifest, buildStalwartBootScript, buildStalwartEntry, buildStalwartManifest,buildStalwartReadme, buildZip, collectZipEntries, discoverBuiltLocales, discoverShellDirs, findSegmentPrefetchDirs, isMainModule, makeBuildId, moveShellScriptsToFiles, normalizeBasePath, parentOriginOf, parseLiteTarget, readConnectorTargets, resolveRepoRoot,
+  buildStalwartAppManifest, buildStalwartBootScript, buildStalwartEntry, buildStalwartManifest,buildStalwartReadme, buildZip, collectZipEntries, stalwartPrefixProblems, discoverBuiltLocales, discoverShellDirs, findSegmentPrefetchDirs, isMainModule, makeBuildId, moveShellScriptsToFiles, normalizeBasePath, parentOriginOf, parseLiteTarget, readConnectorTargets, resolveRepoRoot,
   withFrameGuard, withScriptHashCsp,
 } from "./lib.mjs";
 import { hintPageScripts } from "../compile-hints.mjs";
@@ -46,7 +46,7 @@ export function runPostbuild({ root = repoRoot, env = process.env, log = console
 
   const config = buildLiteConfig(env, { target });
   const files = target === "stalwart"
-    ? stalwartFiles({ outDir, config, locales, defaultLocale, version, commit, buildId })
+    ? stalwartFiles({ outDir, config, locales, defaultLocale, version, commit, buildId, env })
     : staticFiles({ config, basePath, locales, defaultLocale, version, commit, notFoundMessages: readNotFoundMessages(root, locales) });
   files["lite-build.json"] = JSON.stringify({ version, commit, target, buildId, basePath, locales, builtAt: new Date().toISOString() }, null, 2) + "\n";
 
@@ -112,7 +112,16 @@ function staticFiles({ config, basePath, locales, defaultLocale, version, commit
   };
 }
 
-function stalwartFiles({ outDir, config, locales, defaultLocale, version, commit, buildId }) {
+/** XploreSuite: LITE_STALWART_HOME_PREFIX (default STALWART_DEFAULT_PREFIX, /webmail), checked like a urlPrefix. */
+export function stalwartHomePrefix(env = process.env) {
+  const raw = (env.LITE_STALWART_HOME_PREFIX ?? "").trim();
+  if (!raw) return STALWART_DEFAULT_PREFIX;
+  const problems = stalwartPrefixProblems(raw);
+  if (problems.length > 0) throw new Error(`[lite] LITE_STALWART_HOME_PREFIX: ${problems.join("; ")}`);
+  return `/${raw.replace(/^\/+/, "").replace(/\/+$/, "")}`;
+}
+
+function stalwartFiles({ outDir, config, locales, defaultLocale, version, commit, buildId, env }) {
   // Next's default not-found page and the static-host helpers have no place
   // in a bundle Stalwart serves: unknown paths always get the entry document.
   for (const name of STALWART_EXCLUDED_FILES) rmSync(join(outDir, name), { force: true });
@@ -125,8 +134,10 @@ function stalwartFiles({ outDir, config, locales, defaultLocale, version, commit
   }
   const shellLocale = locales.includes(defaultLocale) ? defaultLocale : locales[0];
   const shells = discoverShellDirs(outDir, shellLocale);
+  // XploreSuite: the mount that runs sign-in and mail when the bundle is also mounted at /admin and /account.
+  const home = stalwartHomePrefix(env);
   return {
-    "index.html": buildStalwartEntry({ locales, shells, defaultLocale, buildId, appName: config.appName }),
+    "index.html": buildStalwartEntry({ locales, shells, defaultLocale, buildId, appName: config.appName, home }),
     "config.json": JSON.stringify(config, null, 2) + "\n",
     "policy.json": JSON.stringify(buildLitePolicy(), null, 2) + "\n",
     "manifest.json": JSON.stringify(buildStalwartManifest({ appName: config.appName }), null, 2) + "\n",

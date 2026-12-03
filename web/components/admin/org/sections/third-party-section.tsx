@@ -166,7 +166,7 @@ export function ThirdPartySection({ draft }: { draft: OrgPolicyDraft }) {
                     <span className="font-medium text-foreground sm:w-44 sm:shrink-0">{h.kind}</span>
                     <span className={h.origin ? 'min-w-0 break-all font-mono text-xs text-foreground' : 'min-w-0 text-xs italic text-foreground'}>{h.host}</span>
                     <span className="text-xs text-muted-foreground sm:ms-auto sm:text-end">{h.setIn} · {SIDE_LABEL[h.side]}</span>
-                    {h.note && <span className="text-xs text-amber-700 dark:text-amber-400 sm:basis-full">{h.note}</span>}
+                    {h.note && <span className="text-xs text-warning sm:basis-full">{h.note}</span>}
                   </li>
                 ))}
               </ul>

@@ -1066,7 +1066,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       )}
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-h-0 overflow-hidden", mvShell && "mb-4 mx-4")}>
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
           <NavigationRail
             collapsed
             quota={quota}
@@ -1090,7 +1090,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
               {!filesEnabled ? (
                 <AppMain embedded={isEmbedded} heading={tSidebar("files")} className="flex items-center justify-center h-full">
                   <div className="max-w-lg text-center space-y-3 px-4">
-                    <AlertTriangle className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
+                    <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
                     <p className="text-sm font-medium">{t("disabled_title")}</p>
                   </div>
                 </AppMain>
@@ -1277,7 +1277,7 @@ function MigrationOverlay({ title, description, current, total }: { title: strin
   const id = useId();
   const panelRef = useFocusTrap({ isActive: true, restoreFocus: true, initialFocus: () => panelRef.current });
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-sm">
       <div
         ref={panelRef}
         role="dialog"

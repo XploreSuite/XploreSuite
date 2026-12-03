@@ -54,7 +54,7 @@ export function MailboxShareDialog({ client, mailbox, onClose }: MailboxShareDia
   if (shareWith === undefined) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center">
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+        <div className="absolute inset-0 bg-scrim backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
         <div
           ref={loadingRef}
           role="dialog"

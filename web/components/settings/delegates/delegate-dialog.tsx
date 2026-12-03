@@ -173,7 +173,7 @@ export function DelegateDialog({
   return createPortal(
     <ModalWindow title={changing && principal ? t("dialog_title_change", { name: principalDisplay(principal).name }) : t("dialog_title_add")} onClose={() => { if (!saving) onClose(); }}>
       <div
-        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-stretch justify-center bg-black/50 backdrop-blur-[1px] sm:items-center sm:p-4"
+        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-stretch justify-center bg-scrim backdrop-blur-[1px] sm:items-center sm:p-4"
         onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
         // Keys typed here are the dialog's: the mail shortcuts behind it must not see them.
         onKeyDown={(e) => e.stopPropagation()}

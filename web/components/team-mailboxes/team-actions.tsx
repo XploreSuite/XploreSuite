@@ -286,7 +286,7 @@ export function TeamAssigneeLine({ email, className }: { email: ActionEmail | nu
           className={cn(
             'inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs disabled:cursor-default',
             done
-              ? 'border-success/40 bg-success/10 text-green-700 dark:text-green-400'
+              ? 'border-success/40 bg-success/10 text-success'
               : 'border-border text-muted-foreground hover:text-foreground',
           )}
           onClick={() => go(() => (done ? reopen(context.ref.key, target) : markDone(context.ref.key, target)))}

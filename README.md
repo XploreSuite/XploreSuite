@@ -41,7 +41,7 @@ upstream git history in this repository; see [UPSTREAM.md](UPSTREAM.md).
 ## Building
 
 ```sh
-./build.sh                  # web app + office WASM + server -> bin/xploresuite (one binary)
+./build.sh                  # web app (with the admin/account console) + office WASM + server -> bin/xploresuite
 tests/run-all.sh            # every test suite and gate (tests/README.md)
 scripts/dev-run.sh start a  # local dev stack on 127.0.0.1:8080
 ```

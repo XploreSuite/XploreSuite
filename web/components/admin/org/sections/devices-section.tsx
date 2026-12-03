@@ -83,7 +83,7 @@ export function DevicesSection({ draft }: { draft: OrgPolicyDraft }) {
       title="Downloads, printing and notifications"
       description="Make it harder to copy mail out of Bulwark on the devices people use. Each switch is off until you turn it on."
     >
-      <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200" data-testid="org-devices-warning">
+      <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning" data-testid="org-devices-warning">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <p>
           These settings make copying harder in Bulwark. They don&apos;t stop screenshots, other mail apps, or someone who

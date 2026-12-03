@@ -137,7 +137,7 @@ function PluginOAuthCallbackInner() {
       }
       iconClassName={
         status === "ok"
-          ? "bg-green-500/10 text-green-600 dark:text-green-400"
+          ? "bg-success/10 text-success"
           : status === "error"
             ? "bg-destructive/10 text-destructive"
             : undefined

@@ -362,7 +362,7 @@ export function PushNotificationPrompt() {
       </div>
       <div className="flex flex-col gap-2">
         {error ? (
-          <p className="text-xs text-red-600 dark:text-red-400" role="alert">
+          <p className="text-xs text-destructive" role="alert">
             {error}
           </p>
         ) : null}

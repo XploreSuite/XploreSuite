@@ -2770,7 +2770,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       <div data-mv-card={mvShell ? "" : undefined} className={cn("relative flex flex-1 min-h-0 overflow-hidden", isMobile && "flex-col", mvShell && "mb-4 mx-4")}>
       {/* Left Navigation Rail (hidden when embedded in Pro shell) */}
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
           <NavigationRail
             collapsed
             quota={quota}
@@ -2866,7 +2866,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               Expanded (#1757), the same editor is a large dialog over the
               views; only the frame changes, so the form keeps what it holds. */}
           {!isMobile && showEventModal && eventEditorExpanded && (
-            <div aria-hidden="true" className="absolute inset-0 z-[55] bg-black/40" />
+            <div aria-hidden="true" className="absolute inset-0 z-[55] bg-scrim" />
           )}
           {!isMobile && showEventModal && (
             <div data-testid="event-panel" data-end-sheet="" data-expanded={eventEditorExpanded || undefined} className={eventEditorExpanded

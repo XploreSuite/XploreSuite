@@ -27,8 +27,8 @@ export interface ErrorStateProps {
 export function ErrorState({ title, description, onRetry, retryLabel, homeLabel, icon: Icon = AlertCircle, className }: ErrorStateProps) {
   return (
     <div role="alert" className={cn("flex flex-1 h-full flex-col items-center justify-center p-8 text-center bg-background", className)}>
-      <div className="w-12 h-12 mb-4 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
-        <Icon className="w-6 h-6 text-red-600 dark:text-red-400" aria-hidden="true" />
+      <div className="w-12 h-12 mb-4 rounded-full bg-destructive-soft flex items-center justify-center">
+        <Icon className="w-6 h-6 text-destructive" aria-hidden="true" />
       </div>
       <h2 className="text-lg font-semibold text-foreground mb-2">{title}</h2>
       {description && <p className="text-sm text-muted-foreground mb-6 max-w-md">{description}</p>}

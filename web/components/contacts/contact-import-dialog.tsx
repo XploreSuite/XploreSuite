@@ -308,8 +308,8 @@ export function ContactImportDialog({
       <div className="space-y-4 pt-4">
         {result !== null ? (
           <div className="flex flex-col items-center justify-center py-12">
-            <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center mb-4">
-              <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
+            <div className="w-12 h-12 rounded-full bg-success-soft flex items-center justify-center mb-4">
+              <Check className="w-6 h-6 text-success" />
             </div>
             <p className="text-sm font-medium">{t("import.success", { count: result })}</p>
             <Button variant="outline" size="sm" onClick={onClose} className="mt-4">

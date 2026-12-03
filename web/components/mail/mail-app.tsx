@@ -6579,10 +6579,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         <AppTopBannerSlot />
         {refreshIndicator}
         {isRateLimited && rateLimitSecondsLeft !== null && (
-          <div className="flex items-center justify-center gap-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm py-1.5 px-4 flex-shrink-0">
+          <div className="flex items-center justify-center gap-2 bg-warning/10 border-b border-warning/30 text-warning text-sm py-1.5 px-4 flex-shrink-0">
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>{tCommon('rate_limited_title')}</span>
-            <span className="text-amber-700/80 dark:text-amber-300/80">{tCommon('rate_limited_detail', { seconds: rateLimitSecondsLeft, appName })}</span>
+            <span className="text-warning/80">{tCommon('rate_limited_detail', { seconds: rateLimitSecondsLeft, appName })}</span>
           </div>
         )}
         {connectionLost && (
@@ -6620,7 +6620,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         {/* Desktop Navigation Rail (hidden when embedded inside Pro shell, and
             under Mountain View, whose header carries the app grid instead) */}
         {!isMobile && !isEmbedded && !mvShell && (
-          <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+          <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
             <StableNavigationRail
               collapsed
               onCompose={composePlacement === 'rail' ? () => void handleCompose() : undefined}

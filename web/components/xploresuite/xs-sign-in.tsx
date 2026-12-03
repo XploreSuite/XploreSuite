@@ -33,6 +33,7 @@ import { toRouterPath, withBasePath } from "@/lib/browser-navigation";
 import { endSignInHold } from "@/lib/sign-in-hold";
 import { IS_LITE_STALWART } from "@/lib/lite";
 import { useThemeStore } from "@/stores/theme-store";
+import { goToSavedTarget, readMetaScopes, signInScope } from "@/lib/admin-bridge/sign-in";
 import { XsWordmark } from "./xs-wordmark";
 
 export const XS_DIRECT_SIGN_IN = IS_LITE_STALWART && process.env.NEXT_PUBLIC_XS_DIRECT_SIGN_IN !== "0";
@@ -102,7 +103,9 @@ export function XsSignIn() {
       url.searchParams.set("response_type", "code");
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
-      const scope = pickScope(metadata.scopes_supported);
+      // The admin console uses this session too: add the scopes the server requires for it.
+      const required = (metadata as { stalwart_required_scopes?: unknown }).stalwart_required_scopes;
+      const scope = signInScope(pickScope(metadata.scopes_supported), required, readMetaScopes());
       if (scope) url.searchParams.set("scope", scope);
       url.searchParams.set("state", state);
       url.searchParams.set("code_challenge", challenge);
@@ -130,7 +133,8 @@ export function XsSignIn() {
           to = saved;
         }
       } catch { /* ignore */ }
-      router.replace(toRouterPath(to));
+      // The saved address may be the console on another mount (/admin/...).
+      goToSavedTarget(to, (path) => router.replace(toRouterPath(path)));
       return;
     }
     endSignInHold();

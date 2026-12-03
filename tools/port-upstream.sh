@@ -15,7 +15,7 @@
 # exceptions listed there. Files merged by hand into one of ours (the two Cargo workspaces ->
 # root Cargo.toml) are not applied: their hunks are saved to build/port/*.manual.patch and listed.
 #   webui        both refs are first stripped with tools/strip-webui-enterprise.sh, then diffed;
-#                afterwards run tools/apply-brand.py (generated brand files) and tools/build-admin-ui.sh
+#                afterwards run tools/apply-brand.py (generated brand files) and tools/build-web.sh
 #   stalwart     both refs are first stripped of Stalwart Enterprise code with
 #                tools/strip-stalwart-enterprise.sh (in a worktree of the mirror), then diffed
 #   ibis-office  top-level diff plus, for each forks/gpui-* submodule whose pinned commit changed,

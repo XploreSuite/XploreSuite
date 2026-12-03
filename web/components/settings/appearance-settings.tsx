@@ -7,6 +7,8 @@ import { SettingsSection, SettingItem, RadioGroup } from './settings-section';
 import { Button } from '@/components/ui/button';
 import { ChevronRight } from '@/components/icons';
 import { ThemesSettings } from './themes-settings';
+// XploreSuite: the five product themes (brand/brand.json), synced per user.
+import { XsThemePicker } from './xs-theme-picker';
 import { LayoutSection, SidebarSection, ExperimentalSection } from './layout-settings';
 import { PrintingSection } from './printing-settings';
 import { cn } from '@/lib/utils';
@@ -79,6 +81,7 @@ function DensityPreview({ density }: { density: Density }) {
 export function AppearanceSettings() {
   const t = useTranslations('settings.appearance');
   const tWords = useTranslations('ux_p3_words');
+  const tXs = useTranslations('xs_appearance');
   const appName = productName(useConfig().appName);
   const { theme, setTheme } = useThemeStore();
   const { density, updateSetting } = useSettingsStore();
@@ -98,6 +101,10 @@ export function AppearanceSettings() {
               { value: 'system', label: t('theme.system') },
             ]}
           />
+        </SettingItem>
+        {/* XploreSuite: which theme, before the light/dark choice's add-on themes. */}
+        <SettingItem label={tXs('picker_label')} description={tXs('picker_description')}>
+          <XsThemePicker />
         </SettingItem>
         {isFeatureEnabled('themesEnabled') && <ThemesSettings embedded />}
       </SettingsSection>

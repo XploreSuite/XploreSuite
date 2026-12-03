@@ -37,7 +37,7 @@ const SENSITIVITY_NAMES: Record<LabelSensitivity, string> = {
 /** The VS-NfD warning, here and in the docs. */
 function VsNfdWarning() {
   return (
-    <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200" data-testid="org-labels-vsnfd-warning">
+    <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning" data-testid="org-labels-vsnfd-warning">
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <p>
         A label only marks the message. It doesn&apos;t make mail meet the VS-NfD handling rules (VSA § 50, § 55): that
@@ -71,7 +71,7 @@ function LabelEditor({ label, index, count, extraHeader, onChange, onMove, onRem
           className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-start text-sm hover:bg-muted"
         >
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-          <span className="h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: label.color }} aria-hidden="true" />
+          <span className="h-3 w-3 shrink-0 rounded-full border border-border" style={{ backgroundColor: label.color }} aria-hidden="true" />
           <span className={cn('truncate font-medium', !label.name && 'text-muted-foreground')}>{name}</span>
           {label.subjectPrefix && <span className="hidden truncate text-xs text-muted-foreground sm:inline">{label.subjectPrefix}</span>}
         </button>
@@ -81,11 +81,11 @@ function LabelEditor({ label, index, count, extraHeader, onChange, onMove, onRem
         <Button type="button" variant="ghost" size="sm" className="h-8 px-2" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${name} down`}>
           <ChevronDown className="h-4 w-4" />
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-8 px-2 hover:text-red-600" aria-label={`Remove ${name}`}>
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-8 px-2 hover:text-destructive" aria-label={`Remove ${name}`}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      {!label.name.trim() && <p className="px-3 pb-2 text-xs text-red-600 dark:text-red-400">A label without a name is not saved. Give it one.</p>}
+      {!label.name.trim() && <p className="px-3 pb-2 text-xs text-destructive">A label without a name is not saved. Give it one.</p>}
       {open && (
         <div className="grid grid-cols-1 gap-3 border-t border-border p-3 sm:grid-cols-2">
           <div>
@@ -304,10 +304,10 @@ export function LabelsSection({ draft }: { draft: OrgPolicyDraft }) {
                     onChange={(e) => onHeader(e.target.value)}
                     aria-invalid={headerInvalid || undefined}
                     data-testid="org-labels-extra-header"
-                    className={cn(inputClass, 'sm:w-56', headerInvalid && 'border-red-500')}
+                    className={cn(inputClass, 'sm:w-56', headerInvalid && 'border-destructive')}
                   />
                   {headerInvalid && (
-                    <p className="text-xs text-red-600 dark:text-red-400" role="alert">
+                    <p className="text-xs text-destructive" role="alert">
                       A header name has no spaces or colons. Bulwark writes this one itself, or the mail server won't take it.
                     </p>
                   )}

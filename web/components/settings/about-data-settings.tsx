@@ -48,8 +48,8 @@ function VersionUpdateTag() {
       className={cn(
         "ms-2 inline-flex items-center rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium align-middle",
         important
-          ? "bg-red-500/15 text-red-700 dark:text-red-300"
-          : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+          ? "bg-destructive/15 text-destructive"
+          : "bg-warning/15 text-warning",
       )}
     >
       {important ? label : `update: ${label}`}

@@ -23,10 +23,10 @@ import { forwardApprovals, revokeForwardApproval } from '@/lib/plugin-sandbox/fo
 
 const STATUS_COLORS: Record<PluginStatus, string> = {
   installed: 'bg-muted text-muted-foreground',
-  enabled: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  running: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  enabled: 'bg-info-soft text-info',
+  running: 'bg-success-soft text-success',
   disabled: 'bg-muted text-muted-foreground',
-  error: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  error: 'bg-destructive-soft text-destructive',
 };
 
 /** Errors the store records as codes, so they can be shown translated. */
@@ -264,20 +264,20 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
               </span>
             )}
             {isForceEnabled && (
-              <span className="flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+              <span className="flex items-center gap-0.5 rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-medium text-warning">
                 <Lock className="h-2.5 w-2.5" /> {t('badge_forced')}
               </span>
             )}
             <span className={cn(
               'flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium',
               isManaged
-                ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400'
+                ? 'bg-info-soft text-info'
                 : 'bg-muted text-muted-foreground',
             )}>
               {isManaged && <Server className="h-2.5 w-2.5" />} {isManaged ? t('badge_managed') : t('badge_yours')}
             </span>
             {awaiting && (
-              <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[0.625rem] font-medium text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+              <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-medium text-warning">
                 {t('badge_awaiting')}
               </span>
             )}
@@ -303,7 +303,7 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
 
       {isExpanded && (
         <div className="space-y-3 border-t border-border p-3">
-          {isForceEnabled && <p className="text-xs text-amber-600 dark:text-amber-400">{t('forced_note')}</p>}
+          {isForceEnabled && <p className="text-xs text-warning">{t('forced_note')}</p>}
 
           {errorText && (
             <div className="flex items-start gap-2 rounded bg-destructive/10 p-2 text-xs text-destructive">

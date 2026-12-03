@@ -109,7 +109,7 @@ export function TagBadge({
           type="button"
           onClick={onRemove}
           // 24px to hit, drawn as before: the margins give the padding back.
-          className="-my-1 -me-1 shrink-0 rounded-full p-1.5 hover:bg-black/10 dark:hover:bg-white/10"
+          className="-my-1 -me-1 shrink-0 rounded-full p-1.5 hover:bg-foreground/10"
           title={t("remove_tag")}
           aria-label={t("remove_tag")}
         >

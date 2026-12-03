@@ -166,7 +166,7 @@ export function AdminShell({ authenticated, isStalwartAutoLogin, configReadOnly,
   const badgeFor = (id: AdminPageId): ReactNode => {
     if (id === 'plugins' && pendingApprovals > 0) {
       return (
-        <span className="ms-auto inline-flex min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[0.625rem] font-semibold leading-[1.125rem] text-white" title={`${pendingApprovals} plugin${pendingApprovals === 1 ? '' : 's'} waiting for approval`}>
+        <span className="ms-auto inline-flex min-w-[18px] items-center justify-center rounded-full bg-warning px-1.5 text-[0.625rem] font-semibold leading-[1.125rem] text-warning-foreground" title={`${pendingApprovals} plugin${pendingApprovals === 1 ? '' : 's'} waiting for approval`}>
           {pendingApprovals}
         </span>
       );
@@ -181,7 +181,7 @@ export function AdminShell({ authenticated, isStalwartAutoLogin, configReadOnly,
           role="img"
           aria-label={label}
           title={label}
-          className={cn('ms-auto h-2 w-2 rounded-full', updateImportant ? 'bg-red-500' : 'bg-amber-500')}
+          className={cn('ms-auto h-2 w-2 rounded-full', updateImportant ? 'bg-destructive' : 'bg-warning')}
         />
       );
     }
@@ -383,7 +383,7 @@ export function AdminShell({ authenticated, isStalwartAutoLogin, configReadOnly,
     <AdminShellContext.Provider value={contextValue}>
       <div className="flex h-dvh bg-background pt-[var(--app-top-inset)]">
         {/* The same rail as mail and settings, with Admin as the current app. */}
-        <div className="flex w-14 shrink-0 flex-col bg-secondary" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+        <div className="flex w-14 shrink-0 flex-col bg-secondary" style={{ borderRight: '1px solid var(--color-border)' }}>
           <NavigationRail collapsed adminActive />
         </div>
 

@@ -32,6 +32,8 @@ import { signedOutStartScript } from "@/lib/signed-out-start";
 import "../app-lock.css";
 import "../login.css";
 import "../xploresuite.css";
+// XploreSuite: the theme's layout flags on the app chrome (rail).
+import "../xs-layout.css";
 import { XsHead } from "@/components/xploresuite/xs-head";
 import { XsThemeBridge } from "@/components/xploresuite/xs-theme-bridge";
 

@@ -72,12 +72,12 @@ function VacationTemplateEditor({ template, onChange, onRemove }: {
           <span className={cn('truncate font-medium', !template.name && 'text-muted-foreground')}>{template.name || 'New reply'}</span>
           {template.category && <span className="max-w-[40%] shrink-0 truncate rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{template.category}</span>}
         </button>
-        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-8 shrink-0 px-2 hover:text-red-600" aria-label={`Remove ${template.name || 'reply'}`}>
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-8 shrink-0 px-2 hover:text-destructive" aria-label={`Remove ${template.name || 'reply'}`}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
       {!template.name.trim() && (
-        <p className="px-3 pb-2 text-xs text-red-600 dark:text-red-400">A reply without a name is not saved. Give it one.</p>
+        <p className="px-3 pb-2 text-xs text-destructive">A reply without a name is not saved. Give it one.</p>
       )}
       {open && (
         <div className="space-y-3 border-t border-border p-3">
@@ -94,7 +94,7 @@ function VacationTemplateEditor({ template, onChange, onRemove }: {
           <div>
             <label htmlFor={`${id}-subject`} className={labelClass}>Subject</label>
             <input id={`${id}-subject`} data-testid="org-vacation-template-subject" className={inputClass} value={template.subject} maxLength={511} placeholder="Out of office until {end}" onChange={(e) => set({ subject: e.target.value })} />
-            {tooLong.subject && <p className="mt-1 text-xs text-red-600 dark:text-red-400">Longer than Stalwart takes (511 bytes). Users couldn&apos;t save it.</p>}
+            {tooLong.subject && <p className="mt-1 text-xs text-destructive">Longer than Stalwart takes (511 bytes). Users couldn&apos;t save it.</p>}
           </div>
           <div>
             <label htmlFor={`${id}-text`} className={labelClass}>Text</label>
@@ -120,7 +120,7 @@ function VacationTemplateEditor({ template, onChange, onRemove }: {
             </div>
           )}
           {tooLong.body && (
-            <p className="flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400">
+            <p className="flex items-start gap-1.5 text-xs text-destructive">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Longer than Stalwart takes for a reply (2047 bytes, text and HTML each). Users couldn&apos;t save it.
             </p>

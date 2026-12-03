@@ -262,7 +262,7 @@ export function ProTabBar({
         isPayloadDragOver && "bg-primary/10",
         className,
       )}
-      style={{ borderBottom: '1px solid rgba(128, 128, 128, 0.3)' }}
+      style={{ borderBottom: '1px solid var(--color-border)' }}
       role="tablist"
       data-pane-strip={paneId}
       data-window-top-row
@@ -308,7 +308,7 @@ export function ProTabBar({
             )}
             style={
               isActive
-                ? { borderRightColor: 'rgba(128, 128, 128, 0.3)', borderLeftColor: 'rgba(128, 128, 128, 0.3)' }
+                ? { borderRightColor: 'var(--color-border)', borderLeftColor: 'var(--color-border)' }
                 : undefined
             }
           >

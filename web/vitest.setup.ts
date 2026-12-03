@@ -69,9 +69,17 @@ vi.mock('react-dom/server', async (importOriginal) => {
   return { ...actual, renderToString: asServer(actual.renderToString), renderToStaticMarkup: asServer(actual.renderToStaticMarkup) };
 });
 
-vi.mock('next-intl', () => ({
+// XploreSuite: a partial mock. The web app's tests get keys for text, as
+// before; everything else (createTranslator, NextIntlClientProvider) is the
+// real next-intl, and useMessages() is an empty catalog (no provider above), so
+// the admin console's i18n shim (@admin/i18n) falls back to its own English
+// catalog and the console's tests see real text without vi.unmock('next-intl').
+// Tests of next-intl behaviour itself still vi.unmock('next-intl').
+vi.mock('next-intl', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next-intl')>()),
   useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
+  useMessages: () => ({}),
   useFormatter: () => ({
     dateTime: (d: Date | string) => String(d),
     relativeTime: (d: Date | string) => String(d),

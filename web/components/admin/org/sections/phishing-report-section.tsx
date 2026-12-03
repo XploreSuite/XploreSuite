@@ -75,15 +75,15 @@ export function PhishingReportSection({ draft }: { draft: OrgPolicyDraft }) {
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? `${id}-error` : undefined}
             data-testid="org-phishing-address"
-            className={cn(inputClass, invalid ? 'border-red-500' : 'border-input')}
+            className={cn(inputClass, invalid ? 'border-destructive' : 'border-input')}
           />
           {invalid && (
-            <p id={`${id}-error`} className="text-xs text-red-600 dark:text-red-400" role="alert">
+            <p id={`${id}-error`} className="text-xs text-destructive" role="alert">
               This isn&apos;t an email address. The saved address stays until you enter a valid one.
             </p>
           )}
           {postmaster && (
-            <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="org-phishing-postmaster">
+            <p className="text-xs text-warning" data-testid="org-phishing-postmaster">
               Don&apos;t use postmaster@: Stalwart analyses mail to it as reports.
             </p>
           )}

@@ -59,7 +59,7 @@ export function TotpReauthDialog() {
         </>
       }
     >
-      <p className="mt-3 mb-4 text-xs text-amber-600 dark:text-amber-400 leading-relaxed">
+      <p className="mt-3 mb-4 text-xs text-warning leading-relaxed">
         {t("oauth_hint")}
       </p>
       <Input

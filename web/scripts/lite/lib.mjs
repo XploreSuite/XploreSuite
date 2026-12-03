@@ -61,8 +61,11 @@ export const LITE_TEST_DIR_NAME = "__tests__";
 export const LITE_TEST_FILE_PATTERN = /\.test\.[cm]?[jt]sx?$/;
 export const LITE_PRUNE_SKIP_DIRS = new Set(["node_modules", ".git", ".next", "out", "repos", "scripts"]);
 
-/** The client shells a deployer's host must SPA-fallback to. */
-export const LITE_SURFACES = ["mail", "calendar", "contacts", "files", "settings"];
+/**
+ * The client shells a deployer's host must SPA-fallback to. XploreSuite: the
+ * admin / account console and the first-run setup are surfaces of the same app.
+ */
+export const LITE_SURFACES = ["mail", "calendar", "contacts", "files", "settings", "admin", "account", "setup"];
 
 /** Locales written right-to-left; the root shim sets `dir` for them. */
 export const RTL_LOCALES = ["ar", "fa", "he"];
@@ -104,6 +107,12 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/devices",
   // Stalwart's own account discovery (lib/auth/lite-oauth.ts), not a route of this app.
   "/api/discover",
+  // XploreSuite: the admin console (web/admin) talks to Stalwart's management
+  // API on the same origin, not to a route of this app.
+  "/api/schema",
+  "/api/account",
+  "/api/token/delivery",
+  "/api/live/delivery",
   // lib/remote-content-proxy.ts - remote pictures through this server: the
   // proxy base is null in Lite (IS_LITE in hooks/use-remote-content-proxy.ts),
   // so nothing loads from it; lib/animated-images.ts only reads the path to
@@ -1191,6 +1200,20 @@ export const STALWART_ZIP_NAME = "bulwark-lite-stalwart.zip";
 export const STALWART_DEFAULT_PREFIX = "/webmail";
 
 /**
+ * XploreSuite: mounts whose name is a section of the app. The one web bundle is
+ * mounted at the home prefix (STALWART_DEFAULT_PREFIX) and also at /admin and
+ * /account; there the URLs are the console's own (`/admin/en/principals`), and
+ * everything that is not the console goes to the home mount.
+ */
+export const STALWART_SECTION_MOUNTS = ["admin", "account"];
+
+/** First segments below a section mount that belong to the home mount (sign-in, OAuth callback, the other apps). */
+export const STALWART_HOME_SURFACES = [
+  "mail", "calendar", "contacts", "files", "settings", "tasks", "login", "auth", "oauth", "apps",
+  "popout", "plugins", "pro", "open-link", "connector", "protocol",
+];
+
+/**
  * First path segments Stalwart routes itself before it ever looks at an
  * Application (crates/http/src/request.rs, 0.16.22), plus the WebUI's own
  * default Applications. An Application mounted at one of these is
@@ -1200,7 +1223,6 @@ export const STALWART_DEFAULT_PREFIX = "/webmail";
 export const STALWART_RESERVED_SEGMENTS = [
   "jmap", "dav", ".well-known", "auth", "scim", "api", "mail", "calendar",
   "autodiscover", "robots.txt", "healthz", "metrics", "logo", "form", "login", "device",
-  "admin", "account",
 ];
 
 /** Case-insensitive for autodiscover, which Stalwart matches in three spellings. */
@@ -1292,7 +1314,7 @@ export function discoverShellDirs(outDir, locale) {
  * (no locale in the address, or a path no shell owns) or null to keep the
  * address. Returns null when `pathname` is not below `mount`.
  */
-export function resolveStalwartBoot(pathname, mount, locales, shells, preferredLocale) {
+export function resolveStalwartBoot(pathname, mount, locales, shells, preferredLocale, home, sectionMounts, homeSurfaces) {
   var rest = pathname;
   if (mount) {
     if (rest !== mount && rest.indexOf(mount + "/") !== 0) return null;
@@ -1300,6 +1322,21 @@ export function resolveStalwartBoot(pathname, mount, locales, shells, preferredL
   }
   var parts = rest.split("/").filter(function (p) { return p.length > 0; });
   var locale = locales.indexOf(parts[0]) !== -1 ? parts[0] : null;
+  // XploreSuite: a section mount (/admin, /account) boots its own shell for its
+  // own URLs (/admin/en/principals), the setup shell for <locale>/setup, and
+  // sends everything else to the home mount, so sign-in and the OAuth callback
+  // always run there.
+  var section = mount ? mount.slice(1) : "";
+  if (section && home && home !== mount && sectionMounts && sectionMounts.indexOf(section) !== -1) {
+    var view = locale ? parts.slice(1) : parts;
+    if (homeSurfaces && view.length > 0 && homeSurfaces.indexOf(view[0]) !== -1) {
+      return { redirect: home + "/" + (locale ? locale + "/" : "") + view.join("/") };
+    }
+    var useLocale = locale || preferredLocale;
+    var dir = view[0] === "setup" ? "setup" : section;
+    var canonical = locale ? null : mount + "/" + useLocale + "/" + view.join("/");
+    return { locale: useLocale, shell: useLocale + "/" + dir + "/index.html", canonical: canonical };
+  }
   // Where the view starts in `parts`: after the locale, or at once when the
   // path names none (/webmail/calendar), as the static build's 404 page takes it.
   var at = 1;
@@ -1463,6 +1500,8 @@ function asciiStringLiteral(value) {
 
 /** The global the entry sets to the runtime mount; the shells' script files read it. */
 export const STALWART_MOUNT_GLOBAL = "__BULWARK_LITE_MOUNT__";
+/** XploreSuite: the home mount (sign-in, mail), for pages booted under a section mount. Mirrors LITE_HOME_MOUNT_GLOBAL in lib/lite.ts. */
+export const STALWART_HOME_GLOBAL = "__BULWARK_LITE_HOME__";
 /** Where the Stalwart target keeps the scripts its shells held inline, and the boot script. */
 export const STALWART_SCRIPT_DIR = "_next/lite";
 export const STALWART_BOOT_FILE = `${STALWART_SCRIPT_DIR}/boot.js`;
@@ -1533,6 +1572,7 @@ export function buildStalwartBootScript() {
   var mount = s.getAttribute("data-mount") || "";
   var buildId = s.getAttribute("data-build") || "";
   w[${inlineJson(STALWART_MOUNT_GLOBAL)}] = mount;
+  w[${inlineJson(STALWART_HOME_GLOBAL)}] = s.getAttribute("data-home") || "";
   w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = s.getAttribute("data-client-id") || "";
   w.TURBOPACK_CHUNK_BASE_PATH = mount + "/_next/";
   (${installStalwartFetchShim.toString()})(w, mount, buildId, ${rewriteFlightForMount.toString()});
@@ -1549,7 +1589,7 @@ export function buildStalwartBootScript() {
  * the address bar keeps the deep link and the shell hydrates exactly as it
  * would behind an nginx SPA fallback.
  */
-export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buildId, appName = "Bulwark Webmail" }) {
+export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buildId, appName = "Bulwark Webmail", home = STALWART_DEFAULT_PREFIX }) {
   const fallback = locales.includes(defaultLocale) ? defaultLocale : locales[0];
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const script = `
@@ -1559,6 +1599,10 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
   var SHELLS = ${inlineJson(shells)};
   var FALLBACK = ${inlineJson(fallback)};
   var MOUNT_GLOBAL = ${inlineJson(STALWART_MOUNT_GLOBAL)};
+  var HOME = ${inlineJson(home)};
+  var HOME_GLOBAL = ${inlineJson(STALWART_HOME_GLOBAL)};
+  var SECTION_MOUNTS = ${inlineJson(STALWART_SECTION_MOUNTS)};
+  var HOME_SURFACES = ${inlineJson(STALWART_HOME_SURFACES)};
   var CLIENT_ID_GLOBAL = "__BULWARK_LITE_OAUTH_CLIENT_ID__";
   var BOOT_FILE = ${inlineJson(STALWART_BOOT_FILE)};
   var ENTRY_MARKER = ${inlineJson(STALWART_ENTRY_MARKER)};
@@ -1633,15 +1677,21 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
     }
     var metaTag = document.querySelector('meta[name="oauth-client-id"]');
     var clientId = (metaTag && metaTag.getAttribute("content")) || "";
-    var boot = resolveStalwartBoot(location.pathname, mount, LOCALES, SHELLS, preferred);
+    var boot = resolveStalwartBoot(location.pathname, mount, LOCALES, SHELLS, preferred, HOME, SECTION_MOUNTS, HOME_SURFACES);
     if (!boot) {
       return fail("This page was opened at " + location.pathname + ", but the bundle is mounted at " + (mount || "/") + ".");
+    }
+    if (boot.redirect) {
+      // XploreSuite: not the console's page: on to the home mount, query and fragment kept.
+      location.replace(boot.redirect + location.search + location.hash);
+      return;
     }
     if (boot.canonical) {
       try { history.replaceState(history.state, "", boot.canonical + location.search + location.hash); } catch (e) {}
     }
 
     window[MOUNT_GLOBAL] = mount;
+    window[HOME_GLOBAL] = HOME;
     window[CLIENT_ID_GLOBAL] = clientId;
     window.TURBOPACK_CHUNK_BASE_PATH = mount + "/_next/";
     installStalwartFetchShim(window, mount, BUILD_ID, rewriteFlightForMount);
@@ -1653,7 +1703,7 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
       return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
     var bootScript = '<scr' + 'ipt src="' + attr(mount + "/" + BOOT_FILE + "?v=" + encodeURIComponent(BUILD_ID)) +
-      '" data-mount="' + attr(mount) + '" data-client-id="' + attr(clientId) + '" data-build="' + attr(BUILD_ID) + '"></scr' + 'ipt>';
+      '" data-mount="' + attr(mount) + '" data-home="' + attr(HOME) + '" data-client-id="' + attr(clientId) + '" data-build="' + attr(BUILD_ID) + '"></scr' + 'ipt>';
 
     fetch(mount + "/" + boot.shell + "?v=" + encodeURIComponent(BUILD_ID), { credentials: "same-origin" })
       .then(function (res) {

@@ -314,7 +314,7 @@ export function MvTopBar({
               <span
                 className={cn(
                   "absolute top-3 end-3 w-2 h-2 rounded-full ring-2 ring-background",
-                  updateImportant ? "bg-red-500" : "bg-amber-500",
+                  updateImportant ? "bg-destructive" : "bg-warning",
                 )}
                 aria-hidden="true"
               />

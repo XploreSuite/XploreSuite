@@ -38,7 +38,7 @@ export function ImpersonationReturnBar() {
     <div
       role="status"
       data-testid="impersonation-return-bar"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-200 sm:px-4"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-warning/30 bg-warning/10 px-3 py-1.5 text-sm text-warning sm:px-4"
     >
       <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t('return_notice', { mailbox })}</span>

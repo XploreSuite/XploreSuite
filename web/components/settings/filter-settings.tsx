@@ -134,7 +134,7 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
   return (
     <div className="mt-1.5 space-y-1 text-xs">
       <div className="flex items-baseline gap-1.5 flex-wrap">
-        <span className="text-[0.6875rem] font-semibold text-blue-500 dark:text-blue-400">
+        <span className="text-[0.6875rem] font-semibold text-info">
           {t("if")}
         </span>
         {rule.conditions.map((c, i) => {
@@ -148,7 +148,7 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
                 <span className="text-[0.625rem] text-muted-foreground italic">{joiner}</span>
               )}
               <span className="inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-px rounded-sm bg-muted/60 text-foreground">
-                <span className="shrink-0 font-medium text-blue-600 dark:text-blue-400">{field}</span>
+                <span className="shrink-0 font-medium text-info">{field}</span>
                 {!everyMessage && <span className="shrink-0 text-muted-foreground">{comparator}</span>}
                 {!everyMessage && !(c.field === "attachment" && c.comparator === "has_any") && (
                   // The values of one condition stay in its chip, where "or"
@@ -175,7 +175,7 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
       </div>
 
       <div className="flex items-baseline gap-1.5 flex-wrap">
-        <span className="text-[0.6875rem] font-semibold text-emerald-500 dark:text-emerald-400">
+        <span className="text-[0.6875rem] font-semibold text-success">
           {t("then")}
         </span>
         {rule.actions.map((a, i) => {
@@ -186,7 +186,7 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
                 <span className="text-muted-foreground">›</span>
               )}
               <span className="inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-px rounded-sm bg-muted/60 text-foreground">
-                <span className="shrink-0 font-medium text-emerald-600 dark:text-emerald-400">{action}</span>
+                <span className="shrink-0 font-medium text-success">{action}</span>
                 {a.value && <span className="min-w-0 wrap-anywhere text-muted-foreground">“{a.value}”</span>}
               </span>
             </span>
@@ -196,7 +196,7 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
 
       {period && (
         <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-[0.6875rem] font-semibold text-violet-500 dark:text-violet-400">
+          <span className="text-[0.6875rem] font-semibold text-primary">
             {t("period_title")}
           </span>
           <span className="min-w-0 max-w-full px-1.5 py-px rounded-sm bg-muted/60 text-foreground wrap-anywhere">
@@ -566,7 +566,7 @@ export function FilterSettings() {
   if (error && !editing) {
     return (
       <SettingsSection title={t("title")} description={t("description")}>
-        <div className="text-sm text-red-600 dark:text-red-400 py-4">
+        <div className="text-sm text-destructive py-4">
           {t("fetch_error")}
         </div>
       </SettingsSection>
@@ -577,7 +577,7 @@ export function FilterSettings() {
     <div className="space-y-6">
       <SettingsSection id="rules" title={t("title")} description={t("description")}>
         {isOpaque && (
-          <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-400">
+          <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/40 text-sm text-warning">
             <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <div className="flex-1">
               <p>{t("opaque_warning")}</p>
@@ -592,7 +592,7 @@ export function FilterSettings() {
                 <button
                   type="button"
                   onClick={() => void handleResetToVisual()}
-                  className="text-red-600 dark:text-red-400 hover:underline font-medium flex items-center gap-1"
+                  className="text-destructive hover:underline font-medium flex items-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {t("reset_to_visual")}
@@ -628,20 +628,20 @@ export function FilterSettings() {
               try { localStorage.setItem('settings-active-tab', 'vacation'); } catch { /* ignore */ }
               window.dispatchEvent(new CustomEvent('settings-tab-change', { detail: 'vacation' }));
             }}
-            className="flex items-center gap-3 w-full p-3 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors text-start"
+            className="flex items-center gap-3 w-full p-3 rounded-md border border-success/40 bg-success-soft hover:bg-success-soft transition-colors text-start"
           >
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/40">
-              <PalmtreeIcon className="w-4 h-4 text-green-600 dark:text-green-400" />
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-success-soft">
+              <PalmtreeIcon className="w-4 h-4 text-success" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-green-700 dark:text-green-400">
+              <p className="text-sm font-medium text-success">
                 {t("vacation_active")}
               </p>
-              <p className="text-xs text-green-600/70 dark:text-green-400/70">
+              <p className="text-xs text-success/70">
                 {t("vacation_active_description")}
               </p>
             </div>
-            <span className="text-xs text-green-600 dark:text-green-400 font-medium">
+            <span className="text-xs text-success font-medium">
               {t("vacation_configure")} &rarr;
             </span>
           </button>
@@ -655,13 +655,13 @@ export function FilterSettings() {
         )}
 
         {!isOpaque && forwardsIgnored && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
+          <p className="text-xs text-warning">
             {t("forward_unavailable")}
           </p>
         )}
 
         {!isOpaque && tooManyForwards && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
+          <p className="text-xs text-warning">
             {t("forward_limit", { count: redirectLimit })}
           </p>
         )}

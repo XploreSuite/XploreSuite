@@ -2,7 +2,9 @@
  * XploreSuite shell: the one header bar, app switcher and About dialog shared by every part
  * (admin, account, webmail, office, sign-in). Lives inside the <xs-bar> shadow root, so the
  * host app's CSS cannot change it. Colours, fonts and sizes come from the --xs-* variables
- * that tools/apply-brand.py generates from brand/brand.json (xs-tokens.css). */
+ * that tools/apply-brand.py generates from brand/brand.json (xs-tokens.css): the bar takes the
+ * active theme's top-bar colours (--xs-c-top-*: white, Crisp Grid black, Bold Navy navy), radii,
+ * shadows and motion, so it re-themes with the page at runtime. */
 :host {
   all: initial;
   position: fixed;
@@ -10,7 +12,7 @@
   z-index: 2147483000;
   display: block;
   height: var(--xs-bar-h);
-  font-family: var(--xs-font-text);
+  font-family: var(--xs-font-ui);
   -webkit-font-smoothing: antialiased;
   color: var(--xs-bar-fg);
 }
@@ -30,7 +32,7 @@
   gap: 10px;
   color: inherit;
   text-decoration: none;
-  border-radius: var(--xs-radius-md);
+  border-radius: var(--xs-r-control);
   padding: 4px 6px 4px 2px;
 }
 .brand:focus-visible, button:focus-visible, a:focus-visible {
@@ -65,8 +67,9 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--xs-radius-md);
+  border-radius: var(--xs-r-control);
   color: var(--xs-bar-muted);
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
   cursor: pointer;
 }
 .iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--xs-bar-hover); color: var(--xs-bar-fg); }
@@ -79,12 +82,15 @@
   width: 316px;
   max-width: calc(100vw - 20px);
   padding: 10px;
-  border-radius: var(--xs-radius-xl);
-  background: var(--xs-surface-raised);
-  color: var(--xs-ink);
-  border: 1px solid var(--xs-border);
-  box-shadow: 0 18px 50px rgba(8, 10, 20, .28);
+  border-radius: var(--xs-r-frame);
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-border);
+  box-shadow: var(--xs-shadow-pop);
+  animation: xs-menu-in var(--xs-dur-base) var(--xs-ease-enter);
 }
+@keyframes xs-menu-in { from { opacity: 0; transform: var(--xs-motion-menu); } }
+.menu :focus-visible, .dialog :focus-visible { outline-color: var(--xs-c-focus); }
 .menu[hidden], .dialog[hidden], .scrim[hidden] { display: none; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .app {
@@ -93,24 +99,33 @@
   align-items: center;
   gap: 6px;
   padding: 12px 4px 10px;
-  border-radius: var(--xs-radius-lg);
+  border-radius: var(--xs-r-card);
   color: inherit;
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
 }
-.app:hover { background: var(--xs-muted); }
-.app[aria-current="page"] { background: var(--xs-primary-soft); color: var(--xs-primary); font-weight: 600; }
+.app:hover { background: var(--xs-c-hover); }
+.app[aria-current="page"] { background: var(--xs-c-sel); color: var(--xs-c-link); font-weight: 600; }
 .tile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--xs-radius-lg);
-  background: var(--xs-primary);
-  color: var(--xs-primary-fg);
+  border-radius: var(--xs-r-card);
+  background: var(--tile-bg, var(--xs-c-primary));
+  color: var(--tile-fg, var(--xs-c-on-primary));
 }
+/* themes with colour tiles (Friendly Rounded): each app family in the theme's own colour */
+:host([data-tiles="colour"]) .tile { border-radius: var(--xs-r-row); }
+:host([data-tiles="colour"]) .app[data-app="mail"] .tile { background: var(--xs-c-app-saffron-tint); color: var(--xs-c-app-saffron); }
+:host([data-tiles="colour"]) .app:is([data-app="calendar"], [data-app="contacts"]) .tile { background: var(--xs-c-app-green-tint); color: var(--xs-c-app-green); }
+:host([data-tiles="colour"]) .app:is([data-app="files"], [data-app="docs"]) .tile { background: var(--xs-c-app-indigo-tint); color: var(--xs-c-app-indigo); }
+:host([data-tiles="colour"]) .app:is([data-app="sheets"], [data-app="slides"]) .tile { background: var(--xs-c-app-red-tint); color: var(--xs-c-app-red); }
+:host([data-tiles="colour"]) .app:is([data-app="account"], [data-app="admin"]) .tile { background: var(--xs-c-app-admin-tint); color: var(--xs-c-app-admin); }
+:host([data-tiles="colour"]) .app[aria-current="page"] .tile { background: currentColor; }
+:host([data-tiles="colour"]) .app[aria-current="page"] .tile svg { color: var(--xs-c-app-on); }
 .tile svg { width: 22px; height: 22px; }
 .menu-foot {
   display: flex;
@@ -118,20 +133,21 @@
   align-items: center;
   margin-top: 8px;
   padding: 8px 6px 0;
-  border-top: 1px solid var(--xs-border);
+  border-top: 1px solid var(--xs-c-border);
   font-size: 12px;
-  color: var(--xs-muted-fg);
+  color: var(--xs-c-muted);
 }
 .link {
   all: unset;
   cursor: pointer;
-  color: var(--xs-primary);
+  color: var(--xs-c-link);
   font-weight: 600;
   font-size: 12px;
 }
 .link:hover { text-decoration: underline; }
 
-.scrim { position: fixed; inset: 0; background: rgba(8, 10, 20, .45); }
+.scrim { position: fixed; inset: 0; background: var(--xs-c-scrim); animation: xs-fade-in var(--xs-dur-slow) var(--xs-ease-enter); }
+@keyframes xs-fade-in { from { opacity: 0; } }
 .dialog {
   position: fixed;
   top: 50%;
@@ -142,11 +158,11 @@
   max-height: calc(100vh - 80px);
   overflow: auto;
   padding: 24px 24px 20px;
-  border-radius: var(--xs-radius-xl);
-  background: var(--xs-surface-raised);
-  color: var(--xs-ink);
-  border: 1px solid var(--xs-border);
-  box-shadow: 0 24px 70px rgba(8, 10, 20, .35);
+  border-radius: var(--xs-r-dialog);
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-border);
+  box-shadow: var(--xs-shadow-dlg);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -161,25 +177,27 @@
   font-weight: 700;
 }
 .dialog h2 svg { width: 30px; height: 30px; }
-.dialog p { margin: 8px 0; color: var(--xs-muted-fg); }
+.dialog p { margin: 8px 0; color: var(--xs-c-muted); }
 .dialog ul { list-style: none; margin: 12px 0; padding: 0; }
-.dialog li { padding: 9px 0; border-top: 1px solid var(--xs-border); }
-.dialog li b { color: var(--xs-ink); font-weight: 600; }
-.dialog li small { display: block; color: var(--xs-muted-fg); font-size: 12.5px; }
-.dialog a { color: var(--xs-primary); font-weight: 600; }
-.powered { font-weight: 600; color: var(--xs-ink) !important; }
+.dialog li { padding: 9px 0; border-top: 1px solid var(--xs-c-border); }
+.dialog li b { color: var(--xs-c-text); font-weight: 600; }
+.dialog li small { display: block; color: var(--xs-c-muted); font-size: 12.5px; }
+.dialog a { color: var(--xs-c-link); font-weight: 600; }
+.powered { font-weight: 600; color: var(--xs-c-text) !important; }
 .actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .btn {
   all: unset;
   cursor: pointer;
   padding: 8px 16px;
-  border-radius: var(--xs-radius-md);
-  background: var(--xs-primary);
-  color: var(--xs-primary-fg);
-  font-weight: 600;
+  border-radius: var(--xs-r-btn);
+  background: var(--xs-c-primary);
+  color: var(--xs-c-on-primary);
+  font-weight: var(--xs-btn-weight);
   font-size: 14px;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
 }
-.btn:hover { background: var(--xs-primary-hover); }
+.btn:hover { background: var(--xs-c-primary-hover); transform: translateY(var(--xs-lift)); }
+.btn:active { transform: scale(var(--xs-press-scale)); }
 @media (max-width: 520px) {
   .section, .sep { display: none; }
 }

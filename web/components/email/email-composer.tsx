@@ -264,7 +264,7 @@ function createChipDragPreview(label: string): HTMLElement {
     background-color: var(--color-primary, #3b82f6);
     color: var(--color-primary-foreground, #ffffff);
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--xs-shadow-pop);
     font-size: 13px;
     font-weight: 500;
     z-index: 9999;
@@ -5476,8 +5476,8 @@ export function EmailComposer({
         title={saveStatusText || undefined}
       >
         {saveStatus === 'saving' && <Save className="w-3.5 h-3.5 animate-pulse text-muted-foreground" aria-hidden="true" />}
-        {saveStatus === 'saved' && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
-        {saveStatus === 'error' && <X className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />}
+        {saveStatus === 'saved' && <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />}
+        {saveStatus === 'error' && <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
         {saveStatusText && <span className="sr-only">{saveStatusText}</span>}
       </span>
       <ComposerHeaderPluginActions composerId={pluginComposerId} />
@@ -5898,13 +5898,13 @@ export function EmailComposer({
               </div>
             )}
             {saveStatus === 'saved' && (
-              <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-1 text-xs text-success">
                 <Check className="w-3 h-3" />
                 <span className={phoneLayout ? "hidden md:inline" : undefined}>{savedOnDevice ? tOfflineDrafts('saved_on_device') : t('draft_saved')}</span>
               </div>
             )}
             {saveStatus === 'error' && (
-              <div className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+              <div className="flex items-center gap-1 text-xs text-destructive">
                 <X className="w-3 h-3" />
                 <span className={phoneLayout ? "hidden md:inline" : undefined}>{t('save_failed')}</span>
               </div>
@@ -6449,7 +6449,7 @@ export function EmailComposer({
             placeholder={t('body_placeholder')}
             className={cn(
               "w-full min-h-[300px] px-4 py-3 text-sm text-foreground bg-transparent resize-y focus:outline-none font-mono",
-              validationErrors.body && "ring-2 ring-red-500 dark:ring-red-400 rounded"
+              validationErrors.body && "ring-2 ring-destructive rounded"
             )}
             style={{ height: 'calc(100vh - 350px)' }}
             aria-invalid={validationErrors.body || undefined}
@@ -6492,7 +6492,7 @@ export function EmailComposer({
           </div>
         )}
         {validationErrors.body && (
-          <p id={`${fieldIdBase}-body-error`} className="flex items-center gap-1 px-4 py-1 text-xs text-red-600 dark:text-red-400">
+          <p id={`${fieldIdBase}-body-error`} className="flex items-center gap-1 px-4 py-1 text-xs text-destructive">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
             {t('validation.body_required')}
           </p>
@@ -6578,7 +6578,7 @@ export function EmailComposer({
                   onContextMenu={(e) => attachmentMenu.openContextMenu(e, index)}
                   className={cn(
                     "relative flex items-center gap-2 px-3 py-1.5 rounded-md text-sm overflow-hidden",
-                    att.error ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-muted text-foreground"
+                    att.error ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"
                   )}
                 >
                   {att.uploading && (
@@ -7750,7 +7750,7 @@ export function RecipientChipInput({
           // A long list scrolls by itself, or a reply-all to 80 people leaves no room for the text.
           "flex flex-wrap items-center gap-1 min-h-[32px] max-h-[min(30dvh,10rem)] overflow-y-auto p-0.5 -m-0.5 cursor-text rounded",
           // The focus outline (below) goes round the error ring, not over it.
-          validationError && "ring-2 ring-red-500 dark:ring-red-400 outline-offset-2",
+          validationError && "ring-2 ring-destructive outline-offset-2",
           isDragOver && "ring-2 ring-primary/50 bg-accent/20"
         )}
         // The chips and the input are one field: the focus outline goes round
@@ -7956,7 +7956,7 @@ export function RecipientChipInput({
         )}
       </div>
       {validationError && validationMessage && (
-        <p id={errorId} className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400 mt-0.5">
+        <p id={errorId} className="flex items-center gap-1 text-xs text-destructive mt-0.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
           {validationMessage}
         </p>

@@ -664,7 +664,7 @@ function UpdatesSection({
                       <ChangelogBadges flags={{ security: anyFlag(entries, 'security'), breaking: anyFlag(entries, 'breaking') }} />
                     </div>
                     {(u.addedPermissions?.length ?? 0) > 0 && (
-                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300" data-testid={`update-permissions-${u.slug}`}>
+                      <p className="mt-1 text-xs text-warning" data-testid={`update-permissions-${u.slug}`}>
                         New permissions: <span className="font-mono">{u.addedPermissions!.join(', ')}</span>
                       </p>
                     )}
@@ -720,7 +720,7 @@ function UpdatesSection({
             </li>
           ))}
           {updates.yanked.map((y) => (
-            <li key={`${y.slug}@${y.version}`} className="flex items-start gap-2 text-amber-800 dark:text-amber-300">
+            <li key={`${y.slug}@${y.version}`} className="flex items-start gap-2 text-warning">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 The installed v{y.version} of{' '}

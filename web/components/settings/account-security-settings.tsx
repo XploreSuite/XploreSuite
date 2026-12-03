@@ -854,7 +854,7 @@ function PublicKeysSection() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-foreground truncate">{key.description || key.id}</span>
                     {isEncryptedWithThisKey && (
-                      <span className="text-[0.625rem] bg-green-500/10 text-green-600 dark:text-green-400 font-medium px-1.5 py-0.5 rounded border border-green-500/20">
+                      <span className="text-[0.625rem] bg-success/10 text-success font-medium px-1.5 py-0.5 rounded border border-success/20">
                         {encryptionConfig.type === 'Aes128'
                           ? 'AES-128'
                           : encryptionConfig.type === 'Aes256'
@@ -880,7 +880,7 @@ function PublicKeysSection() {
                     disabled={isSaving}
                     className={cn(
                       isEncryptedWithThisKey
-                        ? 'text-green-600 hover:text-green-700 dark:text-green-400'
+                        ? 'text-success hover:text-success'
                         : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
@@ -1385,7 +1385,7 @@ export function LinkDeviceSection() {
 
       {phase === 'redeemed' && (
         <div className="p-3 bg-muted/70 dark:bg-muted/40 rounded-md flex flex-col items-center text-center gap-2">
-          <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" aria-hidden="true" />
+          <CheckCircle className="w-8 h-8 text-success" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">{t('link_device.success_title')}</p>
           <p className="text-xs text-muted-foreground">{t('link_device.success_body')}</p>
           <Button variant="outline" size="sm" onClick={() => void create()} disabled={loading}>

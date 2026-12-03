@@ -61,7 +61,7 @@ function FeedEditor({ feed, onChange, onRemove }: { feed: CompanyFeed; onChange:
           aria-describedby={urlProblem ? `${id}-url-error` : undefined}
           onChange={(e) => set({ url: e.target.value })}
         />
-        {urlProblem && <p id={`${id}-url-error`} className="mt-1 text-xs text-red-600 dark:text-red-400">{urlProblem} A feed without one is not saved.</p>}
+        {urlProblem && <p id={`${id}-url-error`} className="mt-1 text-xs text-destructive">{urlProblem} A feed without one is not saved.</p>}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -81,11 +81,11 @@ function FeedEditor({ feed, onChange, onRemove }: { feed: CompanyFeed; onChange:
             }}
           />
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-9 px-2 hover:text-red-600" aria-label={`Remove ${feed.name || 'calendar'}`}>
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="h-9 px-2 hover:text-destructive" aria-label={`Remove ${feed.name || 'calendar'}`}>
           <Trash2 className="me-1 h-4 w-4" /> Remove
         </Button>
       </div>
-      {!feed.name.trim() && <p className="text-xs text-red-600 dark:text-red-400">A calendar without a name is not saved. Give it one.</p>}
+      {!feed.name.trim() && <p className="text-xs text-destructive">A calendar without a name is not saved. Give it one.</p>}
     </li>
   );
 }

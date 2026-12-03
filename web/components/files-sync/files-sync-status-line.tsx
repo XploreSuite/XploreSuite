@@ -10,11 +10,11 @@ import { statusLineText } from "./files-sync-text";
 const ICONS: Record<FilesSyncRootState, { icon: AppIcon; className: string }> = {
   starting: { icon: Loader2, className: "text-muted-foreground animate-spin motion-reduce:animate-none" },
   syncing: { icon: RefreshCw, className: "text-primary animate-spin motion-reduce:animate-none" },
-  idle: { icon: CheckCircle2, className: "text-green-600 dark:text-green-400" },
+  idle: { icon: CheckCircle2, className: "text-success" },
   paused: { icon: Pause, className: "text-muted-foreground" },
   offline: { icon: CloudOff, className: "text-muted-foreground" },
   error: { icon: AlertCircle, className: "text-destructive" },
-  "confirm-delete": { icon: AlertTriangle, className: "text-amber-600 dark:text-amber-400" },
+  "confirm-delete": { icon: AlertTriangle, className: "text-warning" },
   blocked: { icon: Lock, className: "text-muted-foreground" },
 };
 

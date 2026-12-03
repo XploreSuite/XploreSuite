@@ -3,7 +3,7 @@
 XploreSuite's admin and account console (`/admin`, `/account`) and the first-run setup wizard
 are built from our own source, `web/admin`: Stalwart WebUI with every Stalwart Enterprise
 (SEL, proprietary) part removed. Stalwart no longer downloads a prebuilt UI from GitHub; the
-bundle is built by `tools/build-admin-ui.sh` and embedded in the server binary.
+console is built as part of the web app by `tools/build-web.sh` and embedded in the server binary.
 
 ## Why
 

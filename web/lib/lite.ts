@@ -73,6 +73,37 @@ export function getLiteMount(): string | null {
   return mount !== null && LITE_MOUNT_PATTERN.test(mount) ? mount : null;
 }
 
+/**
+ * XploreSuite: the one web bundle is mounted at its home prefix (`/webmail`)
+ * and at the section mounts `/admin` and `/account`, where it serves the
+ * console under the console's own URLs. The entry document names the home
+ * mount in this global; sign-in, mail and every other app live there.
+ */
+export const LITE_HOME_MOUNT_GLOBAL = '__BULWARK_LITE_HOME__';
+/** Mirrors STALWART_SECTION_MOUNTS in scripts/lite/lib.mjs. */
+export const LITE_SECTION_MOUNTS = ['admin', 'account'] as const;
+export type LiteSectionMount = (typeof LITE_SECTION_MOUNTS)[number];
+
+/** The section a mount prefix names (`/admin` -> 'admin'), or null for any other mount. */
+export function liteSectionOfMount(mount: string | null): LiteSectionMount | null {
+  if (!mount) return null;
+  const name = mount.replace(/^\/+/, '');
+  return (LITE_SECTION_MOUNTS as readonly string[]).includes(name) ? (name as LiteSectionMount) : null;
+}
+
+/**
+ * The home mount of a Stalwart-hosted bundle: where sign-in and the apps run.
+ * The current mount when the entry named none (an older entry) or the page is
+ * not under a section mount.
+ */
+export function getLiteHomeMount(): string | null {
+  const mount = getLiteMount();
+  if (mount === null) return null;
+  if (liteSectionOfMount(mount) === null) return mount;
+  const home = readStringGlobal(LITE_HOME_MOUNT_GLOBAL);
+  return home !== null && home !== '' && LITE_MOUNT_PATTERN.test(home) && liteSectionOfMount(home) === null ? home : mount;
+}
+
 /** The Application's `oauthClientId` as Stalwart injected it, or '' when unset. */
 export function getLiteInjectedClientId(): string {
   if (!IS_LITE_STALWART) return '';

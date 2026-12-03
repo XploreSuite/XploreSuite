@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite: the theme's layout flags (data-xs-* on <html>, set by the theme runtime and the
+ * pre-paint script; contract in components/ui/theme/themes.generated.ts) applied to the web
+ * app's own chrome. Values are theme tokens only. The top bar takes its colours from the
+ * --xs-c-top-* tokens in the shared shell, so "inverse" (Crisp Grid) and "brand" (Bold Navy)
+ * need nothing here.
+ *
+ * App rail (components/layout/navigation-rail.tsx, desktop):
+ *   every theme       rail and item colours from --xs-c-rail-*
+ *   data-xs-rail-bar  on: a bar at the start edge marks the active app
+ *   data-xs-app-tiles colour: each app's icon on a tile in its own colour (--xs-c-app-*)
+ *   data-xs-rail      labelled: the collapsed rail shows each app's name under its icon */
+:root[data-xs-theme] [data-xs-rail-root] {
+  background: var(--xs-c-rail-bg);
+  color: var(--xs-c-rail-fg);
+}
+:root[data-xs-theme] [data-xs-rail-item] {
+  color: var(--xs-c-rail-fg);
+}
+:root[data-xs-theme] [data-xs-rail-item]:hover {
+  background: var(--xs-c-rail-hover);
+  color: var(--xs-c-rail-fg);
+}
+:root[data-xs-theme] [data-xs-rail-item][data-active],
+:root[data-xs-theme] [data-xs-rail-item][data-active] svg {
+  background: var(--xs-c-rail-act-bg);
+  color: var(--xs-c-rail-act-fg);
+}
+:root[data-xs-theme] [data-xs-rail-item][data-active] svg { background: transparent; }
+:root[data-xs-theme] [data-xs-rail-item]:focus-visible {
+  outline: 2px solid var(--xs-c-rail-focus);
+  outline-offset: 2px;
+}
+
+:root[data-xs-rail-bar="on"] [data-xs-rail-item][data-active]::before {
+  content: "";
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-start: calc(-1 * var(--xs-rail-pad-c, 4px));
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--xs-c-rail-bar);
+}
+:root[data-xs-rail-bar="on"][dir="rtl"] [data-xs-rail-item][data-active]::before { border-radius: 3px 0 0 3px; }
+
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item] svg {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: var(--xs-r-control);
+  color: var(--xs-c-app-on);
+  background: var(--xs-c-app-indigo);
+}
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="calendar"] svg { background: var(--xs-c-app-red); }
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="contacts"] svg { background: var(--xs-c-app-green); }
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="files"] svg,
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="tasks"] svg { background: var(--xs-c-app-saffron); }
+:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-active] svg { color: var(--xs-c-app-on); }
+
+:root[data-xs-rail="labelled"] [data-xs-rail-root][data-collapsed] [data-xs-rail-item] {
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 4px;
+}
+:root[data-xs-rail="labelled"] [data-xs-rail-root][data-collapsed] [data-xs-rail-label] {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--xs-text-1);
+  line-height: 1.2;
+}

@@ -412,8 +412,8 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
       className={inWindow
         ? 'flex max-h-full w-full items-center justify-center'
         : layer === 'above'
-          ? 'fixed inset-0 z-[100001] flex items-center justify-center bg-black/30 p-4'
-          : 'fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4 animate-in fade-in duration-150'}
+          ? 'fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4'
+          : 'fixed inset-0 z-[100000] flex items-center justify-center bg-scrim backdrop-blur-[1px] p-4 animate-in fade-in duration-150'}
       onMouseDown={inWindow ? undefined : (e) => {
         if (e.target === e.currentTarget) cancel();
       }}

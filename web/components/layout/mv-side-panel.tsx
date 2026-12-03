@@ -72,9 +72,9 @@ export function MvSidePanel({ pluginsOnly = false }: { pluginsOnly?: boolean } =
   const showTasks = showCalendar && tasksEnabled;
 
   const buttons: Array<{ id: MvSidePanelId; label: string; icon: typeof CalendarIcon; color: string }> = [
-    ...(showCalendar ? [{ id: "calendar" as const, label: t("calendar"), icon: CalendarIcon, color: "text-[#1a73e8]" }] : []),
-    ...(showTasks ? [{ id: "tasks" as const, label: t("mv_tasks"), icon: ListTodo, color: "text-[#1a73e8]" }] : []),
-    ...(showContacts ? [{ id: "contacts" as const, label: t("contacts"), icon: Users, color: "text-[#1a73e8]" }] : []),
+    ...(showCalendar ? [{ id: "calendar" as const, label: t("calendar"), icon: CalendarIcon, color: "text-info" }] : []),
+    ...(showTasks ? [{ id: "tasks" as const, label: t("mv_tasks"), icon: ListTodo, color: "text-info" }] : []),
+    ...(showContacts ? [{ id: "contacts" as const, label: t("contacts"), icon: Users, color: "text-info" }] : []),
   ];
 
   if (buttons.length === 0 && plugins.entries.length === 0) return null;
@@ -305,7 +305,7 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
           ))}
           {isSameDay(day, now) && (
             <div
-              className="pointer-events-none absolute end-0 h-0.5 bg-red-500"
+              className="pointer-events-none absolute end-0 h-0.5 bg-destructive"
               style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_PX, insetInlineStart: 56 }}
               aria-hidden
             />

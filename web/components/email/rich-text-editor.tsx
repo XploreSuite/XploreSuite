@@ -1205,7 +1205,7 @@ export function RichTextEditor({
   );
 
   return (
-    <div className={cn("flex flex-col", hasError && "ring-2 ring-red-500 dark:ring-red-400 rounded", className)}>
+    <div className={cn("flex flex-col", hasError && "ring-2 ring-destructive rounded", className)}>
       {/* Toolbar - sticky within the composer's scroll container so it stays
           visible while editing long bodies. Its background is the colour
           bg-muted/30 gives over the page, made opaque: the same at rest, and

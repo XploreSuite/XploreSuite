@@ -232,7 +232,7 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
 
   return (
     <ModalWindow title={tComposer("attach_from_files")} onClose={onClose}>
-      <div data-modal-backdrop="" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+      <div data-modal-backdrop="" className="fixed inset-0 bg-scrim flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
         <div
           ref={modalRef}
           role="dialog"

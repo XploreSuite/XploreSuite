@@ -1,0 +1,303 @@
+/*
+ * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ */
+
+/* XploreSuite: compiled by the web app's PostCSS pipeline (Tailwind 4), imported by
+   AdminApp.tsx, so it is on the console's pages only. Utilities come from the console's
+   own source alone (source(none) + @source below); the web app's utilities stay in
+   app/globals.css. The brand fonts come from the shared XploreSuite tokens
+   (xs-tokens.css, xploresuite/theme.css), so the Fontsource packages are not loaded. */
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+@source './';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+:root.dark {
+  /* XploreSuite: the console's variables are the theme tokens (xs-tokens.css), the same ones the
+     web app maps in app/xploresuite.css. The tokens switch with <html data-xs-theme /
+     data-xs-mode>, so the console re-themes with the rest of the suite and needs no dark block. */
+  --background: var(--xs-c-bg);
+  --foreground: var(--xs-c-text);
+
+  --card: var(--xs-c-surface);
+  --card-foreground: var(--xs-c-text);
+
+  --popover: var(--xs-c-surface);
+  --popover-foreground: var(--xs-c-text);
+
+  --field: var(--xs-c-input-bg);
+
+  --primary: var(--xs-c-primary);
+  --primary-hover: var(--xs-c-primary-hover);
+  --primary-foreground: var(--xs-c-on-primary);
+  --brand-text: var(--xs-c-link);
+
+  --secondary: var(--xs-c-surface2);
+  --secondary-foreground: var(--xs-c-text);
+
+  --muted: var(--xs-c-surface2);
+  --muted-strong: var(--xs-c-hover);
+  --muted-foreground: var(--xs-c-muted);
+  --dim: var(--xs-c-muted);
+
+  --accent: var(--xs-c-hover);
+  --accent-foreground: var(--xs-c-text);
+
+  --highlight: var(--xs-c-sel);
+  --highlight-strong: var(--xs-c-focus-halo);
+  --highlight-foreground: var(--xs-c-link);
+
+  --clay: var(--xs-c-surface2);
+  --clay-foreground: var(--xs-c-text);
+  --clay-muted: var(--xs-c-muted);
+
+  /* The dark "ink" panels use the toast colours (dark in every theme and mode). */
+  --ink: var(--xs-c-toast-bg);
+  --ink-2: color-mix(in oklab, var(--xs-c-toast-bg) 92%, var(--xs-c-toast-fg));
+  --ink-foreground: var(--xs-c-toast-fg);
+  --ink-muted: color-mix(in oklab, var(--xs-c-toast-fg) 70%, var(--xs-c-toast-bg));
+  --ink-edge: color-mix(in oklab, var(--xs-c-toast-fg) 7%, transparent);
+  --ink-accent: var(--xs-c-toast-link);
+  --ink-danger: var(--xs-c-bad-bg);
+  --ink-success: var(--xs-c-ok-bg);
+  --overlay: var(--xs-c-scrim);
+
+  --destructive: var(--xs-c-bad-fg);
+  --destructive-hover: color-mix(in oklab, var(--xs-c-bad-fg) 85%, var(--xs-c-text));
+  --destructive-soft: var(--xs-c-bad-bg);
+  --destructive-foreground: var(--xs-c-on-primary);
+
+  --success: var(--xs-c-ok-fg);
+  --success-soft: var(--xs-c-ok-bg);
+  --warning: var(--xs-c-warn-fg);
+  --warning-soft: var(--xs-c-warn-bg);
+  --info: var(--xs-c-link);
+  --info-soft: var(--xs-c-sel);
+
+  --border: var(--xs-c-border);
+  --input: var(--xs-c-ctrl);
+  --ring: var(--xs-c-focus);
+
+  --chart-1: var(--xs-c-primary);
+  --chart-2: var(--xs-c-ok-fg);
+  --chart-3: var(--xs-c-warn-fg);
+  --chart-4: var(--xs-c-bad-fg);
+  --chart-5: var(--xs-c-link);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-field: var(--field);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-brand-text: var(--brand-text);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-dim: var(--dim);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-highlight: var(--highlight);
+  --color-highlight-strong: var(--highlight-strong);
+  --color-highlight-foreground: var(--highlight-foreground);
+
+  --color-clay: var(--clay);
+  --color-clay-foreground: var(--clay-foreground);
+  --color-clay-muted: var(--clay-muted);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-accent: var(--ink-accent);
+  --color-ink-danger: var(--ink-danger);
+  --color-ink-success: var(--ink-success);
+  --color-overlay: var(--overlay);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* XploreSuite: shapes from the theme's radius tokens. */
+  --radius-sm: var(--xs-r-check);
+  --radius-md: var(--xs-r-input);
+  --radius-lg: var(--xs-r-card);
+  --radius-xl: var(--xs-r-dialog);
+  --radius-2xl: var(--xs-r-frame);
+  --radius-3xl: var(--xs-r-frame);
+
+  /* XploreSuite: elevation, type and motion from the theme tokens (data-xs-shadows=off drops shadows). */
+  --shadow-tile: 0 0 0 1px var(--xs-c-border);
+  --shadow-lift: var(--xs-shadow-pop);
+  --shadow-pop: var(--xs-shadow-pop);
+  --shadow-ink: inset 0 0 0 1px var(--ink-edge), var(--xs-shadow-dlg);
+  --shadow-primary: 0 8px 20px -12px color-mix(in oklab, var(--xs-c-primary) 80%, transparent);
+
+  --font-sans: var(--xs-font-ui);
+  --font-display: var(--xs-font-display);
+  --font-mono: var(--xs-font-mono);
+
+  --ease-bento: var(--xs-ease-standard);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  ::selection {
+    background: var(--xs-c-sel);
+    color: var(--xs-c-text);
+  }
+}
+
+@utility tile {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-tile);
+}
+
+@utility field-surface {
+  background-color: var(--field);
+  border-width: 0;
+  box-shadow: inset 0 0 0 1px var(--input);
+  transition: box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--dim);
+  }
+
+  &:focus-visible,
+  &:has(:focus-visible),
+  &[aria-expanded='true'],
+  &[data-state='open'] {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1.5px var(--ring),
+      0 0 0 4px var(--xs-c-focus-halo);
+  }
+
+  &[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--destructive);
+  }
+}
+
+@utility popover-surface {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    var(--shadow-pop),
+    0 0 0 1px var(--border);
+}
+
+@utility field-grid {
+  display: grid;
+  column-gap: 2rem;
+  row-gap: 0.5rem;
+
+  @container (width >= 36rem) {
+    grid-template-columns: minmax(10rem, 34%) minmax(0, 1fr);
+  }
+}
+
+@utility page-title {
+  font-family: var(--xs-font-display);
+  font-size: 1.3125rem;
+  line-height: 1.2;
+  letter-spacing: -0.024em;
+  font-weight: 720;
+
+  @media (width >= 40rem) {
+    font-size: 1.625rem;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
+  }
+}
+
+@utility section-title {
+  font-family: var(--xs-font-display);
+  font-size: 1rem;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  font-weight: 680;
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 3px 11px 3px 9px;
+  border-radius: 9999px;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  font-family: var(--xs-font-display);
+  font-size: 0.71875rem;
+  font-weight: 650;
+  line-height: 1.4;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+}

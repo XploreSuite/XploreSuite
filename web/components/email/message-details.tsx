@@ -272,9 +272,9 @@ export function MessageDetailsPanel({
         className={cn(
           "inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs max-w-full min-w-0",
           tooltip && "cursor-help",
-          status.icon === 'check' && "bg-green-500/[0.07] border-green-500/30",
-          status.icon === 'x' && "bg-red-500/[0.07] border-red-500/30",
-          status.icon === 'alert' && "bg-amber-500/[0.07] border-amber-500/30",
+          status.icon === 'check' && "bg-success/[0.07] border-success/30",
+          status.icon === 'x' && "bg-destructive/[0.07] border-destructive/30",
+          status.icon === 'alert' && "bg-warning/[0.07] border-warning/30",
           status.icon === 'minus' && "bg-muted/40 border-border",
         )}
         title={tooltip}
@@ -330,8 +330,8 @@ export function MessageDetailsPanel({
                     className={cn(
                       "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-xs whitespace-nowrap cursor-help",
                       senderVerification.status === 'failed'
-                        ? "bg-red-500/[0.07] border-red-500/30 text-red-700 dark:text-red-400"
-                        : "bg-amber-500/[0.07] border-amber-500/30 text-amber-700 dark:text-amber-400",
+                        ? "bg-destructive/[0.07] border-destructive/30 text-destructive"
+                        : "bg-warning/[0.07] border-warning/30 text-warning",
                     )}
                     title={senderVerificationMessage}
                   >
@@ -434,22 +434,22 @@ export function MessageDetailsPanel({
               {email.spamScore !== undefined && (
                 <span className={cn(
                   "inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs max-w-full min-w-0",
-                  email.spamScore > 5 ? "bg-red-500/[0.07] border-red-500/30" :
-                  email.spamScore > 2 ? "bg-amber-500/[0.07] border-amber-500/30" :
-                  "bg-green-500/[0.07] border-green-500/30",
+                  email.spamScore > 5 ? "bg-destructive/[0.07] border-destructive/30" :
+                  email.spamScore > 2 ? "bg-warning/[0.07] border-warning/30" :
+                  "bg-success/[0.07] border-success/30",
                 )}>
                   <Shield className={cn(
                     "w-3.5 h-3.5",
-                    email.spamScore > 5 ? "text-red-700 dark:text-red-400" :
-                    email.spamScore > 2 ? "text-amber-700 dark:text-amber-400" :
-                    "text-green-700 dark:text-green-400",
+                    email.spamScore > 5 ? "text-destructive" :
+                    email.spamScore > 2 ? "text-warning" :
+                    "text-success",
                   )} />
                   <span className="font-medium text-foreground">{t('authentication.spam_score')}</span>
                   <span className={cn(
                     "text-[0.6875rem]",
-                    email.spamScore > 5 ? "text-red-700 dark:text-red-400" :
-                    email.spamScore > 2 ? "text-amber-700 dark:text-amber-400" :
-                    "text-green-700 dark:text-green-400",
+                    email.spamScore > 5 ? "text-destructive" :
+                    email.spamScore > 2 ? "text-warning" :
+                    "text-success",
                   )}>
                     {email.spamScore.toFixed(1)}
                   </span>
@@ -464,15 +464,15 @@ export function MessageDetailsPanel({
             </div>
             {email.spamLLM && (
               <div className="mt-2 flex items-start gap-2 text-sm" data-plugin-list-avoid="">
-                {email.spamLLM.verdict === 'LEGITIMATE' ? <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-700 dark:text-green-400" /> :
-                 email.spamLLM.verdict === 'SPAM' ? <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0 text-red-700 dark:text-red-400" /> :
-                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-700 dark:text-amber-400" />}
+                {email.spamLLM.verdict === 'LEGITIMATE' ? <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-success" /> :
+                 email.spamLLM.verdict === 'SPAM' ? <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0 text-destructive" /> :
+                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-warning" />}
                 <div className="min-w-0">
                   <span className={cn(
                     "font-medium",
-                    email.spamLLM.verdict === 'LEGITIMATE' ? "text-green-700 dark:text-green-400" :
-                    email.spamLLM.verdict === 'SPAM' ? "text-red-700 dark:text-red-400" :
-                    "text-amber-700 dark:text-amber-400",
+                    email.spamLLM.verdict === 'LEGITIMATE' ? "text-success" :
+                    email.spamLLM.verdict === 'SPAM' ? "text-destructive" :
+                    "text-warning",
                   )}>
                     {email.spamLLM.verdict}
                   </span>

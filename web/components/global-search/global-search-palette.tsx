@@ -166,7 +166,7 @@ export function GlobalSearchPalette({ proShell = true }: { proShell?: boolean })
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-[60] flex items-start justify-center pt-[12vh] p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 bg-scrim backdrop-blur-[1px] z-[60] flex items-start justify-center pt-[12vh] p-4 animate-in fade-in duration-150"
       onMouseDown={(e) => { if (e.target === e.currentTarget) closePalette(); }}
     >
       <div
@@ -239,7 +239,7 @@ export function GlobalSearchPalette({ proShell = true }: { proShell?: boolean })
           </div>
           {errors.map((error) => (
             <div key={error.localAccountId} className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-warning" aria-hidden="true" />
               {t('account_error', { account: error.accountLabel })}
             </div>
           ))}
