@@ -29,7 +29,7 @@ wrong SMTP password.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `XS_TEST_BIN` | `$ROOT/bin/xploresuite-test` | Server binary. Always the same fixed path: the LuLu firewall approves programs by path. Copy new builds over it in place. |
-| `XS_E2E_PORT_BASE` | `31400` | First port. The run uses base+0 (HTTP), +1 (SMTP submission, implicit TLS), +2 (submission, STARTTLS), +3 (IMAP, implicit TLS), +4 (SMTP MX) and +9 (outbound sink). All on 127.0.0.1; the run stops early if any is taken. |
+| `XS_E2E_PORT_BASE` | `31400` | First port. The run uses base+0 (HTTP), +1 (SMTP submission, implicit TLS), +2 (submission, STARTTLS), +3 (IMAP, implicit TLS), +4 (SMTP MX), +8 (mock Web Push service) and +9 (outbound sink). All on 127.0.0.1; the run stops early if any is taken. |
 
 `$ROOT` is the repository root (two levels above this folder).
 
@@ -49,7 +49,18 @@ wrong SMTP password.
 | `oauth_authcode_pkce_bulwark_webmail` | `/api/auth` authCode with PKCE S256 for client `bulwark-webmail` (as `scripts/dev-verify.sh` and Bulwark do), `/auth/token`, refresh token present, code replay refused, bearer token on `/jmap/session` |
 | `oauth_pkce_wrong_verifier_rejected` | Token exchange with the wrong `code_verifier` is refused |
 | `server_sockets_loopback_only` | `lsof` snapshot of the server process: every socket endpoint is 127.0.0.1 |
+| `ops_api_auth_and_catalogue` | `/api/xs/*`: 401 without credentials, 403 for a user, 404 unknown route; admin gets the 27-metric catalogue, node list and the VAPID key that the JMAP session advertises |
+| `ops_metrics_follow_traffic` | Sending a message and a failed login raise `mail.submitted`, `mail.delivered.local`, `auth.success`, `auth.failed` within 45 s; memory, disk, queue, connection and storage gauges are present |
+| `ops_series_ranges_and_nodes` | Series shapes for 1h / 24h / 7d (60 / 288 / 336 points), `node=all`, an unknown node, bad parameters give 400 |
+| `ops_tracing_live_stream_and_filters` | SSE live stream (`type=auth.*`): `hello`, then the failed login as a `trace` event, with the password absent; `recent` with type and ip filters; bad level 400; another node 409 |
+| `ops_tracing_session_limit` | 8 live sessions allowed, the 9th gets 429, slots are released when clients leave |
+| `webpush_vapid_encrypted_flow` | PushSubscription to a mock push service on 127.0.0.1: VAPID JWT verified (ES256, `k` = session key, `aud` = push origin, `exp`), PushVerification decrypted (RFC 8291 aes128gcm, independent Python receiver `webpush_crypto.py`), verification code accepted, new mail arrives as an encrypted `EmailPush` with from and subject, wrong code refused, destroy |
+| `webpush_url_policy` | The test switch opens loopback only: private and plain-http public push URLs are still refused |
+| `ops_history_survives_restart` | After the per-minute store write, a server restart keeps the counted traffic in the 1h series |
 | `neg_jmap_wrong_password`, `neg_imap_wrong_password`, `neg_smtp_wrong_password` | Wrong passwords are refused (run last, so a fail2ban-style block cannot affect other tests) |
+
+The normal-mode server runs with `XPLORESUITE_TEST_PUSH_LOOPBACK=1`, a test-only switch that lets
+PushSubscription URLs point at 127.0.0.1 (see `docs/web-push.md`); nothing else changes.
 
 TLS uses the server's built-in self-signed certificate; the client does not
 verify it (localhost test only).

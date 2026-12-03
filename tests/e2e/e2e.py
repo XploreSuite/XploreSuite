@@ -31,6 +31,9 @@ import urllib.parse
 import uuid
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ops_push_tests  # noqa: E402
+
 HOST = "127.0.0.1"
 DOMAIN = "e2e.xploresuite.test"
 HOSTNAME = "mail.e2e.xploresuite.test"
@@ -82,6 +85,7 @@ class Config:
             "submission": base + 2,  # SMTP submission, STARTTLS
             "imaps": base + 3,  # IMAP, implicit TLS
             "smtp": base + 4,  # SMTP (MX), plain
+            "pushmock": base + 8,  # mock Web Push service (ops_push_tests.py)
             "proxy": base + 9,  # OutboundSink: dead-end HTTP proxy (TCP) + DNS (UDP)
         }
         stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -417,7 +421,9 @@ def provision(cfg, server, creds):
     server.wait_port_closed(p["http"])
 
     # Phase 3: normal mode. Users and the OAuth client via the admin account.
-    server.start({}, p["http"])
+    # Test-only hook: lets PushSubscription URLs point at the 127.0.0.1 mock push
+    # service (loopback only; private and public plain-http URLs stay refused).
+    server.start(ops_push_tests.PUSH_TEST_ENV, p["http"])
     for port in (p["submissions"], p["submission"], p["imaps"]):
         deadline = time.time() + 30
         while True:
@@ -899,6 +905,7 @@ TESTS = [
     ("oauth_authcode_pkce_bulwark_webmail", t_oauth_pkce),
     ("oauth_pkce_wrong_verifier_rejected", t_oauth_pkce_wrong_verifier),
     ("server_sockets_loopback_only", t_sockets_local_only),
+] + ops_push_tests.make_tests(sys.modules[__name__]) + [
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),
     ("neg_smtp_wrong_password", t_neg_smtp),

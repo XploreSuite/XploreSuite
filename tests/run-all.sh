@@ -9,6 +9,10 @@
 #                  exists), tools/check-stripped-tree.py on vendor/stalwart,
 #                  tools/remove-dead-enterprise-cfg.py --check, tests/deps-license-check.py,
 #                  tools/gen-notices.sh --check
+#   xs-unit        our own crates/xs-telemetry `cargo test --offline` (dashboard ring buffer,
+#                  aggregation, storage format, trace filters, redaction) and the e2e Web Push
+#                  receiver crypto self-test (tests/e2e/webpush_crypto.py, RFC 8291 Appendix A),
+#                  admin UI Dashboard/Live tracing logic (`node --test`, vendor/webui/src/features/xs*)
 #   port-tool      tests/port-tool-test.sh (port-upstream apply / dry run / rollback, synthetic)
 #   egress         tests/egress-check.sh: source and built artifacts (fails if an artifact is
 #                  missing; XS_EGRESS_SOURCE_ONLY=1 checks the source only, e.g. in CI before a build)
@@ -22,7 +26,8 @@
 #                  (scripts/lite/serve.mjs on 127.0.0.1); the real server is covered by e2e
 #   e2e            tests/e2e/run.sh: throwaway Stalwart from the fixed path bin/xploresuite-test
 #                  (or $XS_TEST_BIN) on 127.0.0.1 high ports, SMTP/IMAP/JMAP/CalDAV/CardDAV/
-#                  FileNode/OAuth PKCE
+#                  FileNode/OAuth PKCE, admin dashboard + live tracing API, Web Push (VAPID +
+#                  RFC 8291 decrypted at a 127.0.0.1 mock push service)
 #
 # Environment:
 #   XS_BUILD                  build/output root (default <repo>/build); logs go to
@@ -48,14 +53,14 @@ LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
 
-ALL="licence port-tool egress ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
+ALL="licence xs-unit port-tool egress ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) ONLY="${2//,/ }"; shift 2 ;;
         --skip) SKIP="${2//,/ }"; shift 2 ;;
         --list) echo "$ALL"; exit 0 ;;
-        -h|--help) sed -n '3,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,46p' "$0"; exit 0 ;;
         *) echo "run-all: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -100,6 +105,24 @@ run_licence() {
         check notices-up-to-date "$ROOT/tools/gen-notices.sh" --check
     else echo "SKIP  notices-up-to-date (tools/gen-notices.sh missing)"; s=$((s+1)); fi
     [ "$f" -eq 0 ] && record licence PASS $p $f $s "" || record licence FAIL $p $f $s "see $log"
+}
+
+# ---------------------------------------------------------------------------------- xs-unit
+run_xs_unit() {
+    local log="$LOGS/xs-unit.log" p=0 f=0 rc
+    ( cd "$ROOT/crates/xs-telemetry" && CARGO_TARGET_DIR="$XS_BUILD/target-xs-telemetry" \
+        cargo test --offline ) >"$log" 2>&1; rc=$?
+    p=$(grep -E '^test result:' "$log" | awk '{s+=$4} END {print s+0}')
+    f=$(grep -E '^test result:' "$log" | awk '{s+=$6} END {print s+0}')
+    [ $rc -ne 0 ] && [ "$f" -eq 0 ] && f=1
+    if python3 -I "$ROOT/tests/e2e/webpush_crypto.py" >>"$log" 2>&1; then p=$((p + 1)); else f=$((f + 1)); fi
+    # admin UI dashboard/tracing logic (node:test, no browser)
+    local nlog="$LOGS/xs-unit-webui.log"
+    ( cd "$ROOT" && node --test vendor/webui/src/features/xs*/__tests__/*.test.mjs ) >"$nlog" 2>&1; rc=$?
+    local np nf; np=$(awk '/^(# pass|ℹ pass) /{print $3}' "$nlog"); nf=$(awk '/^(# fail|ℹ fail) /{print $3}' "$nlog")
+    p=$((p + ${np:-0})); f=$((f + ${nf:-0}))
+    [ $rc -ne 0 ] && [ "${nf:-0}" -eq 0 ] && f=$((f + 1))
+    [ "$f" -eq 0 ] && record xs-unit PASS "$p" 0 0 "" || record xs-unit FAIL "$p" "$f" 0 "see $log"
 }
 
 # -------------------------------------------------------------------------------- port-tool
@@ -304,6 +327,7 @@ for s in $ALL; do
     section "$s"
     case "$s" in
         licence) run_licence ;;
+        xs-unit) run_xs_unit ;;
         port-tool) run_port_tool ;;
         egress) run_egress ;;
         ibis-rust) run_ibis_rust ;;
