@@ -56,8 +56,8 @@ CARGO_WORKSPACES = [
      "release feature set of server/Dockerfile: " + " ".join(STALWART_FEATURES)),
     ("office", ["--all-features"], "all features"),
 ]
-NPM_LOCKS = ["web/package-lock.json", "office/package-lock.json",
-             "web/admin/package-lock.json"]
+# XploreSuite: the admin console builds inside the web bundle now (one lock: web/package-lock.json)
+NPM_LOCKS = ["web/package-lock.json", "office/package-lock.json"]
 
 LICENSE_FILE_RE = re.compile(r"^(licen[cs]e|copying|copyright|notice|unlicense|ofl)([-._].*)?$", re.I)
 LICENSE_DIR_RE = re.compile(r"^licen[cs]es$", re.I)
@@ -366,7 +366,19 @@ def asset_entries():
              "ipdata": os.path.join("data", "ipdata"), "spam-filter": os.path.join("data", "spam-filter"),
              "ibis-office-resources": os.path.join("data", "office-resources")}
     v = lambda c, *p: os.path.join(REPO, _DIRS[c], *p)
+    b = lambda *p: os.path.join(REPO, "brand", "fonts", *p)
     return [
+        ("XploreSuite: theme fonts (brand/fonts, *.woff2; served from every part's branding folder)", [
+            "Variable woff2 files (latin and latin-ext subsets) from Fontsource",
+            "(https://fontsource.org), each under the SIL Open Font License 1.1 (OFL-1.1):",
+            "Sora, Copyright 2019 The Sora Project Authors (wordmark).",
+            "Inter, Copyright 2016 The Inter Project Authors.",
+            "IBM Plex Sans, Copyright 2019 IBM Corp.",
+            "Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans Project Authors.",
+            "Albert Sans, Copyright 2021 The Albert Sans Project Authors.",
+            "Source Sans 3, Copyright 2010-2024 Adobe, with Reserved Font Name 'Source'.",
+        ], [(f"{d}/OFL.txt", b(d, "OFL.txt")) for d in
+            ("sora", "inter", "ibm-plex-sans", "plus-jakarta-sans", "albert-sans", "source-sans-3")]),
         ("Bulwark: bundled web fonts (web/app/fonts, *.woff2)", [
             "Atkinson Hyperlegible Next, Copyright 2020 Braille Institute of America, Inc.,",
             "  SIL Open Font License 1.1 (OFL-1.1).",

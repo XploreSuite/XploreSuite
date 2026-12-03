@@ -300,6 +300,5 @@ one (name, version, licence, source) with the licence texts and copyright notice
   Rust crates, office: 1098
   Rust crates, server: 739
   npm production packages, office/package-lock.json: 0
-  npm production packages, web/admin/package-lock.json: 241
-  npm production packages, web/package-lock.json: 273
+  npm production packages, web/package-lock.json: 458
 
