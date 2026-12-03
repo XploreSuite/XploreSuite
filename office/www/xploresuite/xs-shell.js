@@ -148,8 +148,12 @@
   document.documentElement.classList.add('xs-has-bar');
 
   function normPath(p) {
-    // Bulwark puts a locale segment after its base path: /webmail/de/calendar -> /webmail/calendar
-    return p.replace(/^(\/webmail)\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?(?=\/|$)/, '$1');
+    // The web bundle puts a locale segment after its mount: /webmail/de/calendar -> /webmail/calendar,
+    // /admin/de/users -> /admin/users, /account/de -> /account
+    p = p.replace(/^(\/(?:webmail|admin|account))\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?(?=\/|$)/, '$1');
+    // The console and the account pages are also served inside the webmail mount
+    // (/webmail/<locale>/admin, /webmail/<locale>/account); first-run setup belongs to Admin.
+    return p.replace(/^\/webmail\/(admin|account)(?=\/|$)/, '/$1').replace(/^\/webmail\/setup(?=\/|$)/, '/admin');
   }
   function currentApp() {
     if (fixedApp) {
