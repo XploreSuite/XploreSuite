@@ -1,4 +1,4 @@
-import { IS_LITE_STALWART, getLiteMount } from '@/lib/lite';
+import { IS_LITE_STALWART, getLiteHomeMount } from '@/lib/lite';
 import { discoverOAuth, type OAuthMetadata } from '@/lib/oauth/discovery';
 import { withProviderDataScopes } from '@/lib/oauth/scopes';
 
@@ -39,7 +39,8 @@ const DISCOVERY_TIMEOUT_MS = 4000;
  */
 export function getLiteOAuthRedirectUri(): string {
   if (typeof window === 'undefined') return '';
-  return `${window.location.origin}${getLiteMount() ?? ''}${LITE_OAUTH_CALLBACK_PATH}`;
+  // XploreSuite: the home mount's, also from /admin or /account: one URI to register.
+  return `${window.location.origin}${getLiteHomeMount() ?? ''}${LITE_OAUTH_CALLBACK_PATH}`;
 }
 
 export interface LiteOAuthDiscovery {

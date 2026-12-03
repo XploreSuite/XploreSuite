@@ -62,6 +62,10 @@ import {
   unexpectedEngineFiles,
   unexpectedApiStrings,
   withScriptHashCsp,
+  STALWART_HOME_SURFACES,
+  buildStalwartBootScript,
+  LITE_SURFACES,
+  STALWART_SECTION_MOUNTS,
 } from '../../scripts/lite/lib.mjs';
 import { collectTestPaths, planRemovals, runPrepare } from '../../scripts/lite/prepare.mjs';
 import { runPostbuild } from '../../scripts/lite/postbuild.mjs';
@@ -214,7 +218,7 @@ describe('lite build helpers', () => {
     const html = buildNotFoundShim({ basePath: '/webmail', locales: ['de', 'en'] });
     expect(html).toContain('var base = "/webmail"');
     expect(html).toContain('var locales = ["de","en"]');
-    expect(html).toContain('var surfaces = ["mail","calendar","contacts","files","settings"]');
+    expect(html).toContain('var surfaces = ["mail","calendar","contacts","files","settings","admin","account","setup"]');
     expect(html).toContain(`sessionStorage.setItem("${LITE_PENDING_PATH_KEY}"`);
     // Only allowlisted segments are ever assembled into the redirect target.
     expect(html).toContain('var target = base + "/" + parts[0] + "/" + parts[1] + "/"');
@@ -282,7 +286,7 @@ describe('lite build helpers', () => {
   });
 
   it('renders host snippets and the README for the built variant', () => {
-    expect(buildNginxExample({ basePath: '' })).toContain('(?<surface>mail|calendar|contacts|files|settings)');
+    expect(buildNginxExample({ basePath: '' })).toContain('(?<surface>mail|calendar|contacts|files|settings|admin|account|setup)');
     // Root-relative everywhere: a sub-path mount means the files live in <root><basePath>
     // (alias does not work inside a regex location and produced a redirect cycle).
     const nginxSub = buildNginxExample({ basePath: '/w' });
@@ -327,7 +331,7 @@ describe('lite build helpers', () => {
     // Every other $ belongs to nginx; the image limits envsubst to LITE_*.
     expect([...conf.matchAll(/\$\{(\w+)\}/g)].map((m) => m[1]).filter((name) => !name.startsWith('LITE_'))).toEqual([]);
     expect(conf).toContain('try_files $uri $uri/ $uri/index.html /$locale/$surface/index.html;');
-    expect(conf).toContain('(?<surface>mail|calendar|contacts|files|settings)');
+    expect(conf).toContain('(?<surface>mail|calendar|contacts|files|settings|admin|account|setup)');
     expect(conf).toContain('error_page 404 /404.html;');
     expect(conf).toContain('absolute_redirect off;');
     // add_header in a location drops the inherited set: server, /_next/static/ and /connector.json each carry it.
@@ -537,10 +541,11 @@ describe('Stalwart target: routing rules and constants', () => {
   });
 
   it('knows which first segments Stalwart keeps for itself', () => {
-    for (const s of ['jmap', 'api', 'auth', 'dav', '.well-known', 'login', 'device', 'metrics', 'admin', 'account', 'mail', 'calendar', 'AutoDiscover']) {
+    for (const s of ['jmap', 'api', 'auth', 'dav', '.well-known', 'login', 'device', 'metrics', 'mail', 'calendar', 'AutoDiscover']) {
       expect(isReservedStalwartSegment(s), s).toBe(true);
     }
-    for (const s of ['webmail', 'bulwark', 'en', '_next', 'index.html']) expect(isReservedStalwartSegment(s), s).toBe(false);
+    // XploreSuite: /admin and /account are this bundle's own section mounts, not the WebUI's.
+    for (const s of ['webmail', 'bulwark', 'en', '_next', 'index.html', 'admin', 'account']) expect(isReservedStalwartSegment(s), s).toBe(false);
     expect(stalwartPrefixProblems(STALWART_DEFAULT_PREFIX)).toEqual([]);
     expect(stalwartPrefixProblems('/bulwark/')).toEqual([]);
     expect(stalwartPrefixProblems('/mail')[0]).toMatch(/routed by Stalwart/);
@@ -565,6 +570,68 @@ describe('Stalwart target: routing rules and constants', () => {
     expect(id).toBe(`1.10.0-abcdef1-${(1_700_000_000).toString(36)}`);
     expect(makeBuildId({ version: '1.10.0', commit: 'abcdef1234', now: 1_700_000_001_000 })).not.toBe(id);
     expect(makeBuildId({ version: '1 0"<', commit: '' })).toMatch(/^10-local-/);
+  });
+});
+
+describe('Stalwart target: section mounts (XploreSuite: one bundle at /webmail, /admin and /account)', () => {
+  const locales = ['de', 'en', 'zh-TW'];
+  const shells = ['', 'account', 'admin', 'auth/callback', 'calendar', 'login', 'mail', 'settings', 'setup'];
+  const boot = (path: string, mount: string, preferred = 'en', home = '/webmail') =>
+    resolveStalwartBoot(path, mount, locales, shells, preferred, home, STALWART_SECTION_MOUNTS, STALWART_HOME_SURFACES);
+
+  it('boots the console under its own clean URLs', () => {
+    expect(boot('/admin/en/Management/principals', '/admin')).toEqual({ locale: 'en', shell: 'en/admin/index.html', canonical: null });
+    expect(boot('/admin/de/', '/admin')).toEqual({ locale: 'de', shell: 'de/admin/index.html', canonical: null });
+    expect(boot('/account/zh-TW/security', '/account')).toEqual({ locale: 'zh-TW', shell: 'zh-TW/account/index.html', canonical: null });
+  });
+
+  it('adds the locale when the address has none', () => {
+    expect(boot('/admin/', '/admin', 'de')).toEqual({ locale: 'de', shell: 'de/admin/index.html', canonical: '/admin/de/' });
+    expect(boot('/admin', '/admin', 'en')?.canonical).toBe('/admin/en/');
+    expect(boot('/account/security', '/account', 'en')).toEqual({ locale: 'en', shell: 'en/account/index.html', canonical: '/account/en/security' });
+  });
+
+  it('boots the setup shell for <locale>/setup', () => {
+    expect(boot('/admin/en/setup', '/admin')).toEqual({ locale: 'en', shell: 'en/setup/index.html', canonical: null });
+    expect(boot('/admin/setup', '/admin', 'de')).toEqual({ locale: 'de', shell: 'de/setup/index.html', canonical: '/admin/de/setup' });
+  });
+
+  it('sends sign-in, the OAuth callback and the other apps to the home mount', () => {
+    expect(boot('/admin/en/login', '/admin')).toEqual({ redirect: '/webmail/en/login' });
+    expect(boot('/admin/oauth/callback', '/admin')).toEqual({ redirect: '/webmail/oauth/callback' });
+    expect(boot('/account/de/mail/thread/x', '/account')).toEqual({ redirect: '/webmail/de/mail/thread/x' });
+    expect(boot('/admin/en/auth/callback', '/admin')).toEqual({ redirect: '/webmail/en/auth/callback' });
+    expect(boot('/admin/calendar', '/admin', 'en', '/mail-app')).toEqual({ redirect: '/mail-app/calendar' });
+  });
+
+  it('leaves the home mount as it was', () => {
+    expect(boot('/webmail/en/admin/Management', '/webmail')).toEqual({ locale: 'en', shell: 'en/admin/index.html', canonical: null });
+    expect(boot('/webmail/en/setup', '/webmail')?.shell).toBe('en/setup/index.html');
+    expect(boot('/webmail/en/login', '/webmail')?.shell).toBe('en/login/index.html');
+    expect(boot('/webmail/en/mail', '/webmail')?.shell).toBe('en/mail/index.html');
+  });
+
+  it('refuses paths that are not below the mount, and ignores a home equal to the mount', () => {
+    expect(boot('/other/en/x', '/admin')).toBeNull();
+    expect(boot('/administrator/en', '/admin')).toBeNull();
+    // Without a separate home mount /admin is an ordinary mount (old entries, tests).
+    expect(boot('/admin/en/mail', '/admin', 'en', '/admin')?.shell).toBe('en/mail/index.html');
+    expect(resolveStalwartBoot('/admin/en/mail', '/admin', locales, shells, 'en')?.shell).toBe('en/mail/index.html');
+  });
+
+  it('lists the section mounts and the home surfaces', () => {
+    expect(STALWART_SECTION_MOUNTS).toEqual(['admin', 'account']);
+    for (const s of ['mail', 'login', 'auth', 'oauth', 'settings']) expect(STALWART_HOME_SURFACES).toContain(s);
+    expect(STALWART_HOME_SURFACES).not.toContain('setup');
+    expect(LITE_SURFACES).toEqual(expect.arrayContaining(['admin', 'account', 'setup']));
+  });
+
+  it('the entry document carries the home mount and redirects in place', () => {
+    const html = buildStalwartEntry({ locales: ['en'], shells: ['', 'admin', 'login'], buildId: 'b', home: '/webmail' });
+    expect(html).toContain('var HOME = "/webmail"');
+    expect(html).toContain('location.replace(boot.redirect');
+    expect(html).toContain('data-home');
+    expect(buildStalwartBootScript()).toContain('__BULWARK_LITE_HOME__');
   });
 });
 

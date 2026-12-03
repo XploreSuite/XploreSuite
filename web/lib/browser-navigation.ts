@@ -1,5 +1,5 @@
 import { locales } from '@/i18n/routing';
-import { getLiteMount } from '@/lib/lite';
+import { getLiteHomeMount } from '@/lib/lite';
 
 export function replaceWindowLocation(url: string): void {
   if (typeof window === 'undefined') {
@@ -33,7 +33,9 @@ export function getPathPrefix(locale?: string): string {
   if (typeof window === 'undefined') return '';
   // Lite on Stalwart: the entry document read the prefix from <base href>,
   // which works for URLs without a locale segment too (`/webmail/`).
-  const liteMount = getLiteMount();
+  // XploreSuite: under a section mount (/admin, /account) the app's prefix is the
+  // home mount, so links, sign-in and assets go where the rest of the app runs.
+  const liteMount = getLiteHomeMount();
   if (liteMount !== null) return liteMount;
 
   const segments = window.location.pathname.split('/').filter(Boolean);
