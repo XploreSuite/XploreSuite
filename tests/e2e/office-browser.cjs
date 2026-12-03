@@ -252,6 +252,20 @@ async function shot(page, name) { await page.screenshot({ path: path.join(OUT, n
 
   if (errors.length) console.log('page errors:', errors.slice(0, 5).join(' | '));
   await browser.close();
+
+  // Put anita's Files back as provisioned: the sample document's original contents, and the
+  // nodes this run made (new spreadsheets, copies, the shared folder) removed on the server.
+  try {
+    const before = new Set(all0.map((n) => n.id));
+    const made = (await nodes(an, anAcc)).filter((n) => !before.has(n.id));
+    const folders = made.filter((n) => !n.blobId).map((n) => n.id);
+    const files = made.filter((n) => n.blobId && !folders.includes(n.parentId)).map((n) => n.id);
+    const calls = [['FileNode/set', { accountId: anAcc, update: { [docx.id]: { blobId: originalBlob, modified: null } } }, 'r']];
+    if (files.length) calls.push(['FileNode/set', { accountId: anAcc, destroy: files }, 'df']);
+    if (folders.length) calls.push(['FileNode/set', { accountId: anAcc, destroy: folders, onDestroyRemoveChildren: true }, 'dd']);
+    await jmap(an, calls);
+    console.log(`cleanup: sample restored, ${files.length} file(s) and ${folders.length} folder(s) removed on the server`);
+  } catch (e) { console.log('cleanup failed (not a test failure):', e.message); }
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   const failed = results.filter((r) => !r.ok).length;
   console.log(`office-browser: ${results.length - failed} passed, ${failed} failed; screens in ${OUT}`);
