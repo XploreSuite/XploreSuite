@@ -253,7 +253,7 @@ export function MentionChipCard({ editor, recipients, findContacts, addsTo, onAd
       >
         {outside && (
           <div className="space-y-2">
-            <p className="text-xs text-amber-600 dark:text-amber-400">{t("mention_card_not_recipient")}</p>
+            <p className="text-xs text-warning">{t("mention_card_not_recipient")}</p>
             {onAdd && (
               <button
                 type="button"

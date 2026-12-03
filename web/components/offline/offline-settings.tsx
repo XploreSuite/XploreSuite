@@ -64,14 +64,14 @@ export function OfflineSettings() {
           <p className="text-sm text-muted-foreground" data-testid="offline-unsupported">{t('unsupported')}</p>
         ) : (
           <>
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <p data-testid="offline-warning">{isDesktopApp() ? tStorage('warning_desktop') : t('warning')}</p>
             </div>
             {/* The warning above already says "use disk encryption"; the browser note said it again (settings-p2-18). */}
             <KeyProtectionNotes />
             {enabledCount > 0 && persist === 'refused' && (
-              <div className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between" role="status" data-testid="offline-persist-refused">
+              <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:justify-between" role="status" data-testid="offline-persist-refused">
                 <p className="min-w-0">{tStorage('persist_refused')}</p>
                 <Button variant="outline" size="sm" className="shrink-0" disabled={asking} onClick={() => void askAgain()} data-testid="offline-persist-retry">{tStorage('persist_retry')}</Button>
               </div>

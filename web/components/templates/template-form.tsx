@@ -181,7 +181,7 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
           autoFocus
         />
         {nameError && (
-          <p id={labelFor("name-error")} className="text-xs text-red-600 dark:text-red-400 mt-1">
+          <p id={labelFor("name-error")} className="text-xs text-destructive mt-1">
             {tSettings(`validation.${nameError}`)}
           </p>
         )}
@@ -315,7 +315,7 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
             onClick={() => setIsFavorite(!isFavorite)}
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            <Star className={cn('w-4 h-4', isFavorite && 'fill-amber-400 text-amber-400')} />
+            <Star className={cn('w-4 h-4', isFavorite && 'fill-warning text-warning')} />
             {tSettings('favorite')}
           </button>
         )}

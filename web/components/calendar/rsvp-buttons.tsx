@@ -14,9 +14,9 @@ type Status = CalendarParticipant["participationStatus"];
  * darker shades (APP.md status colours).
  */
 export const STATUS_TEXT: Record<string, string> = {
-  accepted: "text-green-700 dark:text-green-400",
-  declined: "text-red-600 dark:text-red-400",
-  tentative: "text-amber-600 dark:text-amber-400",
+  accepted: "text-success",
+  declined: "text-destructive",
+  tentative: "text-warning",
   "needs-action": "text-muted-foreground",
 };
 
@@ -53,8 +53,8 @@ export function ParticipantStatusBadge({ status, className }: { status: Status; 
 // The chosen answer is filled; dark text keeps it readable on the light
 // green and yellow fills.
 const CHOSEN: Record<string, string> = {
-  accepted: "bg-success hover:bg-success/90 text-neutral-950 border-transparent",
-  tentative: "bg-warning hover:bg-warning/90 text-neutral-950 border-transparent",
+  accepted: "bg-success hover:bg-success/90 text-foreground border-transparent",
+  tentative: "bg-warning hover:bg-warning/90 text-foreground border-transparent",
   declined: "bg-destructive hover:bg-destructive/90 text-destructive-foreground border-transparent",
 };
 

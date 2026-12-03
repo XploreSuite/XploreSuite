@@ -109,7 +109,7 @@ export function AdminAccountsSection({ value, source, servers, mode, onChange, o
                 value={server?.url ?? d.serverUrl}
                 onChange={(e) => update(i, { serverUrl: e.target.value })}
                 aria-label="Mail server"
-                className={cn(inputClass, 'w-full min-w-0 pe-8 cursor-pointer sm:w-64', stale && 'border-amber-500 dark:border-amber-600')}
+                className={cn(inputClass, 'w-full min-w-0 pe-8 cursor-pointer sm:w-64', stale && 'border-warning')}
               >
                 {!server && (
                   <option value={d.serverUrl} disabled>{d.serverUrl || 'Choose a server'}</option>
@@ -142,7 +142,7 @@ export function AdminAccountsSection({ value, source, servers, mode, onChange, o
               </div>
             </div>
             {stale && (
-              <p className="text-[0.6875rem] text-amber-700 dark:text-amber-400">This server is no longer configured; the entry is ignored.</p>
+              <p className="text-[0.6875rem] text-warning">This server is no longer configured; the entry is ignored.</p>
             )}
           </div>
         );

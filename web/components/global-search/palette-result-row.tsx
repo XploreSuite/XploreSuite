@@ -36,10 +36,10 @@ function LeadingVisual({ hit }: { hit: GlobalSearchHit }) {
     );
   }
   const [Icon, tint] = hit.kind === 'calendar'
-    ? [CalendarDays, "bg-violet-500/15 text-violet-600 dark:text-violet-400"]
+    ? [CalendarDays, "bg-primary/15 text-primary"]
     : hit.isFolder
-      ? [Folder, "bg-amber-500/15 text-amber-600 dark:text-amber-400"]
-      : [FileText, "bg-amber-500/15 text-amber-600 dark:text-amber-400"];
+      ? [Folder, "bg-warning/15 text-warning"]
+      : [FileText, "bg-warning/15 text-warning"];
   return (
     <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", tint)}>
       <Icon className="h-3.5 w-3.5" />

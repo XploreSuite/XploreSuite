@@ -31,7 +31,7 @@ const announced = new Set<string>();
 
 const STYLES = {
   info: 'bg-muted/60 border-border text-foreground',
-  warning: 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200',
+  warning: 'bg-warning/10 border-warning/30 text-warning',
   critical: 'bg-destructive/10 border-destructive/30 text-destructive',
 } as const;
 

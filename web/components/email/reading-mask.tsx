@@ -94,7 +94,7 @@ export function ReadingMask({ containerRef, frame, bandHeight }: ReadingMaskProp
   }, [containerRef, frame, frame?.contentDocument, bandHeight]);
 
   if (!box) return null;
-  const shade = 'absolute inset-x-0 pointer-events-none bg-black/55 dark:bg-black/65';
+  const shade = 'absolute inset-x-0 pointer-events-none bg-scrim';
   return (
     <div className="absolute inset-0 z-[5] pointer-events-none" aria-hidden="true" data-testid="reading-mask">
       <div className={shade} style={{ top: 0, height: Math.max(0, box.start) }} />

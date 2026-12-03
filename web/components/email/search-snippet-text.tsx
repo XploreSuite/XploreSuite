@@ -19,7 +19,7 @@ export function SearchSnippetText({ snippet }: SearchSnippetTextProps) {
         segment.marked ? (
           <mark
             key={i}
-            className="rounded-sm bg-yellow-200 px-0.5 text-inherit dark:bg-yellow-500/40"
+            className="rounded-sm bg-warning-soft px-0.5 text-inherit"
           >
             {segment.text}
           </mark>

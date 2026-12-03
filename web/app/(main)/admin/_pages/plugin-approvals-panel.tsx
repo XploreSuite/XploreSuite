@@ -165,7 +165,7 @@ export function PluginApprovalsPanel() {
     >
       {error && <p className="text-sm text-destructive">{error}</p>}
       {pending.length > 0 && (
-        <div className="divide-y divide-border rounded-lg border border-amber-300/60 dark:border-amber-700/60">
+        <div className="divide-y divide-border rounded-lg border border-warning/60">
           {pending.map(renderEntry)}
         </div>
       )}

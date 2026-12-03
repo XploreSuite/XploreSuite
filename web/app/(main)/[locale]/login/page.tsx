@@ -145,8 +145,8 @@ function VersionBadge() {
   const triggerColor = !banner
     ? "text-muted-foreground/40"
     : isRed
-      ? "text-red-600/80 dark:text-red-400/80 hover:text-red-600 dark:hover:text-red-400"
-      : "text-amber-600/80 dark:text-amber-400/80 hover:text-amber-600 dark:hover:text-amber-400";
+      ? "text-destructive/80 hover:text-destructive"
+      : "text-warning/80 hover:text-warning";
 
   const triggerClass = cn(
     "peer text-center text-xs transition-colors rounded-sm underline-offset-2 hover:underline",
@@ -184,7 +184,7 @@ function VersionBadge() {
               <p>{t("latest_line", { value: banner.latest })}</p>
             )}
             {banner?.advisory && (
-              <p className="text-red-600 dark:text-red-400">{banner.advisory}</p>
+              <p className="text-destructive">{banner.advisory}</p>
             )}
             {banner?.url && (
               <a href={banner.url} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline">
@@ -193,7 +193,7 @@ function VersionBadge() {
             )}
           </div>
           <IconButton label={t("copy")} onClick={handleCopy}>
-            {copied ? <Check className="w-3.5 h-3.5 text-green-600 dark:text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
           </IconButton>
         </div>
       </div>
@@ -969,8 +969,8 @@ function LoginPageContent() {
   if (configError) {
     return (
       <LoginFrame cardClassName="p-8 text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/10 mb-5">
-          <AlertCircle className="w-8 h-8 text-red-500" />
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mb-5">
+          <AlertCircle className="w-8 h-8 text-destructive" />
         </div>
         <h1 className="text-xl font-semibold text-foreground mb-2">{t("config_error.title")}</h1>
         <p className="text-muted-foreground text-sm leading-relaxed">
@@ -983,8 +983,8 @@ function LoginPageContent() {
   if (!serverUrl && !demoMode && !allowCustomJmapEndpoint) {
     return (
       <LoginFrame cardClassName="p-8 text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/10 mb-5">
-          <AlertCircle className="w-8 h-8 text-red-500" />
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mb-5">
+          <AlertCircle className="w-8 h-8 text-destructive" />
         </div>
         <h1 className="text-xl font-semibold text-foreground mb-2">{t("config_error.title")}</h1>
         <p className="text-muted-foreground text-sm leading-relaxed">

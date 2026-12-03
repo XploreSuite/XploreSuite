@@ -801,7 +801,7 @@ export function RuleEditor({
                   </label>
                 </div>,
                 (forwardOverLimit || (forwardUnavailable && forwardCount > 0)) && (
-                  <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">
+                  <p className="mt-1.5 text-xs text-warning">
                     {forwardUnavailable ? t("forward_unavailable") : t("forward_limit", { count: forwardLimit ?? 0 })}
                   </p>
                 ),
@@ -915,7 +915,7 @@ export function RuleEditor({
 function FieldError({ id, text: message }: { id?: string; text: string | null }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+    <p id={id} role="alert" className="mt-1.5 text-xs text-destructive">
       {message}
     </p>
   );

@@ -469,7 +469,7 @@ export function ExtensionDetailPage({ kind, id }: Props) {
                   return (
                     <li key={perm} className="flex items-center gap-2.5 px-3 py-2 text-sm">
                       {risky
-                        ? <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-label="High risk" />
+                        ? <ShieldAlert className="h-4 w-4 shrink-0 text-warning" aria-label="High risk" />
                         : <Shield className="h-4 w-4 shrink-0 text-muted-foreground/60" />}
                       <PermissionText perm={perm} />
                       {risky && <Badge tone="warning">High risk</Badge>}

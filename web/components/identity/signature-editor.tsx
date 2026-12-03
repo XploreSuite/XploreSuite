@@ -158,7 +158,7 @@ export function SignatureEditor({ html, text, plainOnly, disabled, onChange, not
           data-testid="signature-size"
           role="status"
           aria-live="polite"
-          className={cn('text-xs mt-1 tabular-nums', tooLong ? 'text-destructive' : 'text-amber-600 dark:text-amber-400')}
+          className={cn('text-xs mt-1 tabular-nums', tooLong ? 'text-destructive' : 'text-warning')}
         >
           {tooLong
             ? t('signature_too_long', { bytes, max: SIGNATURE_MAX_BYTES })

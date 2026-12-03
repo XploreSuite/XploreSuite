@@ -146,7 +146,7 @@ export function PluginConnectDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 p-4"
+        data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) request.resolve({ connected: false });
         }}

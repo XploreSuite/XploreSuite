@@ -47,6 +47,13 @@
   --color-warning-foreground: var(--color-warning-foreground);
   --color-info: var(--color-info);
   --color-info-foreground: var(--color-info-foreground);
+  /* XploreSuite: soft status backgrounds (the theme's ok/warn/bad/selection tints; their status colour
+     reads on them at 4.5:1, tests/check-theme-contrast.py), set by app/xploresuite.css */
+  --color-success-soft: var(--color-success-soft);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-destructive-soft: var(--color-destructive-soft);
+  --color-info-soft: var(--color-info-soft);
+  --color-scrim: var(--color-scrim);
   --color-note: var(--color-note);
   --color-note-foreground: var(--color-note-foreground);
   --color-note-border: var(--color-note-border);

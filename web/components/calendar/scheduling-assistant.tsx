@@ -180,7 +180,7 @@ export function SchedulingAssistant({ attendees, start, end, onPick, savedWindow
 
 const pct = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`;
 const placed = (span: GridSpan): CSSProperties => ({ insetInlineStart: pct(span.from), width: pct(span.to - span.from) });
-const STRIPES = "repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / 0.45) 4px 7px)";
+const STRIPES = "repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--color-background) 45%, transparent) 4px 7px)";
 const HATCH = "repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px)";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 

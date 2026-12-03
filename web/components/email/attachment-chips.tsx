@@ -28,16 +28,16 @@ export function realAttachments(attachments?: Attachment[]): Attachment[] {
 // application/octet-stream. Only the extension is matched, so a name like
 // "startup.docx" is not taken for a tar archive.
 const ICON_BY_TYPE: { mime: RegExp; ext: string[]; icon: typeof FileIcon; className: string; badge: string }[] = [
-  { mime: /^image\//, ext: ["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif"], icon: FileImage, className: "text-violet-600 dark:text-violet-400", badge: "bg-red-600" },
-  { mime: /^video\//, ext: ["mp4", "avi", "mov", "wmv", "mkv", "webm"], icon: FileVideo, className: "text-pink-600 dark:text-pink-400", badge: "bg-red-600" },
-  { mime: /^audio\//, ext: ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"], icon: FileAudio, className: "text-purple-600 dark:text-purple-400", badge: "bg-red-600" },
-  { mime: /pdf/, ext: ["pdf"], icon: FileText, className: "text-red-600 dark:text-red-400", badge: "bg-red-600" },
-  { mime: /sheet|excel|csv/, ext: ["xls", "xlsx", "ods", "csv", "tsv", "numbers"], icon: FileSpreadsheet, className: "text-emerald-600 dark:text-emerald-400", badge: "bg-emerald-600" },
-  { mime: /zip|compress|x-tar|rar|7z|bzip|xz|zstd/, ext: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"], icon: FileArchive, className: "text-amber-600 dark:text-amber-400", badge: "bg-zinc-500" },
-  { mime: /word|presentation|powerpoint|opendocument|rtf|^text\//, ext: ["doc", "docx", "odt", "rtf", "ppt", "pptx", "odp", "txt", "md"], icon: FileText, className: "text-sky-600 dark:text-sky-400", badge: "bg-blue-600" },
+  { mime: /^image\//, ext: ["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif"], icon: FileImage, className: "text-violet-600 dark:text-violet-400", badge: "bg-destructive" },
+  { mime: /^video\//, ext: ["mp4", "avi", "mov", "wmv", "mkv", "webm"], icon: FileVideo, className: "text-pink-600 dark:text-pink-400", badge: "bg-destructive" },
+  { mime: /^audio\//, ext: ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"], icon: FileAudio, className: "text-purple-600 dark:text-purple-400", badge: "bg-destructive" },
+  { mime: /pdf/, ext: ["pdf"], icon: FileText, className: "text-destructive", badge: "bg-destructive" },
+  { mime: /sheet|excel|csv/, ext: ["xls", "xlsx", "ods", "csv", "tsv", "numbers"], icon: FileSpreadsheet, className: "text-success", badge: "bg-success" },
+  { mime: /zip|compress|x-tar|rar|7z|bzip|xz|zstd/, ext: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"], icon: FileArchive, className: "text-warning", badge: "bg-muted-foreground" },
+  { mime: /word|presentation|powerpoint|opendocument|rtf|^text\//, ext: ["doc", "docx", "odt", "rtf", "ppt", "pptx", "odp", "txt", "md"], icon: FileText, className: "text-info", badge: "bg-info" },
 ];
 
-const OTHER_ICON = { icon: FileIcon, className: "text-muted-foreground", badge: "bg-zinc-500" };
+const OTHER_ICON = { icon: FileIcon, className: "text-muted-foreground", badge: "bg-muted-foreground" };
 
 /** The icon and its colours for an attachment, shared by the list chips and the reader. */
 export function attachmentIcon(type?: string | null, name?: string | null): { icon: typeof FileIcon; className: string; badge: string } {
@@ -65,7 +65,7 @@ export const CHIP_ICON_CLASS = "h-3.5 w-3.5 flex-shrink-0";
 
 // Mountain View's chips are Gmail's: a pill with a filled square in front.
 export const MV_CHIP_BOX_CLASS = "inline-flex h-8 items-center gap-2 rounded-full border border-border ps-3 pe-4 text-sm";
-export const MV_CHIP_BADGE_CLASS = "inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[3px] text-white";
+export const MV_CHIP_BADGE_CLASS = "inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[3px] text-background";
 export const MV_CHIP_BADGE_ICON_CLASS = "h-3 w-3";
 
 export type ChipVariant = "default" | "mountain-view";

@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Allowlist for tests/check-design-tokens.py: literal colours / fonts / motion that are DATA or
+# fixed by an outside contract, not theme chrome. Format: path[:LINE | :/REGEX/] # reason
+# (path may be a glob). web/admin/**, web/components/xploresuite/** and web/xploresuite/** can
+# never be listed. Unused entries are reported, so remove an entry once its file is converted.
+
+# ---- upstream default palette blocks (all --color-* are overridden by app/xploresuite.css)
+web/app/globals.css:/^\s*--(color|text-issue)-/ # upstream default and forced-light (paper) palettes; app/xploresuite.css maps every --color-* onto the theme tokens
+web/app/globals.css:/^\s*color:\s#2563eb;/ # link inside the forced-light email area (.email-content-light), must stay light-mode blue in dark themes
+web/app/accessibility.css # high-contrast and reduced-transparency palettes plus the accessibility fonts (Atkinson, Lexend, OpenDyslexic) are fixed by design, not themeable
+web/app/print.css # print is always dark ink on white paper, whatever the screen theme
+web/app/login.css:/rgb\(0 0 0 \/ var\(--login-bg-dim/ # dims the admin-chosen login background photo
+
+# ---- user / server data: colours people pick or that are stored with their data
+web/stores/settings-store.ts # tag and keyword colour palette (stored per tag)
+web/lib/builtin-themes.ts # the upstream built-in colour schemes users can pick (data)
+web/lib/theme-flat-fields.ts # one of those built-in schemes (CSS for its skin)
+web/lib/theme-compiler.ts # compiles user-made colour schemes; literals are its fallbacks
+web/components/settings/themes-settings.tsx # preview swatches of the built-in colour schemes
+web/lib/cvd-palette.ts # colour-vision-deficiency (Okabe-Ito) palette, fixed for accessibility
+web/components/layout/sidebar.tsx:/data-cvd-palette=on/ # Okabe-Ito colours for the colour-blind palette option
+web/lib/account-utils.ts # avatar colour palette (hashed per account)
+web/lib/shared-calendar-colors.ts # calendar colour palette (stored with the calendar)
+web/components/calendar/*.tsx:/#3b82f6/ # default calendar colour stored on the server with the calendar
+web/components/settings/calendar-management-settings.tsx:/#3b82f6/ # default calendar colour stored with the calendar
+web/lib/calendar-subscription-sync.ts # default colour stored with a subscribed calendar
+web/lib/birthday-calendar.ts # colour stored with the birthday calendar
+web/lib/company-calendars.ts # default colour stored with company calendars
+web/lib/admin/organisation-policy.ts # default label / feed colours stored in the organisation policy
+web/components/admin/org/sections/labels-section.tsx:/#6b7280/ # default colour of a new classification label (stored)
+web/components/admin/org/sections/company-calendars-section.tsx # default colour of a new company calendar (stored)
+web/components/admin/policy/tag-defaults.tsx # fallback colour name of a policy tag (stored value)
+web/lib/classification/* # classification label colours (data shown in mail headers, set by policy)
+web/components/settings/keyword-settings.tsx # colour input default and placeholder for a keyword colour (data)
+web/components/email/rich-text-editor.tsx # text/highlight colour picker palette written into the email HTML
+web/components/files/file-icons.tsx # per-file-type icon colours (categorical, not theme roles)
+web/components/settings/files-settings.tsx # per-file-type icon colours (categorical, not theme roles)
+web/components/settings/spam-siege-game.tsx # game sprite palette
+web/app/(main)/admin/_pages/branding.tsx # branding editor: sample values and previews of the admin's own brand colours
+web/app/(main)/admin/_pages/marketplace-detail.tsx:/#[0-9a-f]{6}/ # sample host theme sent to a plugin preview (plugin contract)
+web/lib/demo/* # demo-mode fixture data
+web/app/api/dev-jmap/* # development JMAP mock server fixtures
+
+# ---- outside contracts: email HTML, canvas, PWA, media
+web/lib/quote-collapse.ts # matches the quote separators other mail clients write (#E1E1E1, #B5C4DF)
+web/components/email/quoted-html.ts # inline style written into the outgoing email HTML
+web/components/email/email-composer.tsx:/blockquote style=/ # inline style written into the outgoing email HTML
+web/components/email/message-print-window.ts # print window: dark ink on white
+web/lib/email-dark-mode.ts # rewrites the sender's email colours for dark mode
+web/lib/color-transform.ts # colour maths on the sender's email colours
+web/lib/mail-reading.ts # reading-mode colours computed from the email
+web/components/email/email-viewer.tsx:/bg-white email-content-light|#ffffff/ # email bodies drawn on white paper (sender's HTML assumes it)
+web/components/email/thread-conversation-view.tsx:/#ffffff/ # email bodies drawn on white paper (sender's HTML assumes it)
+web/components/files/eml-preview.tsx # .eml body drawn on white paper (sender's HTML assumes it)
+web/components/files/file-preview-modal.tsx # media viewer: always dark backdrop, white chrome, documents on white
+web/components/files/image-preview-modal.tsx # media viewer: always dark backdrop with white text
+web/components/files/preview-shell.tsx # media viewer: always dark backdrop
+web/components/files/pdf-mobile-viewer.tsx # PDF pages render on white
+web/components/contacts/contact-form.tsx:/bg-black\/55 text-white/ # photo hover overlay: white on dark over a photo in any theme
+web/components/settings/account-security-settings.tsx:/bg-white/ # QR codes need a white quiet zone to scan
+web/components/tour/tour-overlay.tsx # SVG mask (white = show, black = hide), not colours
+web/lib/print-file.ts # print: dark ink on white
+web/lib/favicon-badge.ts # canvas-drawn favicon badge
+web/lib/image-shrink.ts # white canvas behind transparent images when re-encoding to JPEG
+web/lib/watermark.ts # canvas watermark
+web/lib/animated-images.ts # canvas frame clearing
+web/lib/read-aloud.ts # read-aloud highlight must be visible on the sender's own email colours
+web/lib/desktop/system-accent.ts # black/white picked by contrast against the OS accent colour
+web/lib/list-motion.ts # Web Animations API easing strings (no CSS variables there)
+web/app/manifest.ts # PWA manifest colours (admin setting; fallback must be a literal)
+web/app/(main)/layout.tsx:/themeColor/ # PWA theme-color meta (admin setting; fallback must be a literal)
+web/lib/admin/types.ts:/pwa(Theme|Background)Color/ # PWA colour setting defaults
+web/app/api/pwa-icon/* # server-rendered PWA icon (image, not CSS)
+web/components/settings/accessibility-preset-preview.tsx # previews the accessibility font (Atkinson)

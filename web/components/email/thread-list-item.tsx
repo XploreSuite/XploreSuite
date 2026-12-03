@@ -317,7 +317,7 @@ function MvRowLead({
             <Star
               className={cn(
                 "w-[18px] h-[18px]",
-                starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground/60"
+                starred ? "fill-warning text-warning" : "text-muted-foreground/60"
               )}
             />
           </button>
@@ -352,7 +352,7 @@ function MvMobileStar({
       <Star
         className={cn(
           "h-[18px] w-[18px]",
-          starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground/70"
+          starred ? "fill-warning text-warning" : "text-muted-foreground/70"
         )}
       />
     </button>
@@ -523,11 +523,11 @@ function DraftMarker({ label }: { label: string }) {
 // Visual + behaviour metadata for each mobile swipe action. Keyed by the
 // SwipeAction values that map to a row callback ('none' is handled inline).
 const SWIPE_ACTION_META: Record<Exclude<SwipeAction, 'none'>, { icon: AppIcon; bg: string }> = {
-  archive: { icon: Archive, bg: 'bg-emerald-600' },
-  delete: { icon: Trash2, bg: 'bg-red-600' },
-  markRead: { icon: MailOpen, bg: 'bg-sky-600' },
-  star: { icon: Star, bg: 'bg-amber-500' },
-  spam: { icon: ShieldAlert, bg: 'bg-orange-600' },
+  archive: { icon: Archive, bg: 'bg-success' },
+  delete: { icon: Trash2, bg: 'bg-destructive' },
+  markRead: { icon: MailOpen, bg: 'bg-info' },
+  star: { icon: Star, bg: 'bg-warning' },
+  spam: { icon: ShieldAlert, bg: 'bg-warning' },
 };
 
 const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
@@ -839,7 +839,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
           <div
             aria-hidden
             dir="ltr"
-            className={cn('absolute inset-0 z-0 flex items-center px-5 text-white', swipeMeta.bg, swipeSide === 'right' ? 'justify-start' : 'justify-end')}
+            className={cn('absolute inset-0 z-0 flex items-center px-5 text-background', swipeMeta.bg, swipeSide === 'right' ? 'justify-start' : 'justify-end')}
           >
             <swipeMeta.icon className={cn('h-5 w-5 transition-transform', willCommit ? 'scale-110' : 'scale-90 opacity-80')} />
           </div>
@@ -980,7 +980,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                 <div className="flex items-center gap-2.5 shrink-0">
                   <PriorityMark priority={priority} label={priorityLabel(priority, tStatus) || ''} />
                   {isPinned && <StatusIcon icon={Pin} label={tStatus('pinned')} className="w-3.5 h-3.5 text-primary" />}
-                  {isStarred && !mvRow && <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />}
+                  {isStarred && !mvRow && <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-warning text-warning" />}
                   {isAnswered && !isForwarded && !mvRow && <StatusIcon icon={Reply} label={tStatus('replied')} className="w-3.5 h-3.5 text-muted-foreground" />}
                   {isForwarded && !isAnswered && !mvRow && <StatusIcon icon={Forward} label={tStatus('forwarded')} className="w-3.5 h-3.5 text-muted-foreground" />}
                   {isAnswered && isForwarded && !mvRow && (
@@ -993,7 +993,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                   {showSourceFolder && <SourceFolderTag name={email.sourceFolder!} role={email.sourceFolderRole} tight={senderLineTight} />}
                   {scheduledSendLabel ? (
                     <span
-                      className={cn("inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-sky-700 dark:text-sky-300", columns && "max-w-28")}
+                      className={cn("inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-info/20 bg-info/10 px-2 py-0.5 text-xs font-medium tabular-nums text-info", columns && "max-w-28")}
                       title={scheduledSendLabel}
                     >
                       <CalendarClock className="h-3 w-3 shrink-0" />
@@ -1049,7 +1049,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                         <StatusIcon icon={Pin} label={tStatus('pinned')} className="w-3.5 h-3.5 text-primary" />
                       )}
                       {isStarred && !mvMobileRow && (
-                        <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-warning text-warning" />
                       )}
                       {isAnswered && !isForwarded && (
                         <StatusIcon icon={Reply} label={tStatus('replied')} className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1072,7 +1072,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                     {showSourceFolder && <SourceFolderTag name={email.sourceFolder!} role={email.sourceFolderRole} tight={senderLineTight} />}
                     {scheduledSendLabel ? (
                       <span
-                        className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums text-sky-700 dark:text-sky-300"
+                        className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-info/20 bg-info/10 px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums text-info"
                         title={scheduledSendLabel}
                       >
                         <CalendarClock className="h-3 w-3 shrink-0" />
@@ -1586,7 +1586,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
             <div
               aria-hidden
               dir="ltr"
-              className={cn('absolute inset-0 z-0 flex items-center px-5 text-white', threadSwipeMeta.bg, threadSwipeSide === 'right' ? 'justify-start' : 'justify-end')}
+              className={cn('absolute inset-0 z-0 flex items-center px-5 text-background', threadSwipeMeta.bg, threadSwipeSide === 'right' ? 'justify-start' : 'justify-end')}
             >
               <threadSwipeMeta.icon className={cn('h-5 w-5 transition-transform', threadWillCommit ? 'scale-110' : 'scale-90 opacity-80')} />
             </div>
@@ -1798,7 +1798,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                     )}
                     <PriorityMark priority={priority} label={priorityLabel(priority, tStatus) || ''} />
                     {hasPinned && <StatusIcon icon={Pin} label={tStatus('pinned')} className="w-3.5 h-3.5 text-primary" />}
-                    {hasStarred && !mvRow && <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />}
+                    {hasStarred && !mvRow && <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-warning text-warning" />}
                     {hasAnswered && !hasForwarded && !mvRow && <StatusIcon icon={Reply} label={tStatus('replied')} className="w-3.5 h-3.5 text-muted-foreground" />}
                     {hasForwarded && !hasAnswered && !mvRow && <StatusIcon icon={Forward} label={tStatus('forwarded')} className="w-3.5 h-3.5 text-muted-foreground" />}
                     {hasAnswered && hasForwarded && !mvRow && (
@@ -1811,7 +1811,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                     {showSourceFolder && <SourceFolderTag name={latestEmail.sourceFolder!} role={latestEmail.sourceFolderRole} tight={senderLineTight} />}
                     {scheduledSendLabel ? (
                       <span
-                        className={cn("inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-sky-700 dark:text-sky-300", columns && "max-w-28")}
+                        className={cn("inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-info/20 bg-info/10 px-2 py-0.5 text-xs font-medium tabular-nums text-info", columns && "max-w-28")}
                         title={scheduledSendLabel}
                       >
                         <CalendarClock className="h-3 w-3 shrink-0" />
@@ -1880,7 +1880,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                           <StatusIcon icon={Pin} label={tStatus('pinned')} className="w-3.5 h-3.5 text-primary" />
                         )}
                         {hasStarred && !mvMobileRow && (
-                          <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          <StatusIcon icon={Star} label={tStatus('starred')} className="w-3.5 h-3.5 fill-warning text-warning" />
                         )}
                         {hasAnswered && !hasForwarded && (
                           <StatusIcon icon={Reply} label={tStatus('replied')} className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1901,7 +1901,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                       {showSourceFolder && <SourceFolderTag name={latestEmail.sourceFolder!} role={latestEmail.sourceFolderRole} tight={senderLineTight} />}
                       {scheduledSendLabel ? (
                         <span
-                          className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums text-sky-700 dark:text-sky-300"
+                          className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 truncate rounded-full border border-info/20 bg-info/10 px-2 py-0.5 text-[0.6875rem] font-medium tabular-nums text-info"
                           title={scheduledSendLabel}
                         >
                           <CalendarClock className="h-3 w-3 shrink-0" />

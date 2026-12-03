@@ -1394,7 +1394,7 @@ export function VacationBanner() {
     <div
       className={cn(
         "flex items-center gap-2 w-full px-3 py-1.5 text-xs",
-        "bg-amber-500/10 dark:bg-amber-400/10 text-amber-700 dark:text-amber-400",
+        "bg-warning/10 text-warning",
       )}
     >
       <button
@@ -1409,7 +1409,7 @@ export function VacationBanner() {
         type="button"
         onClick={() => void turnOff()}
         disabled={turningOff || isSaving}
-        className="inline-flex flex-shrink-0 items-center gap-1 px-2 py-0.5 rounded-sm font-medium hover:bg-amber-500/15 dark:hover:bg-amber-400/15 disabled:opacity-60 transition-colors"
+        className="inline-flex flex-shrink-0 items-center gap-1 px-2 py-0.5 rounded-sm font-medium hover:bg-warning/15 disabled:opacity-60 transition-colors"
       >
         {turningOff ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : null}
         {t("vacation_turn_off")}

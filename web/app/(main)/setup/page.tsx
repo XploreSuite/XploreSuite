@@ -1321,7 +1321,7 @@ function BrandingAsset({
 
   const previewClasses =
     'shrink-0 w-16 h-16 rounded-md border border-border flex items-center justify-center overflow-hidden transition-colors ' +
-    (previewBg === 'dark' ? 'bg-zinc-900' : 'bg-muted/40') +
+    (previewBg === 'dark' ? 'bg-foreground' : 'bg-muted/40') +
     (dragOver ? ' ring-2 ring-primary border-primary' : '');
 
   return (

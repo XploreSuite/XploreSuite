@@ -103,7 +103,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
     >
       <div className="flex items-center gap-2 min-w-0">
         {source.kind === 'personal' && template.isFavorite && source !== examplesSource && (
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400 flex-shrink-0" />
+          <Star className="w-3 h-3 fill-warning text-warning flex-shrink-0" />
         )}
         <span className="text-sm font-medium text-foreground truncate">
           {template.name}

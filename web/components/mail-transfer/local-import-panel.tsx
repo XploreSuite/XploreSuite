@@ -40,8 +40,8 @@ function byFolder(a: DesktopLocalImportCandidate, b: DesktopLocalImportCandidate
 
 function ThunderbirdWarning({ t }: { t: T }) {
   return (
-    <p role="alert" className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-foreground" data-testid="local-import-running">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+    <p role="alert" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="local-import-running">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>{t("thunderbird_running")}</span>
     </p>
   );

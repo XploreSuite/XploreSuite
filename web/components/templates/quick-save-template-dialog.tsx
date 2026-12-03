@@ -77,7 +77,7 @@ export function QuickSaveTemplateDialog({ defaultName, onSave, onEditDetails, on
           autoFocus
         />
         {error && (
-          <p id={`${fieldId}-error`} className="text-xs text-red-600 dark:text-red-400 mt-1">
+          <p id={`${fieldId}-error`} className="text-xs text-destructive mt-1">
             {tSettings(`validation.${error}`)}
           </p>
         )}

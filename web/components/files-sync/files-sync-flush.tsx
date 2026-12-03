@@ -73,8 +73,8 @@ function FlushDialog({ request }: { request: FilesFlushRequest }) {
       preventOutsideClose
       testId="files-sync-flush-dialog"
       icon={phase.kind === "cannot" ? (
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center">
-          <CloudOff className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
+          <CloudOff className="w-5 h-5 text-warning" aria-hidden="true" />
         </div>
       ) : undefined}
       footer={(

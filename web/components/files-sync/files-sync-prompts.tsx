@@ -85,9 +85,9 @@ export function MassDeleteQuestion({ root, status }: { root: FilesRoot; status: 
   const massDelete = status.massDelete ?? { count: 0, deletedOn: "this-computer" as const };
   const text = useMassDeleteText(root, massDelete);
   return (
-    <div role="group" aria-label={text} className="mt-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 space-y-3" data-files-sync-question={root.id}>
+    <div role="group" aria-label={text} className="mt-3 rounded-md border border-warning/50 bg-warning/10 p-3 space-y-3" data-files-sync-question={root.id}>
       <p className="flex items-start gap-2 text-sm text-foreground">
-        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-warning" aria-hidden="true" />
         <span>{text}</span>
       </p>
       <div className="flex flex-wrap justify-end gap-2">
@@ -112,8 +112,8 @@ function PromptDialog({ root, status, onLater }: { root: FilesRoot; status: File
       preventOutsideClose
       testId="files-sync-mass-delete-dialog"
       icon={(
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center">
-          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
+          <AlertTriangle className="w-5 h-5 text-warning" aria-hidden="true" />
         </div>
       )}
       footer={(

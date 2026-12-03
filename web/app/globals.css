@@ -378,18 +378,12 @@ optgroup {
 }
 
 .email-content-text a {
-  color: #2563eb;
+  color: var(--xs-c-link); /* XploreSuite: theme token (was #2563eb / dark #60a5fa) */
   text-decoration: underline;
 }
 
-.dark .email-content-text a {
-  color: #60a5fa;
-}
-
 .email-content {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
+  font-family: var(--xs-font-ui); /* XploreSuite: theme token */
   font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--color-foreground);
@@ -411,7 +405,7 @@ optgroup {
 .email-content a {
   color: var(--color-primary);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--xs-dur-base) var(--xs-ease-standard);
 }
 
 .email-content a:hover {
@@ -440,7 +434,7 @@ optgroup {
   border: 1px solid var(--color-border);
   border-radius: 0.375rem;
   padding: 1rem;
-  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-family: var(--xs-font-mono);
   font-size: 0.875rem;
   overflow-x: auto;
   margin: 1rem 0;
@@ -450,7 +444,7 @@ optgroup {
   background-color: var(--color-muted);
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
-  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-family: var(--xs-font-mono);
   font-size: 0.875rem;
   color: var(--color-destructive);
 }
@@ -608,11 +602,11 @@ optgroup {
 }
 
 .toast-enter {
-  animation: toast-enter 0.32s cubic-bezier(0.21, 1.02, 0.73, 1) forwards;
+  animation: toast-enter var(--xs-dur-slow) var(--xs-ease-enter) forwards;
 }
 
 .toast-exit {
-  animation: toast-exit 0.28s cubic-bezier(0.06, 0.71, 0.55, 1) forwards;
+  animation: toast-exit var(--xs-dur-base) var(--xs-ease-exit) forwards;
 }
 
 /* The reader toolbar with no room for its labels: icons only, the names stay in the tooltips.
@@ -910,8 +904,8 @@ html[data-window-controls-left] [data-window-rail] {
 /* Smooth transitions for view switching */
 .view-transition {
   transition:
-    transform 0.3s ease-in-out,
-    opacity 0.3s ease-in-out;
+    transform var(--xs-dur-slow) var(--xs-ease-standard),
+    opacity var(--xs-dur-slow) var(--xs-ease-standard);
 }
 
 /* Hide scrollbar on mobile while keeping functionality */
@@ -990,7 +984,7 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .animate-shake {
-  animation: shake 0.4s ease-in-out;
+  animation: shake var(--xs-dur-slow) var(--xs-ease-standard);
 }
 
 /* Fade in animation (for popovers) */
@@ -1004,7 +998,7 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .animate-fade-in {
-  animation: fade-in 0.2s ease-out;
+  animation: fade-in var(--xs-dur-base) var(--xs-ease-enter);
 }
 
 /* Slide in from right animation (for mobile views) */
@@ -1018,7 +1012,7 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .animate-slide-in-from-right {
-  animation: slide-in-from-right 0.3s ease-out;
+  animation: slide-in-from-right var(--xs-dur-slow) var(--xs-ease-enter);
 }
 
 /* Slide in from left animation (for sidebar) */
@@ -1032,7 +1026,7 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .animate-slide-in-from-left {
-  animation: slide-in-from-left 0.3s ease-out;
+  animation: slide-in-from-left var(--xs-dur-slow) var(--xs-ease-enter);
 }
 
 /* Calendar swipe animations (subtler slide for view transitions) */
@@ -1059,11 +1053,11 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .animate-slide-in-right {
-  animation: cal-slide-in-right 0.25s ease-out;
+  animation: cal-slide-in-right var(--xs-dur-slow) var(--xs-ease-enter);
 }
 
 .animate-slide-in-left {
-  animation: cal-slide-in-left 0.25s ease-out;
+  animation: cal-slide-in-left var(--xs-dur-slow) var(--xs-ease-enter);
 }
 
 /* Reduced motion: respect the OS preference unless the user turned Reduce
@@ -1283,7 +1277,7 @@ html[data-window-controls-left] [data-window-rail] {
   text-decoration: none;
   cursor: pointer;
   user-select: none;
-  transition: background-color 120ms, box-shadow 120ms;
+  transition: background-color var(--xs-dur-fast), box-shadow var(--xs-dur-fast);
 }
 
 /* Hover says it opens something on click; the card itself waits for the click. */
@@ -1322,14 +1316,10 @@ html[data-window-controls-left] [data-window-rail] {
  */
 :root {
   --text-issue-spelling: var(--color-destructive);
-  --text-issue-grammar: #2563eb;
-  --text-issue-style: #b45309;
-  --text-issue-other: #6b7280;
-}
-.dark {
-  --text-issue-grammar: #60a5fa;
-  --text-issue-style: #fbbf24;
-  --text-issue-other: #9ca3af;
+  /* XploreSuite: theme tokens (light and dark come from the theme) */
+  --text-issue-grammar: var(--xs-c-link);
+  --text-issue-style: var(--xs-c-warn-fg);
+  --text-issue-other: var(--xs-c-muted);
 }
 .tiptap .text-issue {
   text-decoration-line: underline;
@@ -1424,7 +1414,7 @@ html[data-window-controls-left] [data-window-rail] {
 }
 
 .tiptap table .selectedCell::after {
-  background: rgba(99, 102, 241, 0.15);
+  background: color-mix(in srgb, var(--xs-c-focus) 15%, transparent);
   content: "";
   inset: 0;
   pointer-events: none;
@@ -1480,7 +1470,7 @@ html[data-window-controls-left] [data-window-rail] {
   border: 1px solid transparent;
   border-radius: 8px;
   pointer-events: none;
-  animation: settings-search-pulse 1.6s ease-in-out forwards;
+  animation: settings-search-pulse calc(var(--xs-dur-slow) * 5) var(--xs-ease-standard) forwards;
 }
 
 /* RTL: mirror directional icons (chevrons/arrows) so prev/next, back/forward,
@@ -1563,13 +1553,13 @@ html[data-window-controls-left] [data-window-rail] {
 [data-interface-layout="mountain-view"] .mv-topbar input[data-search-input]:hover {
   border-color: transparent;
   background-color: var(--mv-search-bg);
-  box-shadow: 0 1px 1px 0 rgb(0 0 0 / 0.08), 0 1px 3px 1px rgb(0 0 0 / 0.04);
+  box-shadow: var(--xs-shadow-pop);
 }
 
 [data-interface-layout="mountain-view"] .mv-topbar input[data-search-input]:focus-visible {
   background-color: var(--color-background);
   border-color: transparent;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.16), 0 4px 8px 3px rgb(0 0 0 / 0.08);
+  box-shadow: var(--xs-shadow-pop);
 }
 
 /* The filter button sits inside the field's trailing end: keep typed text and
@@ -1706,8 +1696,7 @@ html[data-window-controls-left] [data-window-rail] {
   box-shadow:
     inset 1px 0 0 var(--color-border),
     inset -1px 0 0 var(--color-border),
-    0 1px 2px 0 rgb(60 64 67 / 0.3),
-    0 1px 3px 1px rgb(60 64 67 / 0.15);
+    var(--xs-shadow-pop);
 }
 
 /* The open message's toolbar: round 40px icon buttons in the muted colour,

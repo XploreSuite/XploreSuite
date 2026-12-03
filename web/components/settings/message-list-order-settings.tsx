@@ -265,7 +265,7 @@ export function MessageListOrderSettings() {
       )}
 
       {keywordSortUnsupported && messageListOrder.some((l) => isKeywordCriterion(l.criterion)) && (
-        <p className="py-2 text-xs text-amber-600 dark:text-amber-400" role="status">
+        <p className="py-2 text-xs text-warning" role="status">
           {t('unsupported_note')}
         </p>
       )}

@@ -273,7 +273,7 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
             >
               {resource.name}
             </span>
-            {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-amber-400 fill-amber-400" aria-label={t("favorites")} />}
+            {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-warning fill-warning" aria-label={t("favorites")} />}
             <ShareBadge resource={resource} t={t} />
             <FilesSyncBadge nodeId={resource.id} />
           </div>
@@ -427,7 +427,7 @@ function FolderTile({ resource, isSelected, isFocused, isTabStop, isDropTarget, 
       <span className="flex-1 min-w-0 truncate text-start text-sm font-medium" title={resource.name}>
         {resource.name}
       </span>
-      {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-amber-400 fill-amber-400" aria-label={t("favorites")} />}
+      {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-warning fill-warning" aria-label={t("favorites")} />}
       <ShareBadge resource={resource} t={t} />
       <IconButton
         data-item-action

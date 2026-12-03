@@ -133,8 +133,8 @@ function QuickAddTask({ onQuickCreate }: { onQuickCreate: (title: string, due: s
 }
 
 function getTaskPriorityIcon(priority: number) {
-  if (priority >= 1 && priority <= 4) return <Flag className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />;
-  if (priority === 5) return <Flag className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
+  if (priority >= 1 && priority <= 4) return <Flag className="h-3.5 w-3.5 text-destructive" />;
+  if (priority === 5) return <Flag className="h-3.5 w-3.5 text-warning" />;
   if (priority >= 6 && priority <= 9) return <Flag className="h-3.5 w-3.5 text-muted-foreground" />;
   return null;
 }
@@ -175,7 +175,7 @@ export function getDueDateLabel(due: string, showWithoutTime: boolean, t: Return
   if (overdue) {
     return {
       label: t("tasks.overdue"),
-      className: "text-red-600 dark:text-red-400",
+      className: "text-destructive",
     };
   }
 

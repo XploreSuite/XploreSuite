@@ -605,10 +605,10 @@ function MvSidePanelSkeleton() {
   return (
     <div aria-hidden="true" className="hidden desk:mv:flex boot-no-mv-side:hidden w-14 shrink-0 flex-col items-center gap-2 pt-3">
       <span className="grid h-10 w-10 place-items-center rounded-full boot-no-calendar:hidden">
-        <CalendarEvent className="h-5 w-5 text-[#1a73e8]" />
+        <CalendarEvent className="h-5 w-5 text-info" />
       </span>
       <span className="grid h-10 w-10 place-items-center rounded-full boot-no-contacts:hidden">
-        <Users className="h-5 w-5 text-[#1a73e8]" />
+        <Users className="h-5 w-5 text-info" />
       </span>
       <div className="my-1 h-px w-5 bg-border" />
     </div>

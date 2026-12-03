@@ -1726,7 +1726,7 @@ export function EventModal({
                 </div>
               ) : (
                 // A link in both themes: dark's primary is near white and read as a label (pim-p2-19).
-                <button type="button" onClick={() => setShowZonePicker(true)} className="text-xs text-blue-600 dark:text-blue-400 underline-offset-2 hover:underline">
+                <button type="button" onClick={() => setShowZonePicker(true)} className="text-xs text-info underline-offset-2 hover:underline">
                   {tEvent("time_zone")}
                 </button>
               )}
@@ -1743,7 +1743,7 @@ export function EventModal({
                       ? 'text-sm rounded-md border border-destructive/50 bg-destructive/10 text-destructive px-3 py-2'
                       : w.severity === 'info'
                         ? 'text-sm rounded-md border border-border bg-muted/40 text-muted-foreground px-3 py-2'
-                        : 'text-sm rounded-md border border-warning/50 bg-warning/10 text-amber-600 dark:text-amber-400 px-3 py-2'
+                        : 'text-sm rounded-md border border-warning/50 bg-warning/10 text-warning px-3 py-2'
                   }
                   title={w.message}
                 >
@@ -1986,7 +1986,7 @@ export function EventModal({
                 it, Stalwart 1.0 refuses to save more participants - the
                 organizer entry a save adds counts too. */}
             {maxParticipants != null && attendees.length > 0 && attendees.length + 1 > maxParticipants && (
-              <p role="status" className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+              <p role="status" className="mt-1.5 flex items-start gap-1.5 text-xs text-warning">
                 <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
                 {t("participants.limit_warning", { max: maxParticipants })}
               </p>

@@ -114,7 +114,7 @@ function CalendarPreview({ hit, onOpen, openLabel, recurringLabel }: { hit: Cale
   return (
     <div className="p-4 flex flex-col gap-4">
       <PreviewHeader
-        visual={<IconChip icon={CalendarDays} tint="bg-violet-500/15 text-violet-600 dark:text-violet-400" />}
+        visual={<IconChip icon={CalendarDays} tint="bg-primary/15 text-primary" />}
         title={hit.title}
         badge={hit.isRecurring ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
@@ -141,7 +141,7 @@ function FilePreview({ hit, onOpen, openLabel }: { hit: FileHit; onOpen: (hit: G
   return (
     <div className="p-4 flex flex-col gap-4">
       <PreviewHeader
-        visual={<IconChip icon={hit.isFolder ? Folder : FileText} tint="bg-amber-500/15 text-amber-600 dark:text-amber-400" />}
+        visual={<IconChip icon={hit.isFolder ? Folder : FileText} tint="bg-warning/15 text-warning" />}
         title={hit.title}
         subtitle={[hit.accountLabel, hit.folderPath].filter(Boolean).join(' · ')}
         action={<OpenButton hit={hit} onOpen={onOpen} label={openLabel} />}

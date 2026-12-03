@@ -22,7 +22,7 @@ export interface ProSkeletonProps {
   label?: string;
 }
 
-const LINE = "1px solid rgba(128, 128, 128, 0.3)";
+const LINE = "1px solid var(--color-border)";
 const STRIP_BORDER: CSSProperties = { borderBottom: LINE };
 const DIVIDER: CSSProperties = { borderInlineStart: LINE };
 /** Most tabs a strip draws; the boot script caps its count to match. */

@@ -20,7 +20,7 @@ import { showInKey } from "./files-sync-text";
  */
 
 const ITEM_ICONS: Record<FilesSyncItemStatus, { icon: AppIcon; className: string }> = {
-  synced: { icon: CheckCircle2, className: "text-green-600 dark:text-green-400" },
+  synced: { icon: CheckCircle2, className: "text-success" },
   syncing: { icon: RefreshCw, className: "text-primary animate-spin motion-reduce:animate-none" },
   pending: { icon: Clock, className: "text-muted-foreground" },
   error: { icon: AlertCircle, className: "text-destructive" },

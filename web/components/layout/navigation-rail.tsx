@@ -187,7 +187,7 @@ function StorageQuotaCircle({ quota, usagePercent }: { quota: StorageQuota; usag
             className={cn(strokeColor)}
             strokeWidth="3" strokeLinecap="round"
             strokeDasharray={`${(usagePercent / 100) * 75.4} 75.4`}
-            style={{ transition: "stroke-dasharray 0.3s" }}
+            style={{ transition: "stroke-dasharray var(--xs-dur-slow)" }}
           />
         </svg>
         <span className="absolute text-[0.4375rem] font-bold text-muted-foreground tabular-nums">
@@ -466,9 +466,9 @@ export function NavigationRail({
               )}>
                 <Icon className="w-5 h-5" />
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
-                  <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
+                  <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-destructive" />
                 ) : (
-                  <span aria-hidden="true" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
+                  <span aria-hidden="true" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1">
                     {item.badge! > 99 ? "99+" : item.badge}
                   </span>
                 ))}
@@ -546,9 +546,9 @@ export function NavigationRail({
                   const mark = appMark(app.id);
                   if (!mark) return null;
                   return unreadCountStyle === 'dot' || 'dot' in mark ? (
-                    <span aria-hidden="true" data-testid="rail-app-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
+                    <span aria-hidden="true" data-testid="rail-app-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-destructive" />
                   ) : (
-                    <span aria-hidden="true" data-testid="rail-app-count" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
+                    <span aria-hidden="true" data-testid="rail-app-count" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1">
                       {mark.number > 99 ? "99+" : mark.number}
                     </span>
                   );
@@ -582,7 +582,7 @@ export function NavigationRail({
                 <span
                   className={cn(
                     "absolute -top-0.5 -end-0.5 w-2 h-2 rounded-full ring-2 ring-background",
-                    updateImportant ? "bg-red-500" : "bg-amber-500",
+                    updateImportant ? "bg-destructive" : "bg-warning",
                   )}
                   aria-hidden="true"
                 />
@@ -679,7 +679,7 @@ export function NavigationRail({
             <div
               aria-hidden="true"
               className={cn("border-t shrink-0", collapsed ? "w-8 mx-auto my-1" : "mx-2 my-1")}
-              style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }}
+              style={{ borderColor: 'var(--color-border)' }}
             />
           </>
         )}
@@ -730,12 +730,12 @@ export function NavigationRail({
               {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
               {badgeShown(item) && (unreadCountStyle === 'dot' ? (
                 <span aria-hidden="true" data-testid="rail-unread-dot" className={cn(
-                  "absolute w-2.5 h-2.5 rounded-full bg-red-500",
+                  "absolute w-2.5 h-2.5 rounded-full bg-destructive",
                   collapsed ? "top-1 end-1" : "end-2.5"
                 )} />
               ) : (
                 <span aria-hidden="true" className={cn(
-                  "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1",
+                  "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1",
                   collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
                 )}>
                   {item.badge! > 99 ? "99+" : item.badge}
@@ -784,7 +784,7 @@ export function NavigationRail({
               "border-t",
               collapsed ? "w-8 mx-auto my-1 pt-1" : "mx-2 my-0.5 pt-0.5"
             )}
-            style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }}
+            style={{ borderColor: 'var(--color-border)' }}
           />
         )}
         {visibleSidebarApps.map((app) => {
@@ -822,12 +822,12 @@ export function NavigationRail({
                 if (!mark) return null;
                 return unreadCountStyle === 'dot' || 'dot' in mark ? (
                   <span aria-hidden="true" data-testid="rail-app-dot" className={cn(
-                    "absolute w-2.5 h-2.5 rounded-full bg-red-500",
+                    "absolute w-2.5 h-2.5 rounded-full bg-destructive",
                     collapsed ? "top-1 end-1" : "end-2.5"
                   )} />
                 ) : (
                   <span aria-hidden="true" data-testid="rail-app-count" className={cn(
-                    "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1",
+                    "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1",
                     collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
                   )}>
                     {mark.number > 99 ? "99+" : mark.number}
@@ -879,7 +879,7 @@ export function NavigationRail({
               <span
                 className={cn(
                   "absolute top-2 end-2 w-2 h-2 rounded-full ring-2 ring-background",
-                  updateImportant ? "bg-red-500" : "bg-amber-500",
+                  updateImportant ? "bg-destructive" : "bg-warning",
                 )}
                 aria-hidden="true"
               />
@@ -921,7 +921,7 @@ export function NavigationRail({
           <Settings className="w-[18px] h-[18px]" />
         </Link>
 
-        <div className="w-8 border-t" style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }} />
+        <div className="w-8 border-t" style={{ borderColor: 'var(--color-border)' }} />
 
         {onShowShortcuts && (
           <button
@@ -958,7 +958,7 @@ export function NavigationRail({
 
         {onLogout && showRailAccountList && !simpleMode && accounts.length > 0 && (
           <>
-            <div className="w-8 border-t my-1" style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }} />
+            <div className="w-8 border-t my-1" style={{ borderColor: 'var(--color-border)' }} />
 
             {/* Account circles */}
             <div className="flex flex-col items-center gap-3">

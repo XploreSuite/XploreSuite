@@ -268,7 +268,7 @@ function DriveSection({ drive }: { drive: FilesDriveState }) {
             </span>
           </label>
           {!startAtLogin && (
-            <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400" data-testid="files-sync-closed-warning">
+            <p className="flex items-start gap-1.5 text-xs text-warning" data-testid="files-sync-closed-warning">
               <AlertTriangle className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
               <span>{tx("closed_warning")}</span>
             </p>
@@ -277,7 +277,7 @@ function DriveSection({ drive }: { drive: FilesDriveState }) {
       )}
       {on && <p className="text-xs text-muted-foreground" data-testid="files-sync-drive-off-note">{tx("off_note")}</p>}
       {rescued && (
-        <div role="status" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 space-y-2" data-testid="files-sync-rescued">
+        <div role="status" className="rounded-md border border-warning/50 bg-warning/10 p-3 space-y-2" data-testid="files-sync-rescued">
           <p className="text-sm text-foreground break-words" dir="auto">{tx("rescued", { count: rescued.count, folder: rescued.folder })}</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => { void controller?.openRescue(); }}>{tx("rescued_open")}</Button>
@@ -521,8 +521,8 @@ function ActivityMark({ item }: { item: FilesSyncActivity }) {
   const t = useTranslations("files_sync");
   let mark: { icon: AppIcon; label: string; className: string } | null = null;
   if (ERROR_KINDS.has(item.kind)) mark = { icon: AlertCircle, label: t("activity.mark_error"), className: "text-destructive" };
-  else if (item.kind === "conflict") mark = { icon: AlertTriangle, label: t("activity.mark_conflict"), className: "text-amber-600 dark:text-amber-400" };
-  else if (item.kind === "mass-delete") mark = { icon: HelpCircle, label: t("activity.mark_question"), className: "text-amber-600 dark:text-amber-400" };
+  else if (item.kind === "conflict") mark = { icon: AlertTriangle, label: t("activity.mark_conflict"), className: "text-warning" };
+  else if (item.kind === "mass-delete") mark = { icon: HelpCircle, label: t("activity.mark_question"), className: "text-warning" };
   else if (item.direction === "up") mark = { icon: ArrowUp, label: t("activity.to_files"), className: "text-muted-foreground" };
   else if (item.direction === "down") mark = { icon: ArrowDown, label: t("activity.to_computer"), className: "text-muted-foreground" };
   if (!mark) return <span className="w-3.5 shrink-0" aria-hidden="true" />;
@@ -592,7 +592,7 @@ function ActivitySection() {
     return (
       <li
         key={item.id}
-        className={cn("flex items-start gap-2 px-3 py-2 text-sm", ERROR_KINDS.has(item.kind) && "bg-destructive/5", item.kind === "conflict" && "bg-amber-500/5")}
+        className={cn("flex items-start gap-2 px-3 py-2 text-sm", ERROR_KINDS.has(item.kind) && "bg-destructive/5", item.kind === "conflict" && "bg-warning/5")}
         data-activity-kind={item.kind}
       >
         <ActivityMark item={item} />

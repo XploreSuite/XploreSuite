@@ -83,7 +83,7 @@ export function DoneMark({ keywords, className }: { keywords: Keywords; classNam
       title={title}
       data-testid="team-done-mark"
       // The success hue, dark enough for small text on both themes (text-success alone is under 4.5:1).
-      className={cn(CHIP_CLASS, "border-success/40 bg-success/10 text-green-700 dark:text-green-400", className)}
+      className={cn(CHIP_CLASS, "border-success/40 bg-success/10 text-success", className)}
     >
       <Check className="w-3 h-3 flex-shrink-0" aria-hidden />
       <span className="truncate" aria-hidden="true">{t("done")}</span>

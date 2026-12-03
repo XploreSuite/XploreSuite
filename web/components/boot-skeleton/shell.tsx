@@ -38,8 +38,8 @@ export type RailActive = RailApp | "admin";
 /** Translated rail labels for the phone bottom bar; bars are drawn where one is missing. */
 export type RailLabels = Partial<Record<RailApp | "admin", string>>;
 
-const RAIL_BORDER = { borderRight: "1px solid rgba(128, 128, 128, 0.3)" } as const;
-const DIVIDER = { borderColor: "rgba(128, 128, 128, 0.3)" } as const;
+const RAIL_BORDER = { borderRight: "1px solid var(--color-border)" } as const;
+const DIVIDER = { borderColor: "var(--color-border)" } as const;
 
 /**
  * Hidden when the last session's rail didn't show the app (bulwark-boot-hints).

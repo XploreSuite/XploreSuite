@@ -43,6 +43,11 @@
   --color-warning-foreground: var(--xs-c-surface);
   --color-info: var(--xs-c-link);
   --color-info-foreground: var(--xs-c-surface);
+  --color-success-soft: var(--xs-c-ok-bg);
+  --color-warning-soft: var(--xs-c-warn-bg);
+  --color-destructive-soft: var(--xs-c-bad-bg);
+  --color-info-soft: var(--xs-c-sel);
+  --color-scrim: var(--xs-c-scrim);
   --color-note: var(--xs-c-warn-bg);
   --color-note-foreground: var(--xs-c-text);
   --color-note-border: var(--xs-c-ctrl-soft);

@@ -79,7 +79,7 @@
    panel and follow a theme's palette. */
 .sk-shape {
   background-color: color-mix(in oklab, var(--color-foreground) 9%, transparent);
-  animation: sk-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: sk-pulse calc(var(--xs-dur-slow) * 6) var(--xs-ease-standard) infinite; /* XploreSuite: motion tokens */
 }
 
 @keyframes sk-pulse {
@@ -171,7 +171,7 @@
 :root[data-boot-pro-split-active="7"] [data-sk-pro-pane="split"] [data-sk-pro-tab]:nth-child(8) {
   /* ProTabBar's active tab; its bottom edge covers the strip's border. */
   background-color: var(--color-background);
-  border-inline-color: rgba(128, 128, 128, 0.3);
+  border-inline-color: var(--color-border);
   --sk-pro-tab-accent: var(--sk-pro-pane-accent);
 }
 :root:not([data-boot-pro-focus="split"]) [data-sk-pro-pane="main"],

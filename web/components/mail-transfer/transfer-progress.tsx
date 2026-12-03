@@ -34,7 +34,7 @@ export function TransferBar({ fraction, label, paused }: { fraction: number | nu
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-300",
-          paused ? "bg-amber-500" : "bg-primary",
+          paused ? "bg-warning" : "bg-primary",
           percent === null && "w-1/3 animate-pulse",
         )}
         style={percent === null ? undefined : { width: `${percent}%` }}

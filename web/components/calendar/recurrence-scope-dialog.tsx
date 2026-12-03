@@ -61,7 +61,7 @@ export function RecurrenceScopeDialog({
 
   return (
     <ModalWindow title={isDelete ? t("delete_question") : isRsvp ? t("rsvp_title") : t("edit_title")} onClose={onClose}>
-      <div data-modal-backdrop="" className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-[60] p-4 animate-in fade-in duration-150">
+      <div data-modal-backdrop="" className="fixed inset-0 bg-scrim backdrop-blur-[2px] flex items-center justify-center z-[60] p-4 animate-in fade-in duration-150">
         <div
           ref={dialogRef}
           role="dialog"

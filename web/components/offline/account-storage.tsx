@@ -182,7 +182,7 @@ export function AccountStorage({ account, primary, heading }: { account: string;
         />
       </SettingItem>
       {storeReset && (
-        <div className="my-2 flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="offline-evicted">
+        <div className="my-2 flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="offline-evicted">
           <p className="min-w-0">
             {tStorage('evicted')}
             {storeReset.lost > 0 && <> {tStorage('evicted_lost', { count: storeReset.lost })}</>}

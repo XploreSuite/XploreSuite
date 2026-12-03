@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils';
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'muted' | 'accent';
 
 const TONES: Record<BadgeTone, string> = {
-  success: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
-  warning: 'bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
   danger: 'bg-destructive/10 text-destructive',
-  info: 'bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400',
+  info: 'bg-info-soft text-info',
   muted: 'bg-muted text-muted-foreground',
   accent: 'bg-primary/10 text-primary',
 };

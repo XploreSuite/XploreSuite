@@ -60,7 +60,7 @@ export function PhoneHeaderMenu({ menuItems }: PhoneHeaderMenuProps) {
       >
         <MoreVertical />
         {unread > 0 && (
-          <span className="absolute top-2 end-2 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" aria-hidden="true" />
+          <span className="absolute top-2 end-2 w-2 h-2 rounded-full bg-destructive ring-2 ring-background" aria-hidden="true" />
         )}
       </IconButton>
       <ContextMenu ref={menu.menuRef} isOpen={open} position={menu.contextMenu.position} onClose={close} label={t("more")}>

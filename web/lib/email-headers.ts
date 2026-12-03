@@ -736,18 +736,18 @@ export function getSecurityStatus(result?: string): {
   switch (result) {
     case 'pass':
       return {
-        color: 'text-green-700 dark:text-green-400',
+        color: 'text-success',
         icon: 'check',
-        bgColor: 'bg-gray-50 dark:bg-gray-800',
-        borderColor: 'border-l-4 border-green-600 dark:border-green-500'
+        bgColor: 'bg-muted',
+        borderColor: 'border-l-4 border-success'
       };
     case 'fail':
     case 'permerror':
       return {
-        color: 'text-red-700 dark:text-red-400',
+        color: 'text-destructive',
         icon: 'x',
-        bgColor: 'bg-gray-50 dark:bg-gray-800',
-        borderColor: 'border-l-4 border-red-600 dark:border-red-500'
+        bgColor: 'bg-muted',
+        borderColor: 'border-l-4 border-destructive'
       };
     case 'softfail':
     case 'neutral':
@@ -755,15 +755,15 @@ export function getSecurityStatus(result?: string): {
       return {
         color: 'text-warning',
         icon: 'alert',
-        bgColor: 'bg-gray-50 dark:bg-gray-800',
+        bgColor: 'bg-muted',
         borderColor: 'border-l-4 border-warning'
       };
     default:
       return {
-        color: 'text-gray-700 dark:text-gray-400',
+        color: 'text-foreground',
         icon: 'minus',
-        bgColor: 'bg-gray-50 dark:bg-gray-800',
-        borderColor: 'border-l-4 border-gray-400 dark:border-gray-600'
+        bgColor: 'bg-muted',
+        borderColor: 'border-l-4 border-border'
       };
   }
 }

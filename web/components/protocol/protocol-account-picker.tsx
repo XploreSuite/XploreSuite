@@ -70,7 +70,7 @@ export function ProtocolAccountPicker({
   return (
     <ModalWindow title={t("select_account_title")} onClose={() => { if (!isSwitching) onCancel(); }}>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div data-modal-backdrop="" className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onCancel} aria-hidden="true" />
+        <div data-modal-backdrop="" className="absolute inset-0 bg-scrim backdrop-blur-[1px]" onClick={onCancel} aria-hidden="true" />
         <div
           ref={panelRef}
           role="dialog"

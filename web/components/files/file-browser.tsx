@@ -1502,7 +1502,7 @@ export function FileBrowser({
 
           {/* Over the list on a narrow pane: a backdrop that closes it, as for the drawer. */}
           {detailsPanel && isNarrow && (
-            <div className="absolute inset-0 z-20 bg-black/30" aria-hidden onClick={() => toggleDetails(false)} />
+            <div className="absolute inset-0 z-20 bg-scrim" aria-hidden onClick={() => toggleDetails(false)} />
           )}
           {detailsPanel}
 

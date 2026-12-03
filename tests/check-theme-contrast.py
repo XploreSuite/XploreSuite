@@ -53,12 +53,13 @@ MAPPING_PAIRS = [
     ("muted", "inputBg", 4.5, "placeholder text in a field"),
     ("text", "secBg", 4.5, "text on a secondary button"),
     ("unread", "bg", 3, "unread dot on the ground (sidebar)"),
+    ("text", "warnBg", 4.5, "note text (bulwark.py --color-note)"),
     # the shared bar (xs-shell.css): section label and icons in --xs-bar-muted
     ("searchFg", "topBg", 4.5, "bar secondary text (xs-shell.css --xs-bar-muted)"),
     ("searchFg", "topHover", 3, "bar icon on hover"),
     # app switcher menu and About dialog: accent text uses link / on, never primary (a fill colour that
     # can be a light saffron); the current app's label is link on sel
-    ("link", "sel", 4.5, "current app label on its selection (xs-shell.css)"),
+    ("link", "sel", 4.5, "current app label on its selection (xs-shell.css); info text on --color-info-soft"),
 ]
 
 

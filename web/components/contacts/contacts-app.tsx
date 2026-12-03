@@ -1316,7 +1316,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
     return (
       <div className="flex h-dvh items-center justify-center bg-background p-6">
         <div className="max-w-lg text-center space-y-3">
-          <AlertTriangle className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
+          <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
           <p className="text-sm font-medium">{t("disabled_title")}</p>
           <p className="text-xs text-muted-foreground">{t("disabled_description")}</p>
         </div>
@@ -1446,7 +1446,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-h-0 overflow-hidden", isMobile && "flex-col", mvShell && "mb-4 mx-4")}>
       {/* Navigation Rail - desktop only (hidden when embedded in Pro shell) */}
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid rgba(128, 128, 128, 0.3)' }}>
+        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
           <NavigationRail
             collapsed
             quota={quota}

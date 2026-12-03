@@ -538,7 +538,7 @@ export default function ProHome() {
       key="pane-divider"
       aria-hidden="true"
       className="flex-shrink-0 w-px bg-transparent"
-      style={{ borderLeft: '1px solid rgba(128, 128, 128, 0.3)' }}
+      style={{ borderLeft: '1px solid var(--color-border)' }}
     />
   ) : null;
 
@@ -557,7 +557,7 @@ export default function ProHome() {
           {/* Leftmost Navigation Rail - identical to the standard layout */}
           <div
             className="w-14 bg-secondary flex flex-col flex-shrink-0"
-            style={{ borderInlineEnd: '1px solid rgba(128, 128, 128, 0.3)' }}
+            style={{ borderInlineEnd: '1px solid var(--color-border)' }}
           >
             <NavigationRail
               collapsed

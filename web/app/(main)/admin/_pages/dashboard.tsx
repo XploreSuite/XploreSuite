@@ -261,7 +261,7 @@ interface StatTileProps {
 
 const SUB_TONE: Record<StatTone, string> = {
   muted: 'text-muted-foreground',
-  warning: 'text-amber-600 dark:text-amber-400',
+  warning: 'text-warning',
   danger: 'text-destructive',
 };
 

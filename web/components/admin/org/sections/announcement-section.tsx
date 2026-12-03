@@ -32,7 +32,7 @@ const languageName = (code: string) => LANGUAGE_NAMES[code] ?? code;
 
 const SEVERITY: Record<AnnouncementSeverity, { label: string; hint: string; icon: typeof Info; className: string }> = {
   info: { label: 'Information', hint: 'Grey. For news and planned changes.', icon: Info, className: 'bg-muted/60 border-border text-foreground' },
-  warning: { label: 'Warning', hint: 'Amber. For maintenance and things users have to do.', icon: AlertTriangle, className: 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200' },
+  warning: { label: 'Warning', hint: 'Amber. For maintenance and things users have to do.', icon: AlertTriangle, className: 'bg-warning/10 border-warning/30 text-warning' },
   critical: { label: 'Critical', hint: 'Red, and screen readers interrupt to read it. For outages and security incidents.', icon: AlertCircle, className: 'bg-destructive/10 border-destructive/30 text-destructive' },
 };
 
@@ -222,7 +222,7 @@ export function AnnouncementSection({ draft }: { draft: OrgPolicyDraft }) {
                 )}
               </div>
               {!(announcement.text[current] ?? '').trim() && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">An empty text is not saved.</p>
+                <p className="mt-1 text-xs text-destructive">An empty text is not saved.</p>
               )}
             </div>
 
@@ -276,8 +276,8 @@ export function AnnouncementSection({ draft }: { draft: OrgPolicyDraft }) {
                 <p className="mt-1 text-xs text-muted-foreground">Empty: until you remove it.</p>
               </div>
             </div>
-            {badRange && <p className="text-xs text-red-600 dark:text-red-400" role="alert">The end is before the start, so nobody sees it.</p>}
-            {!badRange && ended && <p className="text-xs text-amber-700 dark:text-amber-300">The end time has passed, so nobody sees it.</p>}
+            {badRange && <p className="text-xs text-destructive" role="alert">The end is before the start, so nobody sees it.</p>}
+            {!badRange && ended && <p className="text-xs text-warning">The end time has passed, so nobody sees it.</p>}
             <p className="text-xs text-muted-foreground">Times are in your browser&apos;s time zone. Open tabs show and hide the announcement on time without a reload.</p>
 
             <SettingItem label="Users can close it" description="Closed stays closed for that account in that browser until you change its text or severity; moving the start or end doesn't show it again. Turn this off for messages everyone must see.">
