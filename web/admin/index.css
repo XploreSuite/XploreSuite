@@ -4,11 +4,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource-variable/jetbrains-mono';
-@import 'tailwindcss';
+/* XploreSuite: compiled by the web app's PostCSS pipeline (Tailwind 4), imported by
+   AdminApp.tsx, so it is on the console's pages only. Utilities come from the console's
+   own source alone (source(none) + @source below); the web app's utilities stay in
+   app/globals.css. The brand fonts come from the shared XploreSuite tokens
+   (xs-tokens.css, xploresuite/theme.css), so the Fontsource packages are not loaded. */
+@import 'tailwindcss' source(none);
 @import 'tw-animate-css';
+@source './';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

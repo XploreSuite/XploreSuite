@@ -5,7 +5,7 @@
  */
 
 import { lazy, Suspense, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { useAuthStore } from '@admin/stores/authStore';
 import { useSchemaStore } from '@admin/stores/schemaStore';
@@ -32,6 +32,9 @@ import { rememberLastVisited, sectionLandingLink } from '@admin/lib/lastVisited'
 import { parseAdminRoute } from '@admin/lib/adminRoute';
 import { resolveObject } from '@admin/lib/schemaResolver';
 import { Button } from '@admin/components/ui/button';
+import { isAccessDenied } from '@admin/lib/accessDenied';
+import { decideSetup } from '@admin/lib/setupRoute';
+import { signOutOfWeb } from '@/lib/admin-bridge/web-session';
 
 const BootstrapWizard = lazy(() =>
   import('@admin/components/bootstrap/BootstrapWizard').then((m) => ({ default: m.BootstrapWizard })),
@@ -80,11 +83,16 @@ export default function AdminPanel() {
 
   useDocumentTitle(pageTitle);
 
-  const isBootstrapMode = useMemo(() => {
-    if (!schema) return false;
-    if (!canViewBootstrap) return false;
-    return visibleLayouts(schema, canGet, hasPerm).length === 0;
-  }, [schema, canViewBootstrap, canGet, hasPerm]);
+  // XploreSuite: the rule lives in lib/setupRoute.ts, shared with the /setup route.
+  const isBootstrapMode = useMemo(
+    () =>
+      decideSetup({
+        schemaLoaded: !!schema,
+        canViewBootstrap,
+        visibleLayoutCount: schema ? visibleLayouts(schema, canGet, hasPerm).length : 0,
+      }) === 'wizard',
+    [schema, canViewBootstrap, canGet, hasPerm],
+  );
 
   useEffect(() => {
     if (!init.isSuccess || !schema) return;
@@ -156,6 +164,23 @@ export default function AdminPanel() {
   }
 
   if (init.isError) {
+    // XploreSuite: a token the server refuses for the console (an account without
+    // admin rights) gets its own message and a way to sign in as someone else.
+    if (isAccessDenied(init.error)) {
+      return (
+        <div className="flex min-h-[60vh] items-center justify-center px-4">
+          <div role="alert" className="tile w-full max-w-md px-8 py-10 text-center">
+            <h1 className="page-title">{t('xs.cannotAdminister', 'Your account cannot administer this server.')}</h1>
+            <p className="mt-2 text-muted-foreground">
+              {t('xs.cannotAdministerHint', 'Sign in with an account that has administrator rights.')}
+            </p>
+            <Button className="mt-6" onClick={() => void signOutOfWeb()}>
+              {t('xs.signInAsOther', 'Sign in as another user')}
+            </Button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div role="alert" className="text-center">
@@ -182,13 +207,15 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <TopBar />
+    // XploreSuite: the shared XploreSuite bar is the only top bar; the console's own
+    // controls (TopBar) are the first row of its content.
+    <div className="flex min-h-[calc(100dvh-var(--xs-bar-h,0px))] flex-col">
       <div className="flex flex-1">
         <Sidebar />
         <main
           className={`min-w-0 flex-1 px-3 pb-28 pt-2 transition-[margin] sm:px-5 ${sidebarOpen ? 'md:ml-[252px]' : ''}`}
         >
+          <TopBar />
           <ErrorBoundary key={activeAccountId ?? 'none'}>
             <MainContent viewName={viewName} id={id} section={section} />
           </ErrorBoundary>

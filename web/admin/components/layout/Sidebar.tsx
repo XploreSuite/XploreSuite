@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { ChevronRight, Lock } from 'lucide-react';
 import { cn } from '@admin/lib/utils';
@@ -189,17 +189,18 @@ export function Sidebar() {
     lockedHintId,
   };
 
+  // XploreSuite: no console header any more; the panel starts below the shared XploreSuite bar.
   return (
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 top-16 z-20 bg-overlay md:hidden"
+        className="fixed inset-0 top-[var(--xs-bar-h,0px)] z-20 bg-overlay md:hidden"
         onClick={() => setSidebarOpen(false)}
       />
       <aside
         id={SIDEBAR_ID}
         aria-label={t('sidebar.label', 'Sidebar')}
-        className="fixed bottom-3 left-3 top-16 z-30 flex w-60 flex-col tile overflow-hidden"
+        className="fixed bottom-3 left-3 top-[calc(var(--xs-bar-h,0px)+0.75rem)] z-30 flex w-60 flex-col tile overflow-hidden"
       >
         <span id={lockedHintId} className="sr-only">
           {t('enterprise.featureHint', 'Enterprise feature')}
