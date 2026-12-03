@@ -30,7 +30,7 @@ import {
 import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-drafts";
 
 // ---- the editor's host interface (vendor/ibis-office/www/ibisoffice-host.d.ts), the part used here ----
-interface HostFailure { ok: false; reason: OfficeFailureReason | "locked" | "exists"; message?: string; offerSaveAs?: boolean }
+interface HostFailure { ok: false; reason: OfficeFailureReason | "locked" | "exists"; message?: string; offerSaveAs?: boolean; silent?: boolean }
 type IbisEvent =
   | { type: "ready" }
   | { type: "loaded"; name: string; kind: "docx" | "xlsx" | "pptx" }
