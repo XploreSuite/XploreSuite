@@ -1,0 +1,87 @@
+{
+  "_comment": "XploreSuite e2e: the smallest admin schema (GET /api/schema) the console needs to show a list page, a singleton form and the first-run wizard. Served by e2e/support/xs-stalwart.mjs. Shape: web/admin/types/schema.ts.",
+  "objects": {
+    "x:Domain": { "type": "object", "description": "Mail domains served by this server", "permissionPrefix": "domain" },
+    "x:SystemSettings": { "type": "singleton", "description": "Server-wide settings", "permissionPrefix": "systemSettings" },
+    "x:Bootstrap": { "type": "singleton", "description": "First-run setup", "permissionPrefix": "bootstrap" }
+  },
+  "schemas": {
+    "x:Domain": { "type": "single", "schemaName": "Domain" },
+    "x:SystemSettings": { "type": "single", "schemaName": "SystemSettings" },
+    "x:Bootstrap": { "type": "single", "schemaName": "Bootstrap" }
+  },
+  "fields": {
+    "Domain": {
+      "properties": {
+        "name": { "description": "Domain name", "type": { "type": "string", "format": "string", "minLength": 1 }, "update": "immutable" },
+        "description": { "description": "What the domain is for", "type": { "type": "string", "format": "string", "nullable": true }, "update": "mutable" }
+      }
+    },
+    "SystemSettings": {
+      "properties": {
+        "defaultHostname": { "description": "Host name the server announces", "type": { "type": "string", "format": "string" }, "update": "mutable" }
+      }
+    },
+    "Bootstrap": {
+      "properties": {
+        "serverHostname": { "description": "Host name of this server", "type": { "type": "string", "format": "string", "minLength": 1 }, "update": "mutable" },
+        "defaultDomain": { "description": "First mail domain", "type": { "type": "string", "format": "string", "minLength": 1 }, "update": "mutable" }
+      }
+    }
+  },
+  "forms": {
+    "x:Domain": {
+      "title": "Domain",
+      "sections": [{ "fields": [{ "name": "name", "label": "Domain name" }, { "name": "description", "label": "Description" }] }]
+    },
+    "x:SystemSettings": {
+      "title": "System settings",
+      "subtitle": "Server-wide settings",
+      "sections": [{ "title": "Network", "fields": [{ "name": "defaultHostname", "label": "Default host name", "placeholder": "mail.example.com" }] }]
+    },
+    "x:Bootstrap": {
+      "title": "Set up the server",
+      "sections": [
+        { "title": "Server", "fields": [{ "name": "serverHostname", "label": "Server host name", "placeholder": "mail.example.com" }] },
+        { "title": "Domain", "fields": [{ "name": "defaultDomain", "label": "Mail domain", "placeholder": "example.com" }] }
+      ]
+    }
+  },
+  "lists": {
+    "x:Domain": {
+      "title": "Domains",
+      "subtitle": "Mail domains served by this server",
+      "labelProperty": "name",
+      "singularName": "domain",
+      "pluralName": "domains",
+      "columns": [{ "name": "name", "label": "Domain name" }, { "name": "description", "label": "Description" }],
+      "filters": [{ "type": "text", "field": "name", "label": "Name" }],
+      "sort": ["name"]
+    }
+  },
+  "enums": {
+    "Permission": [
+      { "name": "domainGet", "label": "Read domains" },
+      { "name": "domainQuery", "label": "List domains" },
+      { "name": "domainCreate", "label": "Create domains" },
+      { "name": "domainUpdate", "label": "Change domains" },
+      { "name": "domainDestroy", "label": "Delete domains" },
+      { "name": "systemSettingsGet", "label": "Read system settings" },
+      { "name": "systemSettingsUpdate", "label": "Change system settings" },
+      { "name": "bootstrapGet", "label": "Read the first-run setup" },
+      { "name": "bootstrapUpdate", "label": "Run the first-run setup" }
+    ]
+  },
+  "layouts": [
+    {
+      "name": "Management",
+      "icon": "users",
+      "items": [{ "link": { "name": "Domains", "icon": "globe", "viewName": "x:Domain" } }]
+    },
+    {
+      "name": "Settings",
+      "icon": "settings",
+      "items": [{ "container": { "name": "Server", "icon": "server", "items": [{ "type": "link", "name": "System", "viewName": "x:SystemSettings" }] } }]
+    }
+  ]
+}
