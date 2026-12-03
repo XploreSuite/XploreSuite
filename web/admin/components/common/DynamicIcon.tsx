@@ -6,15 +6,10 @@
 
 import { createElement } from 'react';
 import { Circle, type AppIcon as LucideIcon } from '@/components/icons';
-import { ICONS } from '@admin/components/common/icons.generated';
+// XploreSuite: schema icon names resolve through the app's one icon set (web/components/icons/schema-icons.ts).
+import { schemaIcon, schemaIconKey } from '@/components/icons/schema-icons';
 
 const warned = new Set<string>();
-
-function iconKey(name: string): string {
-  const trimmed = name.trim();
-  if (!/[A-Z]/.test(trimmed)) return trimmed;
-  return trimmed.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCase();
-}
 
 interface DynamicIconProps {
   name: string;
@@ -23,11 +18,11 @@ interface DynamicIconProps {
 }
 
 export function DynamicIcon({ name, className, fallback = Circle }: DynamicIconProps) {
-  const key = iconKey(name);
-  const icon = Object.hasOwn(ICONS, key) ? ICONS[key] : undefined;
+  const key = schemaIconKey(name);
+  const icon = schemaIcon(name);
   if (!icon && process.env.NODE_ENV !== 'production' /* XploreSuite: was import.meta.env.DEV */ && !warned.has(key)) {
     warned.add(key);
-    console.warn(`Unknown icon name "${name}": run npm run generate:icons after schema changes`);
+    console.warn(`Unknown icon name "${name}": add it to web/components/icons/schema-icons.ts`);
   }
   return createElement(icon ?? fallback, { 'aria-hidden': true, className });
 }
