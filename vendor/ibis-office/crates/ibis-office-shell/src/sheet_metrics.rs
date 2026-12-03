@@ -90,8 +90,9 @@ pub fn row_header_width_for_rows(max_row: usize) -> f32 {
     ROW_HEADER_WIDTH + (digits.saturating_sub(4) as f32) * 8.0
 }
 
-/// Excel's green, for the selected cell and sheet tab.
-pub const SELECTION_COLOR: u32 = 0x107c41;
+/// The selected cell's and sheet tab's colour: XploreSuite's primary (tokens.colors.light.primary, generated xploresuite.rs; the
+/// chrome's dark appearance maps it as every chrome colour); upstream used Excel's green 0x107c41.
+pub const SELECTION_COLOR: u32 = crate::xploresuite::LIGHT_PRIMARY;
 
 /// The line along the edge of frozen panes.
 pub const FROZEN_LINE: u32 = 0x9b9b9b;

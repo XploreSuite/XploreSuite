@@ -481,6 +481,7 @@ const LOGO_HEIGHT_IN_BAR: f32 = 28. * 0.8 * 0.8;
 /// How long a note shows in the bar, in seconds.
 const NOTICE_SECONDS: u64 = 5;
 /// A context menu that appears fades in this long, in milliseconds (spec 4.1).
+#[allow(dead_code)] // XploreSuite: the fade's duration is tokens.motion's (xploresuite::motion)
 const FADE_MS: u64 = 280;
 /// The width of the thin line between the static menus and the context menus (1 and a margin of 4 each side).
 const GROUP_LINE_WIDTH: f32 = 9.0;
@@ -892,7 +893,7 @@ impl SlideEditor {
             // A context menu that appears fades in (not with the system's reduced motion).
             match tone {
                 Some(_) if !cx.reduce_motion() => name
-                    .with_animation(SharedString::from(format!("menu-fade-{id_key}")), Animation::new(std::time::Duration::from_millis(FADE_MS)), |d, t| d.opacity(t))
+                    .with_animation(SharedString::from(format!("menu-fade-{id_key}")), Animation::new(crate::xploresuite::motion(crate::xploresuite::Motion::Slow)).with_easing(crate::xploresuite::ease_enter), |d, t| d.opacity(t))
                     .into_any_element(),
                 _ => name.into_any_element(),
             }

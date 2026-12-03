@@ -13,10 +13,11 @@ pub(crate) fn table_surface() -> Div {
 }
 pub const TABLE_ROW_HEIGHT: f32 = 36.;
 /// How long a row takes to move aside for a dragged row (`live_reorder`).
-pub(crate) const REORDER_MOVE_MS: u64 = 160;
-/// The easing of that move (ease-out, cubic).
+/// XploreSuite: tokens.motion's base duration and standard easing (generated, xploresuite.rs); was 160 ms, ease-out cubic.
+pub(crate) const REORDER_MOVE_MS: u64 = crate::xploresuite::MOTION_BASE_MS;
+/// The easing of that move.
 pub(crate) fn reorder_ease(t: f32) -> f32 {
-    1. - (1. - t).powi(3)
+    crate::xploresuite::ease_standard(t)
 }
 /// The shadow of a row lifted by the pointer (`live_reorder`): one above and
 /// one below the row, so it stands out from the rows it floats over.
