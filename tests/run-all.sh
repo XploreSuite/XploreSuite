@@ -12,6 +12,9 @@
 #   port-tool      tests/port-tool-test.sh (port-upstream apply / dry run / rollback, synthetic)
 #   egress         tests/egress-check.sh: source and built artifacts (fails if an artifact is
 #                  missing; XS_EGRESS_SOURCE_ONLY=1 checks the source only, e.g. in CI before a build)
+#   brand          tests/brand-check.sh: no Stalwart/Bulwark/ibisOffice/... a user can see in the locale
+#                  catalogs (all languages), the built bundles and a live 127.0.0.1 session with dev
+#                  instance A (live checks SKIPPED, not passed, when it isn't running)
 #   ibis-rust      ibis-office `cargo test --workspace` (GPU/display-only tests skipped, see
 #                  IBIS_SKIP below for each reason)
 #   ibis-www       ibis-office www/test: TypeScript compiled with tsconfig.test.json, run with
@@ -48,14 +51,14 @@ LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
 
-ALL="licence port-tool egress ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
+ALL="licence port-tool egress brand ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) ONLY="${2//,/ }"; shift 2 ;;
         --skip) SKIP="${2//,/ }"; shift 2 ;;
         --list) echo "$ALL"; exit 0 ;;
-        -h|--help) sed -n '3,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,36p' "$0"; exit 0 ;;
         *) echo "run-all: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -118,6 +121,16 @@ run_egress() {
     local mode=""
     [ "${XS_EGRESS_SOURCE_ONLY:-0}" = 1 ] && mode=--source-only
     if "$ROOT/tests/egress-check.sh" $mode >"$log" 2>&1; then record egress PASS 1 0 0 ""; else record egress FAIL 0 1 0 "see $log"; fi
+}
+
+# ------------------------------------------------------------------------------------ brand
+run_brand() {
+    local log="$LOGS/brand.log" rc line p f s
+    "$ROOT/tests/brand-check.sh" >"$log" 2>&1; rc=$?
+    line="$(grep -E '^brand-check: passed=' "$log" | tail -1)"
+    p="$(echo "$line" | sed -n 's/.*passed=\([0-9]*\).*/\1/p')"; f="$(echo "$line" | sed -n 's/.*failed=\([0-9]*\).*/\1/p')"
+    s="$(echo "$line" | sed -n 's/.*skipped=\([0-9]*\).*/\1/p')"
+    [ $rc -eq 0 ] && record brand PASS "${p:-0}" 0 "${s:-0}" "" || record brand FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
 # -------------------------------------------------------------------------------- ibis-rust
@@ -306,6 +319,7 @@ for s in $ALL; do
         licence) run_licence ;;
         port-tool) run_port_tool ;;
         egress) run_egress ;;
+        brand) run_brand ;;
         ibis-rust) run_ibis_rust ;;
         ibis-www) run_ibis_www ;;
         bulwark-unit) run_bulwark_unit ;;
