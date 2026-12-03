@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# XploreSuite CI: the same sections as tests/run-all.sh, split into parallel jobs.
-# Locally: tests/run-all.sh (all) or tests/run-all.sh --only <section>.
+# XploreSuite CI: one workflow, the same sections as tests/run-all.sh, split into parallel jobs.
+# Locally: ./build.sh && tests/run-all.sh (all) or tests/run-all.sh --only <section>.
 name: ci
 
 on:
@@ -20,8 +20,8 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  licence:
-    name: licence gates (SEL, history, dependency licences, notices)
+  gates:
+    name: gates (licence, upstream map, port tool, egress source, design tokens)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
           cargo fetch --locked   # one workspace: server/ and office/
           (cd web && npm ci --ignore-scripts --no-audit --no-fund)
           (cd office && npm ci --ignore-scripts --no-audit --no-fund)
-      - run: tests/run-all.sh --only licence,port-tool,egress
+      - run: tests/run-all.sh --only licence,port-tool,egress,design-tokens
         env:
           XS_EGRESS_SOURCE_ONLY: "1"   # no artifacts are built in this job
 
-  stalwart-build:
-    name: server build (${{ matrix.profile }})
+  build:
+    name: one build (./build.sh, profile ${{ matrix.profile }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -53,56 +53,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Office WebAssembly toolchain (pinned nightly, wasm-bindgen CLI matching Cargo.lock)
+        run: |
+          rustup toolchain install nightly-2026-09-17 --profile minimal --target wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --locked --version "$(python3 -c 'import re;t=open("Cargo.lock").read();print(re.search(r"name = \"wasm-bindgen\"\nversion = \"([^\"]+)\"",t).group(1))')"
       - name: System packages (RocksDB needs libclang)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential clang libclang-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential clang libclang-dev librsvg2-bin zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             build/target
-          key: stalwart-${{ matrix.profile }}-${{ hashFiles('Cargo.lock') }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-      # The server embeds the admin UI zip at compile time (xploresuite_admin.rs).
-      - run: tools/build-admin-ui.sh
-      - run: tools/build-server.sh --profile ${{ matrix.profile }}
+          key: build-${{ matrix.profile }}-${{ hashFiles('Cargo.lock') }}
+      - run: ./build.sh --profile ${{ matrix.profile }}
       - if: matrix.profile == 'single'
         uses: actions/upload-artifact@v4
         with:
-          name: xploresuite-server-single
-          path: build/target/release/xploresuite
+          name: xploresuite-single
+          path: |
+            bin/xploresuite
+            build/web/*.zip
           retention-days: 3
 
-  e2e:
-    name: protocol end-to-end tests (SMTP, IMAP, JMAP, CalDAV, CardDAV, files, OAuth)
-    needs: stalwart-build
+  protocol-e2e:
+    name: protocol end-to-end tests and artifact gates
+    needs: build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: xploresuite-server-single
-          path: bin-download
-      - name: Install the test server at its fixed path
-        run: |
-          mkdir -p bin
-          cp bin-download/xploresuite bin/xploresuite
-          chmod 755 bin/xploresuite
-      - run: tests/run-all.sh --only e2e
+          name: xploresuite-single
+      - run: chmod 755 bin/xploresuite
+      - run: tests/run-all.sh --only protocol-e2e,egress
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-logs
+          name: protocol-e2e-logs
           path: |
             build/test-logs
             run/test/*/server.out
             run/test/*/logs
           retention-days: 7
 
-  ibis:
-    name: ibis-office tests (Rust workspace, www)
+  rust:
+    name: Rust tests (every workspace crate)
     # GPUI's macOS backend builds without extra system libraries; the Linux backend would need
     # X11/Wayland/xkbcommon development packages.
     runs-on: macos-15
@@ -117,39 +118,36 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            build/target-ibis-test
-          key: ibis-test-${{ hashFiles('Cargo.lock') }}
-      - run: tests/run-all.sh --only ibis-rust,ibis-www
+            build/target
+          key: rust-test-${{ hashFiles('Cargo.lock') }}
+      - run: tests/run-all.sh --only rust,office-host
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ibis-logs
+          name: rust-logs
           path: build/test-logs
           retention-days: 7
 
-  bulwark:
-    name: Bulwark webmail (vitest, Lite Stalwart smoke)
+  web:
+    name: web app (vitest, Playwright)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          # upstream Bulwark CI uses Node 22; on Node 26 two upstream tests fail
-          # (lib/__tests__/sw-offline-shell.test.ts, lib/__tests__/vacation-calendar.test.ts)
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Playwright Chromium
         working-directory: web
         run: npx --yes playwright@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version") install --with-deps chromium
-      # run-all stages Bulwark into build/test-bulwark/ and never runs upstream's prune in place
-      # (do not export CI=true to scripts/lite/build.mjs; it would delete files from the checkout)
-      - run: tests/run-all.sh --only bulwark-unit,bulwark-lite
+      # run-all stages web/ into build/test-web/ and never runs the Lite prune in place
+      - run: tests/run-all.sh --only web-unit,web-e2e
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: bulwark-logs
+          name: web-logs
           path: |
             build/test-logs
-            build/test-bulwark/lite-*/test-results
+            build/test-web/*/test-results
           retention-days: 7

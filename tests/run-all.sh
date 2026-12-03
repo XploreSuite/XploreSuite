@@ -1,40 +1,45 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# XploreSuite test entry point: every test suite we have, one summary.
+# XploreSuite test entry point: every test suite of the one codebase, one summary.
 #
 #   tests/run-all.sh [--only s1,s2] [--skip s1,s2] [--list]
 #
 # Sections (in this order):
 #   licence        tests/license-check.sh (tree + --history, and --artifacts when bin/ or build/web/
-#                  exists), tools/check-stripped-tree.py on server,
+#                  exists), tools/check-stripped-tree.py on server/,
 #                  tools/remove-dead-enterprise-cfg.py --check, tests/deps-license-check.py,
-#                  tools/gen-notices.sh --check
-#   port-tool      tests/port-tool-test.sh (port-upstream apply / dry run / rollback, synthetic)
+#                  tools/gen-notices.sh --check, tools/upstream-map.py check
+#   port-tool      tests/port-tool-test.sh (upstream-map path mapping, port-upstream apply / dry
+#                  run / merge-by-hand / rollback, synthetic)
 #   egress         tests/egress-check.sh: source and built artifacts (fails if an artifact is
 #                  missing; XS_EGRESS_SOURCE_ONLY=1 checks the source only, e.g. in CI before a build)
-#   ibis-rust      ibis-office `cargo test --workspace` (GPU/display-only tests skipped, see
-#                  IBIS_SKIP below for each reason)
-#   ibis-www       ibis-office www/test: TypeScript compiled with tsconfig.test.json, run with
-#                  `node --test` (headless, no browser)
-#   bulwark-unit   Bulwark vitest suite (jsdom, headless)
-#   bulwark-lite   Bulwark `test:lite-smoke:stalwart`: builds the Stalwart Application zip in demo
-#                  mode and drives it in headless Chromium through upstream's Stalwart emulator
-#                  (scripts/lite/serve.mjs on 127.0.0.1); the real server is covered by e2e
-#   e2e            tests/e2e/run.sh: throwaway Stalwart from the fixed path bin/xploresuite
+#   design-tokens  tests/check-design-tokens.py: no hard-coded colours, fonts or motion outside the
+#                  component library and generated token files
+#   rust           `cargo test` of every crate of the one Cargo workspace (server/ and office/),
+#                  one crate at a time (CARGO_PROFILE_TEST_DEBUG=0, CARGO_INCREMENTAL=0, -j
+#                  XS_CARGO_JOBS), stopping before a crate when free disk is below XS_MIN_FREE_GB;
+#                  GPU/display-only tests skipped (RUST_SKIP below, each with its reason)
+#   office-host    office/www/test: the editor's TypeScript host, compiled with
+#                  tsconfig.test.json, run with `node --test` (headless, no browser)
+#   web-unit       the web app's one vitest suite (`npm run test:unit` in web/; jsdom, headless)
+#   web-e2e        the web app's one Playwright suite (`npm run test:e2e`; headless Chromium,
+#                  127.0.0.1 only)
+#   protocol-e2e   tests/e2e/run.sh: throwaway server from the fixed path bin/xploresuite
 #                  (or $XS_TEST_BIN) on 127.0.0.1 high ports, SMTP/IMAP/JMAP/CalDAV/CardDAV/
-#                  FileNode/OAuth PKCE
+#                  FileNode/OAuth PKCE, and the embedded web bundles
 #
 # Environment:
 #   XS_BUILD                  build/output root (default <repo>/build); logs go to
 #                             $XS_BUILD/test-logs/<timestamp>/
-#   XS_IBIS_TARGET_DIR        cargo target dir for ibis tests (default $XS_BUILD/target-ibis-test);
-#                             a debug test build of the whole workspace needs ~35 GB
-#   XS_MIN_FREE_GB            ibis crates are not built when free disk is below this (default 10);
-#                             they are then reported as NOT RUN (section fails)
-#   XS_CARGO_JOBS             cargo -j for ibis tests (default 4)
-#   XS_BULWARK_NODE_MODULES   an existing node_modules for web's package-lock to clone
-#                             instead of running `npm ci` (saves the download)
-#   XS_TEST_BIN               server binary for e2e (default <repo>/bin/xploresuite)
+#   XS_RUST_TARGET_DIR        cargo target dir for the Rust tests (default $XS_BUILD/target, the
+#                             workspace's one target dir; test builds go to its debug/ folder)
+#   XS_RUST_CRATES            only these workspace crates (space separated), e.g. "store jmap"
+#   XS_MIN_FREE_GB            a crate is not built when free disk is below this (default 10); it is
+#                             then reported as NOT RUN (section fails)
+#   XS_CARGO_JOBS             cargo -j for the Rust tests (default 4)
+#   XS_WEB_NODE_MODULES       an existing node_modules for web/package-lock.json to clone instead
+#                             of running `npm ci` (saves the download)
+#   XS_TEST_BIN               server binary for protocol-e2e (default <repo>/bin/xploresuite)
 # Nothing here deletes files: staging copies go to fresh folders under $XS_BUILD.
 # All network traffic of the tests goes to 127.0.0.1. (Installing dependencies — npm ci, cargo
 # fetch — uses the network as usual when caches are empty.)
@@ -48,14 +53,14 @@ LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
 
-ALL="licence port-tool egress ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
+ALL="licence port-tool egress design-tokens rust office-host web-unit web-e2e protocol-e2e"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) ONLY="${2//,/ }"; shift 2 ;;
         --skip) SKIP="${2//,/ }"; shift 2 ;;
         --list) echo "$ALL"; exit 0 ;;
-        -h|--help) sed -n '3,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,46p' "$0"; exit 0 ;;
         *) echo "run-all: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -74,7 +79,7 @@ sha_of() { python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv
 
 # results: name|status|passed|failed|skipped|note
 RESULTS=()
-record() { RESULTS+=("$1|$2|$3|$4|$5|$6"); printf '== %-13s %-4s passed=%s failed=%s skipped=%s %s\n' "$1" "$2" "$3" "$4" "$5" "$6"; }
+record() { RESULTS+=("$1|$2|$3|$4|$5|$6"); printf '== %-14s %-4s passed=%s failed=%s skipped=%s %s\n' "$1" "$2" "$3" "$4" "$5" "$6"; }
 section() { echo; echo "######## $1  (log: $LOGS/$1.log)"; }
 
 # ---------------------------------------------------------------------------------- licence
@@ -91,6 +96,7 @@ run_licence() {
     if [ -d "$ROOT/bin" ] || [ -d "$ROOT/build/web" ]; then
         check license-check-artifacts "$ROOT/tests/license-check.sh" --artifacts
     else echo "SKIP  license-check-artifacts (no bin/ or build/web/ yet)"; s=$((s+1)); fi
+    check upstream-map           python3 -I "$ROOT/tools/upstream-map.py" check
     check sel-gate-stalwart      python3 -I "$ROOT/tools/check-stripped-tree.py" "$ROOT/server"
     check dead-enterprise-cfg    python3 -I "$ROOT/tools/remove-dead-enterprise-cfg.py" "$ROOT/server" --check
     if [ -f "$ROOT/tests/deps-license-check.py" ]; then
@@ -120,7 +126,17 @@ run_egress() {
     if "$ROOT/tests/egress-check.sh" $mode >"$log" 2>&1; then record egress PASS 1 0 0 ""; else record egress FAIL 0 1 0 "see $log"; fi
 }
 
-# -------------------------------------------------------------------------------- ibis-rust
+# ---------------------------------------------------------------------------- design-tokens
+run_design_tokens() {
+    local log="$LOGS/design-tokens.log"
+    if [ ! -f "$ROOT/tests/check-design-tokens.py" ]; then record design-tokens FAIL 0 1 0 "tests/check-design-tokens.py missing"; return; fi
+    python3 -I "$ROOT/tests/check-design-tokens.py" >"$log" 2>&1; local rc=$?
+    local line v a; line="$(grep -E '^design-tokens: [0-9]+ violations' "$log" | tail -1)"
+    v="$(echo "$line" | awk '{print $2}')"; a="$(echo "$line" | awk '{print $4}')"
+    [ $rc -eq 0 ] && record design-tokens PASS 1 0 0 "${a:-0} allowlisted" || record design-tokens FAIL 0 "${v:-1}" 0 "see $log"
+}
+
+# -------------------------------------------------------------------------------- ----rust
 # `cargo test` runs per workspace member, so one crate that cannot compile its tests does not
 # hide the others. ibis-office's public repository (v0.8.10) lacks some internal test data that
 # unit tests embed with include_str!/include_bytes! (test/editing/, test/fixtures/jtd/,
@@ -129,9 +145,9 @@ run_egress() {
 # (`--test '*'`) and doc tests are still run on their own.
 # Tests that cannot run headless / without a GPU are listed here as `--skip` filters, each with
 # its reason (filter|reason). Keep the list minimal.
-IBIS_SKIP=(
+RUST_SKIP=(
 )
-ibis_counts() { # ibis_counts <log> -> "passed failed ignored fixture-failures"
+rust_counts() { # rust_counts <log> -> "passed failed ignored fixture-failures"
     # a failed test whose panic is a NotFound file error reads upstream test data that is not
     # published (same cause as above): counted separately, listed in <log>.fixtures
     python3 -I - "$1" <<'PY'
@@ -150,14 +166,16 @@ open(sys.argv[1] + ".fixtures", "w").write("\n".join(sorted(set(fixture))) + "\n
 print(p, f, i, min(len(set(fixture)), f))
 PY
 }
-run_ibis_rust() {
-    local dir="$LOGS/ibis-rust" target="${XS_IBIS_TARGET_DIR:-$XS_BUILD/target-ibis-test}" args=() e
+run_rust() {
+    local dir="$LOGS/rust" target="${XS_RUST_TARGET_DIR:-$XS_BUILD/target}" args=() e
     mkdir -p "$dir"
-    for e in ${IBIS_SKIP[@]+"${IBIS_SKIP[@]}"}; do args+=(--skip "${e%%|*}"); done
+    for e in ${RUST_SKIP[@]+"${RUST_SKIP[@]}"}; do args+=(--skip "${e%%|*}"); done
     local members
-    members="$(cd "$ROOT/office" && cargo metadata --format-version 1 --no-deps --offline 2>/dev/null \
-        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); print("\n".join(sorted(p["name"] for p in m["packages"] if p["id"] in ids and "/office/" in p["manifest_path"])))')"
-    [ -n "$members" ] || { record ibis-rust FAIL 0 1 0 "cargo metadata failed"; return; }
+    # server crates first, then office crates (sorted within each)
+    members="$(cd "$ROOT" && cargo metadata --format-version 1 --no-deps --offline 2>/dev/null \
+        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); ps=[p for p in m["packages"] if p["id"] in ids]; key=lambda p: (0 if "/server/" in p["manifest_path"] else 1, p["name"]); print("\n".join(p["name"] for p in sorted(ps, key=key)))')"
+    [ -n "${XS_RUST_CRATES:-}" ] && members="$XS_RUST_CRATES"
+    [ -n "$members" ] || { record rust FAIL 0 1 0 "cargo metadata failed"; return; }
     local P=0 F=0 I=0 X=0 broken="" missing="" fixmiss="" c log rc cnt
     # RUST_MIN_STACK: ibis-m-lang's recursive evaluator overflows the default 2 MiB test-thread
     # stack in unoptimised (test) builds; 64 MiB lets it pass (its tests are fine in release)
@@ -174,14 +192,14 @@ run_ibis_rust() {
             printf '  %-28s NOT RUN: %s GB free, below XS_MIN_FREE_GB=%s\n' "$c" "$free" "${XS_MIN_FREE_GB:-10}"
             continue
         fi
-        ( cd "$ROOT/office" && cargo test -p "$c" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
+        ( cd "$ROOT" && cargo test -p "$c" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
         if [ $rc -ne 0 ] && ! grep -q '^test result:' "$log" && grep -q "couldn't read .*No such file or directory" "$log"; then
             missing="$missing $c($(grep -c "couldn't read .*No such file" "$log"))"
-            ( cd "$ROOT/office" && cargo test -p "$c" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
+            ( cd "$ROOT" && cargo test -p "$c" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
                 && cargo test -p "$c" --doc ) >>"$log" 2>&1; rc=$?
             grep -q '^test result:' "$log" || rc=0   # no integration/doc tests at all
         fi
-        read -r p f i x <<<"$(ibis_counts "$log")"
+        read -r p f i x <<<"$(rust_counts "$log")"
         P=$((P+p)); F=$((F+f-x)); I=$((I+i)); X=$((X+x))
         [ "$x" -gt 0 ] && fixmiss="$fixmiss $c($x)"
         if [ $rc -ne 0 ] && [ "$f" -eq 0 ]; then broken="$broken $c"; fi
@@ -189,24 +207,24 @@ run_ibis_rust() {
     done
     unset CARGO_TARGET_DIR CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG RUST_MIN_STACK CARGO_INCREMENTAL CARGO_BUILD_JOBS
     local nmiss; nmiss="$(echo $missing | wc -w | tr -d ' ')"
-    local note="ignored=$I (upstream #[ignore]); unit tests not compilable (upstream test data not published):${missing:- none}; $X tests failed only on unpublished upstream test data, counted as skipped:${fixmiss:- none}"
+    local note="crates=$(echo $members | wc -w | tr -d ' '); ignored=$I (upstream #[ignore]); unit tests not compilable (upstream test data not published):${missing:- none}; $X tests failed only on unpublished upstream test data, counted as skipped:${fixmiss:- none}"
     [ -n "$broken" ] && note="$note; BUILD FAILURES:$broken"
     [ -n "$nospace" ] && { note="$note; NOT RUN (disk below ${XS_MIN_FREE_GB:-10} GB):$nospace"; broken="$broken$nospace"; }
-    if [ "$F" -ne 0 ] || [ -n "$broken" ]; then record ibis-rust FAIL "$P" "$((F + $(echo $broken | wc -w)))" "$((I + nmiss + X))" "$note; logs $dir"
-    else record ibis-rust PASS "$P" 0 "$((I + nmiss + X))" "$note"; fi
+    if [ "$F" -ne 0 ] || [ -n "$broken" ]; then record rust FAIL "$P" "$((F + $(echo $broken | wc -w)))" "$((I + nmiss + X))" "$note; logs $dir"
+    else record rust PASS "$P" 0 "$((I + nmiss + X))" "$note"; fi
 }
 
-# --------------------------------------------------------------------------------- ibis-www
-run_ibis_www() {
-    local log="$LOGS/ibis-www.log" ibis="$ROOT/office" out="$XS_BUILD/ibis-www-test/$TS"
+# ------------------------------------------------------------------------------ office-host
+run_office_host() {
+    local log="$LOGS/office-host.log" ibis="$ROOT/office" out="$XS_BUILD/office-host-test/$TS"
     local tsc="$ibis/node_modules/.bin/tsc"
     if [ ! -x "$tsc" ]; then
         ( cd "$ibis" && npm ci --no-audit --no-fund ) >"$log" 2>&1 \
-            || { record ibis-www FAIL 0 1 0 "npm ci in office failed, see $log"; return; }
+            || { record office-host FAIL 0 1 0 "npm ci in office failed, see $log"; return; }
     fi
     mkdir -p "$out"
     "$tsc" -p "$ibis/www/tsconfig.test.json" --outDir "$out" >>"$log" 2>&1 \
-        || { record ibis-www FAIL 0 1 0 "tsc failed, see $log"; return; }
+        || { record office-host FAIL 0 1 0 "tsc failed, see $log"; return; }
     # compiled .ts tests run from the output folder; plain .mjs tests import sources relative to
     # www/test/, so they run in place (they write nothing)
     local files=() f
@@ -215,86 +233,93 @@ run_ibis_www() {
     local p f s
     p="$(grep -E '^(#|ℹ) pass ' "$log" | awk '{print $3}' | tail -1)"; f="$(grep -E '^(#|ℹ) fail ' "$log" | awk '{print $3}' | tail -1)"
     s="$(grep -E '^(#|ℹ) skipped ' "$log" | awk '{print $3}' | tail -1)"
-    [ $rc -eq 0 ] && record ibis-www PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record ibis-www FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+    [ $rc -eq 0 ] && record office-host PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record office-host FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
-# -------------------------------------------------------------------------------- bulwark-*
-# Bulwark runs in staged copies under $XS_BUILD/test-bulwark/ so web/ stays untouched; each
-# distinct source tree gets its own folder (no stale files, nothing deleted).
-BW_NODE_MODULES=""
-bulwark_node_modules() { # sets BW_NODE_MODULES to a populated node_modules for web's lock
+# ------------------------------------------------------------------------------------ web-*
+# The web app's suites run in staged copies under $XS_BUILD/test-web/ (one folder per committed
+# tree of web/, or per run when web/ has local changes), so builds and test output never land in
+# web/ and nothing is deleted.
+WEB_NODE_MODULES=""
+web_node_modules() { # sets WEB_NODE_MODULES to a populated node_modules for web/package-lock.json
     local lock="$ROOT/web/package-lock.json" key dir
-    key="$(sha_of "$lock")"; dir="$XS_BUILD/test-bulwark/deps-$key"
+    key="$(sha_of "$lock")"; dir="$XS_BUILD/test-web/deps-$key"
     if [ ! -d "$dir/node_modules" ]; then
         mkdir -p "$dir"
         cp "$ROOT/web/package.json" "$lock" "$dir/"
-        if [ -n "${XS_BULWARK_NODE_MODULES:-}" ] && [ -d "$XS_BULWARK_NODE_MODULES" ]; then
-            echo "cloning node_modules from $XS_BULWARK_NODE_MODULES"
-            clone_dir "$XS_BULWARK_NODE_MODULES" "$dir/node_modules" || return 1
+        if [ -n "${XS_WEB_NODE_MODULES:-}" ] && [ -d "$XS_WEB_NODE_MODULES" ]; then
+            echo "cloning node_modules from $XS_WEB_NODE_MODULES"
+            clone_dir "$XS_WEB_NODE_MODULES" "$dir/node_modules" || return 1
         else
             ( cd "$dir" && npm ci --ignore-scripts --no-audit --no-fund ) || return 1
         fi
     fi
-    BW_NODE_MODULES="$dir/node_modules"
+    WEB_NODE_MODULES="$dir/node_modules"
 }
-bulwark_stage() { # bulwark_stage <kind> [rsync args...]: echo a staged copy of web
-    local kind="$1"; shift
+web_stage() { # web_stage: echo a staged copy of web/
     local tree; tree="$(git -C "$ROOT" rev-parse -q --verify HEAD:web 2>/dev/null || echo none)"
-    [ -z "$(git -C "$ROOT" status --porcelain -- web 2>/dev/null)" ] || tree="worktree-$TS"
-    local dst="$XS_BUILD/test-bulwark/$kind-$tree"
+    [ -z "$(git -C "$ROOT" status --porcelain -- web brand 2>/dev/null)" ] || tree="worktree-$TS"
+    local dst="$XS_BUILD/test-web/src-$tree"
     if [ ! -d "$dst" ]; then
         mkdir -p "$dst"
-        rsync -a --exclude node_modules --exclude .next --exclude /out --exclude /admin --exclude '*.zip' "$@" "$ROOT/web/" "$dst/" || return 1
-        clone_dir "$BW_NODE_MODULES" "$dst/node_modules" || return 1
+        rsync -a --exclude node_modules --exclude .next --exclude /out --exclude '*.zip' "$ROOT/web/" "$dst/" || return 1
+        clone_dir "$WEB_NODE_MODULES" "$dst/node_modules" || return 1
     fi
     echo "$dst"
 }
+has_script() { python3 -I -c 'import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])).get("scripts",{}) else 1)' "$1/package.json" "$2"; }
 
-run_bulwark_unit() {
-    local log="$LOGS/bulwark-unit.log" dir
-    { bulwark_node_modules && dir="$(bulwark_stage src)"; } >"$log" 2>&1 \
-        || { record bulwark-unit FAIL 0 1 0 "staging failed, see $log"; return; }
-    ( cd "$dir" && ./node_modules/.bin/vitest run --reporter=default ) >>"$log" 2>&1; local rc=$?
-    local line p f s
+run_web_unit() {
+    local log="$LOGS/web-unit.log" dir
+    { web_node_modules && dir="$(web_stage)"; } >"$log" 2>&1 \
+        || { record web-unit FAIL 0 1 0 "staging failed, see $log"; return; }
+    if has_script "$dir" test:unit; then
+        ( cd "$dir" && npm run test:unit -- --reporter=default ) >>"$log" 2>&1
+    else
+        ( cd "$dir" && ./node_modules/.bin/vitest run --reporter=default ) >>"$log" 2>&1
+    fi
+    local rc=$? line p f s
     line="$(grep -E '^ +Tests +' "$log" | tail -1)"
     p="$(echo "$line" | grep -oE '[0-9]+ passed' | awk '{print $1}')"
     f="$(echo "$line" | grep -oE '[0-9]+ failed' | awk '{print $1}')"
     s="$(echo "$line" | grep -oE '[0-9]+ (skipped|todo)' | awk '{s+=$1} END{print s+0}')"
-    [ $rc -eq 0 ] && record bulwark-unit PASS "${p:-0}" "${f:-0}" "${s:-0}" "" \
-                  || record bulwark-unit FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+    [ $rc -eq 0 ] && record web-unit PASS "${p:-0}" "${f:-0}" "${s:-0}" "" \
+                  || record web-unit FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
-run_bulwark_lite() {
-    local log="$LOGS/bulwark-lite.log" dir excl="$LOGS/bulwark-lite-exclude.txt"
-    : > "$log"
-    bulwark_node_modules >>"$log" 2>&1 || { record bulwark-lite FAIL 0 1 0 "deps failed, see $log"; return; }
-    # upstream's prepare step deletes the server-only paths; we leave them out of the copy instead
-    ( cd "$ROOT/web" && node scripts/lite/prepare.mjs --dry-run ) 2>&1 \
-        | sed -n 's/^  - //p' | sed 's|^|/|' > "$excl"
-    [ -s "$excl" ] || { record bulwark-lite FAIL 0 1 0 "prepare --dry-run listed nothing, see $log"; return; }
-    dir="$(bulwark_stage lite --exclude-from="$excl" 2>>"$log")" || { record bulwark-lite FAIL 0 1 0 "staging failed, see $log"; return; }
-    if [ ! -f "$dir/bulwark-lite-stalwart.zip" ]; then
-        ( cd "$dir" && LITE_DEMO_MODE=true node scripts/lite/build.mjs --target=stalwart --skip-prepare ) >>"$log" 2>&1 \
-            || { record bulwark-lite FAIL 0 1 0 "lite build failed, see $log"; return; }
+run_web_e2e() {
+    local log="$LOGS/web-e2e.log" dir
+    { web_node_modules && dir="$(web_stage)"; } >"$log" 2>&1 \
+        || { record web-e2e FAIL 0 1 0 "staging failed, see $log"; return; }
+    if has_script "$dir" test:e2e; then
+        ( cd "$dir" && npm run test:e2e -- --reporter=list ) >>"$log" 2>&1
+    else
+        # before the one Playwright config: upstream's Lite smoke against its Stalwart emulator
+        local excl="$LOGS/web-e2e-exclude.txt"
+        ( cd "$dir" && node scripts/lite/prepare.mjs --dry-run ) 2>&1 | sed -n 's/^  - //p' > "$excl"
+        local lite="$XS_BUILD/test-web/lite-$TS"; mkdir -p "$lite"
+        rsync -a --exclude node_modules --exclude /admin --exclude-from=<(sed 's|^|/|' "$excl") "$dir/" "$lite/" \
+            && clone_dir "$WEB_NODE_MODULES" "$lite/node_modules" \
+            && ( cd "$lite" && LITE_DEMO_MODE=true node scripts/lite/build.mjs --target=stalwart --skip-prepare \
+                 && ./node_modules/.bin/playwright test -c scripts/lite/smoke/playwright.stalwart.config.ts --reporter=list ) >>"$log" 2>&1
     fi
-    ( cd "$dir" && ./node_modules/.bin/playwright test -c scripts/lite/smoke/playwright.stalwart.config.ts --reporter=list ) >>"$log" 2>&1
     local rc=$? p f s
     p="$(grep -oE '^ +[0-9]+ passed' "$log" | tail -1 | awk '{print $1}')"
     f="$(grep -oE '^ +[0-9]+ failed' "$log" | tail -1 | awk '{print $1}')"
     s="$(grep -oE '^ +[0-9]+ skipped' "$log" | tail -1 | awk '{print $1}')"
-    [ $rc -eq 0 ] && record bulwark-lite PASS "${p:-0}" "${f:-0}" "${s:-0}" "emulated Stalwart (upstream design)" \
-                  || record bulwark-lite FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+    [ $rc -eq 0 ] && record web-e2e PASS "${p:-0}" "${f:-0}" "${s:-0}" "" \
+                  || record web-e2e FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
-# -------------------------------------------------------------------------------------- e2e
-run_e2e() {
-    local log="$LOGS/e2e.log"
-    if [ ! -x "$ROOT/tests/e2e/run.sh" ]; then record e2e SKIP 0 0 1 "tests/e2e/run.sh missing"; return; fi
+# ----------------------------------------------------------------------------- protocol-e2e
+run_protocol_e2e() {
+    local log="$LOGS/protocol-e2e.log"
+    if [ ! -x "$ROOT/tests/e2e/run.sh" ]; then record protocol-e2e SKIP 0 0 1 "tests/e2e/run.sh missing"; return; fi
     "$ROOT/tests/e2e/run.sh" >"$log" 2>&1; local rc=$?
     local line p f s
     line="$(grep -E '^e2e: [0-9]+ passed' "$log" | tail -1)"
     p="$(echo "$line" | awk '{print $2}')"; f="$(echo "$line" | awk '{print $4}')"; s="$(echo "$line" | awk '{print $6}')"
-    [ $rc -eq 0 ] && record e2e PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record e2e FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+    [ $rc -eq 0 ] && record protocol-e2e PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record protocol-e2e FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
 # ------------------------------------------------------------------------------------- main
@@ -306,21 +331,22 @@ for s in $ALL; do
         licence) run_licence ;;
         port-tool) run_port_tool ;;
         egress) run_egress ;;
-        ibis-rust) run_ibis_rust ;;
-        ibis-www) run_ibis_www ;;
-        bulwark-unit) run_bulwark_unit ;;
-        bulwark-lite) run_bulwark_lite ;;
-        e2e) run_e2e ;;
+        design-tokens) run_design_tokens ;;
+        rust) run_rust ;;
+        office-host) run_office_host ;;
+        web-unit) run_web_unit ;;
+        web-e2e) run_web_e2e ;;
+        protocol-e2e) run_protocol_e2e ;;
     esac
 done
 
 echo
 echo "run-all summary ($TS)"
-printf '  %-13s %-5s %8s %8s %8s  %s\n' section status passed failed skipped note
+printf '  %-14s %-5s %8s %8s %8s  %s\n' section status passed failed skipped note
 failed=0
 for r in "${RESULTS[@]}"; do
     IFS='|' read -r n st p f s note <<<"$r"
-    printf '  %-13s %-5s %8s %8s %8s  %s\n' "$n" "$st" "$p" "$f" "$s" "$note"
+    printf '  %-14s %-5s %8s %8s %8s  %s\n' "$n" "$st" "$p" "$f" "$s" "$note"
     [ "$st" = FAIL ] && failed=$((failed+1))
 done
 printf '%s\n' "${RESULTS[@]}" > "$LOGS/summary.txt"

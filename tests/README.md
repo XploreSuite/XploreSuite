@@ -13,14 +13,31 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 
 | Section | What | Needs |
 |---|---|---|
-| `licence` | `license-check.sh` (tree and `--history`), `tools/check-stripped-tree.py` (SEL gate on `server`), `tools/remove-dead-enterprise-cfg.py --check`, `deps-license-check.py` (dependency licence policy), `tools/gen-notices.sh --check` (NOTICE / THIRD_PARTY_LICENSES up to date) | python3, cargo (metadata), filled cargo/npm caches for the notices check |
-| `port-tool` | `port-tool-test.sh`: `tools/port-upstream.sh` dry run, clean apply, conflict rollback (stash + `.conflicts.diff`) on a synthetic mirror under `build/port-tool-test/` | git |
-| `egress` | `egress-check.sh`, when present | |
-| `ibis-rust` | ibis-office `cargo test`, per workspace crate. Crates whose unit tests embed test data that is not in ibis-office's public repository are reported as `upstream-missing-fixtures` (their integration and doc tests still run). GPU/display-only skips, if ever needed, are listed with reasons in `IBIS_SKIP` in `run-all.sh` | Rust; macOS (GPUI's Linux backend needs X11/Wayland dev packages) |
-| `ibis-www` | ibis-office `www/test`: TypeScript compiled with `www/tsconfig.test.json`, run with `node --test` (headless) | node, `npm ci` in `office` |
-| `bulwark-unit` | Bulwark vitest suite (jsdom) in a staged copy | node, `npm ci` (or `XS_BULWARK_NODE_MODULES`) |
-| `bulwark-lite` | Bulwark `test:lite-smoke:stalwart`: builds the Stalwart Application zip (demo mode) in a pruned staged copy and drives it in headless Chromium through upstream's Stalwart emulator. Upstream designed it against the emulator; the real server is covered by `e2e` | Playwright Chromium |
-| `e2e` | `e2e/run.sh`: a throwaway Stalwart from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE for `bulwark-webmail`, wrong-password rejections. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
+| `licence` | `license-check.sh` (tree and `--history`, `--artifacts` after a build), `tools/check-stripped-tree.py` (SEL gate on `server/`), `tools/remove-dead-enterprise-cfg.py --check`, `deps-license-check.py` (dependency licence policy), `tools/gen-notices.sh --check` (NOTICE / THIRD_PARTY_LICENSES up to date), `tools/upstream-map.py check` | python3, cargo (metadata), filled cargo/npm caches for the notices check |
+| `port-tool` | `port-tool-test.sh`: upstream-map path mapping both ways; `tools/port-upstream.sh` dry run, clean apply at mapped paths, merge-by-hand files, conflict rollback (stash + `.conflicts.diff`) on a synthetic mirror under `build/port-tool-test/` | git |
+| `egress` | `egress-check.sh`: no third-party hosts in runtime code or built artifacts | a build for the artifact part |
+| `design-tokens` | `check-design-tokens.py`: no hard-coded colours, font families or motion outside the component library and generated token files | python3 |
+| `rust` | `cargo test` of every crate of the one Cargo workspace (`server/` crates, then `office/` crates), one crate at a time with `CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 -j 4`, stopping before a crate when free disk is below `XS_MIN_FREE_GB` (reported NOT RUN, section fails). Office crates whose unit tests embed test data that is not in ibisOffice's public repository are reported as `upstream-missing-fixtures` (their integration and doc tests still run) | Rust; macOS (GPUI's Linux backend needs X11/Wayland dev packages); disk |
+| `office-host` | `office/www/test`: the editor's TypeScript host, compiled with `www/tsconfig.test.json`, run with `node --test` (headless) | node, `npm ci` in `office/` |
+| `web-unit` | the web app's one vitest suite (`npm run test:unit`; mail, calendar, contacts, files, settings, admin console) in a staged copy | node, `npm ci` (or `XS_WEB_NODE_MODULES`) |
+| `web-e2e` | the web app's one Playwright suite (`npm run test:e2e`; headless Chromium, 127.0.0.1 only) | Playwright Chromium |
+| `protocol-e2e` | `e2e/run.sh`: a throwaway server from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE, wrong-password rejections, the embedded web bundles. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
+
+### Where the test sources live
+
+`tests/` holds the runner, the gates and our own end-to-end suites. Unit and integration tests
+that came with upstream code stay next to the code they test, where `cargo test` and vitest find
+them and where upstream fixes to them still port cleanly through `upstream-map.toml`:
+
+| Suite | Sources |
+|---|---|
+| Rust unit tests | in-file `#[cfg(test)]` modules and `src/tests/` folders of `server/crates/*` and `office/crates/*` |
+| Rust integration tests | `office/crates/*/tests/`, `office/tools/*/tests/`; shared office fixtures in `office/test/` (their paths are written relative to each crate's manifest in ~320 places, so they are not moved) |
+| Web unit tests | co-located `__tests__/` folders under `web/` (one vitest config: `web/vitest.config.ts`) |
+| Web end-to-end | the one Playwright config in `web/` |
+| Office host | `office/www/test/` |
+| Protocol end-to-end | `tests/e2e/` |
+| Gates | `tests/*.sh`, `tests/*.py` |
 
 Individual scripts:
 
