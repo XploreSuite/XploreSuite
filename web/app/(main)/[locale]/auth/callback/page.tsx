@@ -1,5 +1,6 @@
 "use client";
 
+import { goToSavedTarget } from "@/lib/admin-bridge/sign-in";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -171,7 +172,8 @@ function OAuthCallbackInner() {
             } catch { /* sessionStorage may be unavailable */ }
             // The code is spent: the callback address leaves the history, so
             // Back does not come here to try it again.
-            router.replace(toRouterPath(redirectTo));
+            // XploreSuite: the saved address may be on another mount of the bundle (/admin/...).
+            goToSavedTarget(redirectTo, (path) => router.replace(toRouterPath(path)));
           } else {
             setError("token_exchange_failed");
           }
@@ -289,7 +291,8 @@ function OAuthCallbackInner() {
                 redirectTo = saved;
               }
             } catch { /* sessionStorage may be unavailable */ }
-            router.replace(toRouterPath(redirectTo));
+            // XploreSuite: the saved address may be on another mount of the bundle (/admin/...).
+            goToSavedTarget(redirectTo, (path) => router.replace(toRouterPath(path)));
           } else {
             setError("token_exchange_failed");
           }
@@ -336,8 +339,8 @@ function OAuthCallbackInner() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/20">
         <div className="w-full max-w-sm mx-auto px-4 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-red-500/10 mb-6">
-            <AlertCircle className="w-10 h-10 text-red-500" />
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-destructive/10 mb-6">
+            <AlertCircle className="w-10 h-10 text-destructive" />
           </div>
           <h1 className="text-xl font-medium text-foreground mb-2">
             {t("oauth_error.title")}
