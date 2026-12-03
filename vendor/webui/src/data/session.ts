@@ -17,6 +17,7 @@ import { useAuthStore, type AccountInfo } from '@/stores/authStore';
 import { useSchemaStore } from '@/stores/schemaStore';
 import { useAccountStore } from '@/stores/accountStore';
 import { setLocale } from '@/i18n';
+import { withXsNavigation } from '@/features/xsDashboard/xsNavigation'; // XploreSuite: Dashboard, Live tracing links
 
 export interface SessionInfo {
   accounts: Record<string, AccountInfo>;
@@ -62,7 +63,7 @@ export async function initializeSession(signal?: AbortSignal): Promise<true> {
   useAuthStore
     .getState()
     .setSession(info.accounts, info.primaryAccountId, info.apiUrl, info.maxObjectsInGet, info.maxObjectsInSet);
-  useSchemaStore.getState().setSchema(schema);
+  useSchemaStore.getState().setSchema(withXsNavigation(schema));
   useAccountStore.getState().setAccountInfo(account.permissions, account.edition, account.locale);
   setLocale(account.locale);
   return true;
