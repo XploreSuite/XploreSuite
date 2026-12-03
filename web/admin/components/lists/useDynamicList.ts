@@ -5,7 +5,7 @@
  */
 
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@admin/lib/router';
 
 import { useJmapList } from '@admin/data/objects';
 import { errorMessage } from '@admin/lib/jmapErrors';

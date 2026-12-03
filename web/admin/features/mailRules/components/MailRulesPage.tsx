@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { Link } from 'react-router-dom';
+import { Link } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { Plus } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';

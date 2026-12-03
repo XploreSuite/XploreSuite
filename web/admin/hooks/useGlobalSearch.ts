@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@admin/lib/router';
 import { List, Plus, Settings } from 'lucide-react';
 import { useSchemaStore, type SearchIndexEntry } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';

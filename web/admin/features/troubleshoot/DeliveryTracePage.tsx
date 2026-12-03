@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { errorMessage } from '@admin/lib/jmapErrors';
 import type { StreamStatus } from '@admin/services/sse';

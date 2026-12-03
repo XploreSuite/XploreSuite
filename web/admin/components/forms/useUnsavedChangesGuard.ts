@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { useBlocker, type Blocker } from 'react-router-dom';
+import { useBlocker, type Blocker } from '@admin/lib/router';
 
 export interface UnsavedChangesGuard {
   blocker: Blocker;

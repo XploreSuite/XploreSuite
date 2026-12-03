@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';

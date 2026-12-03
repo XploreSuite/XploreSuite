@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from '@admin/i18n';
-import type { Blocker } from 'react-router-dom';
+import type { Blocker } from '@admin/lib/router';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 
 export function UnsavedChangesDialog({ blocker }: { blocker: Blocker }) {

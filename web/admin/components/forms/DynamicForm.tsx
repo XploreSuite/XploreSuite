@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useId, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { ArrowLeft, Check, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';

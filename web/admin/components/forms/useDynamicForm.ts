@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useReducer, type ComponentType } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';

@@ -5,7 +5,7 @@
  */
 
 import { Suspense, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';
