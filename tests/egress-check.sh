@@ -3,7 +3,7 @@
 # Egress gate: XploreSuite must not reach third-party internet services on its own.
 #
 # Collects every http(s)/ws(s) host named in
-#   1. vendor runtime code (Rust, TS/JS, HTML, JSON, TOML; not tests, docs, examples or comment lines), and
+#   1. upstream-derived runtime code (server/, office/, web/, data/) (Rust, TS/JS, HTML, JSON, TOML; not tests, docs, examples or comment lines), and
 #   2. the built artifacts: the server binary, the ibis-office wasm, the webmail (Bulwark Lite) zip,
 #      the office zip and the admin UI zip (embedded in the binary, compressed, so scanned separately),
 # and fails when a host is not listed in tests/egress-allowlist.txt. It also fails when an upstream
@@ -11,11 +11,11 @@
 # third-party traffic back on. Fail-closed: a missing artifact or tool is an error, not a skip.
 #
 #   tests/egress-check.sh                # source + all artifacts
-#   tests/egress-check.sh --source-only  # vendor source only (no build needed)
+#   tests/egress-check.sh --source-only  # source only (no build needed)
 #
 # Artifact paths (defaults under build/ of this checkout; override with these variables):
-#   EGRESS_STALWART_BIN  build/target-stalwart/release/stalwart
-#   EGRESS_IBIS_WASM     vendor/ibis-office/www/pkg/ibis_office_app_bg.wasm
+#   EGRESS_STALWART_BIN  build/target/release/xploresuite
+#   EGRESS_IBIS_WASM     office/www/pkg/ibis_office_app_bg.wasm
 #   EGRESS_BULWARK_ZIP   build/apps/xploresuite-webmail.zip   (scripts/package-webmail-app.sh)
 #   EGRESS_OFFICE_ZIP    build/apps/xploresuite-office.zip    (scripts/package-office-app.sh)
 #   EGRESS_ADMIN_ZIP     build/apps/xploresuite-admin.zip     (tools/build-admin-ui.sh)
@@ -35,8 +35,8 @@ if [[ "$MODE" == all ]]; then
 fi
 
 export EGRESS_ROOT="$ROOT" EGRESS_MODE="$MODE"
-export EGRESS_STALWART_BIN="${EGRESS_STALWART_BIN:-$ROOT/build/target-stalwart/release/stalwart}"
-export EGRESS_IBIS_WASM="${EGRESS_IBIS_WASM:-$ROOT/vendor/ibis-office/www/pkg/ibis_office_app_bg.wasm}"
+export EGRESS_STALWART_BIN="${EGRESS_STALWART_BIN:-$ROOT/build/target/release/xploresuite}"
+export EGRESS_IBIS_WASM="${EGRESS_IBIS_WASM:-$ROOT/office/www/pkg/ibis_office_app_bg.wasm}"
 export EGRESS_BULWARK_ZIP="${EGRESS_BULWARK_ZIP:-$ROOT/build/apps/xploresuite-webmail.zip}"
 export EGRESS_OFFICE_ZIP="${EGRESS_OFFICE_ZIP:-$ROOT/build/apps/xploresuite-office.zip}"
 export EGRESS_ADMIN_ZIP="${EGRESS_ADMIN_ZIP:-$ROOT/build/apps/xploresuite-admin.zip}"
@@ -82,18 +82,18 @@ found = {}  # host -> set(where)
 def note(host, where):
     found.setdefault(host.lower().rstrip("."), set()).add(where)
 
-# ---- 1. vendor runtime code ---------------------------------------------------
+# ---- 1. runtime source code ------------------------------------------------------
 SKIP_DIRS = {"tests", "test", "__tests__", "benches", "examples", "node_modules", "target", "docs", "integration",
              "screenshots", "fixtures", "e2e", "smoke", ".upstream-unused", "pkg", "out", ".next"}
 SOURCES = [
-    ("vendor/stalwart/crates", (".rs",)),
-    ("vendor/stalwart/resources/html-templates", (".html", ".json")),
-    ("vendor/ibis-office/crates", (".rs",)),
-    ("vendor/ibis-office/forks", (".rs",)),
-    ("vendor/ibis-office/www", (".ts", ".html")),
-    ("vendor/spam-filter/rules", (".toml",)),
-    ("vendor/spam-filter/lists", (".toml",)),
-] + [(f"vendor/bulwark/{d}", (".ts", ".tsx", ".js", ".mjs", ".json")) for d in
+    ("server/crates", (".rs",)),
+    ("server/resources/html-templates", (".html", ".json")),
+    ("office/crates", (".rs",)),
+    ("office/forks", (".rs",)),
+    ("office/www", (".ts", ".html")),
+    ("data/spam-filter/rules", (".toml",)),
+    ("data/spam-filter/lists", (".toml",)),
+] + [(f"web/{d}", (".ts", ".tsx", ".js", ".mjs", ".json")) for d in
      ("app", "components", "contexts", "hooks", "lib", "stores", "public", "i18n")]
 
 COMMENT = ("//", "/*", "*", "#", "<!--")
@@ -144,8 +144,8 @@ def strings_of(path):
 
 # Binary data the server embeds that is not code: Stalwart's zstd compression dictionaries are
 # trained on scrambled sample mail and contain made-up URLs. A host found ONLY there is data.
-EMBEDDED_DATA = [os.path.join(ROOT, "vendor/stalwart/resources/zstd", f)
-                 for f in sorted(os.listdir(os.path.join(ROOT, "vendor/stalwart/resources/zstd")))]
+EMBEDDED_DATA = [os.path.join(ROOT, "server/resources/zstd", f)
+                 for f in sorted(os.listdir(os.path.join(ROOT, "server/resources/zstd")))]
 data_hosts = set()
 for path in EMBEDDED_DATA:
     data_hosts |= {m.group(1).lower().rstrip(".") for m in URL.finditer(strings_of(path))}

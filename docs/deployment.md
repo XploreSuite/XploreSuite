@@ -1,6 +1,6 @@
 # Deploying XploreSuite
 
-XploreSuite's server is the Stalwart 1.2.2 snapshot in `vendor/stalwart`, built by
+XploreSuite's server is the Stalwart 1.2.2 snapshot in `server`, built by
 `tools/build-server.sh`. It serves mail (SMTP, IMAP, POP3, JMAP), calendars and contacts
 (CalDAV, CardDAV, JMAP), files (WebDAV, JMAP) and the web apps (admin UI, Bulwark webmail,
 ibis-office) from one binary. This page covers one server and a cluster.
@@ -103,15 +103,15 @@ podman build --format docker -f deploy/Containerfile --build-arg PROFILE=cluster
   machine; the sources use edition 2024 and let-chains) and
   `docker.io/library/debian:13.8-slim`. Both are build args (`RUST_IMAGE`,
   `RUNTIME_IMAGE`); pin them by digest (`...@sha256:...`) for reproducible release builds.
-- Build packages are upstream's (`vendor/stalwart/Dockerfile`): `build-essential` and
+- Build packages are upstream's (`server/Dockerfile`): `build-essential` and
   `libclang-19-dev` (bindgen for RocksDB). Upstream builds on Debian trixie, so the image
   does too (libclang 19 is not in bookworm).
 - The build runs `tools/build-server.sh --profile $PROFILE --target-dir /build/target -- --locked`
   with cache mounts for the cargo registry and target directory. It fetches crates and
-  the git dependencies listed in `vendor/stalwart/Cargo.toml` (`[patch.crates-io]`
+  the git dependencies listed in `server/Cargo.toml` (`[patch.crates-io]`
   hickory-dns fork): **build-time network only**.
 - The image builds for the build host's CPU architecture; there is no cross build.
-- The build context is cut to `tools/build-server.sh` and `vendor/stalwart` by the
+- The build context is cut to `tools/build-server.sh` and `server` by the
   root `.containerignore` (podman/buildah) and `deploy/Containerfile.dockerignore`
   (docker BuildKit). Without them the whole `build/` directory would be sent.
 
@@ -138,7 +138,7 @@ The runtime image:
   http 8080 (`crates/common/src/manager/defaults.rs`); 587, 143 and 110 need a listener
   added in the admin UI first.
 - The entrypoint downloads nothing, and neither does the server by default: the admin web
-  UI (`embedded://xploresuite-admin`, our `vendor/webui` build), the ASN/Geo tables and the
+  UI (`embedded://xploresuite-admin`, our `web/admin` build), the ASN/Geo tables and the
   spam-filter rules are embedded in the binary (`docs/egress.md`). Build the admin bundle
   first (`tools/build-admin-ui.sh`, writes `build/apps/xploresuite-admin.zip`): the server
   build and the image include it at compile time.
@@ -410,7 +410,7 @@ S3. Valkey and NATS hold no data that needs a backup. Node volumes are disposabl
 ### FoundationDB
 
 The `cluster` profile includes the `foundationdb` feature, which maps to
-`store/foundation-native` (`vendor/stalwart/crates/main/Cargo.toml`): Stalwart's own
+`store/foundation-native` (`server/crates/main/Cargo.toml`): Stalwart's own
 pure-Rust client in `crates/fdb`, so the build needs no FoundationDB C library (the C
 client is the separate `foundationdb-c` feature, not built). FoundationDB can replace
 PostgreSQL as the data store (`DataStore::FoundationDb` with `cluster` = `File`

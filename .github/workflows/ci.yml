@@ -36,10 +36,9 @@ jobs:
           node-version: "26"
       - name: Fetch crate and npm metadata (licence texts for gen-notices --check)
         run: |
-          (cd vendor/stalwart && cargo fetch --locked)
-          (cd vendor/ibis-office && cargo fetch --locked)
-          (cd vendor/bulwark && npm ci --ignore-scripts --no-audit --no-fund)
-          (cd vendor/ibis-office && npm ci --ignore-scripts --no-audit --no-fund)
+          cargo fetch --locked   # one workspace: server/ and office/
+          (cd web && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd office && npm ci --ignore-scripts --no-audit --no-fund)
       - run: tests/run-all.sh --only licence,port-tool,egress
         env:
           XS_EGRESS_SOURCE_ONLY: "1"   # no artifacts are built in this job
@@ -61,8 +60,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            build/target-stalwart
-          key: stalwart-${{ matrix.profile }}-${{ hashFiles('vendor/stalwart/Cargo.lock') }}
+            build/target
+          key: stalwart-${{ matrix.profile }}-${{ hashFiles('Cargo.lock') }}
       - uses: actions/setup-node@v4
         with:
           node-version: "26"
@@ -73,7 +72,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xploresuite-server-single
-          path: build/target-stalwart/release/stalwart
+          path: build/target/release/xploresuite
           retention-days: 3
 
   e2e:
@@ -89,7 +88,7 @@ jobs:
       - name: Install the test server at its fixed path
         run: |
           mkdir -p bin
-          cp bin-download/stalwart bin/xploresuite-test
+          cp bin-download/xploresuite bin/xploresuite-test
           chmod 755 bin/xploresuite-test
       - run: tests/run-all.sh --only e2e
       - if: failure()
@@ -119,7 +118,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             build/target-ibis-test
-          key: ibis-test-${{ hashFiles('vendor/ibis-office/Cargo.lock') }}
+          key: ibis-test-${{ hashFiles('Cargo.lock') }}
       - run: tests/run-all.sh --only ibis-rust,ibis-www
       - if: failure()
         uses: actions/upload-artifact@v4
@@ -139,9 +138,9 @@ jobs:
           # (lib/__tests__/sw-offline-shell.test.ts, lib/__tests__/vacation-calendar.test.ts)
           node-version: "22"
           cache: npm
-          cache-dependency-path: vendor/bulwark/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - name: Playwright Chromium
-        working-directory: vendor/bulwark
+        working-directory: web
         run: npx --yes playwright@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version") install --with-deps chromium
       # run-all stages Bulwark into build/test-bulwark/ and never runs upstream's prune in place
       # (do not export CI=true to scripts/lite/build.mjs; it would delete files from the checkout)

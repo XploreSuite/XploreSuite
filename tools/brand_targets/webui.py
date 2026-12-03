@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Brand target: Stalwart WebUI (vendor/webui) -> XploreSuite Admin / Account.
+"""Brand target: Stalwart WebUI (web/admin) -> XploreSuite Admin / Account.
 
 Generated (never edit by hand):
-  vendor/webui/public/xploresuite/        shared shell bundle (bar, switcher, fonts, icons)
-  vendor/webui/public/favicon.ico         XploreSuite favicon (replaces upstream's)
-  vendor/webui/public/logo.svg            XploreSuite mark (OAuth client logo)
-  vendor/webui/public/oauth-client.json   client name/logo shown on the consent page
-  vendor/webui/src/xploresuite/theme.css  WebUI's CSS variables mapped from brand/brand.json
-  vendor/webui/src/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
-  vendor/webui/src/xploresuite/en.json    upstream i18n/en.json with the product name replaced
+  web/admin/public/xploresuite/        shared shell bundle (bar, switcher, fonts, icons)
+  web/admin/public/favicon.ico         XploreSuite favicon (replaces upstream's)
+  web/admin/public/logo.svg            XploreSuite mark (OAuth client logo)
+  web/admin/public/oauth-client.json   client name/logo shown on the consent page
+  web/admin/src/xploresuite/theme.css  WebUI's CSS variables mapped from brand/brand.json
+  web/admin/src/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
+  web/admin/src/xploresuite/en.json    upstream i18n/en.json with the product name replaced
 """
 import json
 import os
 import re
 
-W = "vendor/webui"
+W = "web/admin"
 
 
 def theme_css(ctx):

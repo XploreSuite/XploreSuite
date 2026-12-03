@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package the ibis-office web build (vendor/ibis-office/www, made by
+# Package the ibis-office web build (office/www, made by
 # scripts/build-ibis-web.sh) as a Stalwart Application bundle:
 #   build/apps/xploresuite-office.zip
 # Only runtime files go in (no .ts/.d.ts sources, tests or tsconfig).
@@ -10,7 +10,7 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-WWW="$ROOT/vendor/ibis-office/www"
+WWW="$ROOT/office/www"
 OUT="$ROOT/build/apps"
 META="$OUT/office-meta"
 VERSION=$(sed -n "s/^export const APP_VERSION = '\(.*\)';$/\1/p" "$WWW/build-info.js")

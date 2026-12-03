@@ -11,7 +11,7 @@
 Upstream Stalwart downloads `releases/latest/download/spam-filter-rules.json.gz` from GitHub on first
 start. XploreSuite instead embeds `spam-filter-rules.json.gz` from this folder in the server binary;
 the default rules URL is `builtin:spam-filter-rules` (see
-`vendor/stalwart/crates/common/src/manager/mod.rs`). An operator who wants other rules sets their own
+`server/crates/common/src/manager/mod.rs`). An operator who wants other rules sets their own
 URL in Settings > Spam filter > Rules URL; nothing is fetched unless they do.
 
 ## Our changes
@@ -35,8 +35,8 @@ Barracuda, SenderScore, DNSWL and others) made while scoring inbound mail. See `
 ## Refreshing
 
 ```
-git -C <mirror>/spam-filter archive <tag> -- . ':!img' ':!.github' | tar -x -C vendor/spam-filter
+git -C <mirror>/spam-filter archive <tag> -- . ':!img' ':!.github' | tar -x -C data/spam-filter
 # re-apply change 1, then:
-(cd vendor/spam-filter && python3 generate_rules_json.py)
-git add -f vendor/spam-filter/spam-filter-rules.json.gz
+(cd data/spam-filter && python3 generate_rules_json.py)
+git add -f data/spam-filter/spam-filter-rules.json.gz
 ```

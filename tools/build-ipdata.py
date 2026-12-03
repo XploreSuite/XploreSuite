@@ -7,8 +7,8 @@ Inputs (downloaded by hand from the publishers, never by the server):
   dbip-country-lite-YYYY-MM.csv.gz     https://db-ip.com/db/download/ip-to-country-lite  CC BY 4.0
 
 Outputs (Stalwart's ASN/Geo CSV format, read by crates/common/src/network/asn.rs):
-  vendor/ipdata/asn.csv.gz   first_ip,last_ip,asn,"AS name"
-  vendor/ipdata/geo.csv.gz   first_ip,last_ip,CC
+  data/ipdata/asn.csv.gz   first_ip,last_ip,asn,"AS name"
+  data/ipdata/geo.csv.gz   first_ip,last_ip,CC
 
 Rows that carry no information are dropped (iptoasn "Not routed" / AS 0, DB-IP "ZZ"), and adjacent
 ranges with the same value are merged. Output is gzip with mtime 0, so the same inputs give the same

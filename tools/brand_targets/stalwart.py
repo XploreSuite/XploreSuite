@@ -22,8 +22,8 @@ import json
 import os
 import re
 
-H = "vendor/stalwart/resources/html-templates"
-S = "vendor/stalwart/resources/schema"
+H = "server/resources/html-templates"
+S = "server/resources/schema"
 FONT_BASE = "/admin/xploresuite/"
 
 

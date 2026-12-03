@@ -22,7 +22,8 @@
 #   (d) a git submodule (.gitmodules or a gitlink): upstream code comes as plain-file snapshots,
 #   (e) a Stalwart WebUI SEL-only module file (*.sel.ts, *.sel.tsx, *.sel.js, ...),
 #   (f) the prebuilt upstream WebUI download (github.com/stalwartlabs/webui/releases), which
-#       contains SEL code: in working-tree, <dir> and --history mode in vendor/ files other than
+#       contains SEL code: in working-tree, <dir> and --history mode in upstream code (server/, office/, web/, data/;
+#       vendor/ in older commits) other than
 #       *.md; in --artifacts mode anywhere,
 #   (g) the SEL licence text: six distinctive phrases of the SEL agreement (v1 and v2) and of
 #       upstream's SEL-only file header, case-insensitive, any whitespace within one line (the
@@ -45,11 +46,12 @@
 # of the line; whatever is left is still checked, so a new mention in the same file still fails.
 # Entries exist only for upstream's dual-licensing statement in its READMEs, upstream's own AGPL
 # strip script (ossify.py), and our own tooling and docs that explain the removal. In <dir> mode
-# (an upstream snapshot) an entry for vendor/<name>/<rest> also applies to <rest>. The allowlist
+# (an upstream snapshot) an entry for server/<rest>, web/admin/<rest>, web/<rest> or office/<rest>
+# also applies to <rest>; in --history mode it also applies to the pre-unification vendor/ path. The allowlist
 # is never applied in --artifacts mode. Nothing else is ignored.
 #
 # Known pre-existing history (KNOWN_HISTORY below): the two first commits contain the prebuilt
-# WebUI URL in vendor/stalwart/crates/common/src/manager/defaults.rs (upstream's default admin
+# WebUI URL in server/crates/common/src/manager/defaults.rs (upstream's default admin
 # app); the egress-rewire and hardening commits (cut before the branding branch removed it) hold
 # that URL, the enterprise admin schema and some literal SEL identifiers in our own tooling.
 # Those exact commit+check+path hits print WARN instead of failing; anything else fails.
@@ -131,13 +133,13 @@ NAME_SEL_MODULE='\.sel\.(ts|tsx|js|jsx|mjs|cjs)$'
 ALLOW=""
 allow() { ALLOW+="$1"$'\t'"$2"$'\n'; }
 # Upstream's dual-licensing statement (AGPL option used) and its link to the removed licence file.
-allow vendor/webui/README.md              'Stalwart Enterprise Licen[s]e v1 \(SEL[v]1\)'
-allow vendor/webui/README.md              '\(\./LICENSES/@ID@\.txt\)'
-allow vendor/stalwart/README.md           'Stalwart Enterprise Licen[s]e v2 \(SEL[v]2\)'
-allow vendor/stalwart/README.md           '\(\./LICENSES/@ID@\.txt\)'
+allow web/admin/README.md              'Stalwart Enterprise Licen[s]e v1 \(SEL[v]1\)'
+allow web/admin/README.md              '\(\./LICENSES/@ID@\.txt\)'
+allow server/README.md           'Stalwart Enterprise Licen[s]e v2 \(SEL[v]2\)'
+allow server/README.md           '\(\./LICENSES/@ID@\.txt\)'
 # Upstream's own AGPL script that removes SEL code matches the SEL header as a quoted string.
-allow vendor/stalwart/resources/scripts/ossify.py '"SPDX-License-Identifier: @ID@"'
-allow vendor/stalwart/resources/scripts/ossify.py "'SPDX-License-Identifier: @ID@'"
+allow server/resources/scripts/ossify.py '"SPDX-License-Identifier: @ID@"'
+allow server/resources/scripts/ossify.py "'SPDX-License-Identifier: @ID@'"
 # Our own docs and tools that explain or perform the removal: the identifier quoted as code,
 # "(<id> only)", the licence file name, and the identifier inside a regex literal.
 for p in docs/stalwart-enterprise-removal.md docs/webui-enterprise-removal.md UPSTREAM.md \
@@ -328,7 +330,19 @@ if ($mode ne "artifacts") {
     next unless length; my ($p, $r) = split /\t/, $_, 2;
     my $q = quotemeta $id; $r =~ s/\@ID\@/$q/g; my $re = qr/$r/;
     push @{$allow{$p}}, $re;
-    push @{$allow{$1}}, $re if $mode eq "dir" && $p =~ m{^vendor/[^/]+/(.+)$};
+    # upstream code lives under server/, web/admin/, web/, office/, data/<name>/ (vendor/<name>/
+    # before the unified layout, still seen in --history): the same entry applies to the old path,
+    # and in <dir> mode (a bare upstream snapshot) to <rest>
+    my %old = ("server/" => "vendor/stalwart/", "web/admin/" => "vendor/webui/",
+               "web/" => "vendor/bulwark/", "office/" => "vendor/ibis-office/");
+    for my $pre (sort { length $b <=> length $a } keys %old) {
+      if (index($p, $pre) == 0) {
+        my $rest = substr($p, length $pre);
+        push @{$allow{$old{$pre} . $rest}}, $re;
+        push @{$allow{$rest}}, $re if $mode eq "dir";
+        last;
+      }
+    }
   }
 }
 my @phr = (
@@ -362,7 +376,7 @@ sub classify_line {
     emit("a", $loc, $ln, $text, $s, $e);
   }
   for my $re (@phr) { while ($text =~ /$re/g) { emit("g", $loc, $ln, $text, $-[0], $+[0]); } }
-  if ($mode eq "artifacts" || ($path =~ m{^vendor/} && $path !~ /\.md\z/i)) {
+  if ($mode eq "artifacts" || ($path =~ m{^(?:vendor|server|office|web|data)/} && $path !~ /\.md\z/i)) {
     while ($text =~ /\Q$url\E/gi) { emit("f", $loc, $ln, $text, $-[0], $+[0]); }
   }
   for my $f (@fp) { while ($text =~ /(?<![\w])\Q$f\E(?![\w])/g) { emit("h", $loc, $ln, $text, $-[0], $+[0]); } }

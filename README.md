@@ -13,38 +13,38 @@ Work in progress; a development stack only, not production-ready.
   the ibisOffice web editor as separate application bundles (`build/apps/*.zip`), on a local
   dev stack.
 - In progress: the admin UI is moving to our own build of Stalwart WebUI with the enterprise
-  code removed (`vendor/webui`, embedded in the Stalwart binary) instead of upstream's
+  code removed (`web/admin`, embedded in the Stalwart binary) instead of upstream's
   prebuilt download.
 - In progress: one XploreSuite theme across Stalwart's pages, the webmail and the editor.
 
 ## Layout
 
+One codebase, one Cargo workspace (root `Cargo.toml`), one web app.
+
 | Path | What it holds |
 |---|---|
-| `vendor/stalwart` | Stalwart mail server: code snapshot, Stalwart Enterprise code removed |
-| `vendor/webui` | Stalwart WebUI (admin and account UI): code snapshot, Stalwart Enterprise code removed |
-| `vendor/ibis-office` | ibisOffice editor: code snapshot, including its `forks/gpui-*` GPUI forks as plain files |
-| `vendor/bulwark` | Bulwark webmail: code snapshot |
-| `crates/` | XploreSuite's own Rust crates |
-| `web/` | XploreSuite web assets and bundles |
-| `tests/` | integration and end-to-end tests, and the licence gate `tests/license-check.sh` |
-| `docs/` | design notes |
-| `scripts/` | build helper scripts |
-| `tools/` | maintenance tools: `port-upstream.sh`, `strip-stalwart-enterprise.sh`, `strip-webui-enterprise.sh` |
+| `server/` | the mail and collaboration server (from Stalwart 1.2.2, enterprise code removed); binary `xploresuite` |
+| `office/` | the office engine: Rust crates compiled to WebAssembly (from ibisOffice), its GPUI forks in `office/forks/` |
+| `web/` | the web app: mail, calendar, contacts, files, settings (from Bulwark); `web/admin/` is the admin console (from Stalwart WebUI) |
+| `data/` | bundled data: `ipdata/` (ASN/Geo), `spam-filter/` (rules), `office-resources/` (fonts) |
+| `brand/` | `brand.json` (design tokens) and the generators' inputs; `tools/apply-brand.py` writes the generated files |
+| `tests/` | all test suites and the licence, notice and egress gates; `tests/run-all.sh` runs them |
+| `tools/`, `scripts/` | build, port and maintenance tools |
+| `deploy/`, `docs/` | container image and deployment, design notes |
 | `build/` | build output (git-ignored) |
 
-`vendor/` holds upstream **code only**: plain-file snapshots exported with `git archive`, with
-no upstream git history, no submodules and no proprietary code. XploreSuite's git history starts
-with its own first commit. Which upstream release each snapshot comes from, and how upstream
-fixes are ported, is in [UPSTREAM.md](UPSTREAM.md).
+Every upstream path still has a known place here: [upstream-map.toml](upstream-map.toml) maps
+upstream path prefixes to ours and records the upstream tag and commit, and
+`tools/port-upstream.sh` uses it to 3-way merge upstream releases and fixes. There is no
+upstream git history in this repository; see [UPSTREAM.md](UPSTREAM.md).
 
 ## Building
 
 ```sh
-export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_INCREMENTAL=0
-(cd vendor/stalwart && CARGO_TARGET_DIR=../../build/target-stalwart cargo build --release -p stalwart)
-scripts/build-ibis-web.sh --release        # needs `npm ci` once in vendor/ibis-office
-tests/license-check.sh && tests/license-check.sh --history && tests/license-check.sh --artifacts
+tools/build-admin-ui.sh                    # admin console bundle (embedded in the server)
+tools/build-server.sh                      # -> build/target/release/xploresuite
+scripts/build-ibis-web.sh --release        # office WASM (needs `npm ci` once in office/)
+tests/run-all.sh                           # every test suite and gate
 ```
 
 ## License

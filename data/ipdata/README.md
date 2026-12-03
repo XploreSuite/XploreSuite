@@ -1,7 +1,7 @@
 # Bundled IP-to-ASN and IP-to-country data
 
 These two tables are embedded in the XploreSuite server binary (`include_bytes!` in
-`vendor/stalwart/crates/common/src/manager/mod.rs`) and are the default ASN/Geo source, addressed
+`server/crates/common/src/manager/mod.rs`) and are the default ASN/Geo source, addressed
 as `builtin:asn` and `builtin:geo`. The server never downloads them. An operator who wants fresher
 data can host updated files and put their URLs in the ASN settings (Settings > Network > ASN).
 
@@ -25,5 +25,5 @@ country looked up from this table must carry that link.
 ## Refreshing
 
 1. Download the four inputs above by hand into a folder outside this repository.
-2. `tools/build-ipdata.py <that folder> vendor/ipdata`
+2. `tools/build-ipdata.py <that folder> data/ipdata`
 3. Update the release month, checksum and date above and in `docs/third-party-data.md`.

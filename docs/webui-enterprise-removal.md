@@ -1,7 +1,7 @@
 # Stalwart WebUI: enterprise code removed
 
 XploreSuite's admin and account console (`/admin`, `/account`) and the first-run setup wizard
-are built from our own source, `vendor/webui`: Stalwart WebUI with every Stalwart Enterprise
+are built from our own source, `web/admin`: Stalwart WebUI with every Stalwart Enterprise
 (SEL, proprietary) part removed. Stalwart no longer downloads a prebuilt UI from GitHub; the
 bundle is built by `tools/build-admin-ui.sh` and embedded in the server binary.
 
@@ -36,7 +36,7 @@ REUSE / SPDX, no build-time switch:
 
 `tools/strip-webui-enterprise.sh <ref>` removes all three in a worktree of the local mirror,
 fails on anything it cannot classify, checks no import points at a removed file, then runs
-`npm ci`, `npm run typecheck` and `npm run build` and the licence gate. `vendor/webui` is the
+`npm ci`, `npm run typecheck` and `npm run build` and the licence gate. `web/admin` is the
 stripped tree exported with `git archive` (no upstream history).
 
 ## What was removed (v2.1.2)
@@ -80,7 +80,7 @@ AGPL and unchanged. Sign-in and administration do not depend on any removed file
 - Stalwart: the default admin Application points at `embedded://xploresuite-admin` (bundle
   embedded with `include_bytes!`); existing data stores that point at upstream's GitHub URL are
   served the embedded bundle too, and a cached copy of the upstream bundle is purged from the
-  blob store on start. See `vendor/stalwart/crates/common/src/manager/xploresuite_admin.rs`.
+  blob store on start. See `server/crates/common/src/manager/xploresuite_admin.rs`.
 - Stalwart: `resources/schema/schema.json.*` (the enterprise edition's admin schema, only read
   by the removed `enterprise` build path) was moved to `quarantine/stalwart-enterprise-schema/`
   and `tools/strip-stalwart-enterprise.sh` now removes it (step 3b). The AGPL build serves

@@ -1,20 +1,28 @@
 # Build context filter for `podman build -f deploy/Containerfile .` (podman/buildah).
-# Allow-list: the image needs only the build script and the Stalwart sources.
+# Allow-list: the image needs only the build script and the Cargo workspace (server/ and office/:
+# one workspace, so cargo needs every member's manifest and sources to load it).
 # Docker uses deploy/Containerfile.dockerignore (same rules).
 *
 !tools/build-server.sh
 !LICENSE
 !NOTICE
 !THIRD_PARTY_LICENSES
-!vendor/stalwart
-# Compile-time inputs outside vendor/stalwart (include_bytes!): the embedded admin UI
+!Cargo.toml
+!Cargo.lock
+!.cargo
+!server
+!office
+# Compile-time inputs outside server (include_bytes!): the embedded admin UI
 # (tools/build-admin-ui.sh makes it; build it before the image) and the builtin ASN/Geo
 # tables and spam-filter rules (docs/egress.md).
 !build/apps/xploresuite-admin.zip
-!vendor/ipdata/asn.csv.gz
-!vendor/ipdata/geo.csv.gz
-!vendor/spam-filter/spam-filter-rules.json.gz
-vendor/stalwart/target
-vendor/stalwart/**/target
-vendor/stalwart/.git
+!data/ipdata/asn.csv.gz
+!data/ipdata/geo.csv.gz
+!data/spam-filter/spam-filter-rules.json.gz
+server/target
+server/**/target
+server/.git
+office/www/node_modules
+office/node_modules
+office/www/pkg
 **/.DS_Store

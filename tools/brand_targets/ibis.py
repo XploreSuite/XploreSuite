@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Brand target: ibisOffice web editor (vendor/ibis-office) -> XploreSuite Docs / Sheets / Slides.
+"""Brand target: ibisOffice web editor (office) -> XploreSuite Docs / Sheets / Slides.
 
 Generated from brand/brand.json and the mark it references (never edit by hand):
-  vendor/ibis-office/www/xploresuite/                  shared shell bundle (bar, switcher, fonts, icons)
-  vendor/ibis-office/www/xploresuite/xs-ibis.js        page glue: section label from the open document's type,
+  office/www/xploresuite/                  shared shell bundle (bar, switcher, fonts, icons)
+  office/www/xploresuite/xs-ibis.js        page glue: section label from the open document's type,
                                                        first-run font prompt off by default
-  vendor/ibis-office/www/xploresuite/manifest.webmanifest
-  vendor/ibis-office/crates/ibis-office-shell/src/xploresuite.rs
+  office/www/xploresuite/manifest.webmanifest
+  office/crates/ibis-office-shell/src/xploresuite.rs
                                                        Rust constants from brand/brand.json (names, source URL,
                                                        colours, mark SVG) + the start-screen / About brand blocks
 Hand patches that call into the generated module (one line each; see UPSTREAM.md "Our patches"):
@@ -21,7 +21,7 @@ Hand patches that call into the generated module (one line each; see UPSTREAM.md
 import json
 import re
 
-I = "vendor/ibis-office"
+I = "office"
 WWW = f"{I}/www"
 
 

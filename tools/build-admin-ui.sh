@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Build the XploreSuite admin / account console from our own source (vendor/webui: Stalwart
+# Build the XploreSuite admin / account console from our own source (web/admin: Stalwart
 # WebUI with enterprise code removed + XploreSuite brand) into a Stalwart Application bundle:
 #
 #   build/apps/xploresuite-admin.zip      (stalwart-app.json manifest, id "webui", at the root)
 #
 # The Stalwart binary embeds this zip (crates/common/src/manager/xploresuite_admin.rs), so run
-# this BEFORE `cargo build -p stalwart`. Nothing is downloaded at runtime.
+# this BEFORE `cargo build -p xploresuite`. Nothing is downloaded at runtime.
 #
-# Steps: tools/apply-brand.py webui -> copy vendor/webui to build/webui-src (rsync, never inside
-# vendor/) -> npm ci (Homebrew node/npm) -> typecheck -> vite build -> zip dist/ -> licence gate.
+# Steps: tools/apply-brand.py webui -> copy web/admin to build/webui-src (rsync, never inside
+# the source tree) -> npm ci (Homebrew node/npm) -> typecheck -> vite build -> zip dist/ -> licence gate.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/vendor/webui"
+SRC="$ROOT/web/admin"
 WORK="$ROOT/build/webui-src"
 OUT="$ROOT/build/apps"
 ZIP="$OUT/xploresuite-admin.zip"

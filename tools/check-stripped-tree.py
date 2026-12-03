@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """SEL gate: prove a Stalwart tree contains no Stalwart Enterprise (SEL-only licensed) code.
 
-  tools/check-stripped-tree.py <dir>                 check a directory (e.g. vendor/stalwart)
+  tools/check-stripped-tree.py <dir>                 check a directory (e.g. server)
   tools/check-stripped-tree.py --commit <repo> <rev> check a commit without checking it out
 
 Fails (exit 1) on any SEL token, in ANY file type (Rust, TOML, JSON, JS/TS, YAML, shell,

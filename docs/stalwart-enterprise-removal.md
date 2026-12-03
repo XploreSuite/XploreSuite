@@ -4,7 +4,7 @@ XploreSuite uses Stalwart under **AGPL-3.0-only**. Stalwart v1.2.2 is dual-licen
 (`AGPL-3.0-only OR LicenseRef-SEL`), but part of its source is licensed **only** under the
 proprietary Stalwart Enterprise License (`LicenseRef-SEL`) and is compiled by the default
 `enterprise` Cargo feature. On the owner's instruction, all SEL-only code is removed **before**
-Stalwart code enters XploreSuite: `vendor/stalwart` is a snapshot of the stripped tree, and no
+Stalwart code enters XploreSuite: `server` is a snapshot of the stripped tree, and no
 XploreSuite commit has ever contained SEL-only code (`tests/license-check.sh --history`).
 
 Base: tag `v1.2.2`, commit `9944df8083af24022c64d586dd6ac949781ad6e2`.

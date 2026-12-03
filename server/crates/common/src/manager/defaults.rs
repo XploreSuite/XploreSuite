@@ -26,7 +26,7 @@ use store::{
     },
 };
 
-// XploreSuite: ASN and country data are embedded in the binary (vendor/ipdata, IPtoASN PDDL and
+// XploreSuite: ASN and country data are embedded in the binary (data/ipdata, IPtoASN PDDL and
 // DB-IP Lite CC BY 4.0) instead of being downloaded from sapics/ip-location-db at every start.
 pub const ASN_URL: &str = super::BUILTIN_ASN;
 pub const GEO_URL: &str = super::BUILTIN_GEO;

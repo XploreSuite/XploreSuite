@@ -2,8 +2,16 @@
 
 XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI, ibis-office, Bulwark), never their git history.
 
-- Each upstream lives under `vendor/<name>/` as a plain-file snapshot exported with
-  `git archive` from a known upstream commit. There is no `.git`, no submodule and no upstream
+- XploreSuite is one codebase: `server/` (from Stalwart), `office/` (from ibisOffice), `web/`
+  (one web app, from Bulwark, with the Stalwart WebUI admin console in `web/admin/`), `data/`
+  (bundled data) and `tests/`. Each upstream's files entered as a plain-file snapshot exported
+  with `git archive` from a known upstream commit (first under `vendor/<name>/`; moved with pure
+  `git mv` commits on 2026-12-03, so `git log --follow` reaches the import).
+- [`upstream-map.toml`](upstream-map.toml) maps every upstream path prefix to its place here
+  (e.g. `stalwart:crates/` -> `server/crates/`, `bulwark:` -> `web/`, `webui:` -> `web/admin/`,
+  `ibis-office:` -> `office/`; both upstream `Cargo.toml` workspaces are merged into the root
+  `Cargo.toml`) and records each upstream tag and commit. `tools/upstream-map.py` translates
+  paths through it; `tools/port-upstream.sh` uses it to 3-way merge upstream changes. There is no `.git`, no submodule and no upstream
   commit in this repository; XploreSuite's history starts with its own first commit.
 - Full upstream clones (with history) exist **only locally**, outside this repository, in
   `../xploresuite-upstream/`, next to the repository root (see its `README.md`; override with `XPLORESUITE_UPSTREAM`). They are used to diff
@@ -16,25 +24,25 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
 
 | | |
 |---|---|
-| Path | `vendor/stalwart` |
+| Path | `server` |
 | Repository | https://github.com/stalwartlabs/stalwart |
 | Upstream licence | `AGPL-3.0-only OR LicenseRef-SEL` (dual). Code behind the `enterprise` Cargo feature is `LicenseRef-SEL` (Stalwart Enterprise License, proprietary) only. |
 | Licence as used here | **AGPL-3.0-only**. All SEL-only code, the SEL licence text and the `enterprise` feature are removed before the code enters this repository. |
 | Upstream tag | `v1.2.2` |
 | Upstream commit | `9944df8083af24022c64d586dd6ac949781ad6e2` (2026-11-30 07:47:57 +0100) |
 | Strip method | Stalwart's own AGPL script `resources/scripts/ossify.py crates` (SEL-only `.rs` files removed, `scim`/`scim-proto` crate roots emptied to an AGPL stub, 2,191 SEL snippets cut from 162 dual-licensed files), removal of `LICENSES/LicenseRef-SEL.txt`, removal of the `enterprise` feature from 25 `Cargo.toml` files (and of `spam-filter`'s optional `serde_json`, used only by it), `enterprise` dropped from `--features` lists in Dockerfiles/CI. 68 paths removed in total; the list and the reasoning are in [docs/stalwart-enterprise-removal.md](docs/stalwart-enterprise-removal.md). Automated by `tools/strip-stalwart-enterprise.sh`. |
-| Stripped tree in the local mirror | `tools/strip-stalwart-enterprise.sh v1.2.2` (strip key `abd979f5c5da…`, which also resolves the dead `cfg(feature = "enterprise")` conditionals) gives commit `cf85b4fb9c4a4b36dfc8057471adc2773dbc615d` on branch `xploresuite-stripped/v1.2.2-kabd979f5c5da`, tree `5c8a4c29ef702b9d98cd6761628c0c006acb4665`. `vendor/stalwart` is this tree plus patches 3 and 4 below. (The first import used branch `xploresuite` = `a93dbb14…`, tree `d35ff747…`, made before step 7 of the strip existed.) A stripped branch is keyed on a hash of the strip scripts and inputs, so changing the strip never reuses an old result. |
+| Stripped tree in the local mirror | `tools/strip-stalwart-enterprise.sh v1.2.2` (strip key `abd979f5c5da…`, which also resolves the dead `cfg(feature = "enterprise")` conditionals) gives commit `cf85b4fb9c4a4b36dfc8057471adc2773dbc615d` on branch `xploresuite-stripped/v1.2.2-kabd979f5c5da`, tree `5c8a4c29ef702b9d98cd6761628c0c006acb4665`. `server` is this tree plus patches 3 and 4 below. (The first import used branch `xploresuite` = `a93dbb14…`, tree `d35ff747…`, made before step 7 of the strip existed.) A stripped branch is keyed on a hash of the strip scripts and inputs, so changing the strip never reuses an old result. |
 
 ## ibis-office (DOCX/XLSX/PPTX editor, native and browser)
 
 | | |
 |---|---|
-| Path | `vendor/ibis-office` |
+| Path | `office` |
 | Repository | https://github.com/ibisjp/ibis-office |
-| Licence | `AGPL-3.0-only` (also offered commercially by ibis inc.; `NOTICE` adds AGPL section 7(b) terms, including the "Powered by ibisOffice" attribution, see `vendor/ibis-office/NOTICE` and `docs/TRADEMARK.md` there) |
+| Licence | `AGPL-3.0-only` (also offered commercially by ibis inc.; `NOTICE` adds AGPL section 7(b) terms, including the "Powered by ibisOffice" attribution, see `office/NOTICE` and `docs/TRADEMARK.md` there) |
 | Upstream tag | `v0.8.10` |
 | Upstream commit | `c10a7d67cf775c201365317877e19057c05982cd` (2026-11-27 20:37:21 +0900) |
-| Nested forks | ibis-office pins 9 GPUI forks by ibis inc. as git submodules. Their contents at the pinned commits are included as plain files under `vendor/ibis-office/forks/` (no submodule). `vendor/ibis-office/.gitmodules` is upstream's file, kept for reference only; git ignores it below the repository root. |
+| Nested forks | ibis-office pins 9 GPUI forks by ibis inc. as git submodules. Their contents at the pinned commits are included as plain files under `office/forks/` (no submodule). `office/.gitmodules` is upstream's file, kept for reference only; git ignores it below the repository root. |
 
 | Fork path | Repository | Pinned commit |
 |---|---|---|
@@ -52,9 +60,9 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
 
 | | |
 |---|---|
-| Path | `vendor/bulwark` |
+| Path | `web` |
 | Repository | https://github.com/bulwarkmail/webmail |
-| Licence | `AGPL-3.0-only` with an additional app-store distribution permission (see `vendor/bulwark/LICENSE`) |
+| Licence | `AGPL-3.0-only` with an additional app-store distribution permission (see `web/LICENSE`) |
 | Upstream tag | `1.22.1` (tags carry no `v`) |
 | Upstream commit | `c843a4a15c9ebcb433441e4de36558c423b13546` (2026-11-29 00:57:26 +0100) |
 
@@ -62,17 +70,20 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
 
 | | |
 |---|---|
-| Path | `vendor/webui` |
+| Path | `web/admin` |
 | Repository | https://github.com/stalwartlabs/webui |
 | Upstream licence | `AGPL-3.0-only OR LicenseRef-SEL` (dual, REUSE/SPDX). The dashboard and live-tracing modules are SEL-only. |
 | Licence as used here | **AGPL-3.0-only**. SEL-only files, SEL snippets and the SEL licence text are removed before import. |
 | Upstream tag | `v2.1.2` (the rolling release `v2` that Stalwart 1.2.2 downloads points to this commit) |
 | Upstream commit | `51f47f0f81484d49942a82525b5ba99bb7cce867` (2026-11-29 18:52:29 +0100) |
 | Strip method | `tools/strip-webui-enterprise.sh v2.1.2`: 7 SEL snippets cut from 4 dual files, 32 SEL-only files and `LICENSES/LicenseRef-SEL.txt` removed, then `npm ci`, typecheck, build and licence gate. Details and lost features: [docs/webui-enterprise-removal.md](docs/webui-enterprise-removal.md). |
-| Stripped tree in the local mirror | branch `xploresuite-stripped/v2.1.2` = `16cd95664fb0b5ec2c1e6fee6d5900e747dd1628`; tree `34baf65b6a7f66eec1d25ffe444d982336d30c58`. `vendor/webui` is this tree plus our brand patches (below). |
+| Stripped tree in the local mirror | branch `xploresuite-stripped/v2.1.2` = `16cd95664fb0b5ec2c1e6fee6d5900e747dd1628`; tree `34baf65b6a7f66eec1d25ffe444d982336d30c58`. `web/admin` is this tree plus our brand patches (below). |
 | Build | `tools/build-admin-ui.sh` -> `build/apps/xploresuite-admin.zip`, embedded in the Stalwart binary. Stalwart never downloads a UI bundle. |
 
-## Our patches to vendor code
+## Our patches to upstream code
+
+Paths in this table are relative to the component's root here (`server/`, `web/admin/`, `web/`,
+`office/`; see upstream-map.toml).
 
 One line per patch: component, files, what and why, and whether it was offered upstream.
 
@@ -93,10 +104,10 @@ One line per patch: component, files, what and why, and whether it was offered u
 | 13 | ibis-office | GENERATED by `tools/apply-brand.py` (target `ibis`): `www/xploresuite/` (shell bundle, `xs-ibis.js` page glue, `manifest.webmanifest`), `crates/ibis-office-shell/src/xploresuite.rs` (names, source URL, colours, mark, start-screen and About brand blocks). Hand patches, one line each: `crates/ibis-office-shell/src/{lib.rs, palette.rs, start_view.rs, about.rs, host.rs}`, `www/main.ts`, `www/index.html`. "Powered by ibisOffice" and the ibisOffice credit are kept (ibis TRADEMARK terms); the About dialog links the AGPL source. |
 | 14 | stalwart | 203 dead `cfg(feature = "enterprise")` conditionals in 80 `.rs` files resolved by `tools/remove-dead-enterprise-cfg.py` (2026-12-03). Part of the strip pipeline (step 7), so it is reproduced on every port, never merged by hand. Not for upstream. |
 | 15 | stalwart | `README.md`: "Modified version" notice at the top; the License section states AGPL-3.0-only instead of offering the Enterprise licence, whose text is not included (2026-12-03). Not for upstream. |
-| 16 | stalwart | `MODIFICATIONS.md` added: the dated list of our changes that AGPL-3.0 section 5(a) requires (2026-12-03). Every later change to `vendor/stalwart` adds a line there. |
+| 16 | stalwart | `MODIFICATIONS.md` added: the dated list of our changes that AGPL-3.0 section 5(a) requires (2026-12-03). Every later change to `server` adds a line there. |
 | 17 | stalwart, bulwark, ibis-office | No third-party traffic by default (egress-rewire): builtin ASN/Geo and spam rules (`crates/common/src/manager/{defaults.rs,mod.rs}`, `crates/registry/src/schema/structs_impl.rs`, `resources/schema/schema_oss.json.{gz,sha256}` defaults on top of #6), upstream `install.sh` moved to `.upstream-unused/`, Bulwark `scripts/lite/lib.mjs` (`noThirdPartyTraffic` default, CSP fence), ibis-office `crates/ibis-office-shell/src/{resource_list.rs,font_setup.rs}` (browser build reads its own resource lists). Full list: `docs/egress.md` ("Patches"). Not for upstream (2026-12-03). |
 
-Every change to `vendor/stalwart` must also add a dated line to `vendor/stalwart/MODIFICATIONS.md`.
+Every change to `server` must also add a dated line to `server/MODIFICATIONS.md`.
 
 ## Porting upstream releases and fixes
 
@@ -108,24 +119,27 @@ Every change to `vendor/stalwart` must also add a dated line to `vendor/stalwart
    worktree under `xploresuite-upstream/worktrees/`, never inside this repository), so the diff
    only ever contains AGPL code. For **ibis-office** it adds the diffs of every `forks/gpui-*`
    fork whose pinned commit changed. **bulwark** is a plain diff.
-3. It writes the diff to `build/port/` and applies it to `vendor/<component>` with
-   `git apply --3way`, so our own patches are merged, not overwritten. `--dry-run` only checks
+3. It writes the diff to `build/port/`, rewrites every path through `upstream-map.toml`
+   (`*.mapped.patch`; hunks of files we merged by hand, such as the upstream `Cargo.toml`
+   workspaces, go to `*.manual.patch` and are listed), and applies it with `git apply --3way`,
+   so our own patches are merged, not overwritten. `--dry-run` only checks
    whether the patch would apply.
 4. It runs `tests/license-check.sh` and prints next steps. It never commits.
 5. All or nothing: on conflicts, a failed apply or a failing licence check it restores
-   `vendor/<component>` to HEAD and keeps the attempted state in a git stash plus a
+   every path the component maps to back to HEAD and keeps the attempted state in a git stash plus a
    `build/port/*.conflicts.diff` (nothing is deleted). `tests/port-tool-test.sh` proves this on a
    synthetic mirror.
 
 Then, by hand:
 
 1. Read the upstream changelog between the two refs.
-2. Review `git diff -- vendor/<component>`, resolve conflict markers, keep our patches.
+2. Review `git diff` of the mapped paths, resolve conflict markers, keep our patches; apply the
+   merge-by-hand hunks.
 3. Build and run the tests (`README.md`); `tests/license-check.sh` must pass.
 4. Update this file: tag, full commit, date, nested fork commits (ibis-office), stripped-tree
    commit (stalwart, branch `xploresuite-stripped/<tag>-k<key>` in the mirror), and the patch
-   list; for stalwart also `vendor/stalwart/MODIFICATIONS.md`.
-5. Commit: `vendor(<component>): <old-tag> -> <new-tag>`. Run `tests/license-check.sh --history`.
+   list; for stalwart also `server/MODIFICATIONS.md`.
+5. Update `upstream-map.toml` (tag, commit). Commit: `upstream(<component>): <old-tag> -> <new-tag>`. Run `tests/license-check.sh --history`.
 
 A single upstream fix can be ported the same way with `<from-ref>` = its parent and
 `<to-ref>` = the fix commit.

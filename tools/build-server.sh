@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Build the XploreSuite server (vendor/stalwart, crate `stalwart`) for one deployment profile.
+# Build the XploreSuite server (server/, package and binary `xploresuite`) for one deployment profile.
 #
 #   tools/build-server.sh [--profile single|cluster] [--target-dir DIR] [--print-features] [-- cargo args]
 #
@@ -16,14 +16,14 @@
 #                           FDB C client library at build time
 #            rocks/keep stay in so a cluster binary can also run single-node.
 #
-# Output: <target-dir>/release/stalwart (default target dir: build/target-stalwart, override with
+# Output: <target-dir>/release/xploresuite (default target dir: build/target, override with
 # --target-dir or CARGO_TARGET_DIR). Works on macOS and Linux (POSIX sh, no GNU/BSD-only flags).
 # Prints the absolute path of the binary as its last line.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PROFILE=single
-TARGET_DIR=${CARGO_TARGET_DIR:-$ROOT/build/target-stalwart}
+TARGET_DIR=${CARGO_TARGET_DIR:-$ROOT/build/target}
 PRINT=0
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,9 +47,9 @@ esac
 
 case "$TARGET_DIR" in /*) ;; *) TARGET_DIR=$(pwd)/$TARGET_DIR ;; esac
 echo "build-server: profile=$PROFILE features=\"$FEATURES\" target-dir=$TARGET_DIR" >&2
-cd "$ROOT/vendor/stalwart"
-CARGO_TARGET_DIR="$TARGET_DIR" cargo build --release -p stalwart --no-default-features \
+cd "$ROOT"
+CARGO_TARGET_DIR="$TARGET_DIR" cargo build --release -p xploresuite --no-default-features \
     --features "$FEATURES" "$@" >&2
-BIN="$TARGET_DIR/release/stalwart"
+BIN="$TARGET_DIR/release/xploresuite"
 [ -x "$BIN" ] || { echo "build-server: $BIN missing after build" >&2; exit 1; }
 echo "$BIN"

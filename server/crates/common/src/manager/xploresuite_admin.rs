@@ -20,7 +20,7 @@ pub const EMBEDDED_ADMIN_DESCRIPTION: &str = "XploreSuite Admin";
 /// The admin UI bundle (same format as upstream's webui.zip, manifest id `webui`).
 pub static EMBEDDED_ADMIN_ZIP: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../build/apps/xploresuite-admin.zip"
+    "/../../../build/apps/xploresuite-admin.zip"
 ));
 
 /// Data stores created by an upstream build point the admin Application at upstream's

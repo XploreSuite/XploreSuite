@@ -41,6 +41,7 @@
     "local-data",
     "examples",
     "integration",
+    "admin",
     ".next/dev/types"
   ]
 }

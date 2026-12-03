@@ -28,6 +28,6 @@ upstream's file and give the editor a `resources.fontListUrl` that lists it.
 ## Transition sounds
 
 Not copied here: they are already part of the ibis-office source, in
-`vendor/ibis-office/crates/ibis-formats/sounds/` (Kenney and OpenGameArt sounds under CC0 1.0, ibis
+`office/crates/ibis-formats/sounds/` (Kenney and OpenGameArt sounds under CC0 1.0, ibis
 inc.'s own under AGPL-3.0-only; each folder has its `LICENSE` and `README.md`). The staging tool copies
 each one with its licence to `assets/resources/sounds/<id>/`.

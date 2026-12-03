@@ -10,13 +10,14 @@ Usage (run through the wrapper, which uses `python3 -I`):
 
 Inputs, all read-only:
   * UPSTREAM.md                      upstream repository, tag and commit of each component
-  * vendor/ibis-office/NOTICE, vendor/bulwark/NOTICE, vendor/bulwark/LICENSE
-  * `cargo metadata --format-version 1 --offline --locked` in vendor/stalwart (with the
-    release feature set from vendor/stalwart/Dockerfile) and vendor/ibis-office (--all-features).
+  * office/NOTICE, web/NOTICE, web/LICENSE
+  * `cargo metadata --format-version 1 --offline --locked` of the root workspace, once for the
+    server/ members (release feature set from server/Dockerfile) and once for the office/
+    members (--all-features).
     Only crates reachable from the workspace members through normal or build
     dependencies are listed (all target platforms); dev-only crates are counted.
   * crate licence files from the cargo registry / git checkouts (~/.cargo).
-  * vendor/*/package-lock.json: production packages only (dev: true excluded, counted).
+  * web/package-lock.json, office/package-lock.json: production packages only (dev: true excluded, counted).
     Licence texts come from the package tarball in the local npm cache
     (~/.npm/_cacache, looked up by the lock's sha512 integrity) or from an installed
     node_modules (this tree's or the main checkout's), whichever exists.
@@ -47,15 +48,16 @@ MAIN_CHECKOUT = os.path.join(HOME, "Projects", "xploresuite")
 STALWART_FEATURES = ["sqlite", "postgres", "mysql", "rocks", "foundationdb", "s3",
                      "redis", "keep", "azure", "nats", "exchange"]
 
-# (workspace dir, extra cargo args, description of the feature set)
+# (component dir, extra cargo args, description of the feature set). There is one Cargo workspace
+# at the repository root; each run lists the crates reachable from the members under <component dir>/.
 CARGO_WORKSPACES = [
-    ("vendor/stalwart",
-     ["--features", ",".join("stalwart/" + f for f in STALWART_FEATURES)],
-     "release feature set of vendor/stalwart/Dockerfile: " + " ".join(STALWART_FEATURES)),
-    ("vendor/ibis-office", ["--all-features"], "all features"),
+    ("server",
+     ["--features", ",".join("xploresuite/" + f for f in STALWART_FEATURES)],
+     "release feature set of server/Dockerfile: " + " ".join(STALWART_FEATURES)),
+    ("office", ["--all-features"], "all features"),
 ]
-NPM_LOCKS = ["vendor/bulwark/package-lock.json", "vendor/ibis-office/package-lock.json",
-             "vendor/webui/package-lock.json"]
+NPM_LOCKS = ["web/package-lock.json", "office/package-lock.json",
+             "web/admin/package-lock.json"]
 
 LICENSE_FILE_RE = re.compile(r"^(licen[cs]e|copying|copyright|notice|unlicense|ofl)([-._].*)?$", re.I)
 LICENSE_DIR_RE = re.compile(r"^licen[cs]es$", re.I)
@@ -127,7 +129,7 @@ def parse_upstream():
             info[key] = re.sub(r"\s*\((?!\d{4}-)[^)]*\)", "", mm.group(1).replace("`", "")).strip()
         info["forks"] = re.findall(r"^\| `(forks/[^`]+)` \| (\S+) \| `([0-9a-f]+)` \|", sec, re.M)
         comps[info["path"]] = info
-    for need in ("vendor/stalwart", "vendor/ibis-office", "vendor/bulwark"):
+    for need in ("server", "office", "web"):
         if need not in comps:
             raise GenError(f"UPSTREAM.md: no section for {need}")
     return comps
@@ -139,7 +141,7 @@ def cargo_metadata(ws, extra, online=False):
     cmd = ["cargo", "metadata", "--format-version", "1", "--locked"] + extra
     if not online:
         cmd.append("--offline")
-    r = subprocess.run(cmd, cwd=os.path.join(REPO, ws), capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
     if r.returncode != 0:
         raise GenError(f"cargo metadata failed in {ws}:\n{r.stderr.strip()}\n"
                        "If a crate is not cached, run `cargo fetch --locked` there (or re-run with "
@@ -162,7 +164,8 @@ def git_checkout_root(d):
 def rust_packages(ws, meta):
     """Return (members, crates, dev_only_count) for one workspace."""
     pk = {p["id"]: p for p in meta["packages"]}
-    members = set(meta["workspace_members"])
+    members = {m for m in meta["workspace_members"]
+               if rel(pk[m]["manifest_path"]).startswith(ws + os.sep)}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
     seen, stack = set(), list(members)
     dev_seen = set()
@@ -359,55 +362,58 @@ def asset_entries():
     Each entry: (title, description lines, [(label, path)] of licence files to include).
     Descriptions restate what the upstream files say; the licence files are read verbatim.
     """
-    v = lambda *p: os.path.join(REPO, "vendor", *p)
+    _DIRS = {"ibis-office": "office", "bulwark": "web", "webui": os.path.join("web", "admin"), "stalwart": "server",
+             "ipdata": os.path.join("data", "ipdata"), "spam-filter": os.path.join("data", "spam-filter"),
+             "ibis-office-resources": os.path.join("data", "office-resources")}
+    v = lambda c, *p: os.path.join(REPO, _DIRS[c], *p)
     return [
-        ("Bulwark: bundled web fonts (vendor/bulwark/app/fonts, *.woff2)", [
+        ("Bulwark: bundled web fonts (web/app/fonts, *.woff2)", [
             "Atkinson Hyperlegible Next, Copyright 2020 Braille Institute of America, Inc.,",
             "  SIL Open Font License 1.1 (OFL-1.1).",
             "Lexend, Copyright 2018 The Lexend Project Authors, OFL-1.1.",
             "OpenDyslexic, Copyright 2019-2020 Abbie Gonzalez, OFL-1.1.",
             "The woff2 files come from Fontsource (https://fontsource.org). Source of these",
-            "statements: vendor/bulwark/NOTICE. Bulwark ships no OFL text; the OFL-1.1 text",
+            "statements: web/NOTICE. Bulwark ships no OFL text; the OFL-1.1 text",
             "is the one reproduced below for IBM Plex Sans and Carlito (identical licence).",
         ], []),
-        ("ibis-office: IBM Plex Sans (vendor/ibis-office/crates/ibis-office-app/fonts)", [
+        ("ibis-office: IBM Plex Sans (office/crates/ibis-office-app/fonts)", [
             "IBMPlexSans-Regular.ttf, the web/desktop UI font. SIL Open Font License 1.1.",
         ], [("OFL.txt", v("ibis-office", "crates", "ibis-office-app", "fonts", "OFL.txt"))]),
-        ("ibis-office: Carlito (vendor/ibis-office/crates/ibis-office-render/fonts/carlito)", [
+        ("ibis-office: Carlito (office/crates/ibis-office-render/fonts/carlito)", [
             "Carlito 1.104 (https://github.com/googlefonts/carlito, commit",
             "3a810cab78ebd6e2e4eed42af9e8453c4f9b850a), unmodified; metric-compatible stand-in",
             "for Calibri. Copyright 2013 The Carlito Project Authors. Reserved Font Name",
             "\"Carlito\". SIL Open Font License 1.1.",
         ], [("OFL.txt", v("ibis-office", "crates", "ibis-office-render", "fonts", "carlito", "OFL.txt"))]),
         ("Test-only fonts (not shipped)", [
-            "vendor/ibis-office/forks/gpui-pre-wgpu/tests/fonts/*.ttf and",
-            "vendor/ibis-office/tools/ibis-font-subsetter/tests/fonts/*.{ttf,otf} are tiny test",
+            "office/forks/gpui-pre-wgpu/tests/fonts/*.ttf and",
+            "office/tools/ibis-font-subsetter/tests/fonts/*.{ttf,otf} are tiny test",
             "fonts generated by the Python scripts next to them; they are used only by tests",
             "and are not part of any XploreSuite bundle.",
         ], []),
-        ("Twemoji (Bulwark flag icons, vendor/bulwark/components/ui/flag-icons.tsx)", [
+        ("Twemoji (Bulwark flag icons, web/components/ui/flag-icons.tsx)", [
             "Flag graphics from Twemoji (https://github.com/jdecked/twemoji),",
             "Copyright 2019 Twitter, Inc and other contributors, licensed under CC-BY 4.0",
             "(https://creativecommons.org/licenses/by/4.0/).",
         ], []),
         ("Bulwark: airport time zone table (lib/structured-mail/data/airport-timezones.json)", [
             "Derived from mwgg/Airports (https://github.com/mwgg/Airports), Copyright (c) 2014",
-            "mwgg, MIT License (text as in vendor/bulwark/NOTICE, reproduced in NOTICE).",
+            "mwgg, MIT License (text as in web/NOTICE, reproduced in NOTICE).",
         ], []),
-        ("Bulwark: SQLite3 Multiple Ciphers WASM build (vendor/bulwark/vendor/sqlite3mc)", [
+        ("Bulwark: SQLite3 Multiple Ciphers WASM build (web/vendor/sqlite3mc)", [
             "sqlite3mc 2.6.1 (SQLite 3.54.0), served by the webmail as /sqlite3mc/. SQLite",
             "itself is in the public domain; SQLite3 Multiple Ciphers is MIT-licensed:",
         ], [("LICENSE", v("bulwark", "vendor", "sqlite3mc", "2.6.1-3.54.0", "LICENSE"))]),
-        ("Bulwark: notification sounds (vendor/bulwark/public/notification/*.mp3)", [
+        ("Bulwark: notification sounds (web/public/notification/*.mp3)", [
             "cheerful-527.mp3, involved-notification.mp3, notification-tone-swift-gesture.mp3,",
             "relax-message-tone.mp3. Upstream (Bulwark 1.22.1) states no source or licence for",
             "these files. Provenance unresolved; see the XploreSuite issue tracker.",
         ], []),
-        ("Bulwark: axe-core (vendor/bulwark/scripts/a11y-guard/axe.min.js, not shipped)", [
+        ("Bulwark: axe-core (web/scripts/a11y-guard/axe.min.js, not shipped)", [
             "axe-core 4.10.3, Copyright (c) 2015-2025 Deque Systems, Inc., MPL-2.0. Used only by",
             "Bulwark's accessibility check in CI; not part of the app.",
         ], []),
-        ("ibis-office: ECMA-376 data (vendor/ibis-office/crates/ibis-formats/data)", [
+        ("ibis-office: ECMA-376 data (office/crates/ibis-formats/data)", [
             "presetShapeDefinitions.xml, presetTextWarpDefinitions.xml, presetTableStyles.xml,",
             "presetCellStyles.xml and OfficeOpenXML-WordprocessingMLArtBorders.zip, taken",
             "unmodified from ECMA-376 5th edition, used under the Ecma text copyright policy:",
@@ -426,26 +432,26 @@ def asset_entries():
         ], [("kenney/LICENSE", v("ibis-office", "crates", "ibis-formats", "sounds", "kenney", "LICENSE")),
             ("opengameart/LICENSE", v("ibis-office", "crates", "ibis-formats", "sounds", "opengameart", "LICENSE")),
             ("ibis/LICENSE", v("ibis-office", "crates", "ibis-formats", "sounds", "ibis", "LICENSE"))]),
-        ("Server: IP-to-country table (vendor/ipdata/geo.csv.gz, builtin:geo)", [
+        ("Server: IP-to-country table (data/ipdata/geo.csv.gz, builtin:geo)", [
             "IP Geolocation by DB-IP (https://db-ip.com): DB-IP IP to Country Lite, December",
             "2026, embedded in the server binary. Creative Commons Attribution 4.0 International",
-            "(CC BY 4.0). Converted to CSV by tools/build-ipdata.py; see vendor/ipdata/README.md.",
+            "(CC BY 4.0). Converted to CSV by tools/build-ipdata.py; see data/ipdata/README.md.",
         ], [("LICENSE-CC-BY-4.0.txt", v("ipdata", "LICENSE-CC-BY-4.0.txt"))]),
-        ("Server: IP-to-ASN table (vendor/ipdata/asn.csv.gz, builtin:asn)", [
+        ("Server: IP-to-ASN table (data/ipdata/asn.csv.gz, builtin:asn)", [
             "IPtoASN by Frank Denis (https://iptoasn.com), embedded in the server binary.",
             "Open Data Commons Public Domain Dedication and License (PDDL) v1.0.",
         ], [("LICENSE-PDDL-1.0.txt", v("ipdata", "LICENSE-PDDL-1.0.txt"))]),
-        ("Server: spam-filter rules (vendor/spam-filter, builtin:spam-filter-rules)", [
+        ("Server: spam-filter rules (data/spam-filter, builtin:spam-filter-rules)", [
             "stalwartlabs/spam-filter v3.0.5, Copyright Stalwart Labs LLC, MIT OR Apache-2.0,",
-            "embedded in the server binary (HTTP lists disabled, see vendor/spam-filter/XPLORESUITE.md).",
+            "embedded in the server binary (HTTP lists disabled, see data/spam-filter/XPLORESUITE.md).",
         ], [("LICENSE-MIT", v("spam-filter", "LICENSE-MIT")),
             ("LICENSE-APACHE", v("spam-filter", "LICENSE-APACHE"))]),
-        ("Office app: BIZ UDGothic, BIZ UDMincho (vendor/ibis-office-resources/fonts)", [
+        ("Office app: BIZ UDGothic, BIZ UDMincho (data/office-resources/fonts)", [
             "BIZ UDGothic and BIZ UDMincho, Copyright Morisawa Inc., SIL Open Font License 1.1;",
             "served from the office app (assets/resources/fonts/).",
         ], [("BIZUDGothic/LICENSE", v("ibis-office-resources", "fonts", "BIZUDGothic", "LICENSE")),
             ("BIZUDMincho/LICENSE", v("ibis-office-resources", "fonts", "BIZUDMincho", "LICENSE"))]),
-        ("Office app: Add Character_GJMincho (vendor/ibis-office-resources/fonts/ACGJMincho)", [
+        ("Office app: Add Character_GJMincho (data/office-resources/fonts/ACGJMincho)", [
             "Add Character_GJMincho, Digital Agency, Government of Japan, SIL Open Font License",
             "1.1 (Reserved Font Names apply); served from the office app (assets/resources/fonts/).",
         ], [("ACGJMincho/LICENSE", v("ibis-office-resources", "fonts", "ACGJMincho", "LICENSE"))]),
@@ -575,15 +581,15 @@ def gen_third_party(rust, npm):
 
 
 def gen_notice(up, rust, npm):
-    ibis_notice = read_text(os.path.join(REPO, "vendor", "ibis-office", "NOTICE"))
-    bulwark_notice = read_text(os.path.join(REPO, "vendor", "bulwark", "NOTICE"))
-    bl = read_text(os.path.join(REPO, "vendor", "bulwark", "LICENSE"))
+    ibis_notice = read_text(os.path.join(REPO, "office", "NOTICE"))
+    bulwark_notice = read_text(os.path.join(REPO, "web", "NOTICE"))
+    bl = read_text(os.path.join(REPO, "web", "LICENSE"))
     # Bulwark's additional permission and reservation: everything before the AGPL text.
     cut = bl.find("GNU AFFERO GENERAL PUBLIC LICENSE")
     if cut < 0:
-        raise GenError("vendor/bulwark/LICENSE: AGPL text not found")
+        raise GenError("web/LICENSE: AGPL text not found")
     bulwark_header = normalise(bl[:cut])
-    st, ib, bw = up["vendor/stalwart"], up["vendor/ibis-office"], up["vendor/bulwark"]
+    st, ib, bw = up["server"], up["office"], up["web"]
     counts = {r["ws"]: len(r["crates"]) for r in rust}
     npm_counts = {n["lock"]: len(n["prod"]) for n in npm}
     L = []
@@ -612,7 +618,7 @@ def gen_notice(up, rust, npm):
     w("              it under AGPL-3.0-only only. All code under the Stalwart Enterprise")
     w("              License (SEL) was removed before import (docs/stalwart-enterprise-removal.md).")
     w("  Modified by XploreSuite: this is a modified version of Stalwart. The changes are")
-    w("  listed, with dates, in vendor/stalwart/MODIFICATIONS.md (AGPL-3.0 section 5(a)).")
+    w("  listed, with dates, in server/MODIFICATIONS.md (AGPL-3.0 section 5(a)).")
     w("")
     w(f"ibisOffice (DOCX/XLSX/PPTX editor)                          {ib['path']}")
     w(f"  Repository: {ib['repo']}")
@@ -621,7 +627,7 @@ def gen_notice(up, rust, npm):
     w("  Licence:    AGPL-3.0-only, with additional terms under AGPL-3.0 section 7(b),")
     w("              reproduced verbatim in section 2 below.")
     w("  Nested GPUI crates, forked and modified by ibis inc. from their upstream authors")
-    w("  (Apache-2.0; see vendor/ibis-office/forks/*/LICENSE-* and IBIS-FORK.md):")
+    w("  (Apache-2.0; see office/forks/*/LICENSE-* and IBIS-FORK.md):")
     for path, repo, commit in ib["forks"]:
         w(f"    {ib['path']}/{path}  {repo}  {commit}")
     w("")
@@ -634,7 +640,7 @@ def gen_notice(up, rust, npm):
     w("              derives from MIT-licensed work; its fork notice, including the MIT")
     w("              copyright and permission notice, is reproduced in section 3.")
     w("")
-    wu = up.get("vendor/webui")
+    wu = up.get("web/admin")
     if wu:
         w(f"Stalwart WebUI (admin and account console)                  {wu['path']}")
         w(f"  Repository: {wu['repo']}")
@@ -647,19 +653,19 @@ def gen_notice(up, rust, npm):
         w("")
     w("Bundled data (licence texts in THIRD_PARTY_LICENSES, Part C; docs/third-party-data.md)")
     w("  IP Geolocation by DB-IP (https://db-ip.com): DB-IP IP to Country Lite, CC BY 4.0,")
-    w("    embedded in the server binary (vendor/ipdata/geo.csv.gz).")
-    w("  IPtoASN (https://iptoasn.com), PDDL 1.0 (vendor/ipdata/asn.csv.gz).")
-    w("  stalwartlabs/spam-filter v3.0.5 rules, MIT OR Apache-2.0 (vendor/spam-filter).")
+    w("    embedded in the server binary (data/ipdata/geo.csv.gz).")
+    w("  IPtoASN (https://iptoasn.com), PDDL 1.0 (data/ipdata/asn.csv.gz).")
+    w("  stalwartlabs/spam-filter v3.0.5 rules, MIT OR Apache-2.0 (data/spam-filter).")
     w("  BIZ UDGothic, BIZ UDMincho (Morisawa Inc.) and Add Character_GJMincho (Digital")
     w("    Agency, Government of Japan), SIL OFL 1.1, in the office app")
-    w("    (vendor/ibis-office-resources/fonts).")
+    w("    (data/office-resources/fonts).")
     w("")
     w(rule())
-    w("2. IBISOFFICE NOTICE (verbatim copy of vendor/ibis-office/NOTICE)")
+    w("2. IBISOFFICE NOTICE (verbatim copy of office/NOTICE)")
     w(rule())
     w("The additional terms below apply to XploreSuite as a work that includes ibisOffice.")
     w("Where the English and Japanese texts differ, the Japanese text prevails (as it says).")
-    w("See also vendor/ibis-office/docs/TRADEMARK.md.")
+    w("See also office/docs/TRADEMARK.md.")
     w(rule("-"))
     w(ibis_notice)
     w(rule("-"))
@@ -667,12 +673,12 @@ def gen_notice(up, rust, npm):
     w(rule())
     w("3. BULWARK WEBMAIL NOTICES")
     w(rule())
-    w("3.1 Licence header of vendor/bulwark/LICENSE (verbatim, before the AGPL text)")
+    w("3.1 Licence header of web/LICENSE (verbatim, before the AGPL text)")
     w(rule("-"))
     w(bulwark_header)
     w(rule("-"))
     w("")
-    w("3.2 vendor/bulwark/NOTICE (verbatim): fork lineage, MIT notice, artwork, fonts, data")
+    w("3.2 web/NOTICE (verbatim): fork lineage, MIT notice, artwork, fonts, data")
     w(rule("-"))
     w(bulwark_notice)
     w(rule("-"))

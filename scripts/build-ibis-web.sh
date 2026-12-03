@@ -1,30 +1,33 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Build the browser (wasm + WebGPU) edition of vendor/ibis-office (snapshot of ibis-office v0.8.10, unmodified).
+# Build the browser (wasm + WebGPU) edition of office (snapshot of ibis-office v0.8.10, unmodified).
 #
-# Mirrors vendor/ibis-office/scripts/build-web.sh (v0.8.10) step by step, with three differences:
+# Mirrors office/scripts/build-web.sh (v0.8.10) step by step, with three differences:
 #   1. upstream's script calls scripts/check-web-sources.py and scripts/test-web.sh, which are NOT in the
 #      public repository at v0.8.10, so it fails at its first step; those lint/test steps are skipped here.
-#   2. Cargo's target dir is build/target-ibis (so its size is measurable), not upstream's target/dist.
+#   2. Cargo's target dir is build/target (the workspace's one target dir), not upstream's target/dist.
 #   3. No `rm -rf`: assets are synced in place with rsync.
-# Output goes where upstream puts it: vendor/ibis-office/www/ (pkg/, assets/, *.js; gitignored; www/build-info.ts is gitignored by our root .gitignore).
+# Output goes where upstream puts it: office/www/ (pkg/, assets/, *.js; gitignored; www/build-info.ts is gitignored by our root .gitignore).
 #
 #   scripts/build-ibis-web.sh [--release]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT/vendor/ibis-office"
+cd "$ROOT/office"
 source scripts/dist-profile.sh
 
 WEB_TOOLCHAIN=nightly-2026-09-17   # keep in step with upstream scripts/build-web.sh
 export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-$WEB_TOOLCHAIN}"
 export CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}" CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
-TARGET_DIR="$ROOT/build/target-ibis"
+TARGET_DIR="$ROOT/build/target"
+# One Cargo workspace (repository root) whose release profile is the server's (LTO, one codegen
+# unit, strip): the office WASM uses upstream ibisOffice's distribution settings instead.
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_STRIP=none
 
 PROFILE=debug
 FLAGS=()
 if [[ "${1:-}" == "--release" ]]; then PROFILE=release; FLAGS=(--release); fi
 
-REMAP="--remap-path-prefix=$HOME/.cargo/registry/src=crates.io --remap-path-prefix=$HOME/.cargo/git/checkouts=git --remap-path-prefix=$HOME/.rustup=rustup --remap-path-prefix=$(pwd)=."
+REMAP="--remap-path-prefix=$HOME/.cargo/registry/src=crates.io --remap-path-prefix=$HOME/.cargo/git/checkouts=git --remap-path-prefix=$HOME/.rustup=rustup --remap-path-prefix=$ROOT=.. --remap-path-prefix=$ROOT/office=."   # last match wins
 RUSTFLAGS="$REMAP" CARGO_TARGET_DIR="$TARGET_DIR" cargo rustc -p ibis-office-app --lib --crate-type cdylib --target wasm32-unknown-unknown ${FLAGS[@]+"${FLAGS[@]}"} -- \
   -C link-arg=-zstack-size=8388608
 
@@ -39,7 +42,7 @@ fi
 # portable byte count (BSD `stat -f %z` and GNU `stat -c %s` differ)
 wc -c < www/pkg/ibis_office_app_bg.wasm | tr -d " " > www/pkg/ibis_office_app_bg.wasm.size
 
-[[ -x node_modules/.bin/tsc ]] || { echo "TypeScript is not installed; run: npm ci (in vendor/ibis-office)" >&2; exit 1; }
+[[ -x node_modules/.bin/tsc ]] || { echo "TypeScript is not installed; run: npm ci (in office)" >&2; exit 1; }
 printf "export const APP_VERSION = '%s';\n" "$(awk -F'\t' '$1 == "wasm" { sub(/\r$/, "", $2); print $2 }' crates/build-version.txt)" > www/build-info.ts
 node_modules/.bin/tsc -p www
 { head -n 3 www/ibisoffice-host.ts; echo; grep -v '^// \(SPDX-License-Identifier\|Copyright (c)\|Additional terms\)' www/ibisoffice-host.d.ts; } > www/ibisoffice-host.d.ts.new
@@ -55,4 +58,4 @@ rsync -a "$ASSETS_DIR/icons/" www/assets/icons/
 unzip -q -o crates/ibis-formats/data/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip -d www/assets/artborders
 cp crates/ibis-formats/data/artborders/ECMA-NOTICE.txt www/assets/artborders/
 
-echo "Built vendor/ibis-office/www/ ($PROFILE)."
+echo "Built office/www/ ($PROFILE)."

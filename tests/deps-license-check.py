@@ -10,13 +10,13 @@ Usage:
 
 What is checked (the same package sets as tools/gen_notices.py, whose collection code
 is imported from that file):
-  * Rust: every crate reachable from the workspace members of vendor/stalwart (release
-    feature set) and vendor/ibis-office (all features) through normal or build
+  * Rust: every crate reachable from the workspace members of server (release
+    feature set) and office (all features) through normal or build
     dependencies, all target platforms. Dev-only crates are not shipped and not checked.
     Workspace members are first-party: a declared licence is checked, a missing one is
     covered by the component's LICENSE.
-  * npm: production packages (not `dev: true`) of vendor/bulwark/package-lock.json and
-    vendor/ibis-office/package-lock.json. The licence comes from the lock entry, or from
+  * npm: production packages (not `dev: true`) of web/package-lock.json and
+    office/package-lock.json. The licence comes from the lock entry, or from
     the package's package.json (npm cache / node_modules) when the lock has none.
 
 Each licence is an SPDX expression: OR passes if any side passes, AND only if all do,

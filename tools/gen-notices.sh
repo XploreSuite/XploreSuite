@@ -10,7 +10,7 @@
 #
 # Works offline from the cargo registry/git cache and the npm cache (~/.npm/_cacache).
 # Output is deterministic (sorted, no timestamps), so re-running gives no diff.
-# Run it after any change to vendor/*/Cargo.lock, vendor/*/package-lock.json, UPSTREAM.md
+# Run it after any change to Cargo.lock, web/package-lock.json, office/package-lock.json, UPSTREAM.md
 # or the vendored NOTICE files, and commit both files. Details: tools/gen_notices.py.
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)

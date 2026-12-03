@@ -7,7 +7,7 @@ and the browsers' own Web Push endpoints. Everything else is bundled (with a ver
 `docs/third-party-data.md`), served from the XploreSuite server itself, or off until an operator
 points it at a URL they choose.
 
-`tests/egress-check.sh` enforces this (fail-closed): it collects every http(s)/ws(s) host in vendor
+`tests/egress-check.sh` enforces this (fail-closed): it collects every http(s)/ws(s) host in upstream-derived
 runtime code and in the built artifacts, and fails on any host not classified in
 `tests/egress-allowlist.txt`, on any removed upstream download address that reappears in an artifact,
 and on a Bulwark bundle whose defaults allow third-party traffic.
@@ -22,12 +22,12 @@ server), **not shipped** (code not in any artifact we ship).
 | # | Endpoint | Where | Purpose | Upstream behaviour | Decision | Evidence |
 |---|---|---|---|---|---|---|
 | 1 | `github.com/stalwartlabs/spam-filter/releases/latest/download/spam-filter-rules.json.gz` | Stalwart `SpamSettings.spamFilterRulesUrl` default (`registry/src/schema/structs_impl.rs`), schema `resources/schema/schema_oss.json.gz` | Spam rules, DNSBL list, tags, lookup keys | Fetched by a task at first normal start (no rules yet) | **bundled**: `builtin:spam-filter-rules` (stalwartlabs/spam-filter v3.0.5, MIT OR Apache-2.0, embedded gzip 22 KB). Operator may set an own URL. | default changed; `egress-check` denies the address in the binary |
-| 2 | `openphish.com/feed.txt`, `data.phishtank.com/data/online-valid.csv.gz`, `disposable.github.io/.../domains_mx.txt`, `gist.githubusercontent.com/okutbay/...` | HttpLookup objects inside the spam rules package (`vendor/spam-filter/lists/http_lists.toml`) | Phishing URL feeds, free/disposable mail domains | Downloaded every 6 h to 30 days once the rules are installed | **off**: `enable = false` in the bundled rules; URLs kept so an operator can enable or repoint them. Rules using them never fire while off. | `vendor/spam-filter/XPLORESUITE.md` |
-| 3 | `github.com/sapics/ip-location-db/releases/download/latest/{origin-asn,user-country}-ipv{4,6}.csv` | Stalwart `defaults.rs` ASN/Geo defaults | IP to ASN and country for spam scoring and logs | Fetched on first lookup and every 24 h | **bundled**: `builtin:asn` (IPtoASN, PDDL v1.0, 9.0 MB gz) and `builtin:geo` (DB-IP Lite Country, CC BY 4.0, 4.5 MB gz), embedded; the 24 h refresh re-reads the embedded copy. Operator may list own URLs. | `vendor/ipdata/README.md`; `egress-check` denies the address |
+| 2 | `openphish.com/feed.txt`, `data.phishtank.com/data/online-valid.csv.gz`, `disposable.github.io/.../domains_mx.txt`, `gist.githubusercontent.com/okutbay/...` | HttpLookup objects inside the spam rules package (`data/spam-filter/lists/http_lists.toml`) | Phishing URL feeds, free/disposable mail domains | Downloaded every 6 h to 30 days once the rules are installed | **off**: `enable = false` in the bundled rules; URLs kept so an operator can enable or repoint them. Rules using them never fire while off. | `data/spam-filter/XPLORESUITE.md` |
+| 3 | `github.com/sapics/ip-location-db/releases/download/latest/{origin-asn,user-country}-ipv{4,6}.csv` | Stalwart `defaults.rs` ASN/Geo defaults | IP to ASN and country for spam scoring and logs | Fetched on first lookup and every 24 h | **bundled**: `builtin:asn` (IPtoASN, PDDL v1.0, 9.0 MB gz) and `builtin:geo` (DB-IP Lite Country, CC BY 4.0, 4.5 MB gz), embedded; the 24 h refresh re-reads the embedded copy. Operator may list own URLs. | `data/ipdata/README.md`; `egress-check` denies the address |
 | 4 | URL-shortener hosts in received mail (bit.ly etc., list `url-redirectors`) | Stalwart spam filter `maxRedirectUrls` (default 10) | Resolves shortened links in incoming mail with HTTP requests | Up to 10 requests per message to the shorteners named in the mail | **off**: default `maxRedirectUrls` 0 (registry default and admin schema). Operator may raise it. | `structs_impl.rs`, `schema_oss.json.gz` |
 | 5 | DNSBL zones: `zen.spamhaus.org`, `dbl.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`, `multi.surbl.org`, `hashbl.surbl.org`, `multi.uribl.com`, `bl.score.senderscore.com`, `rep.mailspike.net`, `list.dnswl.org`, `dwl.dnswl.org`, `bl.blocklist.de`, `bip.virusfree.cz`, `*.spameatingmonkey.net`, `ebl.msbl.org` | Spam rules package (`rules/dnsbl.toml`) | Reputation of sending IPs, domains and URLs in inbound mail | DNS queries while scoring inbound mail | **necessary (DNS)**, kept on. These are DNS lookups through the configured resolver, not HTTP. Note for operators: some lists (Spamhaus, URIBL, SURBL) limit free use and refuse queries from public resolvers; each can be disabled in Settings > Spam filter > DNSBL. | flagged for a later decision, see "Open points" |
-| 6 | `github.com/stalwartlabs/webui/releases/download/v2/webui.zip` | Stalwart `defaults.rs` default `Application` | Admin web UI bundle | Downloaded at first start | **own build, embedded**: `embedded://xploresuite-admin` (vendor/webui, branding work) | `DENY` in `tests/egress-check.sh` holds `github.com/stalwartlabs/webui/releases`; the admin zip is scanned too |
-| 7 | `github.com/stalwartlabs/stalwart/releases/latest/download` | `vendor/stalwart/install.sh` | Installs the upstream (enterprise) binary | Operator runs it | **not shipped**: moved to `vendor/stalwart/.upstream-unused/install.sh` with a note | `git mv` |
+| 6 | `github.com/stalwartlabs/webui/releases/download/v2/webui.zip` | Stalwart `defaults.rs` default `Application` | Admin web UI bundle | Downloaded at first start | **own build, embedded**: `embedded://xploresuite-admin` (web/admin, branding work) | `DENY` in `tests/egress-check.sh` holds `github.com/stalwartlabs/webui/releases`; the admin zip is scanned too |
+| 7 | `github.com/stalwartlabs/stalwart/releases/latest/download` | `server/install.sh` | Installs the upstream (enterprise) binary | Operator runs it | **not shipped**: moved to `server/.upstream-unused/install.sh` with a note | `git mv` |
 | 8 | `public.pyzor.org:24441` | Stalwart `SpamPyzor` default | Pyzor digests | Off by default upstream | **opt-in** (unchanged) | `structs_impl.rs` `enable: false` |
 | 9 | `keys.openpgp.org` and operator HKP servers, WKD at recipient domains | Stalwart encryption gateway key discovery | Finds recipients' OpenPGP keys | `gatewayEnable: false` by default | **opt-in** (unchanged) | `structs_impl.rs` `gateway_enable: false` |
 | 10 | `acme-v02.api.letsencrypt.org` | ACME provider default; setup wizard "request TLS certificate" | Certificates | When the operator enables ACME | **necessary** | |
@@ -42,11 +42,11 @@ server), **not shipped** (code not in any artifact we ship).
 | 19 | `openpgpkey.<recipient domain>` (WKD), contact photo URLs, plugin avatars (Gravatar...), remote images in mail | Bulwark client | Key lookup, avatars, external content | Allowed unless `noThirdPartyTraffic` | **off**: `noThirdPartyTraffic: true` in the Lite `config.json` (read-only in the bundle) **and** a page CSP: `connect-src 'self'`, `img-src 'self' data: blob:`, `font-src 'self' data:` | `egress-check` asserts both |
 | 20 | `www.google.com/maps`, docs links, `randomuser.me`/`img.freepik.com` (mock data), `redirector.gvt1.com` (desktop spell dictionaries) | Bulwark | Links the user clicks; demo/desktop only | Never fetched by Lite | **link / not shipped** | allowlist |
 | 21 | `raw.githubusercontent.com/ibisjp/ibis-office/main/docs/resource-list.txt` | ibis `ibis-office-shell/src/resource_list.rs` | List of slide transition sounds | Browser build fetched it on demand | **own server**: browser build reads `assets/resources/resource-list.txt` beside the page; the 18 sounds (CC0 / AGPL) are in the office zip | `egress-check` denies the address in the wasm and office zip |
-| 22 | `raw.githubusercontent.com/.../docs/font-list.txt` and `ibisjp.github.io/ibis-office/fonts/...` | ibis `font_setup.rs`; PDF export fallback font | Fonts for Setup and the PDF fallback (BIZ UD Gothic/Mincho) | Fetched on demand | **own server**: `assets/resources/font-list.txt` plus BIZ UDGothic, BIZ UDMincho, Add Character_GJMincho (SIL OFL 1.1) in the office zip. IPAmj Mincho not bundled (size, see `vendor/ibis-office-resources/README.md`). | as above |
+| 22 | `raw.githubusercontent.com/.../docs/font-list.txt` and `ibisjp.github.io/ibis-office/fonts/...` | ibis `font_setup.rs`; PDF export fallback font | Fonts for Setup and the PDF fallback (BIZ UD Gothic/Mincho) | Fetched on demand | **own server**: `assets/resources/font-list.txt` plus BIZ UDGothic, BIZ UDMincho, Add Character_GJMincho (SIL OFL 1.1) in the office zip. IPAmj Mincho not bundled (size, see `data/office-resources/README.md`). | as above |
 | 23 | `raw.githubusercontent.com/ibisjp/ibis-office/main/version.txt`, GitHub releases | ibis `update.rs` | Desktop auto-update | Desktop apps only | **not shipped**: `#[cfg(not(target_family = "wasm"))]`, absent from the web build | `egress-check` (wasm strings) |
 | 24 | `www.eci.org`, `github.com/ibisjp/ibis-office`, `www.digital.go.jp` | ibis about / CMYK / machine-readability panels | Links opened by the user | Never fetched | **link** | allowlist |
-| 25 | `sievepad.com` | Admin UI (`vendor/webui`, `src/lib/sievepad.ts`, Sieve script editor) | Debug a Sieve script in a third-party web tool | Only when an administrator clicks "Debug" and confirms the warning dialog; the script is handed to a new sievepad.com tab | **link / user action** (no automatic traffic). Candidate for hiding in a later branding pass if scripts must never leave the server. | `egress-check` (admin zip) |
-| 26 | `license.stalw.art/trial` | Admin UI (`vendor/webui` `components/common/EnterpriseUpsell.tsx`, opened from `Sidebar.tsx` / `DynamicList.tsx`) | Upstream enterprise trial link | The dialog opens only from enterprise-locked items, which this edition hides (`useLayoutNavigation.ts`, `listActions.ts`); not fetched | **link, unreachable**. Follow-up: drop the upsell dialog in a branding pass. | `egress-check` (admin zip) |
+| 25 | `sievepad.com` | Admin UI (`web/admin`, `src/lib/sievepad.ts`, Sieve script editor) | Debug a Sieve script in a third-party web tool | Only when an administrator clicks "Debug" and confirms the warning dialog; the script is handed to a new sievepad.com tab | **link / user action** (no automatic traffic). Candidate for hiding in a later branding pass if scripts must never leave the server. | `egress-check` (admin zip) |
+| 26 | `license.stalw.art/trial` | Admin UI (`web/admin` `components/common/EnterpriseUpsell.tsx`, opened from `Sidebar.tsx` / `DynamicList.tsx`) | Upstream enterprise trial link | The dialog opens only from enterprise-locked items, which this edition hides (`useLayoutNavigation.ts`, `listActions.ts`); not fetched | **link, unreachable**. Follow-up: drop the upsell dialog in a branding pass. | `egress-check` (admin zip) |
 
 ## Push
 
@@ -87,8 +87,8 @@ points"); nothing in this change sends push traffic to a third party.
 | ibis-office | `crates/ibis-office-shell/src/resource_list.rs`, `font_setup.rs` | in the browser build the default list addresses are `assets/resources/{resource,font}-list.txt` beside the page; the GitHub address is only compiled into desktop builds |
 | spam-filter (new vendor) | `lists/http_lists.toml` | all four HTTP lists `enable = false` |
 
-New in-tree data and tools: `vendor/spam-filter/` (snapshot, `XPLORESUITE.md`), `vendor/ipdata/`,
-`vendor/ibis-office-resources/`, `tools/build-ipdata.py`, `tools/stage-office-resources.py`,
+New in-tree data and tools: `data/spam-filter/` (snapshot, `XPLORESUITE.md`), `data/ipdata/`,
+`data/office-resources/`, `tools/build-ipdata.py`, `tools/stage-office-resources.py`,
 `tests/egress-check.sh`, `tests/egress-allowlist.txt`, `docs/third-party-data.md`.
 
 ## Build steps that matter for egress
@@ -104,9 +104,9 @@ New in-tree data and tools: `vendor/spam-filter/` (snapshot, `XPLORESUITE.md`), 
 
 ## Refreshing bundled data
 
-- IP data: `vendor/ipdata/README.md` (monthly DB-IP release; IPtoASN is updated hourly).
-- Spam rules: `vendor/spam-filter/XPLORESUITE.md`.
-- Fonts: `vendor/ibis-office-resources/README.md`.
+- IP data: `data/ipdata/README.md` (monthly DB-IP release; IPtoASN is updated hourly).
+- Spam rules: `data/spam-filter/XPLORESUITE.md`.
+- Fonts: `data/office-resources/README.md`.
 
 ## Verification (2026-12-03)
 
@@ -126,7 +126,7 @@ New in-tree data and tools: `vendor/spam-filter/` (snapshot, `XPLORESUITE.md`), 
 ## Open points
 
 - **Admin web UI download** (#6): done on the integration branch (2026-12-03). The admin UI is the
-  embedded `vendor/webui` build; `DENY` in `tests/egress-check.sh` holds
+  embedded `web/admin` build; `DENY` in `tests/egress-check.sh` holds
   `github.com/stalwartlabs/webui/releases` (the download path; the binary keeps only the prefix
   `https://github.com/stalwartlabs/webui/` to recognise and replace old stored URLs).
 - **Web Push for the webmail** with the tab closed: tracked follow-up feature (decided 2026-12-03:

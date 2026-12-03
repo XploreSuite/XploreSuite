@@ -3,8 +3,8 @@
 .DS_Store
 
 # ibis-office web build outputs not covered by upstream's own .gitignore
-vendor/ibis-office/www/build-info.ts
-vendor/ibis-office/target
+office/www/build-info.ts
+office/target
 
 # local dev run (binaries, data, credentials)
 /bin/

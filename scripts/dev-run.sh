@@ -20,7 +20,7 @@ BIN="$ROOT/bin/xploresuite-dev"
 RUN="$ROOT/run"
 CREDS="$RUN/credentials.env"
 
-[ -x "$BIN" ] || { echo "missing $BIN (copy build/target-stalwart/release/stalwart there)"; exit 1; }
+[ -x "$BIN" ] || { echo "missing $BIN (copy build/target/release/xploresuite there)"; exit 1; }
 [ -f "$CREDS" ] || { echo "missing $CREDS"; exit 1; }
 # shellcheck disable=SC1090
 . "$CREDS"

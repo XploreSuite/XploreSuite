@@ -5,10 +5,10 @@
 Upstream's browser build reads two lists from raw.githubusercontent.com and fetches the files they
 name from ibisjp.github.io. XploreSuite serves them from the office app itself instead:
 
-  vendor/ibis-office/www/assets/resources/resource-list.txt   transition sounds (18)
-  vendor/ibis-office/www/assets/resources/font-list.txt       fonts for Setup and the PDF fallback
-  vendor/ibis-office/www/assets/resources/sounds/<id>/<file> + LICENSE (+ README.md)
-  vendor/ibis-office/www/assets/resources/fonts/<id>/<file>  + LICENSE (+ README files)
+  office/www/assets/resources/resource-list.txt   transition sounds (18)
+  office/www/assets/resources/font-list.txt       fonts for Setup and the PDF fallback
+  office/www/assets/resources/sounds/<id>/<file> + LICENSE (+ README.md)
+  office/www/assets/resources/fonts/<id>/<file>  + LICENSE (+ README files)
 
 The web build's default list addresses point here (crates/ibis-office-shell/src/resource_list.rs and
 font_setup.rs, `assets/resources/...` beside the page). www/assets/ is already zipped by
@@ -29,9 +29,9 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IBIS = os.path.join(ROOT, "vendor", "ibis-office")
+IBIS = os.path.join(ROOT, "office")
 SOUNDS = os.path.join(IBIS, "crates", "ibis-formats", "sounds")
-FONTS = os.path.join(ROOT, "vendor", "ibis-office-resources", "fonts")
+FONTS = os.path.join(ROOT, "data", "office-resources", "fonts")
 OUT = os.path.join(IBIS, "www", "assets", "resources")
 
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# XploreSuite server image (vendor/stalwart built by tools/build-server.sh).
+# XploreSuite server image (server built by tools/build-server.sh).
 #
 # Build from the repository root (the context must be the root, not deploy/):
 #
@@ -8,12 +8,12 @@
 #   podman build -f deploy/Containerfile --build-arg PROFILE=cluster -t xploresuite-server:cluster .
 #
 # The root .containerignore (podman/buildah) and deploy/Containerfile.dockerignore
-# (docker buildx) keep the context down to tools/build-server.sh, vendor/stalwart and the few
+# (docker buildx) keep the context down to tools/build-server.sh, the Cargo workspace and the few
 # compile-time data files listed there.
 # The image builds for the build host's architecture only (no cross-compilation).
 #
 # Network access happens only at build time (crates.io and the git dependencies in
-# vendor/stalwart/Cargo.toml, plus apt). Nothing is downloaded by the image's entrypoint.
+# Cargo.toml, plus apt). Nothing is downloaded by the image's entrypoint.
 # The server itself fetches nothing by default: the admin web UI, the ASN/Geo tables and the
 # spam-filter rules are embedded at compile time (docs/egress.md).
 
@@ -43,14 +43,18 @@ RUN apt-get update && \
 
 WORKDIR /src
 COPY tools/build-server.sh tools/build-server.sh
-COPY vendor/stalwart vendor/stalwart
-# include_bytes! inputs outside vendor/stalwart: the embedded admin UI (run
+COPY Cargo.toml Cargo.lock ./
+COPY .cargo .cargo
+COPY server server
+# office/: members of the same Cargo workspace (not built here, but cargo loads every member)
+COPY office office
+# include_bytes! inputs outside server: the embedded admin UI (run
 # tools/build-admin-ui.sh before building the image) and the builtin ASN/Geo and spam data.
 COPY build/apps/xploresuite-admin.zip build/apps/xploresuite-admin.zip
-COPY vendor/ipdata/asn.csv.gz vendor/ipdata/geo.csv.gz vendor/ipdata/
-COPY vendor/spam-filter/spam-filter-rules.json.gz vendor/spam-filter/
+COPY data/ipdata/asn.csv.gz data/ipdata/geo.csv.gz data/ipdata/
+COPY data/spam-filter/spam-filter-rules.json.gz data/spam-filter/
 
-# --locked: build exactly what vendor/stalwart/Cargo.lock pins.
+# --locked: build exactly what the workspace's Cargo.lock pins.
 # The cache mounts keep the cargo registry and target dir between builds; the
 # binary is copied out of the cache inside the same RUN so it lands in the layer.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
@@ -82,7 +86,7 @@ LABEL org.opencontainers.image.title="XploreSuite server" \
 COPY --from=builder /out/xploresuite-server /usr/local/bin/xploresuite-server
 # AGPL-3.0 and third-party notices travel with the binary (source: this repository, see NOTICE)
 COPY LICENSE NOTICE THIRD_PARTY_LICENSES /usr/share/doc/xploresuite/
-COPY vendor/stalwart/MODIFICATIONS.md /usr/share/doc/xploresuite/stalwart-MODIFICATIONS.md
+COPY server/MODIFICATIONS.md /usr/share/doc/xploresuite/stalwart-MODIFICATIONS.md
 RUN export DEBIAN_FRONTEND=noninteractive && \
     apt-get update && \
     apt-get install -yq --no-install-recommends ca-certificates libcap2-bin && \

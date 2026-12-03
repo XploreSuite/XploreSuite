@@ -1,4 +1,4 @@
-# Hosts that may appear in XploreSuite's vendor runtime code and built artifacts (tests/egress-check.sh).
+# Hosts that may appear in XploreSuite's runtime source code and built artifacts (tests/egress-check.sh).
 # One host pattern a line (fnmatch: * matches any run of characters), its class, and why.
 # A host not listed here fails the check. Loopback/private/documentation IPs, single-label names and
 # the reserved names (*.example, *.test, *.invalid, *.localhost, *.local, example.com/.org/.net) pass
@@ -25,7 +25,7 @@ public.pyzor.org               opt-in     Pyzor; SpamPyzor.enable is false by de
 login.microsoftonline.com      opt-in     example/default for operator-configured OAuth (SMTP relay)
 outlook.office365.com          opt-in     scope string for operator-configured Microsoft OAuth
 
-# ---- off (spam-filter HTTP lists, disabled in vendor/spam-filter/lists/http_lists.toml) ----------
+# ---- off (spam-filter HTTP lists, disabled in data/spam-filter/lists/http_lists.toml) ----------
 openphish.com                  off        HttpLookup STWT_OPENPHISH, enable = false
 data.phishtank.com             off        HttpLookup STWT_PHISHTANK, enable = false
 disposable.github.io           off        HttpLookup STWT_DISPOSABLE_DOMAINS, enable = false
@@ -47,7 +47,7 @@ img.freepik.com                    example  avatars of the mock server only
 raw.githubusercontent.com      off        ibis desktop: version.txt (update.rs) and the public lists (desktop default); the web build uses assets/resources/ (denied in artifacts)
 
 # ---- links and help references ---------------------------------------------------------------------
-license.stalw.art              link       admin UI (vendor/webui EnterpriseUpsell dialog): enterprise trial link; the dialog opens only from enterprise-locked items, which this edition hides; never fetched
+license.stalw.art              link       admin UI (web/admin EnterpriseUpsell dialog): enterprise trial link; the dialog opens only from enterprise-locked items, which this edition hides; never fetched
 sievepad.com                   link       admin UI Sieve editor "Debug" button: opens sievepad.com in a new tab with a copy of the script, after a warning dialog; user action only (docs/egress.md #25)
 github.com                     link       project, issue and licence links; the webui/release download addresses are tracked in docs/egress.md
 bulwarkmail.org                link       Bulwark docs links and the User-Agent comment of the server build

@@ -42,7 +42,7 @@ CREDS = os.path.join(RUN, "credentials.env")
 BASE = "http://127.0.0.1:8080"
 DOMAIN = "xploresuite.local"
 APPS = os.path.join(ROOT, "build", "apps")
-OFFICE_FIXTURES = os.path.join(ROOT, "vendor", "ibis-office")
+OFFICE_FIXTURES = os.path.join(ROOT, "office")
 USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
 
 

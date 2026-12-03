@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Brand target: Bulwark webmail (vendor/bulwark), built as the Lite bundle for Stalwart.
+"""Brand target: Bulwark webmail (web), built as the Lite bundle for Stalwart.
 
     python3 -I tools/apply-brand.py bulwark
 
-Writes only NEW files into vendor/bulwark (no upstream file is rewritten here):
+Writes only NEW files into web (no upstream file is rewritten here):
   public/branding/xploresuite/        the shared shell bundle (served under the mount; the Lite
                                       Stalwart target rewrites every "/branding/ URL to the mount)
   app/xploresuite.css                 Bulwark's CSS variables (colours, fonts, radii) from the tokens,
@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 
-BULWARK = os.path.join("vendor", "bulwark")
+BULWARK = "web"
 BUILTIN_THEMES = ["builtin-flat-fields", "builtin-qui", "builtin-nord", "builtin-catppuccin",
                   "builtin-solarized", "builtin-roundcube-elastic", "builtin-aurora-glass"]
 THEME_ID = "xploresuite"

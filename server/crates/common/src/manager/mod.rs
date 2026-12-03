@@ -31,7 +31,7 @@ pub const SPAM_CLASSIFIER_KEY: &[u8] = "STALWART_SPAM_CLASSIFIER_MODEL.lz4".as_b
 // XploreSuite: data that upstream downloads from third-party hosts at run time is embedded in
 // the binary instead and addressed as `builtin:<name>`, so a fresh install makes no such calls.
 // Operators can still point the settings at their own http(s):// or file:// copies.
-// Sources and licences: vendor/ipdata/README.md, vendor/spam-filter/XPLORESUITE.md.
+// Sources and licences: data/ipdata/README.md, data/spam-filter/XPLORESUITE.md.
 pub const BUILTIN_ASN: &str = "builtin:asn";
 pub const BUILTIN_GEO: &str = "builtin:geo";
 pub const BUILTIN_SPAM_FILTER_RULES: &str = "builtin:spam-filter-rules";
@@ -39,17 +39,17 @@ pub const BUILTIN_SPAM_FILTER_RULES: &str = "builtin:spam-filter-rules";
 static BUILTIN_RESOURCES: &[(&str, &[u8])] = &[
     (
         BUILTIN_ASN,
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../ipdata/asn.csv.gz")),
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../data/ipdata/asn.csv.gz")),
     ),
     (
         BUILTIN_GEO,
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../ipdata/geo.csv.gz")),
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../data/ipdata/geo.csv.gz")),
     ),
     (
         BUILTIN_SPAM_FILTER_RULES,
         include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../spam-filter/spam-filter-rules.json.gz"
+            "/../../../data/spam-filter/spam-filter-rules.json.gz"
         )),
     ),
 ];

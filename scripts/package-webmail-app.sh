@@ -5,10 +5,10 @@
 #   build/apps/xploresuite-webmail.zip   (stalwart-app.json manifest at the root)
 #
 # 1. python3 -I tools/apply-brand.py bulwark      (theme, shell, config/policy extras, overlay)
-# 2. sync vendor/bulwark into build/bulwark-brand-src, leaving out what the Lite export
+# 2. sync web into build/bulwark-brand-src, leaving out what the Lite export
 #    removes (scripts/lite/prepare.mjs --dry-run) so nothing has to be deleted there
 # 3. overlay the XploreSuite assets over Bulwark's logo/icon files and rename the product
-#    in the build copy's catalogs (vendor/bulwark itself keeps the upstream files)
+#    in the build copy's catalogs (web itself keeps the upstream files)
 # 4. node scripts/lite/build.mjs --target=stalwart --skip-prepare
 # 5. copy the zip to build/apps/ (max 100 MiB, Stalwart's MAX_APP_SIZE) and add LICENSE,
 #    NOTICE and THIRD_PARTY_LICENSES (tools/add-notices-to-bundle.sh)
@@ -20,7 +20,7 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-VENDOR="$ROOT/vendor/bulwark"
+VENDOR="$ROOT/web"
 SRC="$ROOT/build/bulwark-brand-src"
 SEED="$ROOT/build/bulwark-lite-src3"
 OUT="$ROOT/build/apps"
@@ -35,12 +35,12 @@ mkdir -p "$SRC" "$OUT" "$LOGS"
 echo "== apply-brand bulwark"
 python3 -I "$ROOT/tools/apply-brand.py" bulwark
 
-echo "== sync vendor/bulwark -> $SRC"
+echo "== sync web -> $SRC"
 EXCLUDES="$LOGS/webmail-brand-exclude.txt"
 # Anchored rsync patterns; [ and ] are wildcard classes to rsync, so escape them.
 "$NODE_BIN/node" "$VENDOR/scripts/lite/prepare.mjs" --dry-run \
   | sed -n 's/^  - //p' | sed -e 's/\[/\\[/g' -e 's/\]/\\]/g' -e 's|^|/|' >"$EXCLUDES"
-printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src >>"$EXCLUDES"
+printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src /admin >>"$EXCLUDES"
 rsync -a --exclude-from="$EXCLUDES" "$VENDOR/" "$SRC/"
 # The generated bundle is mirrored exactly: files it no longer has (and stale copies in an
 # earlier export) are moved aside to build/brand-stale/, never deleted. (macOS openrsync

@@ -1,0 +1,244 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# XploreSuite: one Cargo workspace for the server (server/, from Stalwart) and the office engine
+# (office/, from ibisOffice). Merged from upstream's server/Cargo.toml and office/Cargo.toml
+# (see upstream-map.toml: both map to this file and are merged by hand on a port).
+#
+#   cargo build --release -p xploresuite      the server binary (default members = server crates)
+#   ./build.sh                                web app + office WASM + server, one binary
+[workspace]
+resolver = "3"
+members = [
+    "server/crates/main",
+    "server/crates/types",
+    "server/crates/http",
+    "server/crates/http-proto",
+    "server/crates/jmap",
+    "server/crates/jmap-proto",
+    "server/crates/email",
+    "server/crates/imap",
+    "server/crates/imap-proto",
+    "server/crates/smtp",
+    "server/crates/managesieve",
+    "server/crates/pop3",
+    "server/crates/dav-proto",
+    "server/crates/exchange-proto",
+    "server/crates/exchange",
+    "server/crates/scim-proto",
+    "server/crates/scim",
+    "server/crates/dav",
+    "server/crates/groupware",
+    "server/crates/spam-filter",
+    "server/crates/nlp",
+    "server/crates/store",
+    "server/crates/coordinator",
+    "server/crates/directory",
+    "server/crates/registry",
+    "server/crates/services",
+    "server/crates/utils",
+    "server/crates/common",
+    "server/crates/trc",
+    "server/crates/telemetry",
+    "server/crates/text-extract",
+    "server/crates/smtp-proto",
+    "server/crates/smtp-report",
+    "server/crates/calcard",
+    "server/crates/sieve",
+    "server/crates/jmap-tools",
+    "server/crates/s3",
+    "server/crates/crypto",
+    "server/crates/fdb",
+    "office/crates/ibis-calc",
+    "office/crates/ibis-m-lang",
+    "office/crates/ibis-office-base",
+    "office/crates/ibis-office-macros",
+    "office/crates/ibis-office-render",
+    "office/crates/ibis-office-shell",
+    "office/crates/ibis-office-docx",
+    "office/crates/ibis-office-pptx",
+    "office/crates/ibis-office-xlsx",
+    "office/crates/ibis-doc-model",
+    "office/crates/ibis-ooxml",
+    "office/crates/gpui-ios",
+    "office/crates/gpui-android",
+    "office/crates/j2k-rs",
+    "office/crates/ibis-xps",
+    "office/crates/ibis-xdw",
+    "office/crates/ibis-xdw-read",
+    "office/crates/ibis-ofd",
+    "office/crates/ibis-office-pdf",
+    "office/crates/ibis-pdf",
+    "office/crates/ibis-emf",
+    "office/crates/ibis-eot",
+    "office/crates/ibis-imgdiff",
+    "office/crates/ibis-formats",
+    "office/crates/ibis-odf",
+    "office/crates/ibis-jtd",
+    "office/crates/ibis-office-updater",
+    "office/crates/ibis-appimage",
+    "office/crates/ibis-office-app",
+    "office/tools/ibis-bench",
+    "office/crates/ibis-doc-service",
+    "office/crates/ibis-mcp",
+    "office/tools/ibis-font-subsetter",
+]
+# `cargo build` / `cargo test` without -p: the server crates (as upstream Stalwart).
+default-members = [
+    "server/crates/main",
+    "server/crates/types",
+    "server/crates/http",
+    "server/crates/http-proto",
+    "server/crates/jmap",
+    "server/crates/jmap-proto",
+    "server/crates/email",
+    "server/crates/imap",
+    "server/crates/imap-proto",
+    "server/crates/smtp",
+    "server/crates/managesieve",
+    "server/crates/pop3",
+    "server/crates/dav-proto",
+    "server/crates/exchange-proto",
+    "server/crates/exchange",
+    "server/crates/scim-proto",
+    "server/crates/scim",
+    "server/crates/dav",
+    "server/crates/groupware",
+    "server/crates/spam-filter",
+    "server/crates/nlp",
+    "server/crates/store",
+    "server/crates/coordinator",
+    "server/crates/directory",
+    "server/crates/registry",
+    "server/crates/services",
+    "server/crates/utils",
+    "server/crates/common",
+    "server/crates/trc",
+    "server/crates/telemetry",
+    "server/crates/text-extract",
+    "server/crates/smtp-proto",
+    "server/crates/smtp-report",
+    "server/crates/calcard",
+    "server/crates/sieve",
+    "server/crates/jmap-tools",
+]
+# The GPUI forks are separate packages patched in below, not members.
+exclude = ["office/forks"]
+
+[workspace.package]
+edition = "2024"
+version = "0.8.0"
+publish = false
+
+[workspace.dependencies]
+# server (Stalwart)
+rkyv = { version = "0.8.18", features = ["little_endian", "unaligned"] }
+# office (ibisOffice)
+ibis-calc = { path = "office/crates/ibis-calc" }
+ibis-m-lang = { path = "office/crates/ibis-m-lang" }
+ibis-office-base = { path = "office/crates/ibis-office-base" }
+ibis-office-macros = { path = "office/crates/ibis-office-macros" }
+ibis-office-render = { path = "office/crates/ibis-office-render" }
+ibis-office-shell = { path = "office/crates/ibis-office-shell" }
+ibis-office-docx = { path = "office/crates/ibis-office-docx" }
+ibis-office-xlsx = { path = "office/crates/ibis-office-xlsx" }
+ibis-office-pptx = { path = "office/crates/ibis-office-pptx" }
+ibis-doc-model = { path = "office/crates/ibis-doc-model" }
+ibis-formats = { path = "office/crates/ibis-formats" }
+ibis-odf = { path = "office/crates/ibis-odf" }
+ibis-jtd = { path = "office/crates/ibis-jtd" }
+ibis-doc-service = { path = "office/crates/ibis-doc-service" }
+ibis-mcp = { path = "office/crates/ibis-mcp" }
+ibis-ooxml = { path = "office/crates/ibis-ooxml" }
+j2k-rs = { path = "office/crates/j2k-rs" }
+ibis-ofd = { path = "office/crates/ibis-ofd" }
+ibis-xps = { path = "office/crates/ibis-xps" }
+ibis-xdw = { path = "office/crates/ibis-xdw" }
+ibis-emf = { path = "office/crates/ibis-emf" }
+ibis-eot = { path = "office/crates/ibis-eot" }
+# gpui-kit pins the exact gpui-pre snapshot it was built against.
+gpui-kit = "=0.6.6"
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(stalwart_tests)'] }
+
+[workspace.lints.clippy]
+result_unit_err = "allow"
+
+# Profiles: the server's (Stalwart) profiles. The office WASM build overrides the release
+# profile through CARGO_PROFILE_RELEASE_* in scripts/build-office-web.sh to upstream
+# ibisOffice's distribution settings (no LTO, 16 codegen units).
+[profile.dev]
+opt-level = 0
+debug = 1
+#codegen-units = 4
+lto = false
+incremental = true
+panic = 'unwind'
+debug-assertions = true
+overflow-checks = false
+rpath = false
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 1
+lto = true
+incremental = false
+panic = 'unwind'
+debug-assertions = false
+overflow-checks = false
+rpath = false
+strip = true
+
+[profile.test]
+opt-level = 0
+debug = 1
+#codegen-units = 16
+lto = false
+incremental = true
+debug-assertions = true
+overflow-checks = true
+rpath = false
+
+[profile.bench]
+opt-level = 3
+debug = false
+codegen-units = 1
+lto = true
+incremental = false
+debug-assertions = false
+overflow-checks = false
+rpath = false
+
+[patch.crates-io]
+# server (Stalwart)
+hickory-proto = { git = "https://github.com/stalwartlabs/hickory-dns", branch = "stalwart/0.26" }
+hickory-net = { git = "https://github.com/stalwartlabs/hickory-dns", branch = "stalwart/0.26" }
+hickory-resolver = { git = "https://github.com/stalwartlabs/hickory-dns", branch = "stalwart/0.26" }
+librocksdb-sys = { git = "https://github.com/stalwartlabs/rust-rocksdb", branch = "stalwart/0.25" }
+rxing = { git = "https://github.com/stalwartlabs/rxing", branch = "finder-candidate-cap-0.9.4" }
+# ibisOffice's forks of gpui-pre 0.3.6 (Apache-2.0): gpui-pre adds
+# Window::paint_glyph_transformed for rotated text and more; gpui-pre-macos and
+# gpui-pre-web fix text on macOS and in the browser (full-width Japanese
+# symbols); gpui-pre-linux and gpui-pre-wgpu (the text system and renderer
+# of Linux and the web) serve the Linux build. They are git submodules under forks/; see AGENTS.md.
+# The development setting of `--release` (opt-level 3 and Cargo's default LTO as always): incremental compilation on makes a
+# rebuild after a change about 40 percent faster (tasks/doc/reports/2026-11-09-mac-build-timing.md) and the binary is as fast
+# (tasks/doc/reports/2026-11-09-release-profile-speed.md). `lto = "off"` is faster to build too but makes the app slower (up to
+# 80 percent in the PDF export of the presentation), so LTO is left as it is. What is distributed is built by the bundle scripts with
+# CARGO_PROFILE_RELEASE_INCREMENTAL=false and CARGO_PROFILE_RELEASE_LTO=false (scripts/dist-profile.sh), which is how release was
+# before. Not a separate profile: it would double the target folder.
+gpui-component = { path = "office/forks/gpui-component" }
+gpui-base = { path = "office/forks/gpui-base" }
+gpui-pre = { path = "office/forks/gpui-pre" }
+gpui-pre-macos = { path = "office/forks/gpui-pre-macos" }
+gpui-pre-apple = { path = "office/forks/gpui-pre-apple" }
+gpui-pre-web = { path = "office/forks/gpui-pre-web" }
+gpui-pre-windows = { path = "office/forks/gpui-pre-windows" }
+gpui-pre-linux = { path = "office/forks/gpui-pre-linux" }
+gpui-pre-wgpu = { path = "office/forks/gpui-pre-wgpu" }

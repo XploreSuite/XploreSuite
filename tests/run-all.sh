@@ -6,7 +6,7 @@
 #
 # Sections (in this order):
 #   licence        tests/license-check.sh (tree + --history, and --artifacts when bin/ or build/apps/
-#                  exists), tools/check-stripped-tree.py on vendor/stalwart,
+#                  exists), tools/check-stripped-tree.py on server,
 #                  tools/remove-dead-enterprise-cfg.py --check, tests/deps-license-check.py,
 #                  tools/gen-notices.sh --check
 #   port-tool      tests/port-tool-test.sh (port-upstream apply / dry run / rollback, synthetic)
@@ -32,7 +32,7 @@
 #   XS_MIN_FREE_GB            ibis crates are not built when free disk is below this (default 10);
 #                             they are then reported as NOT RUN (section fails)
 #   XS_CARGO_JOBS             cargo -j for ibis tests (default 4)
-#   XS_BULWARK_NODE_MODULES   an existing node_modules for vendor/bulwark's package-lock to clone
+#   XS_BULWARK_NODE_MODULES   an existing node_modules for web's package-lock to clone
 #                             instead of running `npm ci` (saves the download)
 #   XS_TEST_BIN               server binary for e2e (default <repo>/bin/xploresuite-test)
 # Nothing here deletes files: staging copies go to fresh folders under $XS_BUILD.
@@ -91,8 +91,8 @@ run_licence() {
     if [ -d "$ROOT/bin" ] || [ -d "$ROOT/build/apps" ]; then
         check license-check-artifacts "$ROOT/tests/license-check.sh" --artifacts
     else echo "SKIP  license-check-artifacts (no bin/ or build/apps/ yet)"; s=$((s+1)); fi
-    check sel-gate-stalwart      python3 -I "$ROOT/tools/check-stripped-tree.py" "$ROOT/vendor/stalwart"
-    check dead-enterprise-cfg    python3 -I "$ROOT/tools/remove-dead-enterprise-cfg.py" "$ROOT/vendor/stalwart" --check
+    check sel-gate-stalwart      python3 -I "$ROOT/tools/check-stripped-tree.py" "$ROOT/server"
+    check dead-enterprise-cfg    python3 -I "$ROOT/tools/remove-dead-enterprise-cfg.py" "$ROOT/server" --check
     if [ -f "$ROOT/tests/deps-license-check.py" ]; then
         check deps-license-policy python3 -I "$ROOT/tests/deps-license-check.py"
     else echo "SKIP  deps-license-policy (tests/deps-license-check.py missing)"; s=$((s+1)); fi
@@ -155,8 +155,8 @@ run_ibis_rust() {
     mkdir -p "$dir"
     for e in ${IBIS_SKIP[@]+"${IBIS_SKIP[@]}"}; do args+=(--skip "${e%%|*}"); done
     local members
-    members="$(cd "$ROOT/vendor/ibis-office" && cargo metadata --format-version 1 --no-deps --offline 2>/dev/null \
-        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); print("\n".join(sorted(p["name"] for p in m["packages"] if p["id"] in ids)))')"
+    members="$(cd "$ROOT/office" && cargo metadata --format-version 1 --no-deps --offline 2>/dev/null \
+        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); print("\n".join(sorted(p["name"] for p in m["packages"] if p["id"] in ids and "/office/" in p["manifest_path"])))')"
     [ -n "$members" ] || { record ibis-rust FAIL 0 1 0 "cargo metadata failed"; return; }
     local P=0 F=0 I=0 X=0 broken="" missing="" fixmiss="" c log rc cnt
     # RUST_MIN_STACK: ibis-m-lang's recursive evaluator overflows the default 2 MiB test-thread
@@ -174,10 +174,10 @@ run_ibis_rust() {
             printf '  %-28s NOT RUN: %s GB free, below XS_MIN_FREE_GB=%s\n' "$c" "$free" "${XS_MIN_FREE_GB:-10}"
             continue
         fi
-        ( cd "$ROOT/vendor/ibis-office" && cargo test -p "$c" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
+        ( cd "$ROOT/office" && cargo test -p "$c" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
         if [ $rc -ne 0 ] && ! grep -q '^test result:' "$log" && grep -q "couldn't read .*No such file or directory" "$log"; then
             missing="$missing $c($(grep -c "couldn't read .*No such file" "$log"))"
-            ( cd "$ROOT/vendor/ibis-office" && cargo test -p "$c" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
+            ( cd "$ROOT/office" && cargo test -p "$c" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
                 && cargo test -p "$c" --doc ) >>"$log" 2>&1; rc=$?
             grep -q '^test result:' "$log" || rc=0   # no integration/doc tests at all
         fi
@@ -198,11 +198,11 @@ run_ibis_rust() {
 
 # --------------------------------------------------------------------------------- ibis-www
 run_ibis_www() {
-    local log="$LOGS/ibis-www.log" ibis="$ROOT/vendor/ibis-office" out="$XS_BUILD/ibis-www-test/$TS"
+    local log="$LOGS/ibis-www.log" ibis="$ROOT/office" out="$XS_BUILD/ibis-www-test/$TS"
     local tsc="$ibis/node_modules/.bin/tsc"
     if [ ! -x "$tsc" ]; then
         ( cd "$ibis" && npm ci --no-audit --no-fund ) >"$log" 2>&1 \
-            || { record ibis-www FAIL 0 1 0 "npm ci in vendor/ibis-office failed, see $log"; return; }
+            || { record ibis-www FAIL 0 1 0 "npm ci in office failed, see $log"; return; }
     fi
     mkdir -p "$out"
     "$tsc" -p "$ibis/www/tsconfig.test.json" --outDir "$out" >>"$log" 2>&1 \
@@ -219,15 +219,15 @@ run_ibis_www() {
 }
 
 # -------------------------------------------------------------------------------- bulwark-*
-# Bulwark runs in staged copies under $XS_BUILD/test-bulwark/ so vendor/ stays untouched; each
+# Bulwark runs in staged copies under $XS_BUILD/test-bulwark/ so web/ stays untouched; each
 # distinct source tree gets its own folder (no stale files, nothing deleted).
 BW_NODE_MODULES=""
-bulwark_node_modules() { # sets BW_NODE_MODULES to a populated node_modules for vendor/bulwark's lock
-    local lock="$ROOT/vendor/bulwark/package-lock.json" key dir
+bulwark_node_modules() { # sets BW_NODE_MODULES to a populated node_modules for web's lock
+    local lock="$ROOT/web/package-lock.json" key dir
     key="$(sha_of "$lock")"; dir="$XS_BUILD/test-bulwark/deps-$key"
     if [ ! -d "$dir/node_modules" ]; then
         mkdir -p "$dir"
-        cp "$ROOT/vendor/bulwark/package.json" "$lock" "$dir/"
+        cp "$ROOT/web/package.json" "$lock" "$dir/"
         if [ -n "${XS_BULWARK_NODE_MODULES:-}" ] && [ -d "$XS_BULWARK_NODE_MODULES" ]; then
             echo "cloning node_modules from $XS_BULWARK_NODE_MODULES"
             clone_dir "$XS_BULWARK_NODE_MODULES" "$dir/node_modules" || return 1
@@ -237,14 +237,14 @@ bulwark_node_modules() { # sets BW_NODE_MODULES to a populated node_modules for 
     fi
     BW_NODE_MODULES="$dir/node_modules"
 }
-bulwark_stage() { # bulwark_stage <kind> [rsync args...]: echo a staged copy of vendor/bulwark
+bulwark_stage() { # bulwark_stage <kind> [rsync args...]: echo a staged copy of web
     local kind="$1"; shift
-    local tree; tree="$(git -C "$ROOT" rev-parse -q --verify HEAD:vendor/bulwark 2>/dev/null || echo none)"
-    [ -z "$(git -C "$ROOT" status --porcelain -- vendor/bulwark 2>/dev/null)" ] || tree="worktree-$TS"
+    local tree; tree="$(git -C "$ROOT" rev-parse -q --verify HEAD:web 2>/dev/null || echo none)"
+    [ -z "$(git -C "$ROOT" status --porcelain -- web 2>/dev/null)" ] || tree="worktree-$TS"
     local dst="$XS_BUILD/test-bulwark/$kind-$tree"
     if [ ! -d "$dst" ]; then
         mkdir -p "$dst"
-        rsync -a --exclude node_modules --exclude .next --exclude /out --exclude '*.zip' "$@" "$ROOT/vendor/bulwark/" "$dst/" || return 1
+        rsync -a --exclude node_modules --exclude .next --exclude /out --exclude /admin --exclude '*.zip' "$@" "$ROOT/web/" "$dst/" || return 1
         clone_dir "$BW_NODE_MODULES" "$dst/node_modules" || return 1
     fi
     echo "$dst"
@@ -269,7 +269,7 @@ run_bulwark_lite() {
     : > "$log"
     bulwark_node_modules >>"$log" 2>&1 || { record bulwark-lite FAIL 0 1 0 "deps failed, see $log"; return; }
     # upstream's prepare step deletes the server-only paths; we leave them out of the copy instead
-    ( cd "$ROOT/vendor/bulwark" && node scripts/lite/prepare.mjs --dry-run ) 2>&1 \
+    ( cd "$ROOT/web" && node scripts/lite/prepare.mjs --dry-run ) 2>&1 \
         | sed -n 's/^  - //p' | sed 's|^|/|' > "$excl"
     [ -s "$excl" ] || { record bulwark-lite FAIL 0 1 0 "prepare --dry-run listed nothing, see $log"; return; }
     dir="$(bulwark_stage lite --exclude-from="$excl" 2>>"$log")" || { record bulwark-lite FAIL 0 1 0 "staging failed, see $log"; return; }
