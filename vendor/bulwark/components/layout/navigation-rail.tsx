@@ -640,7 +640,7 @@ export function NavigationRail({
       {(() => {
         const logoUrl = withBasePath(resolvedTheme === 'dark' ? (appLogoDarkUrl || appLogoLightUrl) : (appLogoLightUrl || appLogoDarkUrl));
         return logoUrl ? (
-          <div className="flex items-center justify-center py-3 px-1">
+          <div data-xs-rail-logo="" className="flex items-center justify-center py-3 px-1">
             <img
               src={logoUrl}
               alt=""

@@ -94,3 +94,5 @@
 html.xs-has-bar { --drawer-top: calc(var(--xs-bar-h, 48px) + max(var(--app-top-inset), var(--titlebar-row-height))); }
 /* Its login backdrop fills the viewport: start it below the bar. */
 html.xs-has-bar .login-frame, html.xs-has-bar .login-panel { min-height: calc(100dvh - var(--xs-bar-h, 48px)); }
+/* The bar shows the logo: not again at the top of the left rail. */
+html.xs-has-bar [data-xs-rail-logo] { display: none; }

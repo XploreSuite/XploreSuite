@@ -21,6 +21,7 @@ import { productName } from '@/lib/product-name';
 import { isDesktopApp } from '@/lib/desktop/bridge';
 import { IS_LITE } from '@/lib/lite';
 import { DesktopUpdateSettings } from './desktop-update-settings';
+import { XsAbout } from '@/components/xploresuite/xs-about'; // XploreSuite
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "0.0.0";
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
@@ -142,7 +143,7 @@ export function AboutSettings() {
     <div className="space-y-8">
       <SettingsSection id="about" title={t('title', { appName })}>
         <div className="-mx-3">
-          <AboutFooter />
+          <XsAbout />{/* XploreSuite: was <AboutFooter /> */}
         </div>
       </SettingsSection>
       {!IS_LITE && <DesktopUpdateSettings />}

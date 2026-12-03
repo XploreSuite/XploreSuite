@@ -51,10 +51,23 @@ export function useDocumentTitle(
     // our own write ends the round; without that, every write set off the
     // observer again, an endless loop that froze the tab.
     let readBack: string | null = null;
+    // XploreSuite: what was handed to the bar last; sent again only when it changes, so a view
+    // over this one (the office editor) keeps its own title detail.
+    let sentDetail: string | null | undefined;
     const apply = () => {
       if (owner !== self) return;
-      // XploreSuite: the shared header bar (xs-shell.js) owns the title ("Mail · XploreSuite").
-      if ((window as { XploreSuiteShell?: unknown }).XploreSuiteShell) return;
+      // XploreSuite: the shared header bar (xs-shell.js) owns the title; this view's part goes in front of it
+      // ("Inbox (1) · Mail · XploreSuite"). The unread badge, when it is not in the context already, leads.
+      const xs = (window as { XploreSuiteShell?: { setTitleDetail?: (text: string | null) => void } }).XploreSuiteShell;
+      if (xs) {
+        const detail = context && context !== appName ? context : null;
+        const next = detail && badge && !/\(\d+\)/.test(detail) ? withTitleBadge(detail, badge) : detail;
+        if (next !== sentDetail) {
+          sentDetail = next;
+          xs.setTitleDetail?.(next);
+        }
+        return;
+      }
       // A visual alert swaps the title for now (lib/title-alert); it puts
       // the title back when it stops, and this runs again then.
       if (isTitleAlertActive()) return;
@@ -71,5 +84,5 @@ export function useDocumentTitle(
       observer.disconnect();
       if (owner === self) owner = null;
     };
-  }, [base, badge, inView]);
+  }, [base, badge, inView, context, appName]);
 }
