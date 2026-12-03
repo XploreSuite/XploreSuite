@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 
-// Bulwark service worker.
+// Service worker.
 //
 // This SW does two jobs:
 //   1. Satisfy the PWA installability requirement (a fetch handler that
@@ -641,7 +641,7 @@ async function handlePush(event) {
   //     message ids that passed it - spam filed into Junk never gets here.
   //   - "jmap-state-change" (older servers): a bare EmailDelivery ping wrapped
   //     as { changed: { [accountId]: {...} } }, fired for every ingested
-  //     message including junk. Stalwart batches what changes between two
+  //     message including junk. The server batches what changes between two
   //     pushes, so it can name the user's own account and a group's at once.
   const changed = payload && payload.changed && typeof payload.changed === "object"
     ? payload.changed
@@ -656,7 +656,7 @@ async function handlePush(event) {
     ? []
     : Object.keys(changed).filter((id) => changed[id] && typeof changed[id] === "object" && "EmailDelivery" in changed[id]);
   // A state change that names no EmailDelivery is not new mail: a subscription
-  // the server filled in with every type (Stalwart before 1.0.3, #1650), or an
+  // the server filled in with every type (servers before 1.0.3, #1650), or an
   // older one with broader types. A failed preview would turn it into a
   // generic "New mail" that rings, so it doesn't get that far.
   if (changed && emailIds.length === 0 && withNewMail.length === 0) {
@@ -1555,8 +1555,8 @@ async function handleOpenMailtoInClient(event) {
 
 async function showMailtoFocusNotification(state) {
   try {
-    await self.registration.showNotification(state.focusNotificationTitle || "Bulwark", {
-      body: state.focusNotificationBody || "The request was opened in Bulwark. Click to bring it to the front.",
+    await self.registration.showNotification(state.focusNotificationTitle || "Mail", {
+      body: state.focusNotificationBody || "The request was opened in the mail app. Click to bring it to the front.",
       tag: "bulwark-mailto-focus",
       icon: `${BASE_PATH}/api/pwa-icon/192`,
       badge: NOTIFICATION_BADGE,

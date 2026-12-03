@@ -16,14 +16,14 @@
       <string id="Category_privacy">Privacy</string>
       <string id="Category_signIn">Sign-in and certificates</string>
       <string id="Category_system">System integration and troubleshooting</string>
-      <string id="InstanceUrl">Bulwark server</string>
-      <string id="InstanceUrl_Explain">The address of your Bulwark server, starting with https://. When forced, the app opens on this server, the choice of server is hidden, and the window stays on it. An invalid address shows an error page that names this policy, and the app does not fall back to anything else. As a default, the app opens on this server until the user picks something else.</string>
+      <string id="InstanceUrl">webmail server</string>
+      <string id="InstanceUrl_Explain">The address of your webmail server, starting with https://. When forced, the app opens on this server, the choice of server is hidden, and the window stays on it. An invalid address shows an error page that names this policy, and the app does not fall back to anything else. As a default, the app opens on this server until the user picks something else.</string>
       <string id="AllowStandalone">Allow direct connections to mail servers</string>
-      <string id="AllowStandalone_Explain">When disabled, the app only opens a Bulwark server and nobody can sign in directly to a mail server. Accounts added earlier stay on the disk, but are hidden. If you force a Bulwark server and leave this not configured, direct connections are off too. Enable it to offer both.</string>
+      <string id="AllowStandalone_Explain">When disabled, the app only opens a webmail server and nobody can sign in directly to a mail server. Accounts added earlier stay on the disk, but are hidden. If you force a webmail server and leave this not configured, direct connections are off too. Enable it to offer both.</string>
       <string id="AllowedJmapServers">Allowed mail servers</string>
-      <string id="AllowedJmapServers_Explain">The mail servers people may sign in to. One per line: an address such as https://mail.example.com, or https://*.example.com for all subdomains. A server without a scheme means https. Plain http must be named with http://. When this list is set, everything else is refused, and accounts on a server taken off the list stop until it is back, keeping their data. A Bulwark server the user picks, or the one under &quot;Bulwark server&quot; as a default, must be on the list too. A forced one does not need to be.</string>
-      <string id="AllowInsecureInstance">Allow a Bulwark server on plain http</string>
-      <string id="AllowInsecureInstance_Explain">When enabled, the address in &quot;Bulwark server&quot; may start with http://. Passwords and mail then travel unencrypted, and the browser features that need https, such as offline mail and S/MIME, do not work. Leave this off unless the server is on a network you trust.</string>
+      <string id="AllowedJmapServers_Explain">The mail servers people may sign in to. One per line: an address such as https://mail.example.com, or https://*.example.com for all subdomains. A server without a scheme means https. Plain http must be named with http://. When this list is set, everything else is refused, and accounts on a server taken off the list stop until it is back, keeping their data. A webmail server the user picks, or the one under &quot;webmail server&quot; as a default, must be on the list too. A forced one does not need to be.</string>
+      <string id="AllowInsecureInstance">Allow a webmail server on plain http</string>
+      <string id="AllowInsecureInstance_Explain">When enabled, the address in &quot;webmail server&quot; may start with http://. Passwords and mail then travel unencrypted, and the browser features that need https, such as offline mail and S/MIME, do not work. Leave this off unless the server is on a network you trust.</string>
       <string id="UpdateChannel">Update channel</string>
       <string id="UpdateChannel_Explain">Which releases the app updates to.</string>
       <string id="UpdateChannel_stable">Stable</string>
@@ -31,7 +31,7 @@
       <string id="AutoUpdate">Update automatically</string>
       <string id="AutoUpdate_Explain">When disabled, the app does not look for updates or download them. Use this when SCCM, Intune or similar tools deliver updates.</string>
       <string id="PluginsMode">Which plugins may run</string>
-      <string id="PluginsMode_Explain">Whether plugins can be installed and run. With the list or none, people cannot add a plugin themselves, since a package can name any id. With the list, only plugins your Bulwark server or the app&apos;s directory provides can run. A plugin that is refused keeps its data and settings: it comes back as it was if the policy allows it again.</string>
+      <string id="PluginsMode_Explain">Whether plugins can be installed and run. With the list or none, people cannot add a plugin themselves, since a package can name any id. With the list, only plugins your webmail server or the app&apos;s directory provides can run. A plugin that is refused keeps its data and settings: it comes back as it was if the policy allows it again.</string>
       <string id="PluginsMode_allowed">All plugins are allowed</string>
       <string id="PluginsMode_allowlist">Only plugins on the list</string>
       <string id="PluginsMode_off">No plugins</string>
@@ -62,7 +62,7 @@
       <string id="KeystoreEnabled">Allow the system certificate store</string>
       <string id="KeystoreEnabled_Explain">When disabled, nothing in the app can sign or decrypt with the certificates and smart cards in the operating system&apos;s store, and nobody is asked. This overrides the list of sites below. It also holds when plugins are turned off. Imported keys are not affected.</string>
       <string id="KeystoreAllowedOrigins">Sites that may use the system certificate store</string>
-      <string id="KeystoreAllowedOrigins_Explain">The Bulwark servers, by https address, whose plugins may sign and decrypt with the certificates in the operating system&apos;s store, without the user being asked for each site. One per line.</string>
+      <string id="KeystoreAllowedOrigins_Explain">The webmail servers, by https address, whose plugins may sign and decrypt with the certificates in the operating system&apos;s store, without the user being asked for each site. One per line.</string>
       <string id="BrowserSignIn">Offer sign-in through the browser</string>
       <string id="BrowserSignIn_Explain">When enabled or not configured, the login page offers &quot;Sign in with your browser&quot;, so people can use their password manager, passkeys and your single sign-on there. When disabled, the button is gone and the app refuses the flow. The form in the app stays, unless the server only allows OAuth.</string>
       <string id="WipeOfflineData">Delete mail kept on the device</string>
@@ -83,8 +83,8 @@
       <string id="ComposeInNewWindow_Explain">When enabled, every new message, reply, forward and draft opens in a window of its own instead of inside the main window. When disabled, they open inside the main window, and &quot;Open in new window&quot; still moves one out. Forced, the setting is locked. As a recommendation, it is the starting value of the setting under Settings, which people can change. When not configured, the setting is off until the user turns it on.</string>
     </stringTable>
     <presentationTable>
-      <presentation id="InstanceUrl"><textBox refId="InstanceUrl_Value"><label>Address of the Bulwark server</label></textBox></presentation>
-      <presentation id="InstanceUrl_Recommended"><textBox refId="InstanceUrl_Recommended_Value"><label>Address of the Bulwark server</label></textBox></presentation>
+      <presentation id="InstanceUrl"><textBox refId="InstanceUrl_Value"><label>Address of the webmail server</label></textBox></presentation>
+      <presentation id="InstanceUrl_Recommended"><textBox refId="InstanceUrl_Recommended_Value"><label>Address of the webmail server</label></textBox></presentation>
       <presentation id="AllowedJmapServers"><listBox refId="AllowedJmapServers_Value">Allowed mail servers</listBox></presentation>
       <presentation id="UpdateChannel"><dropdownList refId="UpdateChannel_Value" noSort="true" defaultItem="0">Update channel</dropdownList></presentation>
       <presentation id="UpdateChannel_Recommended"><dropdownList refId="UpdateChannel_Recommended_Value" noSort="true" defaultItem="0">Update channel</dropdownList></presentation>

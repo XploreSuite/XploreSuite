@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 // This file is auto-generated. Do not edit directly.
@@ -3784,8 +3784,8 @@ impl EventType {
             EventType::Security(SecurityEvent::IpAllowExpired) => "IP allow expired",
             EventType::Security(SecurityEvent::IpUnauthorized) => "Unauthorized IP address",
             EventType::Security(SecurityEvent::Unauthorized) => "Unauthorized access",
-            EventType::Server(ServerEvent::Startup) => "Starting Stalwart Server",
-            EventType::Server(ServerEvent::Shutdown) => "Shutting down Stalwart Server",
+            EventType::Server(ServerEvent::Startup) => concat!("Starting ", crate::brand_name!(), " Server"),
+            EventType::Server(ServerEvent::Shutdown) => concat!("Shutting down ", crate::brand_name!(), " Server"),
             EventType::Server(ServerEvent::StartupError) => "Server startup error",
             EventType::Server(ServerEvent::ThreadError) => "Server thread error",
             EventType::Server(ServerEvent::RecoveryMode) => "Server started in recovery mode",

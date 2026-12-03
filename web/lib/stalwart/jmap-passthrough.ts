@@ -44,7 +44,7 @@ export async function stalwartJmap(
   if (IS_LITE) {
     // The static build has no server to hold the credentials; behave exactly
     // like a deployment with the passthrough switched off (#904).
-    throw buildError('Stalwart management passthrough is not available in the static build', 404);
+    throw buildError('Server management passthrough is not available in the static build', 404);
   }
   if (options.management && (
     typeof options.slot !== 'number' ||

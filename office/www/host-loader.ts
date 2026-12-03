@@ -182,22 +182,22 @@ class Session implements HostSession {
 
   private async callNow(method: string, params: Record<string, unknown>, bytes?: ArrayBuffer): Promise<unknown> {
     if (this.closed) {
-      return failure('other', 'ibisOffice: the host is disconnected');
+      return failure('other', 'office: the host is disconnected');
     }
     if (method !== 'printBegin' && method !== 'printCancel' && !this.capabilities.includes(method)) {
-      return failure('other', `ibisOffice: the host has no ${method}`);
+      return failure('other', `office: the host has no ${method}`);
     }
     if (method === 'openUrl' && !isAllowedUrl(params.url)) {
-      return failure('other', 'ibisOffice: this link cannot be opened');
+      return failure('other', 'office: this link cannot be opened');
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<HostFailure>((resolve) => {
-      timer = setTimeout(() => resolve(failure('network', `ibisOffice: ${method} timed out`)), callTimeoutMs(method, bytes?.byteLength ?? 0) * this.scale);
+      timer = setTimeout(() => resolve(failure('network', `office: ${method} timed out`)), callTimeoutMs(method, bytes?.byteLength ?? 0) * this.scale);
     });
     try {
       const result = await Promise.race([this.invoke(method, params, bytes), timeout]);
       if (result === null || typeof result !== 'object') {
-        return failure('other', `ibisOffice: ${method} returned no result`);
+        return failure('other', `office: ${method} returned no result`);
       }
       return result;
     } catch (error) {
@@ -242,7 +242,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
   const operations = {
     async load(doc: HostDocument): Promise<void> {
       if (!doc || typeof doc !== 'object' || typeof doc.name !== 'string' || typeof doc.version !== 'string' || !isArrayBuffer(doc.bytes)) {
-        throw new Error('ibisOffice: load needs { name, bytes (an ArrayBuffer), version }');
+        throw new Error('office: load needs { name, bytes (an ArrayBuffer), version }');
       }
       const h = await whenHooks();
       await h.load({
@@ -303,7 +303,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
       },
       connect(init: IbisOfficeMount & { bridge?: IbisOfficeBridgeFunctions }): Promise<IbisOfficeHandle> {
         if (connected) {
-          return Promise.reject(new Error('ibisOffice: already connected'));
+          return Promise.reject(new Error('office: already connected'));
         }
         connected = true;
         installUnloadGuard();
@@ -359,7 +359,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
         return;
       }
       if (data.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-        port.postMessage({ type: 'error', message: `ibisOffice: the protocol differs (host ${String(data.protocol)}, ibisOffice ${IBISOFFICE_HOST_PROTOCOL})` });
+        port.postMessage({ type: 'error', message: `office: the protocol differs (host ${String(data.protocol)}, editor ${IBISOFFICE_HOST_PROTOCOL})` });
         return;
       }
       connected = true;

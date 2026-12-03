@@ -83,8 +83,7 @@ fn about_body(cx: &App) -> Div {
         .justify_center()
         .gap_2()
         .child(crate::xploresuite::about_brand()) // XploreSuite
-        .child(img(crate::chrome::app_logo()).h(px(34.)).w(px(34.0 * crate::chrome::LOGO_ASPECT)))
-        .child(div().text_color(theme.muted_foreground).child(version_line()))
+        // XploreSuite: no ibisOffice logo and no ibisOffice version here; the credit below is the one ibisOffice mention.
         // A newer version was found at start-up: a link-like button (no frame, no underline) asks the question again.
         .when(update_available(), |d| {
             d.child(div().id("about-update").text_color(gpui_kit::rgb(UPDATE_LINK_COLOR)).cursor_pointer().child(i18n::text("about.update-available")).on_click(|_, _, cx| offer_update_again(cx)))

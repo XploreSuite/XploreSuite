@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{
@@ -103,7 +103,7 @@ impl Scripting {
             .with_protected_headers(untrusted.protected_headers)
             .with_vacation_default_subject(untrusted.default_subject)
             .with_vacation_subject_prefix(untrusted.default_subject_prefix)
-            .with_env_variable("name", "Stalwart Server")
+            .with_env_variable("name", concat!(trc::brand_name!(), " Server"))
             .with_env_variable("version", VERSION_PUBLIC)
             .with_env_variable("location", "MS")
             .with_env_variable("phase", "during");
@@ -154,6 +154,8 @@ impl Scripting {
             .with_cpu_limit(trusted.max_cpu_cycles as usize)
             .with_max_nested_includes(trusted.max_nested_includes as usize)
             .with_max_received_headers(trusted.max_received_headers as usize);
+        // XploreSuite: trusted scripts see the product name too (sieve-rs defaults to its own).
+        trusted_runtime.set_env_variable("name", concat!(trc::brand_name!(), " Server"));
         trusted_runtime.set_local_hostname(local_hostname.clone());
         untrusted_runtime.set_local_hostname(local_hostname);
 

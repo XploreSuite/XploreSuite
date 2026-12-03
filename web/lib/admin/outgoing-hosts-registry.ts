@@ -177,6 +177,7 @@ export const NON_REQUEST_HOSTS: readonly { host: string; files: readonly string[
   { host: 'www.w3.org', why: 'XML namespaces', files: ['components/ui/flag-icons.tsx', 'lib/favicon-badge.ts'] },
   { host: 'creativecommons.org', why: 'licence metadata inside an SVG', files: ['components/ui/flag-icons.tsx'] },
   { host: 'github.com', why: 'source code link (AGPL) and SVG metadata', files: ['components/settings/about-data-settings.tsx', 'components/ui/flag-icons.tsx'] },
+  { host: 'github.com', why: 'XploreSuite About: the required "Powered by ibisOffice" project link', files: ['components/xploresuite/xs-about.tsx'] },
   { host: 'www.rfc-editor.org', why: 'comments', files: ['lib/jmap/client.ts'] },
   { host: 'devguide.calconnect.org', why: 'comment', files: ['lib/jmap/client.ts'] },
   { host: 'stalw.art', why: 'comment', files: ['app/api/auth/impersonate/route.ts'] },

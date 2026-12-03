@@ -107,6 +107,17 @@ pub fn theme() -> String {
     theme_of("Office テーマ", &THEME_COLOURS, &fonts("Calibri Light", "游ゴシック Light"), &fonts("Calibri", "游ゴシック"))
 }
 
+/// XploreSuite: a new presentation's theme: Office's (Calibri, 游ゴシック) in the Japanese locale (and with nothing set); in
+/// another locale (`ibis_calc::regional`) the same theme with the bundled font for headings and body and no East Asian font.
+fn regional_theme() -> String {
+    let r = ibis_calc::regional::current();
+    if r.japanese {
+        return theme();
+    }
+    let fonts = |latin: &str| format!(r#"<a:latin typeface="{latin}"/><a:ea typeface=""/><a:cs typeface=""/>"#);
+    theme_of("Office Theme", &THEME_COLOURS, &fonts(r.heading_font), &fonts(r.body_font))
+}
+
 /// The colours of Office's theme of 2007 to 2010 ("Office 2007 - 2010"), beside dk1 and lt1.
 const THEME_2007_COLOURS: [(&str, &str); 10] = [
     ("dk2", "1F497D"), ("lt2", "EEECE1"), ("accent1", "4F81BD"), ("accent2", "C0504D"), ("accent3", "9BBB59"),
@@ -203,15 +214,19 @@ pub fn new_presentation() -> Result<Vec<u8>, Error> {
         ("ppt/slideLayouts/_rels/slideLayout3.xml.rels", rels(&[("rId1", "slideMaster", "../slideMasters/slideMaster1.xml")])),
         ("ppt/slides/slide1.xml", slide),
         ("ppt/slides/_rels/slide1.xml.rels", rels(&[("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")])),
-        ("ppt/theme/theme1.xml", theme()),
+        ("ppt/theme/theme1.xml", regional_theme()),
         ("ppt/presProps.xml", format!(r#"{HEAD}<p:presentationPr xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"/>"#)),
         (
             "ppt/viewProps.xml",
             format!(r#"{HEAD}<p:viewPr xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="72008" cy="72008"/></p:viewPr>"#),
         ),
     ];
+    // XploreSuite: outside the Japanese locale the empty paragraphs are in the locale's language, not Japanese.
+    let r = ibis_calc::regional::current();
+    let lang = format!(r#"lang="{}""#, r.tag.replace(['"', '<', '&'], ""));
     let mut writer = ibis_ooxml::zip::Writer::new();
     for (name, xml) in parts {
+        let xml = if r.japanese { xml } else { xml.replace(r#"kumimoji="1" lang="ja-JP" altLang="en-US""#, &lang) };
         writer.add(name, ibis_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
     }
     writer.finish().map_err(|e| Error::new(format!("{e}")))

@@ -331,7 +331,7 @@ impl SlideEditor {
         let bytes = if let (Some(password), true) = (&self.protection_password, may_protect) { protect(&bytes, password)? } else { bytes };
         write_replacing(&path, &bytes).map_err(|e| crate::i18n::format("file.cannot-write", &[("path", &path.display()), ("error", &e)]))?;
         let name: SharedString = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().into();
-        window.set_window_title(&format!("{name} - ibisOffice"));
+        window.set_window_title(&format!("{name} - {}", crate::xploresuite::NAME));
         self.file_name = Some(name);
         // A newly created file becomes recent as soon as its first save succeeds.
         self.recent_files = crate::recent_files::add(&path);

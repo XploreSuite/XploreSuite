@@ -350,6 +350,11 @@ impl SlideEditor {
             _ => text("shell.host.error-save-as"),
         };
         let message = failure.message.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| own.to_string());
+        // XploreSuite: `silent` (the host showed its own dialog): the status bar only; no alert, no 名前を付けて保存. The document stays dirty.
+        if failure.silent {
+            self.set_status(message, cx);
+            return;
+        }
         if failure.reason == HostReason::Network {
             self.set_status(text("shell.host.error-network-status").to_string(), cx);
         }
@@ -386,7 +391,7 @@ impl SlideEditor {
                             // The document is the new file now (and writable: the host gave the lock with the file).
                             this.host.read_only = None;
                             this.file_name = Some(saved.file_name.clone().into());
-                            window.set_window_title(&format!("{} - ibisOffice", saved.file_name));
+                            window.set_window_title(&format!("{} - {}", saved.file_name, crate::xploresuite::NAME));
                             this.document.mark_clean();
                             this.cleanup_active_autorecover_file();
                             this.opened_from_legacy = false;

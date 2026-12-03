@@ -507,7 +507,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
           </Notice>
         )}
         {!ext.latest && !preview && (
-          <Notice tone="warning" title="No version runs on this Bulwark">
+          <Notice tone="warning" title="No version runs on this webmail">
             {ext.newestVersion ? `The newest, v${ext.newestVersion}, needs Bulwark ${ext.newestMinAppVersion ?? 'a newer version'}.` : 'Nothing has been published yet.'}
           </Notice>
         )}

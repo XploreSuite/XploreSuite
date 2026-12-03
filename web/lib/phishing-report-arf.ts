@@ -16,6 +16,7 @@ import type { Email } from '@/lib/jmap/types';
 import { base64Body, displayName, encodeHeaderWord, headerAtom, randomToken, rfc5322Date } from '@/lib/mdn';
 import { deliveryAddresses } from '@/lib/reply-identity';
 import { reportSubject, type ArfInput } from './phishing-report';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 export interface ArfParts {
   /** Everything before the original's bytes. */
@@ -59,13 +60,13 @@ export function buildArfParts(input: {
   const arrival = email.receivedAt ? new Date(email.receivedAt) : null;
   const reportedDomain = senderDomain(email);
   const human = [
-    `This is a phishing report (RFC 5965) sent by ${fromEmail} with Bulwark.`,
+    `This is a phishing report (RFC 5965) sent by ${fromEmail} with ${XS_PRODUCT}.`,
     '',
     'The reported message is attached unchanged.',
   ].join('\r\n');
   const report = [
     'Feedback-Type: fraud',
-    `User-Agent: Bulwark/${appVersion()}`,
+    `User-Agent: ${XS_PRODUCT.replace(/\s+/g, '-')}/${appVersion()}`,
     'Version: 1',
     ...(arrival && !Number.isNaN(arrival.getTime()) ? [`Arrival-Date: ${rfc5322Date(arrival)}`] : []),
     ...(input.recipient ? [`Original-Rcpt-To: ${headerAtom(input.recipient)}`] : []),

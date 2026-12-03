@@ -599,6 +599,9 @@ impl PdfWriter {
         let mut outlined: Vec<String> = self.fonts.values().flatten().filter(|f| f.outlined).map(|f| font_name(&f.data, f.index)).collect();
         outlined.sort();
         outlined.dedup();
+        // XploreSuite: the PDF's Creator and Producer name the product (tokens.name).
+        let app = ibis_doc_model::xploresuite_brand::APP_NAME.to_string();
+        self.document.set_metadata(krilla::metadata::Metadata::new().creator(app.clone()).producer(app));
         let pdf = self.document.finish().map_err(|e| crate::shell::i18n::format("_app.cannot-write-the-pdf-error", &[("error", &format!("{e:?}"))]))?;
         crate::render::glyph_text::set_recording(false);
         Ok((pdf, outlined, self.missing_glyphs))

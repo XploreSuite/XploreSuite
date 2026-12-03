@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{
@@ -32,21 +32,21 @@ impl Server {
                 let base = version & !DATABASE_SCHEMA_OSS_FLAG;
                 if base == DATABASE_SCHEMA_VERSION_BASE {
                     Err(schema_error(format!(
-                        "The data store was created by the Stalwart {OTHER_EDITION} edition and cannot be opened by this edition."
+                        "The data store was created by the {OTHER_EDITION} edition and cannot be opened by this edition."
                     )))
                 } else if base < DATABASE_SCHEMA_VERSION_BASE {
                     Err(schema_error(format!(
-                        "The data store was created by a Stalwart version prior to 1.0 (schema version {base}) and cannot be opened by this version."
+                        "The data store was created by a server version prior to 1.0 (schema version {base}) and cannot be opened by this version."
                     )))
                 } else {
                     Err(schema_error(format!(
-                        "The data store was created by a newer Stalwart version (schema version {base}, expected {DATABASE_SCHEMA_VERSION_BASE})."
+                        "The data store was created by a newer server version (schema version {base}, expected {DATABASE_SCHEMA_VERSION_BASE})."
                     )))
                 }
             }
             None if self.is_new_install().await? => self.write_schema_version().await,
             None => Err(schema_error(
-                "The data store was created by a Stalwart version prior to 1.0 and cannot be opened by this version."
+                "The data store was created by a server version prior to 1.0 and cannot be opened by this version."
                     .to_string(),
             )),
         }

@@ -130,7 +130,7 @@ describe('Files on this computer settings page', () => {
     expect(controller.flushRoot).toHaveBeenCalledWith('d1', expect.anything());
     expect(dialog).toHaveTextContent('Still to upload: notes.txt, unsynced new.txt');
     expect(within(dialog).getByRole('progressbar', { name: '1 of 3 uploaded' })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('Documents\\Bulwark – not uploaded');
+    expect(dialog).toHaveTextContent('Documents\\XploreSuite Mail – not uploaded');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep the drive on' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     finish('cancelled');
@@ -549,7 +549,7 @@ describe('opening, pausing and the letter (files-p3-7, p3-10, p3-14 to p3-19, se
     setup({ drive: drive({ wanted: ['acc'], letter: { letter: 'Z', chosen: 'Z', locked: false, available: ['X'] } }), roots: [driveRoot()] });
     renderPage();
     const where = screen.getByTestId('files-sync-drive-where');
-    expect(where).toHaveTextContent('In File Explorer as Bulwark Files (Z:)');
+    expect(where).toHaveTextContent('In File Explorer as XploreSuite Mail Files (Z:)');
     expect(where).toHaveTextContent('C:\\Users\\ann\\Bulwark Files\\ann@example.org');
     fireEvent.click(within(where).getByRole('button', { name: 'Open' }));
     expect(controller.openRoot).toHaveBeenCalledWith('d1');
@@ -649,13 +649,13 @@ describe('the drive and starting with Windows (files-p3-4)', () => {
     const os = osBridge(true);
     setup({ drive: drive({ wanted: ['acc'] }) });
     renderPage();
-    const box = await screen.findByRole('checkbox', { name: /Start Bulwark when you sign in to Windows/ });
+    const box = await screen.findByRole('checkbox', { name: /Start XploreSuite Mail when you sign in to Windows/ });
     expect(box).toBeChecked();
-    expect(screen.getByText('The drive needs Bulwark running, as OneDrive does.')).toBeInTheDocument();
+    expect(screen.getByText('The drive needs XploreSuite Mail running, as OneDrive does.')).toBeInTheDocument();
     expect(screen.queryByTestId('files-sync-closed-warning')).toBeNull();
     fireEvent.click(box);
     expect(os.setSettings).toHaveBeenCalledWith({ startAtLogin: false });
-    expect(await screen.findByTestId('files-sync-closed-warning')).toHaveTextContent("Files in the drive can't open while Bulwark is closed.");
+    expect(await screen.findByTestId('files-sync-closed-warning')).toHaveTextContent("Files in the drive can't open while XploreSuite Mail is closed.");
   });
 });
 

@@ -74,14 +74,17 @@ pub(crate) fn function_label_id(function: &str) -> &'static str {
     }
 }
 
-const NUMBER_FORMATS: &[(&str, Option<&str>)] = &[
-    ("_xlsx.general", None),
-    ("_xlsx.number", Some("#,##0")),
-    ("_xlsx.number-2-decimals", Some("#,##0.00")),
-    ("_xlsx.currency", Some("\"¥\"#,##0;\"¥\"\\-#,##0")),
-    ("_xlsx.percentage", Some("0.0%")),
-    ("_xlsx.percentage-2-decimals", Some("0.00%")),
-];
+/// XploreSuite: the currency is the locale's (`ibis_calc::regional`).
+fn number_formats() -> [(&'static str, Option<&'static str>); 6] {
+    [
+        ("_xlsx.general", None),
+        ("_xlsx.number", Some("#,##0")),
+        ("_xlsx.number-2-decimals", Some("#,##0.00")),
+        ("_xlsx.currency", Some(ibis_calc::regional::current().currency_format)),
+        ("_xlsx.percentage", Some("0.0%")),
+        ("_xlsx.percentage-2-decimals", Some("0.00%")),
+    ]
+}
 
 const SHOW_AS: &[(&str, Option<&str>)] = &[
     ("_xlsx.no-calculation", None),
@@ -580,8 +583,8 @@ impl SlideEditor {
             body = body
                 .child(chrome::dropdown_row(text("xlsx.pivot-value.summarize-by"), Dropdown::new("pivot-value-function", text(function_label_id(&draft.function)), items, &owner).fill_width()))
                 .child(muted(text("xlsx.pivot-value.summarize-help")));
-            let current = NUMBER_FORMATS.iter().find(|(_, c)| c.map(str::to_string) == draft.number_format).map(|(l, _)| *l).unwrap_or("_xlsx.number-format-custom");
-            let items: Vec<DropdownItem> = NUMBER_FORMATS
+            let current = number_formats().iter().find(|(_, c)| c.map(str::to_string) == draft.number_format).map(|(l, _)| *l).unwrap_or("_xlsx.number-format-custom");
+            let items: Vec<DropdownItem> = number_formats()
                 .iter()
                 .map(|(label, code)| {
                     let code = code.map(str::to_string);

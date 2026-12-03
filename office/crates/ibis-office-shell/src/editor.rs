@@ -1231,7 +1231,7 @@ impl SlideEditor {
         self.sidebar_scroll.set_offset(Point::default());
         // The document's split, reading mode, focus mode and the way its pages move are in its own state, which is
         // new (`docx::State`).
-        window.set_window_title(&format!("{name} - ibisOffice"));
+        window.set_window_title(&format!("{name} - {}", crate::xploresuite::NAME));
         self.file_name = Some(name);
         self.has_document = true;
         crate::app::track_start_window(cx.entity_id(),None,false,cx);
@@ -2233,7 +2233,7 @@ impl SlideEditor {
                 editor.zoom = current_zoom;
                 with_format!(editor, relayout_if_changed(editor));
                 let title = format!("{name}:{new_num}");
-                window.set_window_title(&format!("{title} - ibisOffice"));
+                window.set_window_title(&format!("{title} - {}", crate::xploresuite::NAME));
             });
         } else if let Some(path) = self.file_path() {
             let slide = self.presentation().slide_index(self.current_slide).map(|i| i + 1);
@@ -2351,7 +2351,7 @@ impl SlideEditor {
                 editor_entity.update(app, |editor, cx| {
                     editor.window_number = num;
                     let title = editor.display_title_formatted();
-                    window.set_window_title(&format!("{title} - ibisOffice"));
+                    window.set_window_title(&format!("{title} - {}", crate::xploresuite::NAME));
                     cx.notify();
                     window.refresh();
                 });

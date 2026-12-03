@@ -175,7 +175,7 @@ function embedAction(kind: string, name: string, bytes?: Uint8Array): void {
   if (window.parent !== window) {
     const origin = parentOrigin(options.targetOrigin);
     if (origin === null) {
-      console.warn('ibisOffice: no target origin for the parent window (set ?origin=… or ibisOfficeOptions.targetOrigin); nothing was posted to it.');
+      console.warn('office: no target origin for the parent window (set ?origin=… or ibisOfficeOptions.targetOrigin); nothing was posted to it.');
       return;
     }
     // The parent gets its own copy of the bytes (transferred), so the event's listeners keep theirs.
@@ -608,7 +608,7 @@ async function fetchWasm(): Promise<Response> {
     appVersion: APP_VERSION,
     base: new URL('./', import.meta.url),
     chunkArg: chunkArgument(),
-    warn: (message) => console.warn(`ibisOffice: ${message}`),
+    warn: (message) => console.warn(`office: ${message}`),
     onProgress: (loaded, total) => {
       if (progress) {
         progress.style.display = 'block';
@@ -619,7 +619,7 @@ async function fetchWasm(): Promise<Response> {
       if (loaded >= total) {
         progress?.classList.add('starting');
         if (statusText) {
-          statusText.textContent = ja ? 'ibisOffice を起動しています…' : 'Starting XploreSuite…';
+          statusText.textContent = ja ? 'XploreSuite を起動しています…' : 'Starting XploreSuite…';
         }
       }
     },
@@ -672,7 +672,7 @@ async function fetchWasm(): Promise<Response> {
   }
   progress?.classList.add('starting');
   if (statusText) {
-    statusText.textContent = ja ? 'ibisOffice を起動しています…' : 'Starting XploreSuite…';
+    statusText.textContent = ja ? 'XploreSuite を起動しています…' : 'Starting XploreSuite…';
   }
   // Let the browser paint the full bar and the new text before the page
   // gets busy compiling and starting the app.

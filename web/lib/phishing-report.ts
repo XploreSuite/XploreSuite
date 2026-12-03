@@ -27,6 +27,7 @@ import type { SettingsPolicy } from '@/lib/admin/types';
 import { DEFAULT_ORGANISATION_POLICY, type PhishingReportFormat } from '@/lib/admin/organisation-policy';
 import { emailExportFilename } from '@/lib/download-filename';
 import { sortIdentities } from '@/lib/identity-order';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /** RFC 9051 §2.3.2: the user reported the message as phishing. */
 export const PHISHING_KEYWORD = '$phishing';
@@ -73,7 +74,7 @@ export function reportSubject(subject: string | undefined | null): string {
 /** The short text of a forwarded report. English: it is read by the security team, not the user. */
 export function reportText(reporter: { name?: string; email: string }): string {
   const who = reporter.name?.trim() ? `${reporter.name.trim()} <${reporter.email}>` : reporter.email;
-  return `Reported as phishing by ${who} with Bulwark.\r\nThe reported message is attached unchanged.\r\n`;
+  return `Reported as phishing by ${who} with ${XS_PRODUCT}.\r\nThe reported message is attached unchanged.\r\n`;
 }
 
 /** The identity a report goes out from: the login's own address first. */

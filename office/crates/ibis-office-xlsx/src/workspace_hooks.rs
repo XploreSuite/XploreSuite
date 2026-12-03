@@ -268,7 +268,7 @@ impl SlideEditor {
 
             // Guide lines while dragging
             if let Some(drag) = self.sheet_state().and_then(|s| s.split_drag) {
-                let guide_color = rgb(crate::shell::sheet_metrics::SELECTION_COLOR);
+                let guide_color = rgb(crate::shell::sheet_metrics::selection_color());
                 let ws_origin = self.workspace_bounds.map_or(Point::default(), |b| b.origin);
                 let cur_x = drag.current.x - ws_origin.x;
                 let cur_y = drag.current.y - ws_origin.y;

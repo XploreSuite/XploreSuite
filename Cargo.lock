@@ -2567,6 +2567,7 @@ dependencies = [
  "mail-parser",
  "memchr",
  "shake",
+ "trc",
  "zeroize",
 ]
 

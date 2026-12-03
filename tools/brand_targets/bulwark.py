@@ -3,7 +3,7 @@
 
     python3 -I tools/apply-brand.py bulwark
 
-Writes only NEW files into web (no upstream file is rewritten here):
+Writes these files into web (new files, except the locale catalogs, rewritten in place):
   public/branding/xploresuite/        the shared shell bundle (served under the mount; the Lite
                                       Stalwart target rewrites every "/branding/ URL to the mount)
   app/xploresuite.css                 Bulwark's CSS variables (colours, fonts, radii) from the tokens,
@@ -12,12 +12,15 @@ Writes only NEW files into web (no upstream file is rewritten here):
   public/themes/xploresuite/theme.css the same variables in Bulwark's theme format (:root/.dark only)
   xploresuite/lite-config.json        merged over config.json by scripts/lite/lib.mjs (LITE_CONFIG_EXTRA)
   xploresuite/lite-policy.json        merged over policy.json (LITE_POLICY_EXTRA): built-in themes off
+  xploresuite/lite-readme.md          the bundle's LITE-README.md (scripts/lite/postbuild.mjs)
   xploresuite/overlay/                files copied OVER upstream assets in the disposable build copy
                                       only (tools/build-web.sh): logos, favicon, PWA icons
   xploresuite/overlay-src/            the SVGs the overlay's PNG logos are rendered from
+  locales/*/*.json                    upstream product names in catalog values -> brand names (in place)
 
-`python3 -I tools/brand_targets/bulwark.py rename <build-copy>` replaces the upstream product name
-in the build copy's locale catalogs (values only), so the shipped UI says XploreSuite Mail.
+`python3 -I tools/brand_targets/bulwark.py rename <build-copy>` runs the same catalog rewrite on the
+build copy (safety net for strings an upstream port brought in before apply-brand ran, and for an
+operator rebrand of brand.json).
 """
 import json
 import os
@@ -261,6 +264,8 @@ def apply(ctx):
     product = t["products"]["mail"]
     b = "/branding/xploresuite/"
     config = {
+        "_comment": f"{product} runtime configuration, generated from {t['name']}'s brand settings. "
+                    "Read-only inside the application bundle. An empty jmapServerUrl means the server that serves this page.",
         "appName": product,
         "faviconUrl": b + "favicon.svg",
         "appLogoLightUrl": b + "mark.svg",
@@ -275,12 +280,22 @@ def apply(ctx):
     }
     ctx.write(os.path.join(root, "xploresuite", "lite-config.json"), json.dumps(config, indent=2) + "\n")
     policy = {
-        "_comment": f"{t['name']}: Bulwark's built-in themes are off; the {t['name']} theme (themes.json) is the only one.",
+        "_comment": f"{t['name']}: the built-in themes are off; the {t['name']} theme (themes.json) is the only one.",
         "features": {"pluginsEnabled": False, "sidebarAppsEnabled": False},
         "themePolicy": {"disabledBuiltinThemes": BUILTIN_THEMES, "disabledThemes": [],
                         "defaultThemeId": THEME_ID, "defaultColorMode": None, "lockColorMode": False},
     }
     ctx.write(os.path.join(root, "xploresuite", "lite-policy.json"), json.dumps(policy, indent=2) + "\n")
+    # The bundle's README (scripts/lite/postbuild.mjs fills in {version} {commit} {buildId} {locales}).
+    ctx.write(os.path.join(root, "xploresuite", "lite-readme.md"),
+              f"# {product} {{version}} ({{commit}})\n\n"
+              f"The webmail of {t['name']} (mail, calendar, contacts and files) as an application bundle.\n"
+              f"{t['name']} serves it under a path of its own web listener; it talks to the same server's\n"
+              "JMAP, sign-in and token endpoints and needs no configuration.\n\n"
+              "Build: {buildId}\nLocales: {locales}\n\n"
+              f"Source code (AGPL-3.0): {t['sourceUrl']}\n"
+              "Licences and credits: LICENSE, NOTICE and THIRD_PARTY_LICENSES in this bundle, and\n"
+              "About & licences in the app.\n")
 
     # 4. The live-text wordmark (ctx.wordmark_html, styled by xs-tokens.css) for the TSX components.
     name = t["name"]
@@ -296,7 +311,10 @@ def apply(ctx):
     # 4b. The theme table + pre-paint script for the web runtime (web/components/ui/theme/).
     ctx.write(os.path.join(root, "components", "ui", "theme", "themes.generated.ts"), themes_ts(ctx))
 
-    # 5. Overlay for upstream asset files (applied to the build copy only).
+    # 5. Upstream product names in the source catalogs (web/locales, every language).
+    rebrand_catalogs(os.path.join(root, "locales"), t["name"], product, ctx.write)
+
+    # 6. Overlay for upstream asset files (applied to the build copy only).
     ov = os.path.join(root, "xploresuite", "overlay", "public")
     ctx.copy(os.path.join(dist, "favicon.svg"), os.path.join(ov, "branding", "Bulwark_Favicon.svg"))
     for name in ("Bulwark_Logo_Color.svg", "Bulwark_Logo_with_Lettering_Dark_Color.svg"):
@@ -321,52 +339,130 @@ def apply(ctx):
             _render(svg, png, 524, 128)
 
 
-# --- product name in the build copy's catalogs -------------------------------------------------
-RENAMES = [
-    (re.compile(r"\bBulwark Webmail\b"), "{mail}"),
-    (re.compile(r"\bBulwark Mail\b"), "{mail}"),
-    (re.compile(r"\bBulwark Lite\b"), "{mail}"),
-    (re.compile(r"\bBulwark\b(?!_)"), "{mail}"),
-]
+# --- product names in the locale catalogs ------------------------------------------------------
+# Upstream names in catalog VALUES (keys never change):
+#   Bulwark, Bulwark Webmail / Mail / Lite  -> products.mail ("XploreSuite Mail")
+#   Stalwart, Stalwart Mail (Server)        -> name ("XploreSuite"; the suite is the mail server)
+# Applied to web/locales in place by apply() (the source itself is rebranded; run it
+# again after tools/port-upstream.sh brings in new strings) and, as a safety net, to the build
+# copy by `bulwark.py rename` (tools/build-web.sh). The rewrite is text-level and only
+# touches the changed values, so the files keep upstream's layout and 3-way merges stay small.
+# Translations inflect the name; each language's endings are mapped to read right after the new
+# name (tests/brand-check.sh fails on anything left over).
+SOURCE_NAME, SOURCE_MAIL = "XploreSuite", "XploreSuite Mail"   # what the committed catalogs say
+_UPSTREAM = re.compile(
+    r"(?<![A-Za-z0-9_/.@])(?:(Bulwark(?:[ -](?:Webmail|Mail|Lite)(?!\w))?)|(Stalwart(?: Mail Server| Mail(?!\w))?))"
+    r"([^\W\d_]*)")
+_DOCS_LINK = re.compile(r'<a href="https?://(?:www\.)?bulwarkmail\.org[^"]*"[^>]*>.*?</a>', re.S)
+# endings glued to the name: (language, ending) -> ending after "<X> Mail" / after "<X>"
+_HU = {"ból": "ből", "hoz": "hez", "ján": "jén", "ját": "jét", "nak": "nek", "ot": "t", "ban": "ben"}
+_HU_VOWEL_INITIAL = "AEIOUÁÉÍÓÖŐÚÜŰX"                    # X reads "iksz"
+_KO_AFTER_CONSONANT = {"가": "이", "는": "은", "를": "을", "와": "과", "는요": "은요", "가요": "이요"}
 
 
-def _rename_value(v, mail):
-    if isinstance(v, str):
-        for pat, rep in RENAMES:
-            v = pat.sub(rep.format(mail=mail), v)
+def _ending(lang, ending, new_name, is_mail):
+    if not ending:
+        return ""
+    if lang in ("ja", "zh", "zh-TW", "th", "ar", "fa", "he", "mn", "el", "ru", "uk"):
+        return ending                                   # following text, not an inflection
+    if lang == "ko":
+        # "Mail" (메일) ends in a consonant; "XploreSuite" (…스위트) ends in a vowel like Bulwark/Stalwart
+        if is_mail:
+            for a, b in sorted(_KO_AFTER_CONSONANT.items(), key=lambda kv: -len(kv[0])):
+                if ending.startswith(a):
+                    return b + ending[len(a):]
+        return ending
+    if lang in ("cs", "sk", "pl", "sl", "hr", "lv", "lt", "ro"):
+        return ""                                       # case ending dropped: the name stays nominative
+    if lang == "et":
+        return "'" + ending                             # Estonian: XploreSuite Mail'i, XploreSuite'is
+    if lang == "hu":
+        e = _HU.get(ending, ending)
+        return e if is_mail else "-" + e                # …Mailhez; XploreSuite-ben (silent final e)
+    if ending == "s":                                   # genitive s (de, nl, sv, nb, nn, da)
+        return "s"
+    raise ValueError(f"no rule for the ending {ending!r} in language {lang!r}")
+
+
+def _drop_docs_sentence(v):
+    """Upstream links its online docs (bulwarkmail.org) from a few messages. We have no such page:
+    drop the sentence that carries the link (it is always the last one)."""
+    m = _DOCS_LINK.search(v)
+    if not m:
         return v
-    if isinstance(v, dict):
-        return {k: _rename_value(x, mail) for k, x in v.items()}
-    if isinstance(v, list):
-        return [_rename_value(x, mail) for x in v]
+    head = v[:m.start()]
+    cut = max(head.rfind(". "), head.rfind("。"), head.rfind("? "), head.rfind("! "))
+    if cut < 0:
+        cut = head.rstrip().rfind(" ") if " " in head.strip() else -1   # Thai: no full stops
+        return head[:cut].rstrip() if cut > 0 else head.rstrip()
+    return head[:cut + 1].rstrip()
+
+
+def rebrand_value(v, lang, name, mail):
+    v = _drop_docs_sentence(v)
+
+    def sub(m):
+        is_mail = m.group(1) is not None
+        new = mail if is_mail else name
+        return new + _ending(lang, m.group(3), new, is_mail)
+    v = _UPSTREAM.sub(sub, v)
+    if lang == "hu" and name[:1].upper() in _HU_VOWEL_INITIAL:   # "a Bulwark" -> "az XploreSuite"
+        v = re.sub(r"(?<![\w])([Aa]) (" + re.escape(name) + r")", r"\1z \2", v)
+    if (name, mail) != (SOURCE_NAME, SOURCE_MAIL):       # an operator rebrand of brand.json
+        v = v.replace(SOURCE_MAIL, mail)
+        v = re.sub(r"(?<![A-Za-z0-9_/.@])" + re.escape(SOURCE_NAME) + r"(?![\w])", name, v)
     return v
 
 
-def rename_catalogs(build_dir, mail):
+_JSON_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"(\s*:)?')
+
+
+def rebrand_catalog_text(raw, lang, name, mail):
+    """Rewrite the string VALUES of one catalog file (keys and layout untouched)."""
+    def sub(m):
+        if m.group(2):                                  # a key
+            return m.group(0)
+        old = json.loads('"' + m.group(1) + '"')
+        new = rebrand_value(old, lang, name, mail)
+        if new == old:
+            return m.group(0)
+        return json.dumps(new, ensure_ascii=False)
+    return _JSON_STRING.sub(sub, raw)
+
+
+def rebrand_catalogs(locales_dir, name, mail, write):
+    """write(path, text) stores a changed file; returns the number of changed files."""
     count = 0
-    locales = os.path.join(build_dir, "locales")
-    for dirpath, _dirs, files in os.walk(locales):
-        for name in files:
-            if not name.endswith(".json"):
+    for lang in sorted(os.listdir(locales_dir)):
+        d = os.path.join(locales_dir, lang)
+        if not os.path.isdir(d):
+            continue
+        for fn in sorted(os.listdir(d)):
+            if not fn.endswith(".json"):
                 continue
-            path = os.path.join(dirpath, name)
-            with open(path, encoding="utf-8") as f:
+            path = os.path.join(d, fn)
+            with open(path, encoding="utf-8", newline="") as f:   # upstream catalogs are CRLF
                 raw = f.read()
-            if "Bulwark" not in raw:
-                continue
-            data = _rename_value(json.loads(raw), mail)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-                f.write("\n")
-            count += 1
+            new = rebrand_catalog_text(raw, lang, name, mail)
+            if new != raw:
+                json.loads(new)                         # still valid JSON
+                write(path, new)
+                count += 1
     return count
+
+
+def rename_catalogs(build_dir, name, mail):
+    def write(path, text):
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+    return rebrand_catalogs(os.path.join(build_dir, "locales"), name, mail, write)
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] != "rename":
         sys.exit("usage: bulwark.py rename <bulwark build copy>")
-    # The product name as apply() wrote it into the generated config (no brand file read here).
+    # The names as apply() wrote them into the generated config (no brand file read here).
     with open(os.path.join(sys.argv[2], "xploresuite", "lite-config.json"), encoding="utf-8") as f:
-        product = json.load(f)["appName"]
-    n = rename_catalogs(sys.argv[2], product)
-    print(f"bulwark.py: product name replaced in {n} catalog file(s)")
+        cfg = json.load(f)
+    n = rename_catalogs(sys.argv[2], cfg["loginCompanyName"], cfg["appName"])
+    print(f"bulwark.py: product names replaced in {n} catalog file(s)")

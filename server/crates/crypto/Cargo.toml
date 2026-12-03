@@ -3,7 +3,7 @@ name = "crypto"
 description = "OpenPGP and S/MIME encryption, key validation and signature verification"
 version = "1.2.2"
 edition = "2024"
-license = "AGPL-3.0-only OR LicenseRef-SEL"
+license = "AGPL-3.0-only"
 publish = false
 
 [dependencies]
@@ -14,6 +14,7 @@ encodify = "1.0"
 hashify = "0.3"
 mail-parser = { version = "1.0", features = ["full_encoding"] }
 memchr = "2"
+trc = { path = "../trc" } # XploreSuite: product name (trc::brand_name!)
 shake = { version = "0.1", default-features = false }
 zeroize = "1.9"
 

@@ -133,7 +133,7 @@ impl SlideEditor {
                         .size(px(8.))
                         .bg(rgb(0xffffff))
                         .border_2()
-                        .border_color(rgb(super::sheet_ui::SELECTION_COLOR)),
+                        .border_color(rgb(super::sheet_ui::selection_color())),
                 )
                 .child(
                     canvas(

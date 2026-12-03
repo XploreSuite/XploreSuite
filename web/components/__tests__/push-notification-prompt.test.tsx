@@ -175,7 +175,7 @@ describe("PushNotificationPrompt", () => {
     render(<PushNotificationPrompt />);
     await advancePromptDelay();
 
-    expect(mocks.translate).toHaveBeenCalledWith("title", { appName: "Bulwark" });
+    expect(mocks.translate).toHaveBeenCalledWith("title", { appName: "XploreSuite Mail" });
   });
 
   it("enables push through the existing web-push flow", async () => {

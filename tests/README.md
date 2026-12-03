@@ -17,11 +17,14 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 | `port-tool` | `port-tool-test.sh`: upstream-map path mapping both ways; `tools/port-upstream.sh` dry run, clean apply at mapped paths, merge-by-hand files, conflict rollback (stash + `.conflicts.diff`) on a synthetic mirror under `build/port-tool-test/` | git |
 | `egress` | `egress-check.sh`: no third-party hosts in runtime code or built artifacts | a build for the artifact part |
 | `design-tokens` | `check-design-tokens.py`: no hard-coded colours, font families or motion outside the component library and generated token files | python3 |
+| `brand` | `brand-check.sh` (`brand_check.py`): no Stalwart/Bulwark/ibisOffice name a user can see in the locale catalogs (`web/locales`, every language), the built bundles (`build/web/*.zip`) and a live 127.0.0.1 session with dev instance A (live checks SKIPPED, not passed, when it is not running) | python3; a build for the bundle part; dev instance A for the live part |
 | `rust` | `cargo test` of every crate of the one Cargo workspace (`server/` crates, then `office/` crates), one crate at a time with `CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 -j 4`, stopping before a crate when free disk is below `XS_MIN_FREE_GB` (reported NOT RUN, section fails). Office crates whose unit tests embed test data that is not in ibisOffice's public repository are reported as `upstream-missing-fixtures` (their integration and doc tests still run) | Rust; macOS (GPUI's Linux backend needs X11/Wayland dev packages); disk |
+| `office-brand` | `ibis-branding-check.sh`: no ibisOffice name or logo outside the editor's About in the built wasm, the `www` JS and the UI text tables; saved .docx/.xlsx/.pptx name XploreSuite (one native `cargo test -p ibis-formats --lib xploresuite_`) | a WASM build for the wasm part; Rust |
 | `office-host` | `office/www/test`: the editor's TypeScript host, compiled with `www/tsconfig.test.json`, run with `node --test` (headless) | node, `npm ci` in `office/` |
 | `web-unit` | the web app's one vitest suite (`npm run test:unit`; mail, calendar, contacts, files, settings, admin console) in a staged copy | node, `npm ci` (or `XS_WEB_NODE_MODULES`) |
 | `web-e2e` | the web app's one Playwright suite (`npm run test:e2e`; headless Chromium, 127.0.0.1 only) | Playwright Chromium |
 | `protocol-e2e` | `e2e/run.sh`: a throwaway server from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE, wrong-password rejections, the embedded web bundles. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
+| `office-live` | `e2e/office-browser.cjs`: office documents in Files in headless Chromium against the running dev instance A on localhost:8080 (open/edit/save/reload a .docx, new spreadsheet, conflict, read-only share); SKIP when it is not up | Playwright from the web build copy; dev instance A |
 
 ### Where the test sources live
 
@@ -43,7 +46,10 @@ Individual scripts:
 
 - `license-check.sh`: licence gate, fails closed (exit 1 on a finding, exit 2 if the check itself
   cannot run; an error never counts as a pass). No Stalwart Enterprise (SEL-only) code anywhere:
-  no SEL-only licence identifier in any form (only dual AGPL expressions), no SEL licence file or
+  in the working tree, and in every commit from the AGPL-only relabel (`STRICT_FROM`, 2026-12-03)
+  on, no mention of the SEL licence identifier at all (dual expressions included) except the
+  election sentence in `server/MODIFICATIONS.md` and `web/admin/MODIFICATIONS.md`; in older commits, `<dir>` mode
+  and artifacts, no SEL-only licence identifier in any form (dual AGPL expressions allowed); no SEL licence file or
   licence text, no `enterprise` Cargo feature, no SEL-only WebUI modules or their fingerprints, no
   reference to upstream's prebuilt WebUI download, no submodules. The script header lists every
   check, the allowlist (exact path + pattern, with the reason) and the known pre-existing history.

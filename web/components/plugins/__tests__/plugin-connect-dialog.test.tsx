@@ -133,7 +133,7 @@ describe('connect dialog', () => {
   it('names the app as configured, and Bulwark on a stock install', async () => {
     const first = render(<PluginConnectDialog />);
     const result = open('signin');
-    expect(screen.getByText(/intro_signin /)).toHaveTextContent('"appName":"Bulwark"');
+    expect(screen.getByText(/intro_signin /)).toHaveTextContent('"appName":"XploreSuite Mail"');
     first.unmount();
 
     appName.value = 'Acme Mail';

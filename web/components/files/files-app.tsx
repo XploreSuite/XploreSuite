@@ -50,6 +50,10 @@ import { ImportEmlDialog } from "@/components/files/import-eml-dialog";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { resolveConflictsInTurn, type ConflictAnswer, type UploadConflictResolver } from "@/lib/files-upload-conflicts";
 import { useWopiStatus, canWopiOpen, fileExtension } from "@/hooks/use-wopi-status";
+// XploreSuite: office documents open in the XploreSuite editor inside Files (no WOPI).
+import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, withOfficeParams } from "@/components/xploresuite/office/xs-office";
+import { XsOfficeHome, XsOfficeHost, XsOfficeNewBar, useXsOfficeHome } from "@/components/xploresuite/office/xs-office-host";
+import { isTrashLocation as isTrashParent } from "@/lib/files-trash";
 import { apiFetch } from "@/lib/browser-navigation";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useStrictestDevices } from "@/hooks/use-device-policy";
@@ -174,8 +178,17 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const [infoFile, setInfoFile] = useState<string | null>(null);
   // WOPI document editing (#425): name of the file open in the editor overlay.
   const [editFile, setEditFile] = useState<string | null>(null);
-  const wopiStatus = useWopiStatus(filesEnabled);
+  const wopiStatus = useXsOfficeStatus(useWopiStatus(filesEnabled));
+  const xsOffice = isXsOfficeEnabled();
+  const [officeHome, setOfficeHome] = useXsOfficeHome();
   const isOfficeEditable = useCallback((name: string) => canWopiOpen(wopiStatus, name), [wopiStatus]);
+  // XploreSuite: "Edit" of a document in the list opens it in the XploreSuite editor, by its node.
+  useEffect(() => {
+    if (!xsOffice || !editFile) return;
+    const r = resources.find((x) => x.name === editFile);
+    if (r) openInXsOffice(r.id, r.name);
+    setEditFile(null);
+  }, [xsOffice, editFile, resources]);
 
   // Check auth on mount – skip when already authenticated so that navigating
   // between routes doesn't retrigger checkAuth's transient `{ client: null,
@@ -669,6 +682,8 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   // A document format the editor can create starts from a blank template
   // and opens in the editor (#1393); any other name is an empty text file.
   const handleCreateFile = useCallback(async (name: string) => {
+    // XploreSuite: a new document, spreadsheet or presentation is made by the editor and saved here.
+    if (createInXsOffice(name, useFileStore.getState().currentParentId)) return;
     try {
       const ext = fileExtension(name);
       let template: Blob | undefined;
@@ -923,10 +938,12 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
     const resource = previewedName ? resources.find((r) => r.name === previewedName) : undefined;
     return resource ? resourceToView(resource, currentPath) : null;
   }, [previewedName, resources, currentPath]);
+  // XploreSuite: the folder's permalink keeps the office editor's and start view's address (?edit=, ?office=).
+  const xsFilesLinkPath = useMemo(() => withOfficeParams(filesLinkPath), [filesLinkPath]);
   useDeepLinkUrl(
     isEmbedded
-      ? (isFocusedProTab ? filesLinkPath : null)
-      : proInterfaceActive ? null : filesLinkPath,
+      ? (isFocusedProTab ? xsFilesLinkPath : null)
+      : proInterfaceActive ? null : xsFilesLinkPath,
   );
 
   const currentFilesAccountId = useFileStore((s) => s.currentAccountId);
@@ -1098,7 +1115,19 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                 <AppMain embedded={isEmbedded} heading={tSidebar("files")} className="flex items-center justify-center h-full">
                   <p className="text-sm text-muted-foreground">{t("not_available")}</p>
                 </AppMain>
+              ) : xsOffice && officeHome ? (
+                <XsOfficeHome
+                  kind={officeHome}
+                  client={storeClient}
+                  parentStoreId={useFileStore.getState().currentParentId}
+                  onBrowse={() => setOfficeHome(null)}
+                  refreshKey={resources.length}
+                />
               ) : (
+                <>
+                {xsOffice && !isTrashParent(useFileStore.getState().currentParentId) && (
+                  <XsOfficeNewBar parentStoreId={useFileStore.getState().currentParentId} />
+                )}
                 <FileBrowser
                   currentPath={currentPath}
                   resources={resources}
@@ -1162,6 +1191,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                   appActionFor={appActionFor}
                   onShared={handleShared}
                 />
+                </>
               )}
             </div>
           </div>
@@ -1223,8 +1253,11 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
         );
       })()}
 
+      {/* XploreSuite: the office editor of this page (and its ?edit= address). */}
+      {xsOffice && <XsOfficeHost client={storeClient} onChanged={() => void refresh()} />}
+
       {/* WOPI document editor overlay (#425) */}
-      {editFile && (() => {
+      {editFile && !xsOffice && (() => {
         const editResource = resources.find(r => r.name === editFile);
         if (!editResource) return null;
         // A node shared with the user opens in its owner's account, by its

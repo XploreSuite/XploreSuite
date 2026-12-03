@@ -66,7 +66,18 @@ html.xs-has-bar header.sticky.top-0 {{ top: var(--xs-bar-h); }}
 html.xs-has-bar aside.sticky.top-0, html.xs-has-bar nav.sticky.top-0 {{ top: var(--xs-bar-h); }}
 /* fixed panels placed under the console header (sidebar, its mobile overlay): also below the bar */
 html.xs-has-bar .fixed.top-16 {{ top: calc(var(--xs-bar-h) + 4rem); }}
-"""
+""" + motion_css(ctx)
+
+
+def motion_css(ctx):
+    """Motion from the theme tokens (--xs-dur-*, --xs-ease-* in xs-tokens.css): the same mapping as the
+    webmail's (tools/brand_targets/bulwark.py _motion_css), loaded from there so the two never differ:
+    Tailwind's defaults, duration-N and ease-* utilities, the enter/exit animations, reduced motion."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("brand_target_bulwark_motion", os.path.join(os.path.dirname(__file__), "bulwark.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return "/* motion: the theme's durations and easings */\n" + mod._motion_css(ctx)
 
 
 def brand_logo_tsx(ctx):

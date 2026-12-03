@@ -4,7 +4,7 @@
 //! The preview of ツールバーのカスタマイズ (GitHub issue #241): the toolbar as the order makes it, drawn as the real one is, whose
 //! buttons are dragged to the left and right to change the order. The button held floats (it stays on the toolbar's line, and
 //! follows the pointer's height when it is lifted a toolbar's height above the bar); a neighbour slides aside when the held
-//! button's centre passes the neighbour's centre, with the move animation the rows of a list have (`REORDER_MOVE_MS`). While a button
+//! button's centre passes the neighbour's centre, with the move animation the rows of a list have (`reorder_move`). While a button
 //! is held a trash circle shows in the dialog; dropped in it, the button is taken out.
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::component::h_flex;
 use gpui_kit::*;
 
-use crate::chrome::data_table::{REORDER_MOVE_MS, lifted_row_shadow, reorder_ease};
+use crate::chrome::data_table::{lifted_row_shadow, reorder_ease, reorder_move};
 use crate::chrome::{APP_BG, TOOLBAR_BG, ToolButton, ToolItem, tool_item};
 use crate::i18n::text;
 use crate::editor::SlideEditor;
@@ -321,7 +321,7 @@ impl SlideEditor {
             bar = bar.child(if was != want {
                 slot.with_animation(
                     SharedString::from(format!("toolbar-preview-slide-{j}-{moves}")),
-                    Animation::new(std::time::Duration::from_millis(REORDER_MOVE_MS)).with_easing(reorder_ease),
+                    Animation::new(reorder_move()).with_easing(reorder_ease),
                     move |el, t| el.left(px(x + was + (want - was) * t)),
                 )
                 .into_any_element()

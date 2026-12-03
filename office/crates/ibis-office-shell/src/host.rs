@@ -75,11 +75,13 @@ pub struct HostFailure {
     pub message: Option<String>,
     /// Lead the user to 名前を付けて保存 (absent: by the reason, `offers_save_as`).
     pub offer_save_as: Option<bool>,
+    /// XploreSuite: the host has already told the user (its own dialog): the editor only notes it in the status bar.
+    pub silent: bool,
 }
 
 impl HostFailure {
     pub fn new(reason: HostReason, message: impl Into<String>) -> Self {
-        Self { reason, message: Some(message.into()), offer_save_as: None }
+        Self { reason, message: Some(message.into()), offer_save_as: None, silent: false }
     }
 
     /// Whether 名前を付けて保存 is offered next: what the host said, else yes for a file that cannot be written where it is.
@@ -1033,6 +1035,7 @@ mod js_host {
             reason: HostReason::parse(&get_string(answer, "reason").unwrap_or_default()),
             message: get_string(answer, "message"),
             offer_save_as: get_bool(answer, "offerSaveAs"),
+            silent: get_bool(answer, "silent").unwrap_or(false),
         }
     }
 

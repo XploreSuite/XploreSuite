@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 const COLLAPSED_THEME_COUNT = 3;
 import { toast } from '@/stores/toast-store';
 import { usePolicyStore } from '@/stores/policy-store';
+import { XS_NAME } from "@/components/xploresuite/xs-brand.generated";
 
 /**
  * The theme gallery. On its own it is a section; `embedded` draws only the
@@ -115,7 +116,7 @@ export function ThemesSettings({ embedded }: { embedded?: boolean } = {}) {
               <ThemeCard
                 key="default"
                 name={t('default_name')}
-                author="Bulwark"
+                author={XS_NAME}
                 isDefaultTheme
                 variants={['light', 'dark']}
                 isDark={isDark}

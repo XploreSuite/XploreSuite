@@ -417,7 +417,7 @@
     },
     "security": {
       "description": "Đổi mật khẩu và bảo vệ tài khoản",
-      "not_available": "Bạn không thể thay đổi cài đặt bảo mật cho máy chủ thư này tại đây. Máy chủ có thể không cho phép. Xem <a href=\"https://bulwarkmail.org/docs/guides/account-security\" class=\"underline hover:opacity-80\" target=\"_blank\">tài liệu</a> để biết thêm.",
+      "not_available": "Bạn không thể thay đổi cài đặt bảo mật cho máy chủ thư này tại đây. Máy chủ có thể không cho phép.",
       "password": {
         "error_title": "Mật khẩu của bạn chưa được thay đổi",
         "error_mismatch": "Hai mật khẩu mới không giống nhau. Hãy nhập lại.",
@@ -470,7 +470,7 @@
         "remove_error": "Không thể xóa khóa công khai. Hãy thử lại."
       },
       "link_device": {
-        "description": "Đăng nhập vào ứng dụng Bulwark Mail trên điện thoại mà không cần nhập mật khẩu. Điện thoại có phiên đăng nhập riêng. Nếu đăng xuất tại đây, điện thoại vẫn giữ trạng thái đăng nhập.",
+        "description": "Đăng nhập vào ứng dụng XploreSuite Mail trên điện thoại mà không cần nhập mật khẩu. Điện thoại có phiên đăng nhập riêng. Nếu đăng xuất tại đây, điện thoại vẫn giữ trạng thái đăng nhập.",
         "error": "Không thể tạo mã. Hãy thử lại.",
         "password_prompt": "Nhập mật khẩu để xác nhận đó là bạn. Mật khẩu không được gửi đến điện thoại.",
         "error_not_signed_in": "Bạn đã được đăng xuất. Hãy đăng nhập lại rồi liên kết điện thoại.",

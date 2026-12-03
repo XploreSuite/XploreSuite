@@ -1,3 +1,6 @@
+> **Modified version.** This is Stalwart WebUI v2.1.2 as modified by XploreSuite (Stalwart Enterprise
+> code removed, AGPL-3.0-only). Changes and dates: [MODIFICATIONS.md](MODIFICATIONS.md).
+
 <p align="center">
     <a href="https://stalw.art">
     <img src="./img/logo-red.svg" height="150">
@@ -136,13 +139,19 @@ Additionally you may purchase a subscription to obtain priority support from Sta
 
 ## License
 
-This project is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License v1 (SELv1)**:
+This copy is licensed under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only; as
+published by the Free Software Foundation), see [LICENSES/AGPL-3.0-only.txt](./LICENSES/AGPL-3.0-only.txt).
+The AGPL is a free software license that ensures your freedom to use, modify, and distribute the
+software, with the condition that any modified versions of the software must also be distributed
+under the same license.
 
-- The [GNU Affero General Public License v3.0](./LICENSES/AGPL-3.0-only.txt) is a free software license that ensures your freedom to use, modify, and distribute the software, with the condition that any modified versions of the software must also be distributed under the same license. 
-- The [Stalwart Enterprise License v1 (SELv1)](./LICENSES/LicenseRef-SEL.txt) is a proprietary license designed for commercial use. It offers additional features and greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements. 
+Upstream Stalwart WebUI is dual-licensed (AGPL-3.0 or the proprietary Stalwart Enterprise License).
+No Enterprise-licensed code is included here, so the Enterprise License does not apply to this copy.
+XploreSuite elects the AGPL option: upstream's dual-licence notices in file headers were relabelled
+to `AGPL-3.0-only` (see [MODIFICATIONS.md](MODIFICATIONS.md)).
 
-Each file in this project contains a license notice at the top, indicating the applicable license(s). The license notice follows the [REUSE guidelines](https://reuse.software/) to ensure clarity and consistency. The full text of each license is available in the [LICENSES](./LICENSES/) directory.
-  
+Each file in this project contains a license notice at the top, indicating the applicable license(s). The license notice follows the [REUSE guidelines](https://reuse.software/) to ensure clarity and consistency. The full text of each license used in this copy is available in the [LICENSES](./LICENSES/) directory.
+
 ## Copyright
 
 Copyright (C) 2024, Stalwart Labs LLC

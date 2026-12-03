@@ -47,7 +47,6 @@ img.freepik.com                    example  avatars of the mock server only
 raw.githubusercontent.com      off        ibis desktop: version.txt (update.rs) and the public lists (desktop default); the web build uses assets/resources/ (denied in artifacts)
 
 # ---- links and help references ---------------------------------------------------------------------
-license.stalw.art              link       admin UI (web/admin EnterpriseUpsell dialog): enterprise trial link; the dialog opens only from enterprise-locked items, which this edition hides; never fetched
 sievepad.com                   link       admin UI Sieve editor "Debug" button: opens sievepad.com in a new tab with a copy of the script, after a warning dialog; user action only (docs/egress.md #25)
 github.com                     link       project, issue and licence links; the webui/release download addresses are tracked in docs/egress.md
 bulwarkmail.org                link       Bulwark docs links and the User-Agent comment of the server build

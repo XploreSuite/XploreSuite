@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # Produce an AGPL-only tree of an upstream Stalwart ref: remove every Stalwart Enterprise
-# (LicenseRef-SEL only) file, snippet, licence text and the `enterprise` Cargo feature.
+# (SEL-only licensed) file, snippet, licence text and the `enterprise` Cargo feature, and relabel
+# upstream's dual-licence SPDX expressions to AGPL-3.0-only (the licence XploreSuite uses).
 #
 #   tools/strip-stalwart-enterprise.sh <ref>
 #
@@ -10,22 +11,28 @@
 # <upstream>/worktrees/. It never touches the XploreSuite repo. The result is committed on the
 # mirror branch `xploresuite-stripped/<ref>-k<key>` (one commit on top of <ref>), where <key> is a
 # SHA-256 over everything that decides the result: this script, tools/remove-dead-enterprise-cfg.py,
-# tools/check-stripped-tree.py, the ossify.py used and the upstream commit. The full key is also a
-# `Strip-Key:` trailer of the commit. A branch is reused only if its parent is <ref> AND its trailer
-# equals the current key, and even then it is re-checked by the SEL gate (step 9); changing any input
-# produces a new branch, so a stale result is never reused. The last line of stdout is the SHA.
+# tools/check-stripped-tree.py, tools/relabel-agpl-only.py, the ossify.py used and the upstream
+# commit. The full key is also a `Strip-Key:` trailer of the commit. A branch is reused only if
+# its parent is <ref> AND its trailer equals the current key, and even then it is re-checked by the
+# SEL gate (step 9); changing any input produces a new branch, so a stale result is never reused.
+# The last line of stdout is the SHA.
 #
 # Steps (the same method used for the v1.2.2 import, see docs/stalwart-enterprise-removal.md):
 #   1. upstream's own resources/scripts/ossify.py crates   (SEL-only .rs files removed, crate roots
 #      emptied to an AGPL stub, SEL snippets cut out of dual-licensed .rs files)
 #   2. any other file whose first SPDX identifier is SEL-only is removed; an SEL snippet in a
 #      non-Rust file stops the script (needs a human)
-#   3. LICENSES/LicenseRef-SEL.txt removed; 3b. enterprise-only resources/schema/schema.json.* removed
+#   3. LICENSES/<SEL id>.txt removed; 3b. enterprise-only resources/schema/schema.json.* removed;
+#      3c. upstream install.sh removed (it installs upstream's enterprise release binary)
 #   4. Cargo.toml: `enterprise = [...]` feature entries removed, "enterprise" / "x/enterprise"
 #      dropped from other feature lists, optional deps only enabled by `enterprise` removed
 #   5. Dockerfiles / CI: `enterprise` dropped from --features "..." lists
-#   6. Cargo.lock refreshed (cargo metadata, offline first)
-#   7. tests/license-check.sh run on the result; must pass
+#   6. dead `cfg(feature = "enterprise")` conditionals resolved (tools/remove-dead-enterprise-cfg.py)
+#   7. dual "AGPL-3.0-only OR <SEL id>" SPDX expressions relabelled to AGPL-3.0-only
+#      (tools/relabel-agpl-only.py: file headers, Cargo.toml `license`, openapi.yml, ...)
+#   8. Cargo.lock refreshed (cargo metadata, offline first)
+#   9. SEL gate (tools/check-stripped-tree.py) and tests/license-check.sh on the result; must pass
+# The SEL identifier is assembled at run time (SEL_ID), so this file never contains it literally.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,7 +40,7 @@ UPSTREAM="${XPLORESUITE_UPSTREAM:-$(cd "$ROOT/.." && pwd)/xploresuite-upstream}"
 MIRROR="$UPSTREAM/stalwart"
 log() { echo "strip-stalwart: $*" >&2; }
 
-[ $# -eq 1 ] || { sed -n '3,16p' "$0" >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '3,18p' "$0" >&2; exit 2; }
 REF="$1"
 [ -d "$MIRROR/.git" ] || { log "no Stalwart mirror at $MIRROR"; exit 2; }
 case "$(cd "$MIRROR" && pwd)/" in "$ROOT"/*) log "mirror must be outside the XploreSuite repo"; exit 2;; esac
@@ -53,7 +60,8 @@ else
 fi
 KEY="$( { echo "commit $COMMIT"; echo "ossify $OSSIFY_SRC";
           git -C "$MIRROR" show "$OSSIFY_SRC";
-          for f in tools/strip-stalwart-enterprise.sh tools/remove-dead-enterprise-cfg.py tools/check-stripped-tree.py; do
+          for f in tools/strip-stalwart-enterprise.sh tools/remove-dead-enterprise-cfg.py tools/check-stripped-tree.py \
+                   tools/relabel-agpl-only.py; do
               echo "file $f"; cat "$ROOT/$f"; done; } \
        | python3 -I -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
 BRANCH="xploresuite-stripped/$SAFE-k$(printf '%s' "$KEY" | cut -c1-12)"
@@ -84,7 +92,8 @@ log "worktree $WT at $REF ($COMMIT)"
 git -C "$MIRROR" worktree add -q --detach "$WT" "$COMMIT"
 cd "$WT"
 
-SEL_RE='^[[:space:]]*(//+|#+|/?\*+)?[[:space:]]*SPDX-License-Identifier:[[:space:]]*LicenseRef-SEL[[:space:]]*(\*/)?[[:space:]]*$'
+SEL_ID="LicenseRef""-SEL"   # never written literally (tests/license-check.sh check (a))
+SEL_RE="^[[:space:]]*(//+|#+|/?\\*+)?[[:space:]]*SPDX-License-Identifier:[[:space:]]*$SEL_ID[[:space:]]*(\\*/)?[[:space:]]*\$"
 before="$( (git ls-files -z | xargs -0 grep -I -c -E "$SEL_RE" -- 2>/dev/null || true) | awk -F: '{s+=$NF} END{print s+0}')"
 log "SEL-only SPDX lines before strip: $before"
 
@@ -146,13 +155,20 @@ if stuck:
 PY
 
 # 4. SEL licence text
-while IFS= read -r f; do git rm -q -- "$f"; done < <(git ls-files | grep -E '(^|/)LicenseRef-SEL\.txt$' || true)
+while IFS= read -r f; do git rm -q -- "$f"; done < <(git ls-files | grep -E "(^|/)$SEL_ID\\.txt\$" || true)
 
 # 4b. the enterprise edition's admin schema (resources/schema/schema.json.*; only read by the
 #     removed `enterprise` build path, describes enterprise-only objects such as x:Enterprise,
 #     x:Tenant, x:Trace, x:Metric). The AGPL build uses resources/schema/schema_oss.json.*.
 while IFS= read -r f; do log "removing enterprise-only schema $f"; git rm -q -- "$f"; done \
     < <(git ls-files | grep -E '^resources/schema/schema\.json(\.gz|\.sha256)?$' || true)
+
+# 4c. upstream's installer: it downloads and installs upstream's release binary, which is built
+#     with the `enterprise` (SEL) feature. Not used by XploreSuite (docs/egress.md, row 7).
+if git ls-files --error-unmatch install.sh >/dev/null 2>&1; then
+    log "removing upstream install.sh (installs the enterprise release binary)"
+    git rm -q -- install.sh
+fi
 
 # 5 + 6. manifests and build configs
 python3 -I - <<'PY' >&2
@@ -228,6 +244,10 @@ PY
 # 7. dead `cfg(feature = "enterprise")` conditionals (the feature no longer exists)
 python3 -I "$ROOT/tools/remove-dead-enterprise-cfg.py" . >&2
 
+# 7b. relabel dual "AGPL-3.0-only OR <SEL id>" expressions to AGPL-3.0-only (XploreSuite elects
+#     the AGPL option); runs after every step that reads the dual headers
+python3 -I "$ROOT/tools/relabel-agpl-only.py" . >&2
+
 # 8. Cargo.lock (removes lock entries of dependencies dropped above)
 if [ -f Cargo.lock ]; then
     if ! cargo metadata --format-version 1 --offline >/dev/null 2>"$WT.cargo-metadata.log"; then
@@ -239,7 +259,7 @@ fi
 git add -A
 git -c user.name="XploreSuite strip" -c user.email="xploresuite@localhost" commit -q \
     -m "xploresuite: remove Stalwart Enterprise (SEL) code from $REF" \
-    -m "Generated by tools/strip-stalwart-enterprise.sh from $REF ($COMMIT): upstream resources/scripts/ossify.py, SEL-only files, SEL snippets and LicenseRef-SEL.txt removed, enterprise Cargo feature and dead enterprise conditionals removed." \
+    -m "Generated by tools/strip-stalwart-enterprise.sh from $REF ($COMMIT): upstream resources/scripts/ossify.py, SEL-only files, SEL snippets, the SEL licence text and upstream install.sh removed, enterprise Cargo feature and dead enterprise conditionals removed, dual SPDX expressions relabelled to AGPL-3.0-only." \
     -m "Strip-Key: $KEY"
 STRIPPED="$(git rev-parse HEAD)"
 

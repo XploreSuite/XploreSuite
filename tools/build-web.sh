@@ -93,6 +93,7 @@ COMMIT=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)
   LITE_CONFIG_EXTRA="$SRC/xploresuite/lite-config.json" \
   LITE_POLICY_EXTRA="$SRC/xploresuite/lite-policy.json" \
   NEXT_PUBLIC_XS_DIRECT_SIGN_IN=1 \
+  NEXT_PUBLIC_XS_OFFICE_URL=/office/ \
   GIT_COMMIT="$COMMIT" \
   "$NODE_BIN/node" scripts/lite/build.mjs --target=stalwart --skip-prepare
 ) >"$LOGS/webmail-brand-build.log" 2>&1 || { tail -40 "$LOGS/webmail-brand-build.log"; echo "build failed"; exit 1; }

@@ -158,12 +158,15 @@ pub fn parse_input_from(text: &str, date1904: bool, source: InputSource) -> Type
         let has_date = n.abs() >= 1.0 || t.contains(['/', '年', '月']);
         let parts = t.split(['/', '-']).filter(|p| !p.is_empty()).count();
         // Two parts that are this year's month and day (`9/30`), not a month and a year.
+        // XploreSuite: the regional defaults (crate::regional) give the order and the codes; nothing set, the upstream ones.
+        let regional = crate::regional::current();
         let this_year_day = {
             let (y, _, d) = crate::eval::convert::date_from_serial(n as i64, date1904);
-            y == crate::eval::convert::current_year() && t.split(['/', '-']).filter(|p| !p.is_empty()).nth(1).and_then(|p| p.trim().parse::<u32>().ok()) == Some(d)
+            let day_at = if regional.date_order == DateOrder::Dmy { 0 } else { 1 };
+            y == crate::eval::convert::current_year() && t.split(['/', '-']).filter(|p| !p.is_empty()).nth(day_at).and_then(|p| p.trim().parse::<u32>().ok()) == Some(d)
         };
         let format = match (has_date, has_time) {
-            (true, true) => "yyyy/m/d h:mm",
+            (true, true) => regional.short_date_time,
             (false, true) if t.to_ascii_uppercase().contains("AM") || t.to_ascii_uppercase().contains("PM") => {
                 if t.matches(':').count() >= 2 { "h:mm:ss AM/PM" } else { "h:mm AM/PM" }
             }
@@ -180,10 +183,10 @@ pub fn parse_input_from(text: &str, date1904: bool, source: InputSource) -> Type
             _ if t.contains('年') => "yyyy\"年\"m\"月\"",
             _ if t.contains('月') => "m\"月\"d\"日\"",
             // 9/30: this year's; the year is not shown.
-            _ if parts == 2 && this_year_day => "m\"月\"d\"日\"",
+            _ if parts == 2 && this_year_day => regional.day_month,
             // Sep/32, 2/29 (February 2029): Excel shows month and year as `Sep-32`.
             _ if parts == 2 => "mmm-yy",
-            _ => "yyyy/m/d",
+            _ => regional.short_date,
         };
         return Typed::Value(CellValue::Number(n), Some(format));
     }
@@ -226,7 +229,7 @@ pub fn number_edit_text(n: f64, code: &str, date1904: bool) -> String {
         if !show_date && !(show_time && (has_time || !has_date)) {
             return plain();
         }
-        let date = || crate::numfmt::format_text_only(&CellValue::Number(serial), "yyyy/m/d", date1904);
+        let date = || crate::numfmt::format_text_only(&CellValue::Number(serial), crate::regional::current().short_date, date1904); // XploreSuite: was "yyyy/m/d"
         let time = || format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60);
         return match (show_date, show_time) {
             (true, true) => format!("{} {}", date(), time()),

@@ -50,26 +50,35 @@ fn fill_submenu(menus: &mut Menus, id: &str, items: Vec<MenuEntry>) {
 const THEME_NAMES: [&str; 10] = ["_xlsx.background-1", "_xlsx.text-1", "_xlsx.background-2", "_xlsx.text-2", "_xlsx.accent-1", "_xlsx.accent-2", "_xlsx.accent-3", "_xlsx.accent-4", "_xlsx.accent-5", "_xlsx.accent-6"];
 pub(super) const FILLS: &[(&str, u32)] = &[("_xlsx.light-yellow", 0xfff2cc), ("_shell.light-green", 0xe2efda), ("_shell.light-blue", 0xddebf7), ("_xlsx.light-orange", 0xfce4d6), ("_xlsx.light-gray", 0xededed), ("_shell.yellow", 0xffff00), ("_shell.green", 0x92d050), ("_shell.blue", 0x9bc2e6), ("_shell.gray", 0xbfbfbf), ("_xlsx.black", 0x000000)];
 pub(super) const COLORS: &[(&str, u32)] = &[("_xlsx.black", 0x000000), ("_shell.dark-red", 0xc00000), ("_shell.red", 0xff0000), ("_shell.orange", 0xffc000), ("_shell.yellow", 0xffff00), ("_shell.light-green", 0x92d050), ("_shell.green", 0x00b050), ("_shell.light-blue", 0x00b0f0), ("_shell.blue", 0x0070c0), ("_shell.dark-blue", 0x002060), ("_shell.purple", 0x7030a0), ("_shell.white", 0xffffff)];
-/// Number formats of 表示形式の詳細 (123 ▼).
-pub(crate) const NUMBER_FORMATS: &[(&str, &str)] = &[
-    ("_xlsx.general", "General"),
-    ("_xlsx.number", "#,##0"),
-    ("_xlsx.number-2-decimal-places-2", "#,##0.00"),
-    ("_xlsx.currency", "\"¥\"#,##0;\"¥\"\\-#,##0"),
-    ("_xlsx.accounting", "_ \"¥\"* #,##0_ ;_ \"¥\"* \\-#,##0_ ;_ \"¥\"* \"-\"_ ;_ @_ "),
-    ("docx.field.date", "yyyy/m/d"),
-    ("_xlsx.date-year-month-day", "yyyy\"年\"m\"月\"d\"日\""), // i18n-ok（表示形式の書式コード（ファイルに保存される値））
-    ("docx.field.time", "h:mm"),
-    ("_xlsx.percentage", "0%"),
-    ("_xlsx.fraction", "# ?/?"),
-    ("_xlsx.scientific", "0.00E+00"),
-    ("_xlsx.text", "@"),
-];
+/// Number formats of 表示形式の詳細 (123 ▼). XploreSuite: the currency, accounting and date codes are the user's locale's
+/// (`ibis_calc::regional`; nothing set, the upstream ¥ and year/month/day ones).
+pub(crate) fn number_formats() -> [(&'static str, &'static str); 12] {
+    let r = ibis_calc::regional::current();
+    [
+        ("_xlsx.general", "General"),
+        ("_xlsx.number", "#,##0"),
+        ("_xlsx.number-2-decimal-places-2", "#,##0.00"),
+        ("_xlsx.currency", r.currency_format),
+        ("_xlsx.accounting", r.accounting_format),
+        ("docx.field.date", r.short_date),
+        ("_xlsx.date-year-month-day", r.long_date),
+        ("docx.field.time", "h:mm"),
+        ("_xlsx.percentage", "0%"),
+        ("_xlsx.fraction", "# ?/?"),
+        ("_xlsx.scientific", "0.00E+00"),
+        ("_xlsx.text", "@"),
+    ]
+}
 
 /// The Material icon of a number format of [`NUMBER_FORMATS`] (shown in the toolbar's 123 menu and in the format pane's 表示形式
 /// drop-down); a code that is not in the list is the user-defined one.
 pub(crate) fn number_format_icon(code: &str) -> &'static str {
+    let r = ibis_calc::regional::current();
     match code {
+        c if c == r.currency_format => "payments",
+        c if c == r.accounting_format => "account_balance",
+        c if c == r.short_date => "calendar_month",
+        c if c == r.long_date => "event",
         "General" => "123",
         "#,##0" => "numbers",
         "#,##0.00" => "decimal_increase",
@@ -1803,7 +1812,7 @@ pub(crate) fn shape_highlight_color_menu(editor: &SlideEditor) -> Vec<MenuEntry>
 pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     let style = editor.current_style();
     let format = |change: StyleChange| move |this: &mut SlideEditor, _: &mut Window, cx: &mut Context<SlideEditor>| this.format_cells(change.clone(), cx);
-    let mut number_menu: Vec<MenuEntry> = NUMBER_FORMATS.iter().map(|&(name, code)| MenuItem::new("xlsx.number-format", crate::shell::i18n::text(name)).icon(number_format_icon(code)).checked(style.number_format == code).on(format(StyleChange::NumberFormat(code.into()))).into()).collect();
+    let mut number_menu: Vec<MenuEntry> = number_formats().iter().map(|&(name, code)| MenuItem::new("xlsx.number-format", crate::shell::i18n::text(name)).icon(number_format_icon(code)).checked(style.number_format == code).on(format(StyleChange::NumberFormat(code.into()))).into()).collect();
     number_menu.push(MenuEntry::Separator);
     number_menu.push(MenuItem::tr("xlsx.number-format-custom").icon(number_format_icon("")).on(|this, window, cx| this.open_custom_format(window, cx)).into());
     let default_font = style.font.clone().unwrap_or_else(|| "游ゴシック".into()); // i18n-ok（既定のフォント名（スタイルに保存される値））
@@ -1880,8 +1889,10 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     vec![
         // A split button as Excel's: the left half is the accounting format of the currency last chosen (¥ at first),
         // the ▼ has the currencies and その他の会計表示形式….
-        ToolButton::text("currency", "¥", "_shell.accounting-number-format")
-            .menu(vec![
+        // XploreSuite: the button's symbol and the default line are the locale's currency (`ibis_calc::regional`); a currency the list
+        // has no line for gets one of its own at the top.
+        ToolButton::text("currency", ibis_calc::regional::current().currency_symbol, "_shell.accounting-number-format")
+            .menu(regional_currency_line(&style.number_format).into_iter().chain([
                 currency_item("xlsx.currency.jpy", "¥", 0, &style.number_format),
                 currency_item("xlsx.currency.usd", "$", 2, &style.number_format),
                 currency_item("xlsx.currency.gbp", "£", 2, &style.number_format),
@@ -1890,8 +1901,8 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
                 currency_item("xlsx.currency.chf", "CHF", 2, &style.number_format),
                 MenuEntry::Separator,
                 MenuItem::tr("xlsx.currency.more").on(|this, window, cx| this.open_custom_format(window, cx)).into(),
-            ])
-            .last_used(editor, "currency", |i| i.id != "xlsx.currency.more", |i| i.id == "xlsx.currency.jpy", false)
+            ]).collect())
+            .last_used(editor, "currency", |i| i.id != "xlsx.currency.more", |i| i.id == regional_currency_id(), false)
             .into(),
         ToolButton::new("percent", "percent", "_shell.percent-style").click(format(StyleChange::NumberFormat("0%".into()))).into(),
         ToolButton::new("comma", "ibis/comma-style", "_shell.comma-style").click(format(StyleChange::NumberFormat("#,##0".into()))).into(),
@@ -5370,6 +5381,30 @@ mod tests {
         assert_eq!(step_decimals("0.0%", false), "0%");
         assert_eq!(step_decimals("\"¥\"#,##0;\"¥\"\\-#,##0", true), "\"¥\"#,##0.0;\"¥\"\\-#,##0.0");
     }
+}
+
+/// XploreSuite: the currency button's line of the locale's currency: the list's own line for ¥ $ £ € CHF, else this id.
+fn regional_currency_id() -> &'static str {
+    match ibis_calc::regional::current().currency_code {
+        "JPY" => "xlsx.currency.jpy",
+        "USD" => "xlsx.currency.usd",
+        "GBP" => "xlsx.currency.gbp",
+        "EUR" => "xlsx.currency.eur",
+        "CNY" => "xlsx.currency.cny",
+        "CHF" => "xlsx.currency.chf",
+        _ => "xlsx.currency.regional",
+    }
+}
+
+/// The line of the locale's currency when the list has none (`₹ INR`).
+fn regional_currency_line(current: &str) -> Option<MenuEntry> {
+    let r = ibis_calc::regional::current();
+    if regional_currency_id() != "xlsx.currency.regional" {
+        return None;
+    }
+    let code = ibis_calc::regional::accounting_code(r.currency_symbol, r.currency_decimals);
+    let label = crate::shell::i18n::format("xlsx.currency.regional", &[("symbol", &r.currency_symbol), ("code", &r.currency_code)]);
+    Some(MenuItem::new("xlsx.currency.regional", label).checked(current == code).on(move |this, _, cx| this.format_cells(StyleChange::NumberFormat(code.clone()), cx)).into())
 }
 
 /// An item of the ¥ button's menu: the accounting number format of `symbol` with `decimals` decimal places, checked

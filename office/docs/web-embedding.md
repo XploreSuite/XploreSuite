@@ -203,7 +203,7 @@ What `attachIframe` returns (`IbisOfficeHandle`):
 
 ### Functions you give (`host`)
 
-Each one is optional and returns a `Promise`. A failure is `{ ok: false, reason, message?, offerSaveAs? }`; `reason` is `locked`, `conflict`, `readOnly`, `noPermission`, `notFound`, `exists`, `tooLarge`, `unauthorized`, `network` or `other`; `message` is shown to the user (you decide the language).
+Each one is optional and returns a `Promise`. A failure is `{ ok: false, reason, message?, offerSaveAs?, silent? }` (`silent: true`, an XploreSuite addition: you have already shown your own dialog, so the editor only notes the failure in its status bar, with no alert and no "save as"; the changes are kept); `reason` is `locked`, `conflict`, `readOnly`, `noPermission`, `notFound`, `exists`, `tooLarge`, `unauthorized`, `network` or `other`; `message` is shown to the user (you decide the language).
 
 | Function | When ibisOffice calls it | Receives | Returns on success |
 |---|---|---|---|

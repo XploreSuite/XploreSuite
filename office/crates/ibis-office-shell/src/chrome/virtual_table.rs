@@ -583,7 +583,7 @@ pub(crate) fn render(id: &'static str, height: f32, v: Virtual, editor: WeakEnti
                         Some((from, to, moves)) if from != to => line
                             .with_animation(
                                 SharedString::from(format!("{id}-slide-{i}-{moves}")),
-                                Animation::new(std::time::Duration::from_millis(super::data_table::REORDER_MOVE_MS)).with_easing(super::data_table::reorder_ease),
+                                Animation::new(super::data_table::reorder_move()).with_easing(super::data_table::reorder_ease),
                                 move |row, t| row.top(px((from as f32 + (to - from) as f32 * t) * height)),
                             )
                             .into_any_element(),

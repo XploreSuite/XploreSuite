@@ -2,7 +2,8 @@
 // deployment (APP_NAME) uses its own name; a stock install has the default
 // "Webmail", which says nothing in a list of entries, so it keeps naming the
 // account's server. (#1160)
+import { XS_NAME } from "@/components/xploresuite/xs-brand.generated";
 export function totpIssuer(appName: string | undefined | null): string {
   const name = appName?.trim();
-  return name && name !== 'Webmail' ? name : 'Stalwart';
+  return name && name !== 'Webmail' ? name : XS_NAME;
 }

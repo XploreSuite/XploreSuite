@@ -924,8 +924,10 @@ pub fn write_report(presentation: &Presentation) -> Result<(Vec<u8>, Report), Er
     g.rec_u16(0xE1, 0x04B0);
     g.rec_u16(0xC1, 0);
     g.rec(0xE2, &[]);
-    let mut writer = vec![4, 0, 0];
-    writer.extend(b"ibis");
+    // XploreSuite: WRITEACCESS names the program (was "ibis").
+    let app = ibis_doc_model::xploresuite_brand::APP_NAME.as_bytes();
+    let mut writer = vec![app.len() as u8, 0, 0];
+    writer.extend(app);
     writer.resize(112, b' ');
     g.rec(0x5C, &writer);
     g.rec_u16(0x42, 0x04B0);

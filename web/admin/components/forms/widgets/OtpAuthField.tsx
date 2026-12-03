@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { CopyButton } from '@admin/components/common/CopyButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { withBasePath } from '@/lib/browser-navigation';
 import { SECRET_MASK } from '@admin/lib/jmapUtils';
 import type { WidgetProps } from '@admin/components/forms/widgets/types';
 import type { FieldTypeObject } from '@admin/types/schema';
@@ -23,12 +24,15 @@ interface OtpAuthValue {
   otpCode?: string | null;
 }
 
-const STALWART_IMAGE_URL = 'https://stalw.art/img/favicon-32x32.png';
+// XploreSuite: the authenticator app shows the brand's own icon, served by this server (the web app's
+// branding folder under its mount), not an image fetched from the upstream project's website.
+const brandImageUrl = (): string =>
+  new URL(withBasePath('/branding/xploresuite/icon-192.png'), window.location.origin).href;
 
 function buildOtpAuthUrl(totp: OTPAuth.TOTP): string {
   const base = totp.toString();
   const sep = base.includes('?') ? '&' : '?';
-  return `${base}${sep}image=${encodeURIComponent(STALWART_IMAGE_URL)}`;
+  return `${base}${sep}image=${encodeURIComponent(brandImageUrl())}`;
 }
 
 function generateTotp(): { totp: OTPAuth.TOTP; url: string } {

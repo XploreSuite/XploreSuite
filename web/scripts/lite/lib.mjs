@@ -1617,9 +1617,9 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
     if (chosen === "dark" || chosen === "light") document.documentElement.className = chosen;
   } catch (e) {}
 
-  // Stalwart sends no X-Frame-Options or frame-ancestors for an Application:
+  // The server sends no X-Frame-Options or frame-ancestors for an Application:
   // inside another origin's frame the app would be open to clickjacking. Every
-  // frame above counts, not only the top one. A proxy in front of Stalwart
+  // frame above counts, not only the top one. A proxy in front of the server
   // that sends frame-ancestors decides instead: the browser has already
   // checked this frame against it (serverAllowsFraming).
   var isForeignFrame = ${isForeignFrame.toString()};
@@ -1670,7 +1670,7 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
     for (var j = 0; !preferred && j < langs.length; j++) preferred = pick(langs[j]);
     preferred = preferred || FALLBACK;
 
-    // Stalwart rewrote the base element to point at the Application's prefix.
+    // The server rewrote the base element to point at the Application's prefix.
     var mount = new URL(document.baseURI).pathname.replace(/[/]+$/, "");
     if (!/^([/][A-Za-z0-9._~-]+)?$/.test(mount)) {
       return fail(${inlineJson(appName)} + " cannot run under " + mount + "/: the mount prefix must be a single path segment such as /webmail.");
@@ -1767,7 +1767,7 @@ export function buildStalwartManifest({ appName }) {
   return {
     name: appName,
     short_name: appName,
-    description: `${appName} - webmail for Stalwart`,
+    description: appName, // XploreSuite: no server product name in the manifest
     start_url: "./",
     scope: "./",
     display: "standalone",

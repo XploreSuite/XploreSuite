@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{
@@ -126,7 +126,7 @@ impl<T: SessionStream> Session<T> {
             .await
             .filter(|g| !g.is_empty())
             .map(|g| format!("220 {}\r\n", g))
-            .unwrap_or_else(|| "220 XploreSuite ESMTP at your service.\r\n".to_string());
+            .unwrap_or_else(|| concat!("220 ", trc::brand_name!(), " ESMTP at your service.\r\n").to_string());
 
         self.write(greeting.as_bytes()).await.is_ok()
     }

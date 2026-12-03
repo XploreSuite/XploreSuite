@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 import { useCallback, useMemo, useState } from 'react';
@@ -276,7 +276,7 @@ export function BootstrapWizard() {
       <div className="space-y-3.5">
         <div className="flex flex-wrap items-end justify-between gap-4 px-1 pb-2 pt-3">
           <div>
-            <h1 className="page-title">{t('bootstrap.welcome', 'Welcome to Stalwart')}</h1>
+            <h1 className="page-title">{t('bootstrap.welcome', 'Welcome')}</h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
               {t('bootstrap.welcomeSubtitle', "Let's get your server set up.")}
             </p>

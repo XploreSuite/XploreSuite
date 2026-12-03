@@ -16,7 +16,12 @@ const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relatio
 pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
     match kind {
         Kind::Document => zip(&blank_docx_parts()),
-        Kind::Workbook => crate::csv::workbook_from("", "Sheet1"),
+        // XploreSuite: new sheets are in the locale's font (`ibis_calc::regional`): the bundled IBM Plex Sans 11 pt, 游ゴシック in Japanese.
+        Kind::Workbook => {
+            let r = ibis_calc::regional::current();
+            let font = if r.japanese { r.east_asian_font } else { r.body_font };
+            crate::csv::workbook_from_with_font("", "Sheet1", ',', Some(&crate::csv::CsvFont { name: font.into(), size_pt: 11.0 }))
+        }
         Kind::Presentation => crate::new_file::new_presentation(),
         Kind::Pdf => Ok(b"%PDF-1.4\n%%EOF\n".to_vec()),
     }
@@ -25,7 +30,13 @@ pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
 /// The parts of an empty Word document: one empty paragraph on an A4 page
 /// with Word's Japanese defaults (margins 35 mm top and 30 mm elsewhere, a
 /// line grid of 18 pt, 10.5 pt text in 游明朝).
+/// XploreSuite: that is the Japanese locale's (and nothing set's); another locale (`ibis_calc::regional`) gets Word's defaults
+/// for it: Letter or A4 with 1-inch margins, 11 pt text in the bundled font, the locale's language.
 fn blank_docx_parts() -> Vec<(&'static str, String)> {
+    let r = ibis_calc::regional::current();
+    if !r.japanese {
+        return regional_docx_parts(r);
+    }
     let content_types = format!(
         r#"{XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>"#
     );
@@ -50,6 +61,47 @@ fn blank_docx_parts() -> Vec<(&'static str, String)> {
         ("word/styles.xml", styles),
         ("word/settings.xml", settings),
     ]
+}
+
+/// XploreSuite: an empty Word document with the defaults of a locale that is not Japanese.
+fn regional_docx_parts(r: &ibis_calc::regional::Regional) -> Vec<(&'static str, String)> {
+    let mut parts = {
+        // The package structure is the same as the Japanese one: only its document, styles and settings change.
+        let mut ja = Vec::new();
+        for (name, xml) in [
+            ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>"#.to_string()),
+            ("_rels/.rels", format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{REL}/officeDocument" Target="word/document.xml"/></Relationships>"#)),
+            ("word/_rels/document.xml.rels", format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{REL}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="{REL}/settings" Target="settings.xml"/></Relationships>"#)),
+        ] {
+            ja.push((name, format!("{XML}{xml}")));
+        }
+        ja
+    };
+    let (width, height) = if r.letter_paper { (12240, 15840) } else { (11906, 16838) };
+    let font = xml_attr(r.body_font);
+    let lang = xml_attr(&r.tag);
+    let size = r.docx_half_points;
+    parts.push((
+        "word/document.xml",
+        format!(r#"{XML}<w:document xmlns:w="{W}" xmlns:r="{R}"><w:body><w:p/><w:sectPr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>"#),
+    ));
+    parts.push((
+        "word/styles.xml",
+        format!(
+            r#"{XML}<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:kern w:val="2"/><w:sz w:val="{size}"/><w:szCs w:val="{size}"/><w:lang w:val="{lang}" w:eastAsia="{lang}" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style><w:style w:type="numbering" w:default="1" w:styleId="NoList"><w:name w:val="No List"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/></w:style></w:styles>"#
+        ),
+    ));
+    parts.push((
+        "word/settings.xml",
+        format!(
+            r#"{XML}<w:settings xmlns:w="{W}"><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><w:themeFontLang w:val="{lang}"/></w:settings>"#
+        ),
+    ));
+    parts
+}
+
+fn xml_attr(text: &str) -> String {
+    text.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;")
 }
 
 fn zip(parts: &[(&str, String)]) -> Result<Vec<u8>, Error> {
@@ -84,6 +136,40 @@ mod tests {
         assert_eq!(p.text(), "新しい文書");
         // Saved unchanged: the same file.
         assert_eq!(opened.source.save(&opened.presentation, crate::SaveOptions::default()).unwrap(), data);
+    }
+
+    /// XploreSuite: a new document, workbook and presentation saved after a change name the product in docProps/app.xml
+    /// (`<Application>`); saved unchanged, the file stays the very file (no stamp). Run by tests/ibis-branding-check.sh.
+    #[test]
+    fn xploresuite_saved_files_name_the_product() {
+        let app = ibis_doc_model::xploresuite_brand::APP_NAME;
+        let application = |bytes: &[u8]| -> String {
+            let package = ibis_ooxml::Package::open(bytes.to_vec()).unwrap();
+            let xml = String::from_utf8(package.read("docProps/app.xml").expect("docProps/app.xml")).unwrap();
+            let start = xml.find("<Application>").expect("an Application element") + "<Application>".len();
+            xml[start..start + xml[start..].find("</Application>").unwrap()].to_string()
+        };
+        for kind in [Kind::Document, Kind::Workbook, Kind::Presentation] {
+            let opened = crate::open(blank_file(kind).unwrap()).unwrap();
+            let mut changed = opened.presentation.clone();
+            let title = Some("XploreSuite metadata check".to_string());
+            match kind {
+                Kind::Document => std::sync::Arc::make_mut(changed.flow.as_mut().unwrap()).properties.title = title,
+                Kind::Workbook => std::sync::Arc::make_mut(changed.workbook.as_mut().unwrap()).properties.title = title,
+                _ => changed.properties.title = title,
+            }
+            let saved = opened.source.save(&changed, crate::SaveOptions::default()).unwrap();
+            assert_eq!(application(&saved), app, "{kind:?}");
+        }
+    }
+
+    /// XploreSuite: the ODF and XLS writers name the product, not ibisOffice.
+    #[test]
+    fn xploresuite_writers_name_the_product() {
+        // The source of the writers (a cheap guard: the generators are strings in the code).
+        for (file, text) in [("odp_write.rs", include_str!("../../ibis-odf/src/odp_write.rs")), ("xls_write.rs", include_str!("xls_write.rs"))] {
+            assert!(!text.contains("<meta:generator>ibisOffice") && !text.contains("b\"ibis\""), "{file}");
+        }
     }
 
     /// A new workbook opens with one empty sheet.

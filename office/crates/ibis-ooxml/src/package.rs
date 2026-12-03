@@ -160,6 +160,12 @@ impl Package {
 
     /// Remove part `name` (and nothing else: its relationships part, content
     /// type override and the relationships to it are the caller's).
+    /// XploreSuite: whether anything was changed since the package was opened (a part written, added or removed). An unchanged
+    /// package saves as the very file it was opened from.
+    pub fn is_modified(&self) -> bool {
+        self.parts.len() != self.archive.entries().len() || self.parts.iter().enumerate().any(|(n, part)| !matches!(part.content, Content::Original(i) if i == n))
+    }
+
     pub fn remove(&mut self, name: &str) {
         if let Some(i) = self.index.remove(name) {
             self.parts.remove(i);

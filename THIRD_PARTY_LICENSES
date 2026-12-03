@@ -18,38 +18,38 @@ A. server  (release feature set of server/Dockerfile: sqlite postgres mysql rock
 ------------------------------------------------------------------------------
 First-party / vendored workspace members (40); licence as declared in
 Cargo.toml, the component licence is in server/LICENSE (see NOTICE):
-  calcard 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/calcard
+  calcard 1.2.2  [AGPL-3.0-only]  server/crates/calcard
   common 1.2.2  [not declared; component licence applies]  server/crates/common
   coordinator 1.2.2  [not declared; component licence applies]  server/crates/coordinator
-  crypto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/crypto
+  crypto 1.2.2  [AGPL-3.0-only]  server/crates/crypto
   dav 1.2.2  [not declared; component licence applies]  server/crates/dav
   dav-proto 1.2.2  [not declared; component licence applies]  server/crates/dav-proto
   directory 1.2.2  [not declared; component licence applies]  server/crates/directory
   email 1.2.2  [not declared; component licence applies]  server/crates/email
   event_macro 1.0.1  [not declared; component licence applies]  server/crates/trc/event-macro
   exchange 1.2.2  [not declared; component licence applies]  server/crates/exchange
-  exchange-proto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/exchange-proto
-  fdb 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/fdb
+  exchange-proto 1.2.2  [AGPL-3.0-only]  server/crates/exchange-proto
+  fdb 1.2.2  [AGPL-3.0-only]  server/crates/fdb
   groupware 1.2.2  [not declared; component licence applies]  server/crates/groupware
   http 1.2.2  [not declared; component licence applies]  server/crates/http
   http_proto 1.2.2  [not declared; component licence applies]  server/crates/http-proto
   imap 1.2.2  [not declared; component licence applies]  server/crates/imap
   imap_proto 1.2.2  [not declared; component licence applies]  server/crates/imap-proto
   jmap 1.2.2  [not declared; component licence applies]  server/crates/jmap
-  jmap-tools 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/jmap-tools
+  jmap-tools 1.2.2  [AGPL-3.0-only]  server/crates/jmap-tools
   jmap_proto 1.2.2  [not declared; component licence applies]  server/crates/jmap-proto
   managesieve 1.2.2  [not declared; component licence applies]  server/crates/managesieve
   nlp 1.2.2  [not declared; component licence applies]  server/crates/nlp
   pop3 1.2.2  [not declared; component licence applies]  server/crates/pop3
   registry 1.2.2  [not declared; component licence applies]  server/crates/registry
-  s3 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/s3
+  s3 1.2.2  [AGPL-3.0-only]  server/crates/s3
   scim 1.2.2  [not declared; component licence applies]  server/crates/scim
   scim-proto 1.2.2  [not declared; component licence applies]  server/crates/scim-proto
   services 1.2.2  [not declared; component licence applies]  server/crates/services
-  sieve-rs 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/sieve
-  smtp 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/smtp
-  smtp-proto 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/smtp-proto
-  smtp-report 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/smtp-report
+  sieve-rs 1.2.2  [AGPL-3.0-only]  server/crates/sieve
+  smtp 1.2.2  [AGPL-3.0-only]  server/crates/smtp
+  smtp-proto 1.2.2  [AGPL-3.0-only]  server/crates/smtp-proto
+  smtp-report 1.2.2  [AGPL-3.0-only]  server/crates/smtp-report
   spam-filter 1.2.2  [not declared; component licence applies]  server/crates/spam-filter
   store 1.2.2  [not declared; component licence applies]  server/crates/store
   telemetry 1.2.2  [not declared; component licence applies]  server/crates/telemetry
@@ -57,7 +57,7 @@ Cargo.toml, the component licence is in server/LICENSE (see NOTICE):
   trc 1.2.2  [not declared; component licence applies]  server/crates/trc
   types 1.2.2  [not declared; component licence applies]  server/crates/types
   utils 1.2.2  [not declared; component licence applies]  server/crates/utils
-  xploresuite 1.2.2  [AGPL-3.0-only OR LicenseRef-SEL]  server/crates/main
+  xploresuite 1.2.2  [AGPL-3.0-only]  server/crates/main
 
 Third-party crates (739); dev-only crates not listed: 6
   adler2 2.0.1  [0BSD OR MIT OR Apache-2.0]  https://github.com/oyvindln/adler2

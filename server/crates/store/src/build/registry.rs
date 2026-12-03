@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{
@@ -40,13 +40,13 @@ impl RegistryStore {
                         .collect::<String>();
                     eprintln!();
                     eprintln!("════════════════════════════════════════════════════════════");
-                    eprintln!("🔑 Stalwart bootstrap mode - temporary administrator account");
+                    eprintln!(concat!("🔑 ", trc::brand_name!(), " bootstrap mode - temporary administrator account"));
                     eprintln!();
                     eprintln!("   username: admin");
                     eprintln!("   password: {password}");
                     eprintln!();
                     eprintln!("Use these credentials to complete the initial setup at the");
-                    eprintln!("/admin web UI. Once setup is done, Stalwart will provision a");
+                    eprintln!(concat!("/admin web UI. Once setup is done, ", trc::brand_name!(), " will provision a"));
                     eprintln!("permanent administrator and this temporary account will no");
                     eprintln!("longer apply.");
                     eprintln!();

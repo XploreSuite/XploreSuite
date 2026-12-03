@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 #![warn(clippy::large_futures)]
@@ -16,7 +16,7 @@ use std::sync::LazyLock;
 pub mod core;
 pub mod op;
 
-static SERVER_GREETING: &str = "XploreSuite IMAP4rev2 at your service.";
+static SERVER_GREETING: &str = concat!(trc::brand_name!(), " IMAP4rev2 at your service.");
 
 const AUTH_CAPABILITIES: [AuthCapability; 3] = [
     AuthCapability::Disabled,

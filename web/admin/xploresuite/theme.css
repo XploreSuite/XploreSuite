@@ -67,3 +67,27 @@ html.xs-has-bar header.sticky.top-0 { top: var(--xs-bar-h); }
 html.xs-has-bar aside.sticky.top-0, html.xs-has-bar nav.sticky.top-0 { top: var(--xs-bar-h); }
 /* fixed panels placed under the console header (sidebar, its mobile overlay): also below the bar */
 html.xs-has-bar .fixed.top-16 { top: calc(var(--xs-bar-h) + 4rem); }
+/* motion: the theme's durations and easings */
+:root {
+  --default-transition-duration: var(--xs-dur-fast, 120ms);
+  --default-transition-timing-function: var(--xs-ease-standard);
+  --tw-animation-duration: var(--xs-dur-base, 180ms);
+  --ease-out: var(--xs-ease-enter); --ease-in: var(--xs-ease-exit); --ease-in-out: var(--xs-ease-standard);
+}
+:where(.animate-in, .animate-out) { animation-duration: var(--xs-dur-base); animation-timing-function: var(--xs-ease-enter); }
+:where(.animate-out) { animation-timing-function: var(--xs-ease-exit); }
+.duration-75 { transition-duration: var(--xs-dur-fast); animation-duration: var(--xs-dur-fast); }
+.duration-100 { transition-duration: var(--xs-dur-fast); animation-duration: var(--xs-dur-fast); }
+.duration-150 { transition-duration: var(--xs-dur-fast); animation-duration: var(--xs-dur-fast); }
+.duration-200 { transition-duration: var(--xs-dur-base); animation-duration: var(--xs-dur-base); }
+.duration-250 { transition-duration: var(--xs-dur-base); animation-duration: var(--xs-dur-base); }
+.duration-300 { transition-duration: var(--xs-dur-base); animation-duration: var(--xs-dur-base); }
+.duration-500 { transition-duration: var(--xs-dur-slow); animation-duration: var(--xs-dur-slow); }
+.duration-700 { transition-duration: var(--xs-dur-slow); animation-duration: var(--xs-dur-slow); }
+.duration-1000 { transition-duration: var(--xs-dur-slow); animation-duration: var(--xs-dur-slow); }
+.ease-out { transition-timing-function: var(--xs-ease-enter); }
+.ease-in { transition-timing-function: var(--xs-ease-exit); }
+.ease-in-out { transition-timing-function: var(--xs-ease-standard); }
+/* less motion: the tokens already shorten durations and drop transforms; also cap what upstream
+ * animates with its own literals */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: var(--xs-dur-fast) !important; transition-duration: var(--xs-dur-fast) !important; animation-iteration-count: 1 !important; } }

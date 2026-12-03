@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 import type { ReactNode } from 'react';
@@ -9,16 +9,13 @@ import { useTranslation } from '@admin/i18n';
 import { Check } from '@/components/icons';
 import { cn } from '@admin/lib/utils';
 import { CopyButton } from '@admin/components/common/CopyButton';
-import { DefaultLogo } from '@admin/components/common/Logo';
 import type { Fields } from '@admin/types/schema';
 
 export function WizardShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-20 flex h-16 items-center bg-background/80 px-6 backdrop-blur-md">
-        <DefaultLogo />
-      </header>
-      <main className="flex-1 overflow-auto px-4 pb-10 pt-4 sm:px-6">
+      {/* XploreSuite: no logo header here; the shared XploreSuite bar above shows the logo */}
+      <main className="flex-1 overflow-auto px-4 pb-10 pt-10 sm:px-6">
         <div className="mx-auto max-w-3xl">{children}</div>
       </main>
     </div>
@@ -76,7 +73,7 @@ export function SuccessScreen({
                   'bootstrap.credentialsCreated',
                   'Your administrator account has been created. Write these down now: the password will not be shown again.',
                 )
-              : t('bootstrap.configuredSuccessfully', 'Stalwart has been configured successfully.')}
+              : t('bootstrap.configuredSuccessfully', 'The server has been configured successfully.')}
           </p>
         </div>
       </div>
@@ -107,11 +104,11 @@ export function SuccessScreen({
           {hasCredentials
             ? t(
                 'bootstrap.nextStepBody',
-                'restart Stalwart for the new configuration to take effect. Once restarted, sign in with the credentials above to continue administering your server.',
+                'restart the server for the new configuration to take effect. Once restarted, sign in with the credentials above to continue administering your server.',
               )
             : t(
                 'bootstrap.nextStepBodyNoCredentials',
-                'restart Stalwart for the new configuration to take effect. No administrator account was created because accounts come from the external directory. Once restarted, sign in with the recovery administrator set in STALWART_RECOVERY_ADMIN and assign an administrator role to a directory account.',
+                'restart the server for the new configuration to take effect. No administrator account was created because accounts come from the external directory. Once restarted, sign in with the recovery administrator set in STALWART_RECOVERY_ADMIN and assign an administrator role to a directory account.',
               )}
         </p>
       </div>

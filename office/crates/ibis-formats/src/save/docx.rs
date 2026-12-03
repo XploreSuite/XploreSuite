@@ -8753,6 +8753,8 @@ pub(crate) fn write_app_properties(package: &mut Package, props: &ibis_doc_model
     let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"#);
     xml.push('\n');
     xml.push_str(r#"<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">"#);
+    // XploreSuite: the program that saved the file.
+    xml.push_str(&format!("<Application>{}</Application>", xml_escape(ibis_doc_model::xploresuite_brand::APP_NAME)));
     if let Some(c) = &props.company {
         xml.push_str(&format!("<Company>{}</Company>", xml_escape(c)));
     }
@@ -8762,6 +8764,48 @@ pub(crate) fn write_app_properties(package: &mut Package, props: &ibis_doc_model
     xml.push_str("</Properties>");
 
     package.set_bytes(&app_part, xml.into_bytes());
+    Ok(())
+}
+
+/// XploreSuite: every save that changes the file names the program that saved it, docProps/app.xml's `Application` (the product's name,
+/// `ibis_doc_model::xploresuite_brand::APP_NAME`): an existing part keeps everything else and gets its `Application` replaced (or
+/// added first); a package without one gets a minimal part.
+pub(crate) fn stamp_application(package: &mut Package) -> Result<(), Error> {
+    // A save that changed nothing gives back the file as it was (byte for byte): nothing to stamp.
+    if !package.is_modified() {
+        return Ok(());
+    }
+    const APP_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties";
+    const APP_TYPE: &str = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
+    let name = xml_escape(ibis_doc_model::xploresuite_brand::APP_NAME);
+    let app_part = package.relationships("")?.iter().find(|r| !r.external && r.kind.ends_with("/extended-properties")).map(|r| r.target.trim_start_matches('/').to_string());
+    let existing = app_part.as_deref().filter(|p| package.contains(p)).and_then(|p| package.read(p).ok()).and_then(|b| String::from_utf8(b).ok());
+    let xml = match existing {
+        Some(mut xml) => {
+            if let (Some(start), Some(end)) = (xml.find("<Application>"), xml.find("</Application>")) {
+                xml.replace_range(start + "<Application>".len()..end, &name);
+            } else if let Some(empty) = xml.find("<Application/>") {
+                xml.replace_range(empty..empty + "<Application/>".len(), &format!("<Application>{name}</Application>"));
+            } else if let Some(open) = xml.find("<Properties").and_then(|at| xml[at..].find('>').map(|e| at + e)) {
+                if xml[..open].ends_with('/') {
+                    // `<Properties .../>`: an empty part.
+                    xml.replace_range(open - 1..open + 1, &format!("><Application>{name}</Application></Properties>"));
+                } else {
+                    xml.insert_str(open + 1, &format!("<Application>{name}</Application>"));
+                }
+            } else {
+                return Ok(());
+            }
+            xml
+        }
+        None => format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><Application>{name}</Application></Properties>"),
+    };
+    let part = app_part.unwrap_or_else(|| "docProps/app.xml".to_string());
+    if !package.contains(&part) {
+        package.set_override(&part, APP_TYPE)?;
+        let _ = package.add_relationship("", APP_REL, &part, false);
+    }
+    package.set_bytes(&part, xml.into_bytes());
     Ok(())
 }
 

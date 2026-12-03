@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::core::{Session, StatusResponse};
@@ -14,7 +14,7 @@ impl<T: SessionStream> Session<T> {
         let op_start = Instant::now();
 
         let mut response = Vec::with_capacity(128);
-        response.extend_from_slice(b"\"IMPLEMENTATION\" \"XploreSuite ManageSieve\"\r\n");
+        response.extend_from_slice(concat!("\"IMPLEMENTATION\" \"", trc::brand_name!(), " ManageSieve\"\r\n").as_bytes());
         response.extend_from_slice(b"\"VERSION\" \"1.0\"\r\n");
         if !self.stream.is_tls() {
             response.extend_from_slice(b"\"STARTTLS\"\r\n");

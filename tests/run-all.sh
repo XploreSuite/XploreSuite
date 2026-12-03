@@ -15,10 +15,16 @@
 #                  missing; XS_EGRESS_SOURCE_ONLY=1 checks the source only, e.g. in CI before a build)
 #   design-tokens  tests/check-design-tokens.py: no hard-coded colours, fonts or motion outside the
 #                  component library and generated token files
+#   brand          tests/brand-check.sh: no Stalwart/Bulwark/ibisOffice/... a user can see in the locale
+#                  catalogs (all languages), the built bundles and a live 127.0.0.1 session with dev
+#                  instance A (live checks SKIPPED, not passed, when it isn't running)
 #   rust           `cargo test` of every crate of the one Cargo workspace (server/ and office/),
 #                  one crate at a time (CARGO_PROFILE_TEST_DEBUG=0, CARGO_INCREMENTAL=0, -j
 #                  XS_CARGO_JOBS), stopping before a crate when free disk is below XS_MIN_FREE_GB;
 #                  GPU/display-only tests skipped (RUST_SKIP below, each with its reason)
+#   office-brand   tests/ibis-branding-check.sh: no ibisOffice name/logo outside the editor's About in the
+#                  built wasm, www JS and the UI text tables; saved .docx/.xlsx/.pptx name XploreSuite
+#                  (a native `cargo test -p ibis-formats --lib xploresuite_`)
 #   office-host    office/www/test: the editor's TypeScript host, compiled with
 #                  tsconfig.test.json, run with `node --test` (headless, no browser)
 #   web-unit       the web app's one vitest suite (`npm run test:unit` in web/; jsdom, headless)
@@ -27,6 +33,8 @@
 #   protocol-e2e   tests/e2e/run.sh: throwaway server from the fixed path bin/xploresuite
 #                  (or $XS_TEST_BIN) on 127.0.0.1 high ports, SMTP/IMAP/JMAP/CalDAV/CardDAV/
 #                  FileNode/OAuth PKCE, and the embedded web bundles
+#   office-live    tests/e2e/office-browser.cjs: office documents in Files in headless Chromium (WebGPU)
+#                  against the running dev instance A on localhost:8080; SKIP when it is not up
 #
 # Environment:
 #   XS_BUILD                  build/output root (default <repo>/build); logs go to
@@ -53,14 +61,14 @@ LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
 
-ALL="licence port-tool egress design-tokens rust office-host web-unit web-e2e protocol-e2e"
+ALL="licence port-tool egress design-tokens brand rust office-brand office-host web-unit web-e2e protocol-e2e office-live"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) ONLY="${2//,/ }"; shift 2 ;;
         --skip) SKIP="${2//,/ }"; shift 2 ;;
         --list) echo "$ALL"; exit 0 ;;
-        -h|--help) sed -n '3,46p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,54p' "$0"; exit 0 ;;
         *) echo "run-all: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -136,7 +144,17 @@ run_design_tokens() {
     [ $rc -eq 0 ] && record design-tokens PASS 1 0 0 "${a:-0} allowlisted" || record design-tokens FAIL 0 "${v:-1}" 0 "see $log"
 }
 
-# -------------------------------------------------------------------------------- ----rust
+# ------------------------------------------------------------------------------------ brand
+run_brand() {
+    local log="$LOGS/brand.log" rc line p f s
+    "$ROOT/tests/brand-check.sh" >"$log" 2>&1; rc=$?
+    line="$(grep -E '^brand-check: passed=' "$log" | tail -1)"
+    p="$(echo "$line" | sed -n 's/.*passed=\([0-9]*\).*/\1/p')"; f="$(echo "$line" | sed -n 's/.*failed=\([0-9]*\).*/\1/p')"
+    s="$(echo "$line" | sed -n 's/.*skipped=\([0-9]*\).*/\1/p')"
+    [ $rc -eq 0 ] && record brand PASS "${p:-0}" 0 "${s:-0}" "" || record brand FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+}
+
+# ------------------------------------------------------------------------------------- rust
 # `cargo test` runs per workspace member, so one crate that cannot compile its tests does not
 # hide the others. ibis-office's public repository (v0.8.10) lacks some internal test data that
 # unit tests embed with include_str!/include_bytes! (test/editing/, test/fixtures/jtd/,
@@ -212,6 +230,15 @@ run_rust() {
     [ -n "$nospace" ] && { note="$note; NOT RUN (disk below ${XS_MIN_FREE_GB:-10} GB):$nospace"; broken="$broken$nospace"; }
     if [ "$F" -ne 0 ] || [ -n "$broken" ]; then record rust FAIL "$P" "$((F + $(echo $broken | wc -w)))" "$((I + nmiss + X))" "$note; logs $dir"
     else record rust PASS "$P" 0 "$((I + nmiss + X))" "$note"; fi
+}
+
+# ----------------------------------------------------------------------------- office-brand
+run_office_brand() {
+    local log="$LOGS/office-brand.log"
+    "$ROOT/tests/ibis-branding-check.sh" >"$log" 2>&1; local rc=$?
+    local p f s
+    p="$(grep -c '^PASS' "$log")"; f="$(grep -c '^FAIL' "$log")"; s="$(grep -c '^SKIP' "$log")"
+    [ $rc -eq 0 ] && record office-brand PASS "$p" "$f" "$s" "" || record office-brand FAIL "$p" "$f" "$s" "see $log"
 }
 
 # ------------------------------------------------------------------------------ office-host
@@ -322,6 +349,18 @@ run_protocol_e2e() {
     [ $rc -eq 0 ] && record protocol-e2e PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record protocol-e2e FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
+# ------------------------------------------------------------------------------ office-live
+# Office in Files in a real browser against the running dev instance A (localhost:8080, provisioned
+# by scripts/provision-dev.py): open/edit/save/reload a .docx, new spreadsheet, conflict, read-only share.
+run_office_live() {
+    local log="$LOGS/office-live.log" rc p f
+    /opt/homebrew/bin/node "$ROOT/tests/e2e/office-browser.cjs" >"$log" 2>&1; rc=$?
+    p="$(grep -c '^PASS ' "$log")"; f="$(grep -c '^FAIL ' "$log")"
+    if [ $rc -eq 2 ]; then record office-live SKIP 0 0 1 "$(grep -m1 '^SKIP' "$log")"
+    elif [ $rc -eq 0 ]; then record office-live PASS "$p" "$f" 0 ""
+    else record office-live FAIL "$p" "${f:-1}" 0 "see $log"; fi
+}
+
 # ------------------------------------------------------------------------------------- main
 echo "run-all: $(date -u +%FT%TZ) logs in $LOGS"
 for s in $ALL; do
@@ -332,11 +371,14 @@ for s in $ALL; do
         port-tool) run_port_tool ;;
         egress) run_egress ;;
         design-tokens) run_design_tokens ;;
+        brand) run_brand ;;
         rust) run_rust ;;
+        office-brand) run_office_brand ;;
         office-host) run_office_host ;;
         web-unit) run_web_unit ;;
         web-e2e) run_web_e2e ;;
         protocol-e2e) run_protocol_e2e ;;
+        office-live) run_office_live ;;
     esac
 done
 

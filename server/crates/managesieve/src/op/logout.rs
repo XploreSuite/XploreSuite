@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -16,6 +16,6 @@ impl<T: AsyncRead + AsyncWrite> Session<T> {
             Elapsed = trc::Value::Duration(0)
         );
 
-        Ok(StatusResponse::ok("XploreSuite ManageSieve bids you farewell.").into_bytes())
+        Ok(StatusResponse::ok(concat!(trc::brand_name!(), " ManageSieve bids you farewell.")).into_bytes())
     }
 }

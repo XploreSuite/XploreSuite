@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use encodify::base64::STANDARD;
@@ -12,7 +12,8 @@ use store::write::{AnyClass, AnyKey, BatchBuilder, ValueClass};
 use store::{IterateParams, Shape, Store, Subspace};
 
 const HELP: &str = concat!(
-    "Stalwart Server v",
+    trc::brand_name!(),
+    " Server v",
     env!("CARGO_PKG_VERSION"),
     r#" Data Store CLI
 

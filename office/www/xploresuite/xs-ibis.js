@@ -11,11 +11,30 @@
  *    (this tab or another) reaches the editor as the appearance 'change' event below, on which
  *    palette::follow re-reads data-xs-theme (xploresuite::theme_changed).
  *  - The first-run font download prompt (a Japanese font list fetched from GitHub) is off unless ?fd=1.
+ *  - Office is part of Files: opened inside XploreSuite Files (index.html?host=1 in an iframe of the webmail), the page
+ *    shows no bar of its own (the Files page around it has it). Opened directly (/office/), it goes to the office start
+ *    view in Files (the docs/sheets/slides hrefs of brand.json); ?new=<ext> there makes a new file in Files.
+ *    ?standalone=1 keeps the page (and its bar) where it is: screenshots, tests.
  */
 (function(){try{var d=document.documentElement,F={"calm-indigo":{"data-xs-rail":"icons","data-xs-app-tiles":"plain","data-xs-bar":"plain","data-xs-buttons":"rounded","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"},"crisp-grid":{"data-xs-rail":"icons","data-xs-app-tiles":"plain","data-xs-bar":"inverse","data-xs-buttons":"square","data-xs-shadows":"on","data-xs-density":"compact","data-xs-rail-bar":"on","data-xs-selection":"bar","data-xs-numbers":"tabular"},"friendly-rounded":{"data-xs-rail":"icons","data-xs-app-tiles":"colour","data-xs-bar":"plain","data-xs-buttons":"pill","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"},"bold-navy":{"data-xs-rail":"labelled","data-xs-app-tiles":"plain","data-xs-bar":"brand","data-xs-buttons":"rounded","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"on","data-xs-selection":"bar","data-xs-numbers":"proportional"},"paper-ink":{"data-xs-rail":"labelled","data-xs-app-tiles":"plain","data-xs-bar":"plain","data-xs-buttons":"rounded","data-xs-shadows":"off","data-xs-density":"spacious","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"}},D="calm-indigo",s=null,m=null;try{s=localStorage.getItem("xs-style");m=localStorage.getItem("xs-theme")}catch(e){}if(!s||!Object.prototype.hasOwnProperty.call(F,s))s=D;if(m!=='light'&&m!=='dark')m='system';var k=m==='dark'||(m==='system'&&!!window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=k?'dark':'light';d.setAttribute('data-xs-theme',s);d.setAttribute('data-xs-mode',r);d.classList.remove('light','dark');d.classList.add(r);d.style.colorScheme=r;var f=F[s];for(var a in f)d.setAttribute(a,f[a])}catch(e){}})();
 (function () {
   'use strict';
   var params = new URLSearchParams(location.search);
+  var HOME = {"docs": "/webmail/files?office=docs", "sheets": "/webmail/files?office=sheets", "slides": "/webmail/files?office=slides"};
+  var framed = false;
+  try { framed = window.parent !== window; } catch (e) { framed = true; }
+  if (params.get('host') === '1' && framed) {
+    // The shell sees this and mounts no bar; the canvas starts at the top of the frame.
+    window.XploreSuiteShell = { embedded: true, tokens: { apps: [] }, setSection: function () {} };
+    document.documentElement.style.setProperty('--xs-bar-h', '0px');
+  } else if (!framed && params.get('standalone') !== '1') {
+    var kind = (params.get('new') || '').toLowerCase();
+    var target = HOME[{ docx: 'docs', xlsx: 'sheets', pptx: 'slides' }[kind] || 'docs'];
+    if (target) {
+      location.replace(target + (kind && HOME[{ docx: 'docs', xlsx: 'sheets', pptx: 'slides' }[kind]] ? (target.indexOf('?') < 0 ? '?' : '&') + 'new=' + encodeURIComponent(kind) : ''));
+      return;
+    }
+  }
   if (!params.has('fd')) {
     window.ibisOfficeOptions = Object.assign({ fd: false }, window.ibisOfficeOptions || {});
   }

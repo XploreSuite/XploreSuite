@@ -19,7 +19,11 @@
  * extensions it uses are listed in the script's top-level one, where
  * Bulwark keeps them.
  */
-export const SERVER_RULES_BEGIN = '# --- Server rules (managed outside Bulwark) ---';
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+export const SERVER_RULES_BEGIN = `# --- Server rules (managed outside ${XS_PRODUCT}) ---`;
+// XploreSuite: the begin marker names the webmail; scripts written before the rebrand (or by a host
+// that follows upstream's documentation) say "Bulwark", so any name is accepted when reading.
+const SERVER_RULES_BEGIN_RE = /^# --- Server rules \(managed outside [^()\r\n]+\) ---$/;
 export const SERVER_RULES_END = '# --- End of server rules ---';
 
 /**
@@ -28,7 +32,7 @@ export const SERVER_RULES_END = '# --- End of server rules ---';
  * marker is missing, in which case `content` is returned as it is).
  */
 export function extractServerRules(content: string): { cleaned: string; serverRules: string } {
-  const begin = findMarkerLine(content, SERVER_RULES_BEGIN, 0);
+  const begin = findBeginLine(content);
   if (begin === -1) return { cleaned: content, serverRules: '' };
   const interiorStart = lineEnd(content, begin);
   const end = findMarkerLine(content, SERVER_RULES_END, interiorStart);
@@ -43,6 +47,18 @@ export function extractServerRules(content: string): { cleaned: string; serverRu
 /** The region as the generator writes it. */
 export function renderServerRules(serverRules: string): string[] {
   return [SERVER_RULES_BEGIN, serverRules.trim(), SERVER_RULES_END];
+}
+
+// The start of the first line that is a begin marker (surrounding blanks allowed), or -1.
+function findBeginLine(content: string): number {
+  let start = 0;
+  while (start <= content.length) {
+    const stop = lineEnd(content, start);
+    if (SERVER_RULES_BEGIN_RE.test(content.slice(start, stop).trim())) return start;
+    if (stop >= content.length) return -1;
+    start = stop;
+  }
+  return -1;
 }
 
 // The index of a line that is exactly `marker` (surrounding blanks allowed),

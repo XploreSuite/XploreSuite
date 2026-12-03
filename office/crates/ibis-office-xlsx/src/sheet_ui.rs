@@ -28,7 +28,7 @@ use super::sheet_tab_drag;
 use crate::shell::editor::{SlideEditor, SlideLayout, Tool, WorkspaceContent, sheet_of};
 
 // The headers' measures and the selection colours are shared with the window: shell/sheet_metrics.rs.
-pub use crate::shell::sheet_metrics::{COLUMN_HEADER_HEIGHT, ROW_HEADER_WIDTH, SELECTION_COLOR, row_header_width};
+pub use crate::shell::sheet_metrics::{COLUMN_HEADER_HEIGHT, ROW_HEADER_WIDTH, row_header_width, selection_color};
 use crate::ext::*;
 
 /// Dragging with ⌘ held to deselect (unselect) a rectangle of cells.
@@ -965,7 +965,7 @@ impl SlideEditor {
     /// The tabs of the worksheets along the bottom, as in Excel.
     pub(crate) fn render_sheet_tabs(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
-        let green = rgb(SELECTION_COLOR);
+        let green = rgb(selection_color());
         let (background, border, muted, hover) = (theme.background, theme.border, theme.muted_foreground, theme.muted);
         let drag = self.wb().tab_drag.as_ref().filter(|d| d.active);
         let positions = drag.map(|d| d.positions()).unwrap_or_default();
@@ -1355,7 +1355,7 @@ impl SlideEditor {
             // The column headers start below the outline's strip, the row headers right of it.
             let (col_top, col_h, row_left, row_w) = (o.y + gh, head_h - gh, o.x + gw, head_w - gw);
             let (background, line, text, selected, green) =
-                (rgb(HEADER_BACKGROUND), rgb(HEADER_LINE), rgb(HEADER_TEXT), rgb(HEADER_SELECTED), rgb(SELECTION_COLOR));
+                (rgb(HEADER_BACKGROUND), rgb(HEADER_LINE), rgb(HEADER_TEXT), rgb(HEADER_SELECTED), rgb(selection_color()));
             let ts_gen = (std::sync::Arc::as_ptr(window.text_system()) as usize as u64)
                 ^ crate::render::shape_view::fonts_generation().wrapping_mul(0xA24B_AED4_963E_E407);
             let label = |window: &mut Window, cx: &mut App, s: String, color: Rgba, x: Pixels, y: Pixels, w: Pixels, h: Pixels| {
@@ -1786,7 +1786,7 @@ impl SlideEditor {
                 .max_h(px(max_box_h + 1.0))
                 .overflow_hidden()
                 .border_1()
-                .border_color(rgb(SELECTION_COLOR))
+                .border_color(rgb(selection_color()))
                 // The wheel over a box of more lines than it shows scrolls them (not the sheet).
                 .on_scroll_wheel(cx.listener(move |_this, ev: &ScrollWheelEvent, _window, cx| {
                     if !overflows {
@@ -1950,7 +1950,7 @@ impl SlideEditor {
         if x1 <= x0 || y1 <= y0 {
             return None;
         }
-        let green = rgb(SELECTION_COLOR);
+        let green = rgb(selection_color());
         let editing_here = self.cell_edit().is_some_and(|e| e.slide == self.current_slide);
         // The cells cut, or copied (until Esc or typing: K0011), have a dashed outline.
         let outlined=self.sheet_state().is_some_and(|st|st.copy_outline);
@@ -2320,7 +2320,7 @@ impl SlideEditor {
                             .rounded(px(3.))
                             .border_1()
                             .border_color(rgb(0xA6A6A6))
-                            .when(primary, |d| d.bg(rgb(SELECTION_COLOR)).text_color(rgb(0xFFFFFF)))
+                            .when(primary, |d| d.bg(rgb(selection_color())).text_color(rgb(0xFFFFFF)))
                             .cursor_pointer()
                             .on_mouse_down(MouseButton::Left, cx.listener(move |this, _: &MouseDownEvent, _, cx| {
                                 cx.stop_propagation();

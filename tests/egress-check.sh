@@ -85,7 +85,7 @@ def note(host, where):
 
 # ---- 1. runtime source code ------------------------------------------------------
 SKIP_DIRS = {"tests", "test", "__tests__", "benches", "examples", "node_modules", "target", "docs", "integration",
-             "screenshots", "fixtures", "e2e", "smoke", ".upstream-unused", "pkg", "out", ".next"}
+             "screenshots", "fixtures", "e2e", "smoke", "pkg", "out", ".next"}
 SOURCES = [
     ("server/crates", (".rs",)),
     ("server/resources/html-templates", (".html", ".json")),

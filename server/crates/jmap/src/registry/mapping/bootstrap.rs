@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::registry::{
@@ -217,7 +217,9 @@ pub(crate) async fn bootstrap_set(
                         .with_property(Property::DataStore)
                         .with_description(concat!(
                             "The selected data store was created by an older version ",
-                            "or a different edition of Stalwart and cannot be used."
+                            "or a different edition of ",
+                            trc::brand_name!(),
+                            " and cannot be used."
                         )),
                 );
                 break;

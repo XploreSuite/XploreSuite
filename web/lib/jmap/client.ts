@@ -66,6 +66,7 @@ import { attachmentParts, HTML_PART_ID, relatedBodyStructure, repointAttachments
 import { addBodyMediaToAttachments } from "./body-media-attachments";
 import { isThreadingMessageId } from "@/lib/email-threading";
 import { HiddenFolderRegistry, splitHiddenFolders } from "@/lib/team-mailboxes/hidden-folders";
+import { XS_NAME, XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 // Cap for the follow-up Email/get issued when a displayed body part comes
 // back truncated at the normal 256000-byte limit (see refetchTruncatedBodyValues
@@ -6355,7 +6356,7 @@ export class JMAPClient implements IJMAPClient {
 
     const lines: string[] = [
       'BEGIN:VCALENDAR',
-      'PRODID:-//Bulwark Mail//Bulwark Webmail//EN',
+      `PRODID:-//${XS_NAME}//${XS_PRODUCT}//EN`,
       'VERSION:2.0',
       'CALSCALE:GREGORIAN',
       'METHOD:REPLY',
@@ -6544,7 +6545,7 @@ export class JMAPClient implements IJMAPClient {
 
     const lines: string[] = [
       'BEGIN:VCALENDAR',
-      'PRODID:-//Bulwark Mail//Bulwark Webmail//EN',
+      `PRODID:-//${XS_NAME}//${XS_PRODUCT}//EN`,
       'VERSION:2.0',
       'CALSCALE:GREGORIAN',
       'METHOD:REQUEST',
@@ -6722,7 +6723,7 @@ export class JMAPClient implements IJMAPClient {
 
     const lines: string[] = [
       'BEGIN:VCALENDAR',
-      'PRODID:-//Bulwark Mail//Bulwark Webmail//EN',
+      `PRODID:-//${XS_NAME}//${XS_PRODUCT}//EN`,
       'VERSION:2.0',
       'CALSCALE:GREGORIAN',
       'METHOD:CANCEL',

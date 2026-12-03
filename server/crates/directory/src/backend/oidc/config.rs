@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::Directory;
@@ -102,7 +102,7 @@ impl OpenIdDirectory {
     pub async fn new(config: OidcConfig) -> Result<Self, OidcError> {
         let http = OutboundClient::new(
             http_client_builder(config.allow_invalid_certs)
-                .user_agent("Stalwart/1.0")
+                .user_agent(concat!(trc::brand_name!(), "/1.0"))
                 .timeout(HTTP_TIMEOUT),
             config.outbound_policy,
             Redirects::None,

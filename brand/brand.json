@@ -3,6 +3,8 @@
   "name": "XploreSuite",
   "titlePattern": "{section} · XploreSuite",
   "sourceUrl": "https://github.com/xploresuite/xploresuite",
+  "helpUrl": "https://github.com/xploresuite/xploresuite",
+  "helpUrlNote": "Help > Help in the office editor opens this page. Points at sourceUrl until a docs site exists; change it here only.",
   "sourceUrlNote": "AGPL-3.0 source offer shown in every UI (About & licences). Placeholder until the owner publishes the source; change it here only.",
   "products": {
     "mail": "XploreSuite Mail",
@@ -1562,21 +1564,21 @@
     {
       "id": "docs",
       "label": "Docs",
-      "href": "/office/?new=docx",
+      "href": "/webmail/files?office=docs",
       "icon": "docs",
       "accent": "indigo"
     },
     {
       "id": "sheets",
       "label": "Sheets",
-      "href": "/office/?new=xlsx",
+      "href": "/webmail/files?office=sheets",
       "icon": "sheets",
       "accent": "green"
     },
     {
       "id": "slides",
       "label": "Slides",
-      "href": "/office/?new=pptx",
+      "href": "/webmail/files?office=slides",
       "icon": "slides",
       "accent": "green"
     },
@@ -1614,7 +1616,8 @@
       "name": "Bulwark Webmail",
       "role": "mail, calendar, contacts and files",
       "license": "AGPL-3.0-only",
-      "url": "https://github.com/bulwarkmail/webmail"
+      "url": "https://github.com/bulwarkmail/webmail",
+      "note": "includes MIT-licensed work of its fork lineage (jmap-webmail, © 2025 Matthieu Malvache)"
     },
     {
       "name": "ibisOffice",

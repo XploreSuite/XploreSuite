@@ -1389,19 +1389,14 @@ pub(crate) fn brand_logo(id:&'static str,height:f32,full_width:bool)->Stateful<D
 /// an SVG picture at twice its own size and scales that to the element, and
 /// scaled down from its 600×133 it came out jagged.
 pub(crate) const LOGO_HEIGHT: f32 = 22.0;
-pub const LOGO_ASPECT: f32 = 600.0 / 133.0;
+/// XploreSuite: the logo is the product's square mark (tokens.logo.mark, `xploresuite::mark`), not ibisOffice's 600×133 lockup.
+pub const LOGO_ASPECT: f32 = 1.0;
 
+#[allow(dead_code)]
 pub(crate) fn app_logo() -> std::sync::Arc<Image> { app_logo_for_height(LOGO_HEIGHT) }
-/// Size the SVG raster source to its use, so a large start logo stays sharp.
+/// The product's mark rasterised for `height` pixels (XploreSuite: was logo/ibisOffice_logo.svg).
 pub(crate) fn app_logo_for_height(height:f32)->std::sync::Arc<Image>{
-    static CACHE:std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<(u32,bool),std::sync::Arc<Image>>>>=std::sync::OnceLock::new();
-    let height=height.ceil().max(1.)as u32;let dark=crate::palette::is_dark();
-    let mut cache=CACHE.get_or_init(Default::default).lock().unwrap();
-    cache.entry((height,dark)).or_insert_with(||{
-        let mut svg=include_str!("../logo/ibisOffice_logo.svg").replacen("width=\"99.25\" height=\"22\"",&format!("width=\"{}\" height=\"{height}\"",height as f32*LOGO_ASPECT),1);
-        if dark {svg=svg.replace("rgb(0,40,76)","rgb(232,238,246)").replace("rgb(0,40,77)","rgb(232,238,246)");}
-        std::sync::Arc::new(Image::from_bytes(ImageFormat::Svg,svg.into_bytes()))
-    }).clone()
+    crate::xploresuite::mark(height)
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]

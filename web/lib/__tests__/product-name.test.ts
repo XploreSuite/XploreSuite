@@ -11,16 +11,16 @@ describe('productName', () => {
   });
 
   it('keeps Bulwark on a stock install', () => {
-    expect(productName('Webmail')).toBe('Bulwark');
-    expect(productName('')).toBe('Bulwark');
-    expect(productName('  ')).toBe('Bulwark');
-    expect(productName(undefined)).toBe('Bulwark');
-    expect(productName(null)).toBe('Bulwark');
+    expect(productName('Webmail')).toBe('XploreSuite Mail');
+    expect(productName('')).toBe('XploreSuite Mail');
+    expect(productName('  ')).toBe('XploreSuite Mail');
+    expect(productName(undefined)).toBe('XploreSuite Mail');
+    expect(productName(null)).toBe('XploreSuite Mail');
   });
 });
 
 // Strings that speak about this deployment name it through {appName}, so a
-// branded install does not tell its users about "Bulwark".
+// branded install does not tell its users about 'XploreSuite Mail'.
 const APP_NAME_KEYS = [
   'protocol_handlers.description',
   'protocol_handlers.mailto_description',
@@ -52,7 +52,7 @@ function lookup(obj: unknown, key: string): unknown {
 describe('app name in locale strings', () => {
   it.each(locales)('%s does not hardcode Bulwark where {appName} belongs', (locale) => {
     const data = JSON.parse(fs.readFileSync(path.join(localesDir, locale, 'common.json'), 'utf-8'));
-    const hardcoded = APP_NAME_KEYS.filter((key) => String(lookup(data, key)).includes('Bulwark'));
+    const hardcoded = APP_NAME_KEYS.filter((key) => String(lookup(data, key)).includes('XploreSuite Mail'));
     expect(hardcoded).toEqual([]);
   });
 

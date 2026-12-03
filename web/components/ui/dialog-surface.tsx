@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { dialogSurfacesAvailable, openDialogSurface, type DialogSurface } from "@/lib/desktop/dialog-surface";
+import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /**
  * The dialog window the tree below is drawn in, or null over the page. Menus and popovers
@@ -85,7 +86,7 @@ export function useDialogSurface(isOpen: boolean, { title, onClose, inPage = fal
   }, [wanted, parent]);
 
   useEffect(() => {
-    if (surface) surface.doc.title = title || "Bulwark";
+    if (surface) surface.doc.title = title || XS_PRODUCT;
   }, [surface, title]);
 
   // The next time it opens, try the window again.

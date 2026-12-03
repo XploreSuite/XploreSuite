@@ -32,7 +32,7 @@ actions!(
         MinimizeWindow,
         /// Look for a newer version (ヘルプ > 更新の確認…).
         CheckForUpdates,
-        /// Hide the app (ibisOffice > ibisOffice を隠す, ⌘H).
+        /// Hide the app (app menu > Hide, ⌘H).
         HideApp,
         /// Open the start window (ファイル > スタートウィンドウ).
         OpenStartWindow,
@@ -72,9 +72,9 @@ actions!(
         WhiteScreen,
         /// Quit the application.
         Quit,
-        /// Open the settings window (ibisOffice > 設定…, ⌘,).
+        /// Open the settings window (app menu > Settings…, ⌘,).
         OpenSettings,
-        /// Open the About window (ibisOffice > ibisOffice について).
+        /// Open the About window (app menu > About).
         OpenAbout,
         /// Select the cell above the selected one on a worksheet.
         SelectCellUp,

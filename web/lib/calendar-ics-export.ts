@@ -1,5 +1,6 @@
 import type { CalendarEvent, CalendarParticipant } from "@/lib/jmap/types";
 import { descriptionAsText } from "@/lib/calendar-description";
+import { XS_NAME, XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 const MAX_LINE_OCTETS = 75;
 const utf8 = new TextEncoder();
@@ -142,7 +143,7 @@ export function eventToICS(event: CalendarEvent, options: EventICSOptions = {}):
   const now = formatNow();
   const lines: string[] = [
     "BEGIN:VCALENDAR",
-    "PRODID:-//Bulwark Mail//Bulwark Webmail//EN",
+    `PRODID:-//${XS_NAME}//${XS_PRODUCT}//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
     `METHOD:${options.method ?? "PUBLISH"}`,
