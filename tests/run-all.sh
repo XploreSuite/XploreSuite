@@ -17,6 +17,9 @@
 #                  instance A (live checks SKIPPED, not passed, when it isn't running)
 #   ibis-rust      ibis-office `cargo test --workspace` (GPU/display-only tests skipped, see
 #                  IBIS_SKIP below for each reason)
+#   ibis-brand     tests/ibis-branding-check.sh: no ibisOffice name/logo outside the editor's About in the
+#                  built wasm, www JS and the UI text tables; saved .docx/.xlsx/.pptx name XploreSuite
+#                  (a native `cargo test -p ibis-formats --lib xploresuite_`)
 #   ibis-www       ibis-office www/test: TypeScript compiled with tsconfig.test.json, run with
 #                  `node --test` (headless, no browser)
 #   bulwark-unit   Bulwark vitest suite (jsdom, headless)
@@ -26,6 +29,8 @@
 #   e2e            tests/e2e/run.sh: throwaway Stalwart from the fixed path bin/xploresuite-test
 #                  (or $XS_TEST_BIN) on 127.0.0.1 high ports, SMTP/IMAP/JMAP/CalDAV/CardDAV/
 #                  FileNode/OAuth PKCE
+#   office-live    tests/e2e/office-browser.cjs: office documents in Files in headless Chromium (WebGPU)
+#                  against the running dev instance A on localhost:8080; SKIP when it is not up
 #
 # Environment:
 #   XS_BUILD                  build/output root (default <repo>/build); logs go to
@@ -51,14 +56,14 @@ LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
 
-ALL="licence port-tool egress brand ibis-rust ibis-www bulwark-unit bulwark-lite e2e"
+ALL="licence port-tool egress brand ibis-rust ibis-brand ibis-www bulwark-unit bulwark-lite e2e office-live"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) ONLY="${2//,/ }"; shift 2 ;;
         --skip) SKIP="${2//,/ }"; shift 2 ;;
         --list) echo "$ALL"; exit 0 ;;
-        -h|--help) sed -n '3,36p' "$0"; exit 0 ;;
+        -h|--help) sed -n '3,39p' "$0"; exit 0 ;;
         *) echo "run-all: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -209,6 +214,15 @@ run_ibis_rust() {
     else record ibis-rust PASS "$P" 0 "$((I + nmiss + X))" "$note"; fi
 }
 
+# ------------------------------------------------------------------------------- ibis-brand
+run_ibis_brand() {
+    local log="$LOGS/ibis-brand.log"
+    "$ROOT/tests/ibis-branding-check.sh" >"$log" 2>&1; local rc=$?
+    local p f s
+    p="$(grep -c '^PASS' "$log")"; f="$(grep -c '^FAIL' "$log")"; s="$(grep -c '^SKIP' "$log")"
+    [ $rc -eq 0 ] && record ibis-brand PASS "$p" "$f" "$s" "" || record ibis-brand FAIL "$p" "$f" "$s" "see $log"
+}
+
 # --------------------------------------------------------------------------------- ibis-www
 run_ibis_www() {
     local log="$LOGS/ibis-www.log" ibis="$ROOT/vendor/ibis-office" out="$XS_BUILD/ibis-www-test/$TS"
@@ -310,6 +324,18 @@ run_e2e() {
     [ $rc -eq 0 ] && record e2e PASS "${p:-0}" "${f:-0}" "${s:-0}" "" || record e2e FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
 }
 
+# ------------------------------------------------------------------------------ office-live
+# Office in Files in a real browser against the running dev instance A (localhost:8080, provisioned
+# by scripts/provision-dev.py): open/edit/save/reload a .docx, new spreadsheet, conflict, read-only share.
+run_office_live() {
+    local log="$LOGS/office-live.log" rc p f
+    /opt/homebrew/bin/node "$ROOT/tests/e2e/office-browser.cjs" >"$log" 2>&1; rc=$?
+    p="$(grep -c '^PASS ' "$log")"; f="$(grep -c '^FAIL ' "$log")"
+    if [ $rc -eq 2 ]; then record office-live SKIP 0 0 1 "$(grep -m1 '^SKIP' "$log")"
+    elif [ $rc -eq 0 ]; then record office-live PASS "$p" "$f" 0 ""
+    else record office-live FAIL "$p" "${f:-1}" 0 "see $log"; fi
+}
+
 # ------------------------------------------------------------------------------------- main
 echo "run-all: $(date -u +%FT%TZ) logs in $LOGS"
 for s in $ALL; do
@@ -321,10 +347,12 @@ for s in $ALL; do
         egress) run_egress ;;
         brand) run_brand ;;
         ibis-rust) run_ibis_rust ;;
+        ibis-brand) run_ibis_brand ;;
         ibis-www) run_ibis_www ;;
         bulwark-unit) run_bulwark_unit ;;
         bulwark-lite) run_bulwark_lite ;;
         e2e) run_e2e ;;
+        office-live) run_office_live ;;
     esac
 done
 
