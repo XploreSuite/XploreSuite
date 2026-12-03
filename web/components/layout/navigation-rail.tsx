@@ -629,6 +629,8 @@ export function NavigationRail({
       // The whole column, logo included: on macOS it makes room for the traffic
       // lights at its top (app/globals.css).
       data-window-rail=""
+      data-xs-rail-root=""
+      data-collapsed={collapsed ? "" : undefined}
       className={cn(
         // On a short window (a phone on its side) the whole rail scrolls: the
         // pinned group at the bottom left the apps room for two icons.
@@ -711,6 +713,10 @@ export function NavigationRail({
               href={item.href}
               onClick={handleNavClick(item.id as RailItemId)}
               data-tour={`nav-${item.id}`}
+              // XploreSuite: the theme's rail look (app/xs-layout.css: colours, active bar, colour tiles, labels).
+              data-xs-rail-item=""
+              data-xs-app={item.id}
+              data-active={isActive ? "" : undefined}
               className={cn(
                 "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
                 collapsed
@@ -728,6 +734,8 @@ export function NavigationRail({
             >
               <Icon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
               {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
+              {/* XploreSuite: a labelled rail theme (data-xs-rail="labelled") shows this under the icon. */}
+              {collapsed && <span data-xs-rail-label="" aria-hidden="true" className="hidden">{t(item.labelKey)}</span>}
               {badgeShown(item) && (unreadCountStyle === 'dot' ? (
                 <span aria-hidden="true" data-testid="rail-unread-dot" className={cn(
                   "absolute w-2.5 h-2.5 rounded-full bg-destructive",
