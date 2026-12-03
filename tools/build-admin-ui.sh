@@ -9,7 +9,9 @@
 # this BEFORE `cargo build -p stalwart`. Nothing is downloaded at runtime.
 #
 # Steps: tools/apply-brand.py webui -> copy vendor/webui to build/webui-src (rsync, never inside
-# vendor/) -> npm ci (Homebrew node/npm) -> typecheck -> vite build -> zip dist/ -> licence gate.
+# vendor/) -> npm ci (Homebrew node/npm) -> typecheck -> vite build -> zip dist/ -> licence notices
+# (LICENSE, NOTICE, THIRD_PARTY_LICENSES at the zip root, tools/add-notices-to-bundle.sh, as the
+# webmail and office packagers do) -> licence gate.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -62,9 +64,10 @@ grep -q 'xploresuite/xs-shell.js' dist/index.html || { log "shell not included i
 NEW="$ZIP.new"
 [ ! -e "$NEW" ] || mv "$NEW" "$NEW.old-$(date +%Y%m%d-%H%M%S)"
 (cd dist && zip -q -9 -r -X "$NEW" . -x '*.DS_Store')
+"$ROOT/tools/add-notices-to-bundle.sh" "$NEW" >&2
 mv -f "$NEW" "$ZIP"
 
 # licence gate on the bundle contents: no SEL-only modules may have survived
 "$ROOT/tests/license-check.sh" "$WORK" >&2 || { log "license-check FAILED on $WORK"; exit 1; }
 log "manifest: $(unzip -p "$ZIP" stalwart-app.json)"
-log "wrote $ZIP ($(stat -f %z "$ZIP") bytes)"
+log "wrote $ZIP ($(wc -c < "$ZIP" | tr -d ' ') bytes)"
