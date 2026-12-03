@@ -63,6 +63,9 @@ impl SpawnServices for IpcReceivers {
             // Spawn search index queue manager
             spawn_index_queue_manager(inner.clone());
 
+            // XploreSuite: admin dashboard metrics + live tracing
+            common::telemetry::xs_ops::spawn(inner.clone());
+
             // Spawn task scheduler
             spawn_task_scheduler(inner);
         }

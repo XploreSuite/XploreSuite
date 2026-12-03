@@ -7,6 +7,7 @@
 pub mod metrics;
 pub mod tracers;
 pub mod webhooks;
+pub mod xs_ops; // XploreSuite: admin dashboard + live tracing
 
 use tracers::log::spawn_log_tracer;
 use tracers::otel::spawn_otel_tracer;
@@ -30,6 +31,7 @@ impl Telemetry {
 
         // Update global collector
         Collector::set_interests(self.tracers.interests);
+        Collector::union_interests(xs_ops::interests()); // XploreSuite dashboard/tracing
         Collector::update_custom_levels(self.tracers.levels);
         Collector::set_metrics(self.metrics);
         Collector::reload();
@@ -39,11 +41,12 @@ impl Telemetry {
         // Remove tracers that are no longer active
         let active_subscribers = Collector::get_subscribers();
         for subscribed_id in &active_subscribers {
-            if !self
-                .tracers
-                .subscribers
-                .iter()
-                .any(|tracer| tracer.id == *subscribed_id)
+            if subscribed_id != xs_ops::SUBSCRIBER_ID // XploreSuite: keep the dashboard's subscriber
+                && !self
+                    .tracers
+                    .subscribers
+                    .iter()
+                    .any(|tracer| tracer.id == *subscribed_id)
             {
                 Collector::remove_subscriber(subscribed_id.clone());
             }
@@ -65,6 +68,7 @@ impl Telemetry {
 
         // Update global collector
         Collector::set_interests(self.tracers.interests);
+        Collector::union_interests(xs_ops::interests()); // XploreSuite dashboard/tracing
         Collector::update_custom_levels(self.tracers.levels);
         Collector::set_metrics(self.metrics);
         Collector::reload();

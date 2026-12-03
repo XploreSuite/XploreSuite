@@ -9,6 +9,7 @@ utils = { path = "../utils" }
 nlp = { path = "../nlp" }
 store = { path = "../store" }
 trc = { path = "../trc" }
+xs-telemetry = { path = "../../../../crates/xs-telemetry" } # XploreSuite dashboard/tracing
 telemetry = { path = "../telemetry" }
 directory = { path = "../directory" }
 coordinator = { path = "../coordinator" }

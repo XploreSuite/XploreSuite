@@ -5,9 +5,11 @@
  */
 
 pub mod diagnose;
+pub mod xs_ops; // XploreSuite: admin dashboard + live tracing
 
 use crate::{
     api::diagnose::{DeliveryStage, DeliveryTarget, spawn_delivery_diagnose},
+    api::xs_ops::XsOpsApi,
     auth::{
         authenticate::{Authenticator, HttpAuthenticated},
         oauth::{auth::OAuthApiHandler, request_origin},
@@ -223,6 +225,8 @@ impl ManagementApi for Server {
                     _ => Err(trc::ResourceEvent::NotFound.into_err()),
                 }
             }
+            // XploreSuite: admin dashboard + live tracing (docs/dashboard.md)
+            "xs" => self.handle_xs_request(req, session, &path).await,
             _ => Err(trc::ResourceEvent::NotFound.into_err()),
         }
     }
