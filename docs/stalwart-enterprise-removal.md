@@ -1,8 +1,8 @@
 # Stalwart Enterprise (SEL) code removal
 
 XploreSuite uses Stalwart under **AGPL-3.0-only**. Stalwart v1.2.2 is dual-licensed
-(`AGPL-3.0-only OR LicenseRef-SEL`), but part of its source is licensed **only** under the
-proprietary Stalwart Enterprise License (`LicenseRef-SEL`) and is compiled by the default
+(`AGPL-3.0-only OR <SEL id>`; `<SEL id>` stands for the SPDX identifier of the SEL (Stalwart Enterprise License); this repository never spells it out (`tests/license-check.sh` fails on it)), but part of its source is licensed **only** under the
+proprietary Stalwart Enterprise License (`<SEL id>`) and is compiled by the default
 `enterprise` Cargo feature. On the owner's instruction, all SEL-only code is removed **before**
 Stalwart code enters XploreSuite: `vendor/stalwart` is a snapshot of the stripped tree, and no
 XploreSuite commit has ever contained SEL-only code (`tests/license-check.sh --history`).
@@ -20,9 +20,9 @@ Stalwart marks licensing with SPDX comments in two ways:
 
 | Marker | Meaning | Action |
 |---|---|---|
-| File header `SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL` | dual-licensed file | **kept** (used under AGPL) |
-| File header `SPDX-License-Identifier: LicenseRef-SEL` (often with "is NOT open source software") | SEL-only file | **deleted** (`git rm`) |
-| `// SPDX-SnippetBegin` ... `// SPDX-License-Identifier: LicenseRef-SEL` ... `// SPDX-SnippetEnd` inside a dual file | SEL-only snippet | **removed** (snippet lines deleted) |
+| File header `SPDX-License-Identifier: AGPL-3.0-only OR <SEL id>` | dual-licensed file | **kept** (used under AGPL); since 2026-12-03 the header is relabelled to `AGPL-3.0-only` (see below) |
+| File header `SPDX-License-Identifier: <SEL id>` (often with "is NOT open source software") | SEL-only file | **deleted** (`git rm`) |
+| `// SPDX-SnippetBegin` ... `// SPDX-License-Identifier: <SEL id>` ... `// SPDX-SnippetEnd` inside a dual file | SEL-only snippet | **removed** (snippet lines deleted) |
 | Snippet with another licence (one MIT snippet in `common/src/telemetry/tracers/journald.rs`) | third-party code | kept |
 | `#[cfg(feature = "enterprise")]` outside any SEL snippet, in a dual file | dual-licensed code, now dead | **kept** (see below) |
 | `cfg(not(feature = "enterprise"))` / `cfg_attr(not(feature = "enterprise"), ...)` | the AGPL fallback paths | kept, and now always compiled in |
@@ -35,7 +35,7 @@ so it can be re-run identically after every rebase.
 ## Inventory (at v1.2.2, before the strip)
 
 - Tracked files with an SPDX header: 2,411. Header licences: 2,329 dual
-  (`AGPL-3.0-only OR LicenseRef-SEL`), **69 SEL-only**, 9 `Apache-2.0 OR MIT`,
+  (`AGPL-3.0-only OR <SEL id>`), **69 SEL-only**, 9 `Apache-2.0 OR MIT`,
   2 `Unlicense OR MIT`, plus a few `AGPL-3.0-only` / `MIT` scripts.
 - SEL-only snippets inside dual files: **2,191 snippets in 162 `.rs` files**
   (2,195 `SPDX-SnippetBegin` markers in `.rs` files; the remainder are not SEL, e.g. the MIT journald snippet).
@@ -44,9 +44,24 @@ so it can be re-run identically after every rebase.
   92 `cfg_attr(not(feature = "enterprise"), ...)`, 90 `cfg(not(feature = "enterprise"))`,
   17 positive `cfg(feature = "enterprise")` / `cfg(all(feature = "enterprise", ...))`, plus a few multi-line forms.
 - `enterprise` feature definitions: 25 `Cargo.toml` files (`main` enabled it in `default`).
-- Licence text: `LICENSES/LicenseRef-SEL.txt`.
-- Non-Rust files mentioning `LicenseRef-SEL` (README, install.sh, i18n.yml, migration scripts,
+- Licence text: `LICENSES/<SEL id>.txt`.
+- Non-Rust files mentioning `<SEL id>` (README, install.sh, i18n.yml, migration scripts,
   `license =` fields of 11 crates, OpenAPI spec): all are the dual identifier or prose, **kept**.
+
+## AGPL-only relabel (2026-12-03)
+
+Upstream offers the dual-licensed code under either licence; XploreSuite elects and distributes it
+under AGPL-3.0-only only. To say so in every file, `tools/relabel-agpl-only.py` rewrites each dual
+expression `AGPL-3.0-only OR <SEL id>` to `AGPL-3.0-only`: 2,341 files of the stripped v1.2.2 tree
+(SPDX file headers, the `license` field of 11 `Cargo.toml` files, `api/v1/openapi.yml`), plus our
+`README.md`. Copyright lines are unchanged. It is step 7 of `tools/strip-stalwart-enterprise.sh`, so
+every port reproduces it. The remaining literal mentions were reworded by hand (`README.md`,
+upstream's `resources/scripts/ossify.py` now assembles the identifier at run time), and
+`tests/license-check.sh` now fails on any mention of the identifier in tracked files except the
+election sentence in `vendor/stalwart/MODIFICATIONS.md` and `vendor/webui/MODIFICATIONS.md`.
+Upstream's `install.sh` (it installs the upstream enterprise release binary) is removed by strip
+step 3c; the earlier copy in `.upstream-unused/` was moved out of the tree to
+`quarantine/stalwart-upstream-unused/` (git-ignored).
 
 ### SEL snippets removed, per crate
 
@@ -83,7 +98,7 @@ Most registry/trc snippets are in generated files (`registry/src/schema/*_impl.r
 SEL-only files, deleted with `git rm`:
 
 ```
-LICENSES/LicenseRef-SEL.txt
+LICENSES/<SEL id>.txt
 crates/common/src/enterprise/ai/anthropic.rs
 crates/common/src/enterprise/ai/config.rs
 crates/common/src/enterprise/ai/error.rs
@@ -263,19 +278,22 @@ local mirror and:
 3. cuts SEL-only `SPDX-SnippetBegin`..`SnippetEnd` blocks that ossify.py does not handle (non-Rust
    files with `#` or `//` line comments: TOML, YAML, shell, Dockerfiles, JS/TS; Rust files outside
    `crates/`); a snippet in a file without such comments (JSON, HTML, ...) stops the script;
-4. removes `LICENSES/LicenseRef-SEL.txt`;
+4. removes `LICENSES/<SEL id>.txt`, the enterprise-only `resources/schema/schema.json.*` and
+   upstream's `install.sh`;
 5. removes `enterprise = [...]` from every `Cargo.toml`, drops `"enterprise"` / `"x/enterprise"`
    from other feature lists (e.g. `default`), and removes optional dependencies that only
    `enterprise` enabled;
 6. drops `enterprise` from `--features "..."` lists in Dockerfiles and CI workflows;
 7. resolves the now always-false `cfg(feature = "enterprise")` conditionals with
    `tools/remove-dead-enterprise-cfg.py` (unknown patterns stop the script);
+7b. relabels every dual `AGPL-3.0-only OR <SEL id>` expression to `AGPL-3.0-only`
+   (`tools/relabel-agpl-only.py`);
 8. refreshes `Cargo.lock` with `cargo metadata`;
 9. runs the SEL gate `tools/check-stripped-tree.py` (no SEL-only identifier or snippet, no
    enterprise cfg, Cargo feature, `--features` entry or licence file, in any file type) and
    `tests/license-check.sh`; only if both pass is the result committed on mirror branch
-   `xploresuite-stripped/<ref>-k<key>`, where `<key>` hashes the strip scripts, ossify.py and the
-   upstream commit (also recorded as a `Strip-Key:` trailer). An existing branch is reused only
+   `xploresuite-stripped/<ref>-k<key>`, where `<key>` hashes the strip scripts (including
+   `tools/relabel-agpl-only.py`), ossify.py and the upstream commit (also recorded as a `Strip-Key:` trailer). An existing branch is reused only
    when parent and key match, and is gated again.
 
 Check the upstream changelog for new SEL features anyway: a new SEL-only file or snippet is

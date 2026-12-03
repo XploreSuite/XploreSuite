@@ -11,6 +11,12 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
   never added as remotes of this repository.
 - No proprietary code is allowed in any file or any commit. `tests/license-check.sh` checks the
   working tree, and `tests/license-check.sh --history` checks every commit.
+- Stalwart and Stalwart WebUI are offered upstream under `AGPL-3.0-only OR <SEL id>`, where
+  `<SEL id>` stands for the SPDX identifier of the SEL (Stalwart Enterprise License), which this
+  repository never spells out. XploreSuite elects and distributes them under **AGPL-3.0-only**: the
+  strip scripts relabel every dual expression to `AGPL-3.0-only` (`tools/relabel-agpl-only.py`),
+  and `tests/license-check.sh` fails on any mention of the identifier in tracked files except the
+  election sentence in `vendor/stalwart/MODIFICATIONS.md` and `vendor/webui/MODIFICATIONS.md`.
 
 ## Stalwart (mail, calendar, contacts, files, login)
 
@@ -18,12 +24,12 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
 |---|---|
 | Path | `vendor/stalwart` |
 | Repository | https://github.com/stalwartlabs/stalwart |
-| Upstream licence | `AGPL-3.0-only OR LicenseRef-SEL` (dual). Code behind the `enterprise` Cargo feature is `LicenseRef-SEL` (Stalwart Enterprise License, proprietary) only. |
-| Licence as used here | **AGPL-3.0-only**. All SEL-only code, the SEL licence text and the `enterprise` feature are removed before the code enters this repository. |
+| Upstream licence | `AGPL-3.0-only OR <SEL id>` (dual). Code behind the `enterprise` Cargo feature is `<SEL id>` (Stalwart Enterprise License, proprietary) only. |
+| Licence as used here | **AGPL-3.0-only**. All SEL-only code, the SEL licence text and the `enterprise` feature are removed before the code enters this repository, and the dual-licence SPDX expressions are relabelled to `AGPL-3.0-only` (strip step 7, 2026-12-03). |
 | Upstream tag | `v1.2.2` |
 | Upstream commit | `9944df8083af24022c64d586dd6ac949781ad6e2` (2026-11-30 07:47:57 +0100) |
-| Strip method | Stalwart's own AGPL script `resources/scripts/ossify.py crates` (SEL-only `.rs` files removed, `scim`/`scim-proto` crate roots emptied to an AGPL stub, 2,191 SEL snippets cut from 162 dual-licensed files), removal of `LICENSES/LicenseRef-SEL.txt`, removal of the `enterprise` feature from 25 `Cargo.toml` files (and of `spam-filter`'s optional `serde_json`, used only by it), `enterprise` dropped from `--features` lists in Dockerfiles/CI. 68 paths removed in total; the list and the reasoning are in [docs/stalwart-enterprise-removal.md](docs/stalwart-enterprise-removal.md). Automated by `tools/strip-stalwart-enterprise.sh`. |
-| Stripped tree in the local mirror | `tools/strip-stalwart-enterprise.sh v1.2.2` (strip key `abd979f5c5da…`, which also resolves the dead `cfg(feature = "enterprise")` conditionals) gives commit `cf85b4fb9c4a4b36dfc8057471adc2773dbc615d` on branch `xploresuite-stripped/v1.2.2-kabd979f5c5da`, tree `5c8a4c29ef702b9d98cd6761628c0c006acb4665`. `vendor/stalwart` is this tree plus patches 3 and 4 below. (The first import used branch `xploresuite` = `a93dbb14…`, tree `d35ff747…`, made before step 7 of the strip existed.) A stripped branch is keyed on a hash of the strip scripts and inputs, so changing the strip never reuses an old result. |
+| Strip method | Stalwart's own AGPL script `resources/scripts/ossify.py crates` (SEL-only `.rs` files removed, `scim`/`scim-proto` crate roots emptied to an AGPL stub, 2,191 SEL snippets cut from 162 dual-licensed files), removal of `LICENSES/<SEL id>.txt`, removal of the `enterprise` feature from 25 `Cargo.toml` files (and of `spam-filter`'s optional `serde_json`, used only by it), `enterprise` dropped from `--features` lists in Dockerfiles/CI. 68 paths removed in total; the list and the reasoning are in [docs/stalwart-enterprise-removal.md](docs/stalwart-enterprise-removal.md). Automated by `tools/strip-stalwart-enterprise.sh`. |
+| Stripped tree in the local mirror | `tools/strip-stalwart-enterprise.sh v1.2.2` (strip key `abd979f5c5da…`, which also resolves the dead `cfg(feature = "enterprise")` conditionals) gives commit `cf85b4fb9c4a4b36dfc8057471adc2773dbc615d` on branch `xploresuite-stripped/v1.2.2-kabd979f5c5da`, tree `5c8a4c29ef702b9d98cd6761628c0c006acb4665`. (The first import used branch `xploresuite` = `a93dbb14…`, tree `d35ff747…`, made before step 7 of the strip existed.) Current strip (2026-12-03, adds strip step 3c, upstream `install.sh` removed, and step 7, the AGPL-only relabel; `tools/relabel-agpl-only.py` is part of the key): key `ac1e6ae0c087…`, commit `6d650ac4c92db16843255aa132f2a4148a549e90` on branch `xploresuite-stripped/v1.2.2-kac1e6ae0c087`, tree `feb0c21e54e98e9efef4e9449a3d53d27fdc4159`. `vendor/stalwart` is this tree plus our patches below; the relabel was applied to `vendor/stalwart` with the same helper, and the set of relabelled files equals the pipeline's (2,341, plus our `README.md`). A stripped branch is keyed on a hash of the strip scripts and inputs, so changing the strip never reuses an old result. |
 
 ## ibis-office (DOCX/XLSX/PPTX editor, native and browser)
 
@@ -64,12 +70,12 @@ XploreSuite takes **code** from four upstream projects (Stalwart, Stalwart WebUI
 |---|---|
 | Path | `vendor/webui` |
 | Repository | https://github.com/stalwartlabs/webui |
-| Upstream licence | `AGPL-3.0-only OR LicenseRef-SEL` (dual, REUSE/SPDX). The dashboard and live-tracing modules are SEL-only. |
-| Licence as used here | **AGPL-3.0-only**. SEL-only files, SEL snippets and the SEL licence text are removed before import. |
+| Upstream licence | `AGPL-3.0-only OR <SEL id>` (dual, REUSE/SPDX). The dashboard and live-tracing modules are SEL-only. |
+| Licence as used here | **AGPL-3.0-only**. SEL-only files, SEL snippets and the SEL licence text are removed before import, and the dual-licence SPDX expressions are relabelled to `AGPL-3.0-only` (strip step 4b, 2026-12-03). |
 | Upstream tag | `v2.1.2` (the rolling release `v2` that Stalwart 1.2.2 downloads points to this commit) |
 | Upstream commit | `51f47f0f81484d49942a82525b5ba99bb7cce867` (2026-11-29 18:52:29 +0100) |
-| Strip method | `tools/strip-webui-enterprise.sh v2.1.2`: 7 SEL snippets cut from 4 dual files, 32 SEL-only files and `LICENSES/LicenseRef-SEL.txt` removed, then `npm ci`, typecheck, build and licence gate. Details and lost features: [docs/webui-enterprise-removal.md](docs/webui-enterprise-removal.md). |
-| Stripped tree in the local mirror | branch `xploresuite-stripped/v2.1.2` = `16cd95664fb0b5ec2c1e6fee6d5900e747dd1628`; tree `34baf65b6a7f66eec1d25ffe444d982336d30c58`. `vendor/webui` is this tree plus our brand patches (below). |
+| Strip method | `tools/strip-webui-enterprise.sh v2.1.2`: 7 SEL snippets cut from 4 dual files, 32 SEL-only files and `LICENSES/<SEL id>.txt` removed, enterprise upsell dialog emptied (step 3b), 217 dual SPDX expressions relabelled to `AGPL-3.0-only` (step 4b), then `npm ci`, typecheck, build and licence gate. Details and lost features: [docs/webui-enterprise-removal.md](docs/webui-enterprise-removal.md). |
+| Stripped tree in the local mirror | First import: branch `xploresuite-stripped/v2.1.2` = `16cd95664fb0b5ec2c1e6fee6d5900e747dd1628`, tree `34baf65b6a7f66eec1d25ffe444d982336d30c58` (made before the strip was keyed). Current strip (2026-12-03, keyed like Stalwart's on a hash of the script, `tools/relabel-agpl-only.py` and the upstream commit, `Strip-Key:` trailer): key `8e6896709665…`, commit `48a1e1c2c63ae526e8acb9210b41fa834b56eac5` on branch `xploresuite-stripped/v2.1.2-k8e6896709665`, tree `b133296b44646967b984b9c8679c4a4b00f7319b`. `vendor/webui` is this tree plus our patches (below); the 217 relabelled files and `EnterpriseUpsell.tsx` are byte-identical to it except the files our brand patches touch. |
 | Build | `tools/build-admin-ui.sh` -> `build/apps/xploresuite-admin.zip`, embedded in the Stalwart binary. Stalwart never downloads a UI bundle. |
 
 ## Our patches to vendor code
@@ -94,9 +100,14 @@ One line per patch: component, files, what and why, and whether it was offered u
 | 14 | stalwart | 203 dead `cfg(feature = "enterprise")` conditionals in 80 `.rs` files resolved by `tools/remove-dead-enterprise-cfg.py` (2026-12-03). Part of the strip pipeline (step 7), so it is reproduced on every port, never merged by hand. Not for upstream. |
 | 15 | stalwart | `README.md`: "Modified version" notice at the top; the License section states AGPL-3.0-only instead of offering the Enterprise licence, whose text is not included (2026-12-03). Not for upstream. |
 | 16 | stalwart | `MODIFICATIONS.md` added: the dated list of our changes that AGPL-3.0 section 5(a) requires (2026-12-03). Every later change to `vendor/stalwart` adds a line there. |
-| 17 | stalwart, bulwark, ibis-office | No third-party traffic by default (egress-rewire): builtin ASN/Geo and spam rules (`crates/common/src/manager/{defaults.rs,mod.rs}`, `crates/registry/src/schema/structs_impl.rs`, `resources/schema/schema_oss.json.{gz,sha256}` defaults on top of #6), upstream `install.sh` moved to `.upstream-unused/`, Bulwark `scripts/lite/lib.mjs` (`noThirdPartyTraffic` default, CSP fence), ibis-office `crates/ibis-office-shell/src/{resource_list.rs,font_setup.rs}` (browser build reads its own resource lists). Full list: `docs/egress.md` ("Patches"). Not for upstream (2026-12-03). |
+| 17 | stalwart, bulwark, ibis-office | No third-party traffic by default (egress-rewire): builtin ASN/Geo and spam rules (`crates/common/src/manager/{defaults.rs,mod.rs}`, `crates/registry/src/schema/structs_impl.rs`, `resources/schema/schema_oss.json.{gz,sha256}` defaults on top of #6), upstream `install.sh` moved to `.upstream-unused/` (then out of the tree, #19), Bulwark `scripts/lite/lib.mjs` (`noThirdPartyTraffic` default, CSP fence), ibis-office `crates/ibis-office-shell/src/{resource_list.rs,font_setup.rs}` (browser build reads its own resource lists). Full list: `docs/egress.md` ("Patches"). Not for upstream (2026-12-03). |
+| 18 | stalwart, webui | AGPL-only relabel (2026-12-03): every dual `AGPL-3.0-only OR <SEL id>` SPDX expression rewritten to `AGPL-3.0-only` by `tools/relabel-agpl-only.py`, now a strip step (Stalwart step 7, WebUI step 4b): 2,342 files in `vendor/stalwart` (file headers, 11 `Cargo.toml` `license` fields, `api/v1/openapi.yml`, `README.md`) and 217 in `vendor/webui`. Copyright lines unchanged. Election sentence in both `MODIFICATIONS.md`. Not for upstream (they ship the dual licence by design). |
+| 19 | stalwart | `README.md` licence paragraph (AGPL-only election, no dual-header wording); `resources/scripts/ossify.py` assembles the SEL identifier at run time instead of writing it literally (same behaviour); upstream `install.sh` and our `.upstream-unused/README.md` removed from the tree (copy in git-ignored `quarantine/stalwart-upstream-unused/`), strip step 3c removes `install.sh` on ports (2026-12-03). Not for upstream. |
+| 20 | webui | Enterprise upsell dialog `src/components/common/EnterpriseUpsell.tsx` renders nothing (props kept, callers `Sidebar.tsx` / `DynamicList.tsx` unchanged): no `license.stalw.art/trial` or `stalw.art/compare` link. Generated by `tools/strip-webui-enterprise.sh` step 3b, which also stops on any `license.stalw.art` link left; host removed from `tests/egress-allowlist.txt` (2026-12-03). Not for upstream. |
+| 21 | webui | Brand-only: `src/components/bootstrap/BootstrapScreens.tsx` (`WizardShell`): the setup wizard's own logo header removed, the shared XploreSuite bar above already shows the logo; top padding of the wizard content raised to keep the spacing (2026-12-03). |
+| 22 | webui | `README.md`: "Modified version" notice at the top and an AGPL-3.0-only License section (the Enterprise licence text is not included); `MODIFICATIONS.md` added, the dated list of our changes that AGPL-3.0 section 5(a) requires (2026-12-03). |
 
-Every change to `vendor/stalwart` must also add a dated line to `vendor/stalwart/MODIFICATIONS.md`.
+Every change to `vendor/stalwart` or `vendor/webui` must also add a dated line to that directory's `MODIFICATIONS.md`.
 
 ## Porting upstream releases and fixes
 
@@ -123,8 +134,8 @@ Then, by hand:
 2. Review `git diff -- vendor/<component>`, resolve conflict markers, keep our patches.
 3. Build and run the tests (`README.md`); `tests/license-check.sh` must pass.
 4. Update this file: tag, full commit, date, nested fork commits (ibis-office), stripped-tree
-   commit (stalwart, branch `xploresuite-stripped/<tag>-k<key>` in the mirror), and the patch
-   list; for stalwart also `vendor/stalwart/MODIFICATIONS.md`.
+   commit (stalwart and webui, branch `xploresuite-stripped/<tag>-k<key>` in the mirror), and the patch
+   list; for stalwart and webui also `vendor/<component>/MODIFICATIONS.md`.
 5. Commit: `vendor(<component>): <old-tag> -> <new-tag>`. Run `tests/license-check.sh --history`.
 
 A single upstream fix can be ported the same way with `<from-ref>` = its parent and
