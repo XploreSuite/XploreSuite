@@ -24,7 +24,7 @@ describe('Dialog', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleDescription('Pick a name');
     expect(screen.getByRole('heading', { level: 2, name: 'Rename' })).toHaveClass('text-lg', 'font-semibold');
-    expect(backdropOf(dialog)).toHaveClass('z-[60]', 'bg-black/50');
+    expect(backdropOf(dialog)).toHaveClass('z-[60]', 'bg-(--xs-c-scrim)');
   });
 
   it('has a named close button at the top end that closes it', () => {

@@ -397,7 +397,7 @@ export function Avatar({ name, email, contactPhoto, size = "md", className, disa
     return (
       <div
         className={cn(
-          "rounded-full flex items-center justify-center overflow-hidden bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+          "rounded-full flex items-center justify-center overflow-hidden bg-(--xs-c-bad-bg) text-(--xs-c-bad-fg)",
           sizeClasses[size],
           className
         )}
