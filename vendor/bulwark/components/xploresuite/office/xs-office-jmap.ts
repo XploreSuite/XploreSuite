@@ -110,6 +110,25 @@ function canWrite(rights: FileNodeRights | undefined): boolean {
   return rights ? rights.mayModifyContent !== false : true;
 }
 
+/**
+ * The rights on a file of another account. Stalwart reports myRights on directories only (they are
+ * what is shared), so a file takes the rights of the nearest folder above it that has them; with
+ * none found (a whole-drive share), a foreign file is treated as read-only rather than risk a save
+ * the server will refuse.
+ */
+async function inheritedRights(client: IJMAPClient, accountId: string, parentId: string | null): Promise<FileNodeRights> {
+  const readOnly = { mayRead: true, mayModifyContent: false } as FileNodeRights;
+  let next = parentId;
+  for (let depth = 0; next && depth < 32; depth++) {
+    const res = await requester(client).request([["FileNode/get", { accountId, ids: [next], properties: ["id", "parentId", "myRights"] }, "p0"]], USING);
+    const dir = (res.methodResponses?.[0]?.[1]?.list as Record<string, unknown>[] | undefined)?.[0];
+    if (!dir) break;
+    if (dir.myRights) return dir.myRights as FileNodeRights;
+    next = typeof dir.parentId === "string" ? dir.parentId : null;
+  }
+  return readOnly;
+}
+
 async function getNodeWithState(client: IJMAPClient, storeId: string): Promise<{ info: OfficeNodeInfo | null; state: string | null }> {
   const { accountId, id } = splitStoreId(client, storeId);
   const res = await requester(client).request([["FileNode/get", { accountId, ids: [id], properties: NODE_PROPERTIES }, "g0"]], USING);
@@ -119,6 +138,8 @@ async function getNodeWithState(client: IJMAPClient, storeId: string): Promise<{
   const node = list[0];
   if (!node || typeof node.blobId !== "string") return { info: null, state: typeof r[1].state === "string" ? r[1].state : null };
   const parentId = typeof node.parentId === "string" ? node.parentId : null;
+  let rights = node.myRights as FileNodeRights | undefined;
+  if (!rights && accountId !== ownAccountId(client)) rights = await inheritedRights(client, accountId, parentId);
   return {
     state: typeof r[1].state === "string" ? r[1].state : null,
     info: {
@@ -130,7 +151,7 @@ async function getNodeWithState(client: IJMAPClient, storeId: string): Promise<{
       size: typeof node.size === "number" ? node.size : 0,
       type: String(node.type ?? node.mediaType ?? "application/octet-stream"),
       parentStoreId: parentId === null ? null : toStoreId(client, accountId, parentId),
-      canWrite: canWrite(node.myRights as FileNodeRights | undefined),
+      canWrite: canWrite(rights),
       modified: typeof node.modified === "string" ? node.modified : undefined,
     },
   };
@@ -219,11 +240,15 @@ export async function saveOfficeBytes(
       const { info, state } = await getNodeWithState(client, storeId);
       if (!info) throw new OfficeFileError("notFound", "This file no longer exists. Save your changes as a copy.");
       if (!info.canWrite) throw new OfficeFileError("readOnly", "This file is shared with you read-only.");
-      if (info.blobId === blobId) return blobId; // the same bytes are there already
       if (info.blobId !== baseVersion) throw new OfficeFileError("conflict", "Someone else changed this file since you opened it.");
       const args: Record<string, unknown> = { accountId, update: { [id]: { blobId, modified: null } } };
       if (state) args.ifInState = state;
-      const res = await requester(client).request([["FileNode/set", args, "s0"]], USING);
+      // The stored node names its blob differently from the upload (Stalwart re-labels the blob id when
+      // it links it), so the new version is read back in the same request.
+      const res = await requester(client).request([
+        ["FileNode/set", args, "s0"],
+        ["FileNode/get", { accountId, ids: [id], properties: ["blobId"] }, "g1"],
+      ], USING);
       const r = res.methodResponses?.[0];
       if (!r) throw new OfficeFileError("other", "The server gave no answer to the save.");
       if (r[0] === "error") {
@@ -237,7 +262,8 @@ export async function saveOfficeBytes(
         if (refused.type === "overQuota" || refused.type === "tooLarge") throw new OfficeFileError("tooLarge", refused.description || "There is no room for this file.");
         throw new OfficeFileError("other", refused.description || refused.type || "The server refused the save.");
       }
-      return blobId;
+      const stored = (res.methodResponses?.[1]?.[1]?.list as { blobId?: string }[] | undefined)?.[0]?.blobId;
+      return typeof stored === "string" ? stored : blobId;
     }
     throw new OfficeFileError("other", "The files kept changing while saving. Try again.");
   } catch (e) {

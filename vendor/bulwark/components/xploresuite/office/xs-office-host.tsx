@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { cn, formatFileSize } from "@/lib/utils";
 import {
-  EXT_OF_KIND, KIND_OF_EXT, NEW_LABEL, UNTITLED, extOf, isOfficeName, kindLabel, readOfficeParams, useXsOfficeStore,
+  EXT_OF_KIND, KIND_OF_EXT, bootEditParam, NEW_LABEL, UNTITLED, extOf, isOfficeName, kindLabel, readOfficeParams, useXsOfficeStore,
   writeOfficeParams, xsShell, type OfficeExt, type OfficeHomeKind,
 } from "./xs-office";
+import { initialLinkSearch } from "@/hooks/use-lite-link-segments";
 import { listRecentOfficeFiles, type OfficeNodeInfo, type RecentOfficeFile } from "./xs-office-jmap";
 import { XsOfficeEditor } from "./xs-office-editor";
 
@@ -25,11 +26,18 @@ export function XsOfficeHost({ client, onChanged }: { client: IJMAPClient | null
   const open = useXsOfficeStore((s) => s.open);
   const close = useXsOfficeStore((s) => s.close);
   const pushedRef = useRef(false);
+  // Read at the first render: Files tidies its address (deep links) in its own effects, after this.
+  const initialEditRef = useRef<string | null | undefined>(undefined);
+  // In the static build a deep link's query may be parked until the surface restores it.
+  if (initialEditRef.current === undefined) {
+    initialEditRef.current = typeof window === "undefined" ? null : new URLSearchParams(initialLinkSearch("files")).get("edit") ?? readOfficeParams().edit ?? bootEditParam();
+  }
 
   // An address that names a file opens it once the client is there.
   useEffect(() => {
     if (!client) return;
-    const { edit } = readOfficeParams();
+    const edit = initialEditRef.current;
+    initialEditRef.current = null;
     if (edit && !useXsOfficeStore.getState().target) {
       pushedRef.current = true; // the address already has it
       open({ mode: "open", storeId: edit });

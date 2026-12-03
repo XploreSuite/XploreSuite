@@ -220,7 +220,8 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
           void keepDraft(bytes);
           setSave({ kind: "error", message: err.message });
       }
-      return { ok: false, reason: err.reason, message: err.message, offerSaveAs: false };
+      // The page shows these itself (dialog, status, read-only bar): the editor stays quiet (`silent`).
+      return { ok: false, reason: err.reason, message: err.message, offerSaveAs: false, silent: true };
     }
   }, [client, keepDraft, onChanged]);
 

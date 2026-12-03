@@ -51,7 +51,7 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { resolveConflictsInTurn, type ConflictAnswer, type UploadConflictResolver } from "@/lib/files-upload-conflicts";
 import { useWopiStatus, canWopiOpen, fileExtension } from "@/hooks/use-wopi-status";
 // XploreSuite: office documents open in the XploreSuite editor inside Files (no WOPI).
-import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus } from "@/components/xploresuite/office/xs-office";
+import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, withOfficeParams } from "@/components/xploresuite/office/xs-office";
 import { XsOfficeHome, XsOfficeHost, XsOfficeNewBar, useXsOfficeHome } from "@/components/xploresuite/office/xs-office-host";
 import { isTrashLocation as isTrashParent } from "@/lib/files-trash";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -938,10 +938,12 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
     const resource = previewedName ? resources.find((r) => r.name === previewedName) : undefined;
     return resource ? resourceToView(resource, currentPath) : null;
   }, [previewedName, resources, currentPath]);
+  // XploreSuite: the folder's permalink keeps the office editor's and start view's address (?edit=, ?office=).
+  const xsFilesLinkPath = useMemo(() => withOfficeParams(filesLinkPath), [filesLinkPath]);
   useDeepLinkUrl(
     isEmbedded
-      ? (isFocusedProTab ? filesLinkPath : null)
-      : proInterfaceActive ? null : filesLinkPath,
+      ? (isFocusedProTab ? xsFilesLinkPath : null)
+      : proInterfaceActive ? null : xsFilesLinkPath,
   );
 
   const currentFilesAccountId = useFileStore((s) => s.currentAccountId);

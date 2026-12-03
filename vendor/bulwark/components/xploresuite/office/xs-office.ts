@@ -107,6 +107,17 @@ export function createInXsOffice(name: string, parentStoreId: string | null): bo
 
 // ---- the address: ?edit=<node> while a file is open, ?office=<kind> for the start view ----
 
+// The address the page was loaded with: the router writes its canonical address (without the
+// query) while hydrating, before Files mounts.
+let bootSearch = typeof window === "undefined" ? "" : window.location.search;
+
+/** ?edit= of the address the page was opened with (a reload, a link, a return from sign-in); once. */
+export function bootEditParam(): string | null {
+  const edit = new URLSearchParams(bootSearch).get("edit");
+  bootSearch = "";
+  return edit;
+}
+
 export function readOfficeParams(): { edit: string | null; office: OfficeHomeKind | "home" | null; newExt: OfficeExt | null } {
   if (typeof window === "undefined") return { edit: null, office: null, newExt: null };
   const p = new URLSearchParams(window.location.search);
@@ -144,4 +155,17 @@ export function xsShell(): Shell | undefined {
 /** The bar's label of an office kind (brand.json apps: Docs, Sheets, Slides). */
 export function kindLabel(kind: OfficeHomeKind): string {
   return xsShell()?.tokens?.apps?.find((a) => a.id === kind)?.label ?? { docs: "Docs", sheets: "Sheets", slides: "Slides" }[kind];
+}
+
+/** `path` with the office parameters (edit, office, new) of the current address added. */
+export function withOfficeParams<T extends string | null | undefined>(path: T): T {
+  if (!path || typeof window === "undefined") return path;
+  const here = new URLSearchParams(window.location.search);
+  const url = new URL(path, window.location.origin);
+  let changed = false;
+  for (const k of ["edit", "office", "new"]) {
+    const v = here.get(k);
+    if (v !== null && !url.searchParams.has(k)) { url.searchParams.set(k, v); changed = true; }
+  }
+  return (changed ? url.pathname + "?" + url.searchParams.toString() + url.hash : path) as T;
 }
