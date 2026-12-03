@@ -14,7 +14,7 @@ describe('IconButton', () => {
 
   it('defaults to ghost icon-sm and takes another size', () => {
     const { rerender } = render(<IconButton label="More"><X /></IconButton>);
-    expect(screen.getByRole('button')).toHaveClass('h-8', 'w-8', 'hover:bg-accent');
+    expect(screen.getByRole('button')).toHaveClass('h-8', 'w-8', 'hover:bg-(--xs-c-hover)');
     rerender(<IconButton label="More" size="icon-lg"><X /></IconButton>);
     expect(screen.getByRole('button')).toHaveClass('h-11', 'w-11');
   });
