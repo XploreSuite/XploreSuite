@@ -84,7 +84,7 @@ def note(host, where):
 
 # ---- 1. vendor runtime code ---------------------------------------------------
 SKIP_DIRS = {"tests", "test", "__tests__", "benches", "examples", "node_modules", "target", "docs", "integration",
-             "screenshots", "fixtures", "e2e", "smoke", ".upstream-unused", "pkg", "out", ".next"}
+             "screenshots", "fixtures", "e2e", "smoke", "pkg", "out", ".next"}
 SOURCES = [
     ("vendor/stalwart/crates", (".rs",)),
     ("vendor/stalwart/resources/html-templates", (".html", ".json")),
