@@ -9,13 +9,13 @@ with WebAssembly and WebGPU in the browser). It contains no proprietary code.
 
 Work in progress; a development stack only, not production-ready.
 
-- Runs today: Stalwart 1.2.2 built without its enterprise code, serving the Bulwark webmail and
-  the ibisOffice web editor as separate application bundles (`build/web/*.zip`), on a local
-  dev stack.
-- In progress: the admin UI is moving to our own build of Stalwart WebUI with the enterprise
-  code removed (`web/admin`, embedded in the Stalwart binary) instead of upstream's
-  prebuilt download.
-- In progress: one XploreSuite theme across Stalwart's pages, the webmail and the editor.
+- One codebase and one build: `./build.sh` builds the web app, the office editor
+  (WebAssembly) and the server, and embeds the web bundles in the one binary
+  `bin/xploresuite`; the server registers its own UI on start (nothing to install by hand).
+- Server: Stalwart 1.2.2 without its enterprise code; office engine: ibisOffice 0.8.10;
+  web app: Bulwark 1.22.1 with the Stalwart WebUI admin console being merged into it.
+- One theme system across the web app, the admin console and the editor, driven by
+  `brand/brand.json`.
 
 ## Layout
 
@@ -41,10 +41,9 @@ upstream git history in this repository; see [UPSTREAM.md](UPSTREAM.md).
 ## Building
 
 ```sh
-tools/build-admin-ui.sh                    # admin console bundle (embedded in the server)
-tools/build-server.sh                      # -> build/target/release/xploresuite
-tools/build-office-wasm.sh --release        # office WASM (needs `npm ci` once in office/)
-tests/run-all.sh                           # every test suite and gate
+./build.sh                  # web app + office WASM + server -> bin/xploresuite (one binary)
+tests/run-all.sh            # every test suite and gate (tests/README.md)
+scripts/dev-run.sh start a  # local dev stack on 127.0.0.1:8080
 ```
 
 ## License

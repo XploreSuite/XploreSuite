@@ -406,13 +406,8 @@ def provision(cfg, server, creds):
         ["x:SpamSettings/set", {"update": {"singleton": {"spamFilterRulesUrl": None}}}, "sp"],
     ])
     set_ok(r)
-    # The admin web UI application (inserted on every start while none exists)
-    # is fetched from GitHub; disable it so the normal start fetches nothing.
-    r = jmap(cfg, rec, USING_ADMIN, [["x:Application/query", {}, "q"]])
-    apps = r[0][1]["ids"]
-    if apps:
-        set_ok(jmap(cfg, rec, USING_ADMIN, [["x:Application/set", {"update": {
-            a: {"enable": False} for a in apps}}, "u"]]))
+    # The web bundles are embedded in the binary and registered by the server itself
+    # (xploresuite_web.rs): nothing is fetched, so they stay enabled (t_web_bundles).
     server.stop()
     server.wait_port_closed(p["http"])
 
@@ -887,6 +882,22 @@ def t_sockets_local_only(ctx):
     check(not foreign, "non-loopback sockets: %s" % "; ".join(foreign))
 
 
+def t_web_bundles(ctx):
+    """The web app, admin console and office editor are served from the binary itself."""
+    cfg = ctx.cfg
+    served, missing = [], []
+    for prefix in ("/webmail/", "/admin/", "/account/", "/office/"):
+        status, headers, body = http_req(cfg, "GET", prefix)
+        if status == 200 and headers.get("content-type", "").startswith("text/html") and b"<html" in body.lower():
+            check(b"github.com/stalwartlabs/webui/releases" not in body, "%s references the prebuilt upstream UI" % prefix)
+            served.append(prefix)
+        else:
+            missing.append("%s -> %s" % (prefix, status))
+    if not served:
+        raise Skip("this binary embeds no web bundle (built without ./build.sh web steps): %s" % ", ".join(missing))
+    check(not missing, "not served: %s" % ", ".join(missing))
+
+
 TESTS = [
     ("smtp_submission_auth_plain", t_smtp_submission_plain),
     ("smtp_submission_starttls_auth_login", t_smtp_submission_starttls_login),
@@ -899,6 +910,7 @@ TESTS = [
     ("oauth_authcode_pkce_bulwark_webmail", t_oauth_pkce),
     ("oauth_pkce_wrong_verifier_rejected", t_oauth_pkce_wrong_verifier),
     ("server_sockets_loopback_only", t_sockets_local_only),
+    ("web_bundles_embedded_and_served", t_web_bundles),
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),
     ("neg_smtp_wrong_password", t_neg_smtp),
