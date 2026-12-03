@@ -15,7 +15,7 @@
 # Compile-time inputs outside server (include_bytes!): the embedded admin UI
 # (tools/build-admin-ui.sh makes it; build it before the image) and the builtin ASN/Geo
 # tables and spam-filter rules (docs/egress.md).
-!build/apps/xploresuite-admin.zip
+!build/web/xploresuite-admin.zip
 !data/ipdata/asn.csv.gz
 !data/ipdata/geo.csv.gz
 !data/spam-filter/spam-filter-rules.json.gz

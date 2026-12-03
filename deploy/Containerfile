@@ -50,7 +50,7 @@ COPY server server
 COPY office office
 # include_bytes! inputs outside server: the embedded admin UI (run
 # tools/build-admin-ui.sh before building the image) and the builtin ASN/Geo and spam data.
-COPY build/apps/xploresuite-admin.zip build/apps/xploresuite-admin.zip
+COPY build/web/xploresuite-admin.zip build/web/xploresuite-admin.zip
 COPY data/ipdata/asn.csv.gz data/ipdata/geo.csv.gz data/ipdata/
 COPY data/spam-filter/spam-filter-rules.json.gz data/spam-filter/
 

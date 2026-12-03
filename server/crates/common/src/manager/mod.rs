@@ -21,7 +21,7 @@ pub mod console;
 pub mod defaults;
 pub mod restore;
 pub mod schema;
-pub mod xploresuite_admin;
+pub mod xploresuite_web;
 #[cfg(target_os = "linux")]
 pub mod systemd;
 

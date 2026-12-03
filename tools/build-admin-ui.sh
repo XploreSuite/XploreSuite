@@ -3,7 +3,7 @@
 # Build the XploreSuite admin / account console from our own source (web/admin: Stalwart
 # WebUI with enterprise code removed + XploreSuite brand) into a Stalwart Application bundle:
 #
-#   build/apps/xploresuite-admin.zip      (stalwart-app.json manifest, id "webui", at the root)
+#   build/web/xploresuite-admin.zip      (stalwart-app.json manifest, id "webui", at the root)
 #
 # The Stalwart binary embeds this zip (crates/common/src/manager/xploresuite_admin.rs), so run
 # this BEFORE `cargo build -p xploresuite`. Nothing is downloaded at runtime.
@@ -15,7 +15,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/web/admin"
 WORK="$ROOT/build/webui-src"
-OUT="$ROOT/build/apps"
+OUT="$ROOT/build/web"
 ZIP="$OUT/xploresuite-admin.zip"
 export PATH="/opt/homebrew/bin:$PATH"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1

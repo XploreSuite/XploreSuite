@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Build the XploreSuite webmail (Bulwark Lite, Stalwart target) and package it as a
 # Stalwart Application bundle:
-#   build/apps/xploresuite-webmail.zip   (stalwart-app.json manifest at the root)
+#   build/web/xploresuite-web.zip   (stalwart-app.json manifest at the root)
 #
 # 1. python3 -I tools/apply-brand.py bulwark      (theme, shell, config/policy extras, overlay)
 # 2. sync web into build/bulwark-brand-src, leaving out what the Lite export
@@ -10,7 +10,7 @@
 # 3. overlay the XploreSuite assets over Bulwark's logo/icon files and rename the product
 #    in the build copy's catalogs (web itself keeps the upstream files)
 # 4. node scripts/lite/build.mjs --target=stalwart --skip-prepare
-# 5. copy the zip to build/apps/ (max 100 MiB, Stalwart's MAX_APP_SIZE) and add LICENSE,
+# 5. copy the zip to build/web/ (max 100 MiB, Stalwart's MAX_APP_SIZE) and add LICENSE,
 #    NOTICE and THIRD_PARTY_LICENSES (tools/add-notices-to-bundle.sh)
 #
 # Node: Homebrew's (/opt/homebrew/bin/node, npm 11), the one fixed path the firewall knows.
@@ -23,7 +23,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VENDOR="$ROOT/web"
 SRC="$ROOT/build/bulwark-brand-src"
 SEED="$ROOT/build/bulwark-lite-src3"
-OUT="$ROOT/build/apps"
+OUT="$ROOT/build/web"
 LOGS="$ROOT/build/logs"
 NODE_BIN=/opt/homebrew/bin
 export PATH="$NODE_BIN:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -89,10 +89,10 @@ tail -3 "$LOGS/webmail-brand-build.log"
 ZIP="$SRC/bulwark-lite-stalwart.zip"
 [ -f "$ZIP" ] || { echo "no zip at $ZIP"; exit 1; }
 unzip -p "$ZIP" stalwart-app.json >/dev/null || { echo "zip has no stalwart-app.json"; exit 1; }
-cp "$ZIP" "$OUT/xploresuite-webmail.zip.new"
-"$ROOT/tools/add-notices-to-bundle.sh" "$OUT/xploresuite-webmail.zip.new"
-mv -f "$OUT/xploresuite-webmail.zip.new" "$OUT/xploresuite-webmail.zip"
+cp "$ZIP" "$OUT/xploresuite-web.zip.new"
+"$ROOT/tools/add-notices-to-bundle.sh" "$OUT/xploresuite-web.zip.new"
+mv -f "$OUT/xploresuite-web.zip.new" "$OUT/xploresuite-web.zip"
 
-SIZE=$(wc -c <"$OUT/xploresuite-webmail.zip" | tr -d ' ')
-echo "wrote $OUT/xploresuite-webmail.zip ($SIZE bytes; manifest $(unzip -p "$OUT/xploresuite-webmail.zip" stalwart-app.json | tr -d ' \n'))"
+SIZE=$(wc -c <"$OUT/xploresuite-web.zip" | tr -d ' ')
+echo "wrote $OUT/xploresuite-web.zip ($SIZE bytes; manifest $(unzip -p "$OUT/xploresuite-web.zip" stalwart-app.json | tr -d ' \n'))"
 [ "$SIZE" -le 104857600 ] || { echo "ERROR: over Stalwart's 100 MiB MAX_APP_SIZE"; exit 1; }

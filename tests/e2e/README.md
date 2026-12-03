@@ -9,7 +9,7 @@ Python 3 standard library only (`python3 -I`); no packages, no network access.
 
 ## Run
 
-    XS_TEST_BIN=/Users/mithun/Projects/xploresuite/bin/xploresuite-test tests/e2e/run.sh
+    XS_TEST_BIN=/Users/mithun/Projects/xploresuite/bin/xploresuite tests/e2e/run.sh
 
 Run only some tests by naming them (provisioning always runs):
 
@@ -28,7 +28,7 @@ wrong SMTP password.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `XS_TEST_BIN` | `$ROOT/bin/xploresuite-test` | Server binary. Always the same fixed path: the LuLu firewall approves programs by path. Copy new builds over it in place. |
+| `XS_TEST_BIN` | `$ROOT/bin/xploresuite` | Server binary. Always the same fixed path: the LuLu firewall approves programs by path. Copy new builds over it in place. |
 | `XS_E2E_PORT_BASE` | `31400` | First port. The run uses base+0 (HTTP), +1 (SMTP submission, implicit TLS), +2 (submission, STARTTLS), +3 (IMAP, implicit TLS), +4 (SMTP MX) and +9 (outbound sink). All on 127.0.0.1; the run stops early if any is taken. |
 
 `$ROOT` is the repository root (two levels above this folder).

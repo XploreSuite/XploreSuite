@@ -5,7 +5,7 @@
 #   tests/run-all.sh [--only s1,s2] [--skip s1,s2] [--list]
 #
 # Sections (in this order):
-#   licence        tests/license-check.sh (tree + --history, and --artifacts when bin/ or build/apps/
+#   licence        tests/license-check.sh (tree + --history, and --artifacts when bin/ or build/web/
 #                  exists), tools/check-stripped-tree.py on server,
 #                  tools/remove-dead-enterprise-cfg.py --check, tests/deps-license-check.py,
 #                  tools/gen-notices.sh --check
@@ -20,7 +20,7 @@
 #   bulwark-lite   Bulwark `test:lite-smoke:stalwart`: builds the Stalwart Application zip in demo
 #                  mode and drives it in headless Chromium through upstream's Stalwart emulator
 #                  (scripts/lite/serve.mjs on 127.0.0.1); the real server is covered by e2e
-#   e2e            tests/e2e/run.sh: throwaway Stalwart from the fixed path bin/xploresuite-test
+#   e2e            tests/e2e/run.sh: throwaway Stalwart from the fixed path bin/xploresuite
 #                  (or $XS_TEST_BIN) on 127.0.0.1 high ports, SMTP/IMAP/JMAP/CalDAV/CardDAV/
 #                  FileNode/OAuth PKCE
 #
@@ -34,7 +34,7 @@
 #   XS_CARGO_JOBS             cargo -j for ibis tests (default 4)
 #   XS_BULWARK_NODE_MODULES   an existing node_modules for web's package-lock to clone
 #                             instead of running `npm ci` (saves the download)
-#   XS_TEST_BIN               server binary for e2e (default <repo>/bin/xploresuite-test)
+#   XS_TEST_BIN               server binary for e2e (default <repo>/bin/xploresuite)
 # Nothing here deletes files: staging copies go to fresh folders under $XS_BUILD.
 # All network traffic of the tests goes to 127.0.0.1. (Installing dependencies — npm ci, cargo
 # fetch — uses the network as usual when caches are empty.)
@@ -88,9 +88,9 @@ run_licence() {
     }
     check license-check-tree     "$ROOT/tests/license-check.sh"
     check license-check-history  "$ROOT/tests/license-check.sh" --history
-    if [ -d "$ROOT/bin" ] || [ -d "$ROOT/build/apps" ]; then
+    if [ -d "$ROOT/bin" ] || [ -d "$ROOT/build/web" ]; then
         check license-check-artifacts "$ROOT/tests/license-check.sh" --artifacts
-    else echo "SKIP  license-check-artifacts (no bin/ or build/apps/ yet)"; s=$((s+1)); fi
+    else echo "SKIP  license-check-artifacts (no bin/ or build/web/ yet)"; s=$((s+1)); fi
     check sel-gate-stalwart      python3 -I "$ROOT/tools/check-stripped-tree.py" "$ROOT/server"
     check dead-enterprise-cfg    python3 -I "$ROOT/tools/remove-dead-enterprise-cfg.py" "$ROOT/server" --check
     if [ -f "$ROOT/tests/deps-license-check.py" ]; then

@@ -88,8 +88,8 @@ jobs:
       - name: Install the test server at its fixed path
         run: |
           mkdir -p bin
-          cp bin-download/xploresuite bin/xploresuite-test
-          chmod 755 bin/xploresuite-test
+          cp bin-download/xploresuite bin/xploresuite
+          chmod 755 bin/xploresuite
       - run: tests/run-all.sh --only e2e
       - if: failure()
         uses: actions/upload-artifact@v4

@@ -13,7 +13,7 @@ Writes only NEW files into web (no upstream file is rewritten here):
   xploresuite/lite-config.json        merged over config.json by scripts/lite/lib.mjs (LITE_CONFIG_EXTRA)
   xploresuite/lite-policy.json        merged over policy.json (LITE_POLICY_EXTRA): built-in themes off
   xploresuite/overlay/                files copied OVER upstream assets in the disposable build copy
-                                      only (scripts/package-webmail-app.sh): logos, favicon, PWA icons
+                                      only (tools/build-web.sh): logos, favicon, PWA icons
   xploresuite/overlay-src/            the SVGs the overlay's PNG logos are rendered from
 
 `python3 -I tools/brand_targets/bulwark.py rename <build-copy>` replaces the upstream product name

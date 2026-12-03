@@ -12,14 +12,14 @@ name from ibisjp.github.io. XploreSuite serves them from the office app itself i
 
 The web build's default list addresses point here (crates/ibis-office-shell/src/resource_list.rs and
 font_setup.rs, `assets/resources/...` beside the page). www/assets/ is already zipped by
-scripts/package-office-app.sh, so the files reach /office/assets/resources/ in Stalwart.
+tools/package-office.sh, so the files reach /office/assets/resources/ in Stalwart.
 
 The lists are derived from upstream's docs/resource-list.txt and docs/font-list.txt: same entries and
 metadata, addresses made relative (resolved beside the list by the app), and only entries whose file is
 bundled here. Each bundled file is checked against the size and SHA-256 upstream lists; a mismatch
 fails the run. Files are copied over in place; nothing is deleted.
 
-Run after scripts/build-ibis-web.sh and before scripts/package-office-app.sh:
+Run after tools/build-office-wasm.sh and before tools/package-office.sh:
   tools/stage-office-resources.py
 """
 import hashlib

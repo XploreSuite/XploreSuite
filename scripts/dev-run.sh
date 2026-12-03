@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start / stop the local XploreSuite dev stack (real Stalwart build, no mocks).
+# Start / stop the local XploreSuite dev stack (the real server binary, no mocks).
 #
 #   scripts/dev-run.sh start a     # instance A: set-up server (mail, webmail, office) on :8080
 #   scripts/dev-run.sh start b     # instance B: setup wizard on :18080
@@ -7,7 +7,7 @@
 #   scripts/dev-run.sh stop a|b
 #   scripts/dev-run.sh status
 #
-# The server always runs from the one fixed path bin/xploresuite-dev, so the
+# The server always runs from the one fixed path bin/xploresuite (./build.sh puts it there), so the
 # LuLu firewall rule for that path keeps working. Data, config, logs and
 # credentials live under run/ (gitignored). Every listener binds 127.0.0.1 only,
 # and logs are private (mode 600). Instance A is provisioned by
@@ -16,11 +16,11 @@ set -eu
 umask 077
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN="$ROOT/bin/xploresuite-dev"
+BIN="$ROOT/bin/xploresuite"
 RUN="$ROOT/run"
 CREDS="$RUN/credentials.env"
 
-[ -x "$BIN" ] || { echo "missing $BIN (copy build/target/release/xploresuite there)"; exit 1; }
+[ -x "$BIN" ] || { echo "missing $BIN (run ./build.sh)"; exit 1; }
 [ -f "$CREDS" ] || { echo "missing $CREDS"; exit 1; }
 # shellcheck disable=SC1090
 . "$CREDS"

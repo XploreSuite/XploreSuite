@@ -1,7 +1,7 @@
 #!/bin/sh
 # Package the ibis-office web build (office/www, made by
-# scripts/build-ibis-web.sh) as a Stalwart Application bundle:
-#   build/apps/xploresuite-office.zip
+# tools/build-office-wasm.sh) as a Stalwart Application bundle:
+#   build/web/xploresuite-office.zip
 # Only runtime files go in (no .ts/.d.ts sources, tests or tsconfig).
 # Before zipping, tools/stage-office-resources.py stages the sounds and fonts the
 # app fetches on demand into www/assets/resources/ (no third-party fetch); after,
@@ -11,7 +11,7 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WWW="$ROOT/office/www"
-OUT="$ROOT/build/apps"
+OUT="$ROOT/build/web"
 META="$OUT/office-meta"
 VERSION=$(sed -n "s/^export const APP_VERSION = '\(.*\)';$/\1/p" "$WWW/build-info.js")
 [ -n "$VERSION" ] || { echo "cannot read APP_VERSION from $WWW/build-info.js"; exit 1; }

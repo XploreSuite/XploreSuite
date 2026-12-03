@@ -9,7 +9,7 @@
 #   3. No `rm -rf`: assets are synced in place with rsync.
 # Output goes where upstream puts it: office/www/ (pkg/, assets/, *.js; gitignored; www/build-info.ts is gitignored by our root .gitignore).
 #
-#   scripts/build-ibis-web.sh [--release]
+#   tools/build-office-wasm.sh [--release]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/office"

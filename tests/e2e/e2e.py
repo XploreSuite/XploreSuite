@@ -72,7 +72,7 @@ class Config:
     def __init__(self):
         self.root = os.environ.get("XS_E2E_ROOT") or os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        self.bin = os.environ.get("XS_TEST_BIN") or os.path.join(self.root, "bin", "xploresuite-test")
+        self.bin = os.environ.get("XS_TEST_BIN") or os.path.join(self.root, "bin", "xploresuite")
         base = int(os.environ.get("XS_E2E_PORT_BASE", "31400"))
         if not 1024 < base <= 65525:
             raise SystemExit("XS_E2E_PORT_BASE must be between 1025 and 65525")

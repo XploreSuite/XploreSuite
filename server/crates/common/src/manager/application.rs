@@ -12,7 +12,7 @@ use crate::{
             APP_CLIENT_DOCUMENT, AppClientId, AppClientTemplate, app_base, normalize_url_prefix,
         },
         fetch_resource,
-        xploresuite_admin,
+        xploresuite_web,
     },
 };
 use ahash::AHashMap;
@@ -351,7 +351,7 @@ impl WebApplicationManager {
         Self {
             base_path,
             blob_key: BlobHash::generate(format!("{}{}", APP_BLOB_PREFIX, app.id.id()).as_bytes()),
-            url: xploresuite_admin::effective_url(app.object.resource_url),
+            url: xploresuite_web::effective_url(app.object.resource_url),
             description: app.object.description,
             expiry: app.object.auto_update_interval.as_secs(),
             index_meta: IndexMeta::new(
@@ -375,9 +375,9 @@ impl WebApplicationManager {
         force_refresh: bool,
         sweep_orphans: bool,
     ) -> trc::Result<AppRoutes> {
-        // XploreSuite: the embedded admin bundle is never cached in (or read from) the blob
-        // store; a bundle cached by an upstream build (prebuilt WebUI) is purged.
-        let is_embedded = xploresuite_admin::is_embedded(&self.url);
+        // XploreSuite: embedded bundles are never cached in (or read from) the blob store; a
+        // bundle cached by an upstream build (prebuilt WebUI) is purged.
+        let is_embedded = xploresuite_web::is_embedded(&self.url);
         if is_embedded {
             let _ = server.blob_store().delete_blob(self.blob_key.as_slice()).await;
         }
@@ -566,8 +566,14 @@ impl WebApplicationManager {
     }
 
     async fn fetch(&self) -> trc::Result<Vec<u8>> {
-        if xploresuite_admin::is_embedded(&self.url) {
-            return Ok(xploresuite_admin::EMBEDDED_ADMIN_ZIP.to_vec());
+        if let Some(app) = xploresuite_web::embedded(&self.url) {
+            if app.zip.is_empty() {
+                return Err(trc::ResourceEvent::Error
+                    .caused_by(trc::location!())
+                    .ctx(Key::Url, self.url.clone())
+                    .details("This binary was built without this XploreSuite web bundle (run ./build.sh)"));
+            }
+            return Ok(app.zip.to_vec());
         }
         fetch_resource(
             &self.url,

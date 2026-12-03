@@ -16,9 +16,9 @@
 # Artifact paths (defaults under build/ of this checkout; override with these variables):
 #   EGRESS_STALWART_BIN  build/target/release/xploresuite
 #   EGRESS_IBIS_WASM     office/www/pkg/ibis_office_app_bg.wasm
-#   EGRESS_BULWARK_ZIP   build/apps/xploresuite-webmail.zip   (scripts/package-webmail-app.sh)
-#   EGRESS_OFFICE_ZIP    build/apps/xploresuite-office.zip    (scripts/package-office-app.sh)
-#   EGRESS_ADMIN_ZIP     build/apps/xploresuite-admin.zip     (tools/build-admin-ui.sh)
+#   EGRESS_BULWARK_ZIP   build/web/xploresuite-web.zip   (tools/build-web.sh)
+#   EGRESS_OFFICE_ZIP    build/web/xploresuite-office.zip    (tools/package-office.sh)
+#   EGRESS_ADMIN_ZIP     build/web/xploresuite-admin.zip     (tools/build-admin-ui.sh)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -37,9 +37,9 @@ fi
 export EGRESS_ROOT="$ROOT" EGRESS_MODE="$MODE"
 export EGRESS_STALWART_BIN="${EGRESS_STALWART_BIN:-$ROOT/build/target/release/xploresuite}"
 export EGRESS_IBIS_WASM="${EGRESS_IBIS_WASM:-$ROOT/office/www/pkg/ibis_office_app_bg.wasm}"
-export EGRESS_BULWARK_ZIP="${EGRESS_BULWARK_ZIP:-$ROOT/build/apps/xploresuite-webmail.zip}"
-export EGRESS_OFFICE_ZIP="${EGRESS_OFFICE_ZIP:-$ROOT/build/apps/xploresuite-office.zip}"
-export EGRESS_ADMIN_ZIP="${EGRESS_ADMIN_ZIP:-$ROOT/build/apps/xploresuite-admin.zip}"
+export EGRESS_BULWARK_ZIP="${EGRESS_BULWARK_ZIP:-$ROOT/build/web/xploresuite-web.zip}"
+export EGRESS_OFFICE_ZIP="${EGRESS_OFFICE_ZIP:-$ROOT/build/web/xploresuite-office.zip}"
+export EGRESS_ADMIN_ZIP="${EGRESS_ADMIN_ZIP:-$ROOT/build/web/xploresuite-admin.zip}"
 
 exec python3 -I - <<'PY'
 import fnmatch, ipaddress, json, os, re, subprocess, sys, zipfile

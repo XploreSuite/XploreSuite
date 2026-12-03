@@ -20,7 +20,7 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 | `ibis-www` | ibis-office `www/test`: TypeScript compiled with `www/tsconfig.test.json`, run with `node --test` (headless) | node, `npm ci` in `office` |
 | `bulwark-unit` | Bulwark vitest suite (jsdom) in a staged copy | node, `npm ci` (or `XS_BULWARK_NODE_MODULES`) |
 | `bulwark-lite` | Bulwark `test:lite-smoke:stalwart`: builds the Stalwart Application zip (demo mode) in a pruned staged copy and drives it in headless Chromium through upstream's Stalwart emulator. Upstream designed it against the emulator; the real server is covered by `e2e` | Playwright Chromium |
-| `e2e` | `e2e/run.sh`: a throwaway Stalwart from the fixed path `bin/xploresuite-test` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE for `bulwark-webmail`, wrong-password rejections. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
+| `e2e` | `e2e/run.sh`: a throwaway Stalwart from the fixed path `bin/xploresuite` (or `XS_TEST_BIN`) on 127.0.0.1 high ports with a fresh `run/test/<timestamp>/`; SMTP submission + delivery, IMAP, JMAP Mail, CalDAV, CardDAV, JMAP FileNode, OAuth PKCE for `bulwark-webmail`, wrong-password rejections. See `e2e/README.md` | the server binary at its fixed path (LuLu firewall approves programs by path) |
 
 Individual scripts:
 

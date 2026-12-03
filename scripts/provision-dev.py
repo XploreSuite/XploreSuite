@@ -14,8 +14,9 @@
      setup (x:Bootstrap): domain xploresuite.local, RocksDB under run/instance-a/data/, log under
      run/logs/instance-a-trace/, no ACME; the generated admin password goes to credentials.env;
   4. restarts A configured (default listeners bound to 127.0.0.1 via XPLORESUITE_DEFAULT_BIND);
-  5. creates users anita and rahul, registers the apps (admin UI = embedded bundle; webmail and
-     office from build/apps/*.zip), the OAuth client for the webmail, and runs UpdateApps;
+  5. creates users anita and rahul; the web app, admin console and office editor are embedded in
+     the binary and registered by the server itself, so this only attaches the dev OAuth clients
+     (plain-HTTP localhost needs registered clients) to them and runs UpdateApps;
   6. adds sample data: a mail anita -> rahul (SMTP submission 10465), a calendar event, a contact,
      and two office files in anita's Files > Documents.
 Secrets never appear on a command line or in output. Talks to 127.0.0.1 only.
@@ -41,7 +42,6 @@ A = os.path.join(RUN, "instance-a")
 CREDS = os.path.join(RUN, "credentials.env")
 BASE = "http://127.0.0.1:8080"
 DOMAIN = "xploresuite.local"
-APPS = os.path.join(ROOT, "build", "apps")
 OFFICE_FIXTURES = os.path.join(ROOT, "office")
 USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
 
@@ -242,19 +242,16 @@ def apps_and_users(creds, create_users):
         "/admin": {"description": "XploreSuite Admin", "enable": True, "resourceUrl": "embedded://xploresuite-admin",
                    "urlPrefix": {"/admin": True, "/account": True}, "unpackDirectory": os.path.join(A, "apps", "webui"),
                    "oauthClientId": "xploresuite-admin"},
-        "/webmail": {"description": "XploreSuite Mail", "enable": True,
-                     "resourceUrl": "file://" + os.path.join(APPS, "xploresuite-webmail.zip"),
+        "/webmail": {"description": "XploreSuite", "enable": True,
+                     "resourceUrl": "embedded://xploresuite-web",
                      "urlPrefix": {"/webmail": True}, "unpackDirectory": os.path.join(A, "apps", "webmail"),
                      "oauthClientId": "bulwark-webmail"},
-        "/office": {"description": "XploreSuite Docs, Sheets, Slides (Powered by ibisOffice)", "enable": True,
-                    "resourceUrl": "file://" + os.path.join(APPS, "xploresuite-office.zip"),
+        "/office": {"description": "XploreSuite Office", "enable": True,
+                    "resourceUrl": "embedded://xploresuite-office",
                     "urlPrefix": {"/office": True}, "unpackDirectory": os.path.join(A, "apps", "office")},
     }
     create, update = {}, {}
     for prefix, obj in want.items():
-        zip_path = obj["resourceUrl"][len("file://"):] if obj["resourceUrl"].startswith("file://") else None
-        if zip_path and not os.path.exists(zip_path):
-            raise SystemExit(f"provision: missing {os.path.relpath(zip_path, ROOT)} (build it first)")
         if prefix in by_prefix:
             update[by_prefix[prefix]["id"]] = obj
         else:

@@ -4,7 +4,7 @@
 #   tests/e2e/run.sh                 # all tests
 #   tests/e2e/run.sh imap_login_select_fetch caldav_put_get_event   # a subset
 #
-# Env: XS_TEST_BIN (server binary, default $ROOT/bin/xploresuite-test),
+# Env: XS_TEST_BIN (server binary, default $ROOT/bin/xploresuite),
 #      XS_E2E_PORT_BASE (first of 10 ports on 127.0.0.1, default 31400).
 # See tests/e2e/README.md.
 set -eu

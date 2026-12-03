@@ -50,22 +50,48 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
     let is_recovery_mode = bp.registry.is_recovery_mode();
     let is_bootstrap_mode = bp.registry.is_bootstrap_mode();
 
+    // XploreSuite: every web bundle embedded in the binary (xploresuite_web.rs) gets its
+    // Application on every start if none with its embedded:// URL exists, so our own UI never
+    // has to be registered. A prefix another Application already uses stays with it.
     #[cfg(not(stalwart_tests))]
-    if bp.registry.count_object(ObjectType::Application).await? == 0 {
-        bp.registry
-            .write(RegistryWrite::insert(
-                &Application {
-                    // XploreSuite: our own admin UI build, embedded in the binary.
-                    description: crate::manager::xploresuite_admin::EMBEDDED_ADMIN_DESCRIPTION
-                        .to_string(),
-                    enable: true,
-                    resource_url: crate::manager::xploresuite_admin::EMBEDDED_ADMIN_URL.into(),
-                    url_prefix: Map::new(vec!["/admin".into(), "/account".into()]),
-                    ..Default::default()
-                }
-                .into(),
-            ))
-            .await?;
+    {
+        use crate::manager::xploresuite_web::{EMBEDDED_APPS, effective_url};
+        let existing = bp.registry.list::<Application>().await?;
+        let used: Vec<String> = existing
+            .iter()
+            .flat_map(|app| app.object.url_prefix.iter())
+            .map(|prefix| prefix.trim_matches('/').to_ascii_lowercase())
+            .collect();
+        for embedded in EMBEDDED_APPS {
+            if embedded.zip.is_empty()
+                || existing
+                    .iter()
+                    .any(|app| effective_url(app.object.resource_url.clone()) == embedded.url)
+            {
+                continue;
+            }
+            let prefixes: Vec<String> = embedded
+                .prefixes
+                .iter()
+                .filter(|prefix| !used.contains(&prefix.trim_matches('/').to_ascii_lowercase()))
+                .map(|prefix| prefix.to_string())
+                .collect();
+            if prefixes.is_empty() {
+                continue;
+            }
+            bp.registry
+                .write(RegistryWrite::insert(
+                    &Application {
+                        description: embedded.description.to_string(),
+                        enable: true,
+                        resource_url: embedded.url.into(),
+                        url_prefix: Map::new(prefixes),
+                        ..Default::default()
+                    }
+                    .into(),
+                ))
+                .await?;
+        }
     }
 
     if is_bootstrap_mode {

@@ -10,7 +10,7 @@ with WebAssembly and WebGPU in the browser). It contains no proprietary code.
 Work in progress; a development stack only, not production-ready.
 
 - Runs today: Stalwart 1.2.2 built without its enterprise code, serving the Bulwark webmail and
-  the ibisOffice web editor as separate application bundles (`build/apps/*.zip`), on a local
+  the ibisOffice web editor as separate application bundles (`build/web/*.zip`), on a local
   dev stack.
 - In progress: the admin UI is moving to our own build of Stalwart WebUI with the enterprise
   code removed (`web/admin`, embedded in the Stalwart binary) instead of upstream's
@@ -43,7 +43,7 @@ upstream git history in this repository; see [UPSTREAM.md](UPSTREAM.md).
 ```sh
 tools/build-admin-ui.sh                    # admin console bundle (embedded in the server)
 tools/build-server.sh                      # -> build/target/release/xploresuite
-scripts/build-ibis-web.sh --release        # office WASM (needs `npm ci` once in office/)
+tools/build-office-wasm.sh --release        # office WASM (needs `npm ci` once in office/)
 tests/run-all.sh                           # every test suite and gate
 ```
 

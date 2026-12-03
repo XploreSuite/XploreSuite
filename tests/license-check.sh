@@ -57,7 +57,7 @@
 # Those exact commit+check+path hits print WARN instead of failing; anything else fails.
 #
 # --artifacts scans build outputs and runtime data:
-#   bin/**; build/apps/** (every zip member's name and content, nested archives included);
+#   bin/**; build/web/** (every zip member's name and content, nested archives included);
 #   build/target*/[<triple>/]{release,debug}/<file> (final binaries only, not deps/, build/,
 #   incremental/, .fingerprint/, examples/, *.d, *.rlib, *.rmeta); every other file under build/
 #   except node_modules/, target/, .git/ and build/license-check/ (this script's scratch dir);

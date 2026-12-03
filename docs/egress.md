@@ -95,11 +95,11 @@ New in-tree data and tools: `data/spam-filter/` (snapshot, `XPLORESUITE.md`), `d
 
 1. Server: nothing extra; the data is embedded at compile time.
 2. Bulwark Lite: build as before; `noThirdPartyTraffic` is now on unless `LITE_NO_THIRD_PARTY_TRAFFIC=false`.
-3. Office: after `scripts/build-ibis-web.sh --release`, run `tools/stage-office-resources.py`, then
-   `scripts/package-office-app.sh` (it already zips `www/assets/`).
+3. Office: after `tools/build-office-wasm.sh --release`, run `tools/stage-office-resources.py`, then
+   `tools/package-office.sh` (it already zips `www/assets/`).
 4. `tests/egress-check.sh` with the artifact paths (see its header). The default zips are the
-   packaged ones: `build/apps/xploresuite-webmail.zip`, `build/apps/xploresuite-office.zip` and
-   `build/apps/xploresuite-admin.zip`; set `EGRESS_BULWARK_ZIP` / `EGRESS_OFFICE_ZIP` /
+   packaged ones: `build/web/xploresuite-web.zip`, `build/web/xploresuite-office.zip` and
+   `build/web/xploresuite-admin.zip`; set `EGRESS_BULWARK_ZIP` / `EGRESS_OFFICE_ZIP` /
    `EGRESS_ADMIN_ZIP` to check other files.
 
 ## Refreshing bundled data

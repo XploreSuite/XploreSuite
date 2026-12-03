@@ -140,7 +140,7 @@ The runtime image:
 - The entrypoint downloads nothing, and neither does the server by default: the admin web
   UI (`embedded://xploresuite-admin`, our `web/admin` build), the ASN/Geo tables and the
   spam-filter rules are embedded in the binary (`docs/egress.md`). Build the admin bundle
-  first (`tools/build-admin-ui.sh`, writes `build/apps/xploresuite-admin.zip`): the server
+  first (`tools/build-admin-ui.sh`, writes `build/web/xploresuite-admin.zip`): the server
   build and the image include it at compile time.
 
 ## Single server
@@ -430,9 +430,9 @@ bundle limit 100 MiB). `file://` URLs are read from local disk
 - The admin UI is registered automatically on first start as `embedded://xploresuite-admin`
   and served from the binary; nothing is fetched. Data stores created by an upstream build
   that still point at upstream's GitHub URL are switched to the embedded bundle. For the
-  other apps, put the webmail (`build/apps/xploresuite-webmail.zip` from
-  `scripts/package-webmail-app.sh`) and the office app (`build/apps/xploresuite-office.zip`
-  from `scripts/package-office-app.sh`) in a directory, mount it read-only at
+  other apps, put the webmail (`build/web/xploresuite-web.zip` from
+  `tools/build-web.sh`) and the office app (`build/web/xploresuite-office.zip`
+  from `tools/package-office.sh`) in a directory, mount it read-only at
   `/usr/share/xploresuite/apps` (commented example in `deploy/compose.single.yml`) and
   set each Application's `resourceUrl` to `file:///usr/share/xploresuite/apps/<name>.zip`.
   In a cluster, every node needs the same files at that path.
