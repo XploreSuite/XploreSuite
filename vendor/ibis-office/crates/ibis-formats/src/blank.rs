@@ -16,7 +16,8 @@ const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relatio
 pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
     match kind {
         Kind::Document => zip(&blank_docx_parts()),
-        Kind::Workbook => crate::csv::workbook_from("", "Sheet1"),
+        // XploreSuite: new sheets use the bundled UI font (IBM Plex Sans 11 pt), not 游ゴシック, which the browser build lacks.
+        Kind::Workbook => crate::csv::workbook_from_with_font("", "Sheet1", ',', Some(&crate::csv::CsvFont { name: "IBM Plex Sans".into(), size_pt: 11.0 })),
         Kind::Presentation => crate::new_file::new_presentation(),
         Kind::Pdf => Ok(b"%PDF-1.4\n%%EOF\n".to_vec()),
     }

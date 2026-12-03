@@ -72,6 +72,7 @@ pub(crate) const NARROW_WIDTH: f32 = COLUMN_MIN_WIDTH + REQUEST_MIN_WIDTH + 2.0 
 /// The width a start window opens at: the column, the panel and the space right of it.
 pub(crate) const START_WINDOW_WIDTH: f32 = COLUMN_WIDTH + REQUEST_WIDTH + COLUMN_PADDING;
 /// Where 協力のお願い asks for reports.
+#[allow(dead_code)] // XploreSuite: the panel is not shown
 const ISSUES_URL: &str = "https://github.com/ibisjp/ibis-office/issues";
 
 /// The window's title while no file is open: the app and its version.
@@ -81,6 +82,7 @@ pub fn start_title() -> String {
 
 /// 協力のお願い, right of the column: what ibisOffice aims at, and a link to
 /// GitHub's issues (opened in the default browser) for reports.
+#[allow(dead_code)] // XploreSuite: the panel is not shown
 fn request_panel(muted: Hsla) -> Div {
     // The link's words go where the text has {link}.
     let report = crate::i18n::text("start.request-report");
@@ -161,8 +163,8 @@ impl SlideEditor {
             .child(v_flex().when(!narrow, |d| d.w(px(REQUEST_WIDTH)).min_w(px(REQUEST_MIN_WIDTH)).flex_shrink(1.).mr(px(COLUMN_PADDING))).when(narrow, |d| d.w_full().flex_none().px(px(COLUMN_PADDING)).pb(px(BOTTOM_MARGIN))).mt(px(BOTTOM_MARGIN)).gap_4()
                 .children(Self::update_button())
                 .child(crate::xploresuite::start_brand()) // XploreSuite: was crate::chrome::brand_logo("start-app-logo", ..)
-                .child(Self::version_line(muted))
-                .child(request_panel(muted).w_full().mt_0().mr_0()))
+                .child(Self::version_line(muted)))
+                // XploreSuite: upstream's 協力のお願い panel (and its GitHub Issues link) is not shown.
     }
 
     /// 「ver.0.8.6」 under the logo, right-aligned, a little smaller than the body text.
