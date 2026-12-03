@@ -23,12 +23,14 @@ interface OtpAuthValue {
   otpCode?: string | null;
 }
 
-const STALWART_IMAGE_URL = 'https://stalw.art/img/favicon-32x32.png';
+// XploreSuite: the authenticator app shows the brand's own icon, served by this server (index.html's
+// <base> is the mount), not an image fetched from the upstream project's website.
+const brandImageUrl = (): string => new URL('xploresuite/icon-192.png', document.baseURI).href;
 
 function buildOtpAuthUrl(totp: OTPAuth.TOTP): string {
   const base = totp.toString();
   const sep = base.includes('?') ? '&' : '?';
-  return `${base}${sep}image=${encodeURIComponent(STALWART_IMAGE_URL)}`;
+  return `${base}${sep}image=${encodeURIComponent(brandImageUrl())}`;
 }
 
 function generateTotp(): { totp: OTPAuth.TOTP; url: string } {
