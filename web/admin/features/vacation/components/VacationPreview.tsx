@@ -56,11 +56,12 @@ export function VacationPreview({ data }: { data: FieldValues }) {
                 <TabsTrigger value="text">{t('vacation.textTab', 'Plain text')}</TabsTrigger>
               </TabsList>
               <TabsContent value="html" className="pt-2">
+                {/* XploreSuite: on the web app's email paper (.email-content-light), as reply HTML assumes. */}
                 <iframe
                   title={t('vacation.htmlPreview', 'HTML reply preview')}
                   sandbox=""
                   srcDoc={previewDocument(preview.html)}
-                  className="h-64 w-full rounded-xl border-0 bg-white"
+                  className="email-content-light h-64 w-full rounded-xl border-0 bg-(--color-background)"
                 />
               </TabsContent>
               <TabsContent value="text" className="pt-2">

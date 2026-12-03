@@ -102,7 +102,8 @@ export function ColorWidget(props: WidgetProps<FieldTypeString>) {
     <div className="flex items-center gap-2">
       <input
         type="color"
-        value={str || '#000000'}
+        // XploreSuite: an empty or invalid value shows as black by the input's own rule (as before).
+        value={str}
         onChange={(e) => commit(e.target.value)}
         disabled={readOnly}
         aria-label={t('field.colorPicker', 'Color picker')}
@@ -113,7 +114,7 @@ export function ColorWidget(props: WidgetProps<FieldTypeString>) {
         value={str}
         onCommit={commit}
         disabled={readOnly}
-        placeholder="#000000"
+        placeholder="#rrggbb"
         className="max-w-[10rem]"
       />
     </div>

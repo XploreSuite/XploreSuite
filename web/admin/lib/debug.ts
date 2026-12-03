@@ -18,6 +18,12 @@ export const debugForms = isEnabled(process.env.NEXT_PUBLIC_ADMIN_DEBUG_FORMS);
 
 type JmapCall = [string, Record<string, unknown>, string];
 
+// XploreSuite: console label colours from the current theme's tokens (xs-tokens.css).
+function tokenColour(name: 'link' | 'bad-fg' | 'ok-fg' | 'primary'): string {
+  if (typeof document === 'undefined') return 'inherit';
+  return getComputedStyle(document.documentElement).getPropertyValue(`--xs-c-${name}`).trim() || 'inherit';
+}
+
 function summarizeArgs(args: Record<string, unknown>): string {
   const parts: string[] = [];
   if (typeof args.accountId === 'string') {
@@ -77,7 +83,7 @@ export function logJmapExchange(methodCalls: unknown, methodResponses: unknown, 
 
   const durationLabel = typeof durationMs === 'number' ? ` (${Math.round(durationMs)}ms)` : '';
 
-  const headerColor = hasError ? '#dc2626' : '#2563eb';
+  const headerColor = tokenColour(hasError ? 'bad-fg' : 'link');
 
   console.groupCollapsed(
     `%c[JMAP]%c ${methodNames}${durationLabel}${hasError ? ' (with errors)' : ''}`,
@@ -85,14 +91,14 @@ export function logJmapExchange(methodCalls: unknown, methodResponses: unknown, 
     'color: inherit',
   );
 
-  console.groupCollapsed('%c→ request', 'color: #2563eb; font-weight: bold');
+  console.groupCollapsed('%c→ request', `color: ${tokenColour('link')}; font-weight: bold`);
   console.table(buildSummaryRows(methodCalls));
   console.log(JSON.stringify(methodCalls, null, 2));
   console.groupEnd();
 
   console.groupCollapsed(
     `%c← response${hasError ? ' (with errors)' : ''}`,
-    `color: ${hasError ? '#dc2626' : '#16a34a'}; font-weight: bold`,
+    `color: ${tokenColour(hasError ? 'bad-fg' : 'ok-fg')}; font-weight: bold`,
   );
   console.table(buildSummaryRows(methodResponses));
   console.log(JSON.stringify(methodResponses, null, 2));
@@ -103,7 +109,7 @@ export function logJmapExchange(methodCalls: unknown, methodResponses: unknown, 
 
 export function logFormChange(label: string, data: unknown): void {
   if (!debugForms) return;
-  console.groupCollapsed(`%c[Form]%c ${label}`, 'color: #9333ea; font-weight: bold', 'color: inherit');
+  console.groupCollapsed(`%c[Form]%c ${label}`, `color: ${tokenColour('primary')}; font-weight: bold`, 'color: inherit');
   console.log(JSON.stringify(data, null, 2));
   console.groupEnd();
 }

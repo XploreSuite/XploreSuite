@@ -63,7 +63,7 @@ export function OtpAuthField({ value, onChange, readOnly }: WidgetProps<FieldTyp
   useEffect(() => {
     if (!setupUrl) return;
     let cancelled = false;
-    QRCode.toDataURL(setupUrl, { width: 220, margin: 1 })
+    QRCode.toDataURL(setupUrl, { width: 220, margin: 4 }) // XploreSuite: the full quiet zone, in the image (no white frame)
       .then((dataUrl) => {
         if (!cancelled) setQrDataUrl(dataUrl);
       })
@@ -150,7 +150,7 @@ export function OtpAuthField({ value, onChange, readOnly }: WidgetProps<FieldTyp
               alt={t('otp.qrCodeAlt', 'TOTP QR code')}
               width={220}
               height={220}
-              className="rounded-xl bg-white p-2 shadow-tile"
+              className="rounded-xl shadow-tile"
             />
           ) : (
             <div className="flex h-[220px] w-[220px] items-center justify-center text-muted-foreground">
