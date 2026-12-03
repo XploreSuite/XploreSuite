@@ -25,7 +25,7 @@ The copy that the dev stack had downloaded before this change was moved, not del
 | Release Stalwart 1.2.2 downloads | `v2` (rolling tag, "Tracks the latest 2.x release") |
 | `v2` points to | `v2.1.2`, commit `51f47f0f81484d49942a82525b5ba99bb7cce867` (2026-11-29 18:52:29 +0100) |
 | Stripped commit (local mirror, branch `xploresuite-stripped/v2.1.2`, first strip, before the relabel and upsell steps) | `16cd95664fb0b5ec2c1e6fee6d5900e747dd1628`, tree `34baf65b6a7f66eec1d25ffe444d982336d30c58` |
-| Stripped commit (current strip, branch `xploresuite-stripped/v2.1.2-k8e6896709665`) | `48a1e1c2c63ae526e8acb9210b41fa834b56eac5`: the first strip plus the upsell removal (step 3b) and the AGPL-only relabel (step 4b), 2026-12-03 |
+| Stripped commit (current strip, branch `xploresuite-stripped/v2.1.2-kf1f27c08c3cc`) | `15d768e66835002e1479f7c70bb690e482e8afef`: the first strip plus the upsell removal (step 3b) and the AGPL-only relabel (step 4b), 2026-12-03 |
 
 ## How upstream marks SEL code
 

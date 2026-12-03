@@ -20,9 +20,10 @@ bytes (binaries) are never edited.
 Files: the tracked files under <dir> if <dir> is inside a git work tree (`git ls-files`),
 otherwise every file under <dir> except .git/, node_modules/ and target/.
 
-Mentions of the SEL identifier that are NOT part of a dual AGPL expression (an SEL-only header,
-a link to the SEL licence file, a string in a script) are never touched; they are listed on
-stderr so a human can deal with them. Used by tools/strip-stalwart-enterprise.sh and
+The election sentence of vendor/*/MODIFICATIONS.md ("Upstream offers this code under ...;
+XploreSuite elects ...") is left exactly as it is. Mentions of the SEL identifier that are NOT
+part of a dual AGPL expression (an SEL-only header, a link to the SEL licence file, a string in a
+script) are never touched; they are listed on stderr so a human can deal with them. Used by tools/strip-stalwart-enterprise.sh and
 tools/strip-webui-enterprise.sh (as the last edit before the stripped commit), and run once on
 vendor/stalwart and vendor/webui (2026-12-03) so the tree equals the pipeline output.
 
@@ -38,6 +39,11 @@ AGPL = rb"(AGPL-3\.0(?:-only|-or-later)?)"
 DUAL = re.compile(AGPL + rb"[ \t]+[Oo][Rr][ \t]+" + re.escape(SEL_ID) + rb"(?![\w+-]|\.\w)", re.I)
 DUAL_REV = re.compile(rb"(?<![\w.+-])" + re.escape(SEL_ID) + rb"[ \t]+[Oo][Rr][ \t]+" + AGPL, re.I)
 ANY_ID = re.compile(re.escape(SEL_ID), re.I)
+# Our own election statement (vendor/*/MODIFICATIONS.md) names the dual offer on purpose; it is
+# never rewritten, and it is the only mention tests/license-check.sh allows.
+ELECTION = (b"Upstream offers this code under AGPL-3.0-only OR " + SEL_ID +
+            b"; XploreSuite elects and distributes it under AGPL-3.0-only.")
+KEEP = b"\0relabel-agpl-only-election\0"
 SKIP_DIRS = {".git", "node_modules", "target"}
 
 
@@ -78,8 +84,9 @@ def main(argv):
         if b"\0" in data:
             leftovers.append(f"{rel}: binary file mentions the SEL identifier (not edited)")
             continue
-        new, n1 = DUAL.subn(rb"\1", data)
+        new, n1 = DUAL.subn(rb"\1", data.replace(ELECTION, KEEP))
         new, n2 = DUAL_REV.subn(rb"\1", new)
+        new = new.replace(KEEP, ELECTION)
         if n1 + n2:
             changed_files += 1
             expressions += n1 + n2
@@ -88,7 +95,7 @@ def main(argv):
                     fh.write(new)
                     fh.truncate()
         for ln, line in enumerate(new.split(b"\n"), 1):
-            if ANY_ID.search(line):
+            if ANY_ID.search(line.replace(ELECTION, b"")):
                 leftovers.append(f"{rel}:{ln}: {line.strip().decode('utf-8', 'replace')[:160]}")
 
     for l in leftovers:
