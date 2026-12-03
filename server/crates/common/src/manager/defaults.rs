@@ -55,7 +55,7 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
     // has to be registered. A prefix another Application already uses stays with it.
     #[cfg(not(stalwart_tests))]
     {
-        use crate::manager::xploresuite_web::{EMBEDDED_APPS, effective_url};
+        use crate::manager::xploresuite_web::EMBEDDED_APPS;
         let existing = bp.registry.list::<Application>().await?;
         let used: Vec<String> = existing
             .iter()
@@ -63,10 +63,13 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
             .map(|prefix| prefix.trim_matches('/').to_ascii_lowercase())
             .collect();
         for embedded in EMBEDDED_APPS {
+            // exact URL, not effective_url(): an install upgraded from the separate admin bundle
+            // keeps that Application on /admin and /account and gains the web app on the
+            // prefixes still free
             if embedded.zip.is_empty()
                 || existing
                     .iter()
-                    .any(|app| effective_url(app.object.resource_url.clone()) == embedded.url)
+                    .any(|app| app.object.resource_url == embedded.url)
             {
                 continue;
             }

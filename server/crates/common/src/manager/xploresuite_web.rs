@@ -26,20 +26,14 @@ pub struct EmbeddedApp {
     pub zip: &'static [u8],
 }
 
-/// The web app: mail, calendar, contacts, files and settings.
+/// The web app: mail, calendar, contacts, files, settings, the admin and account console and
+/// the setup wizard. One bundle (one OAuth client, one session) mounted at every entry prefix;
+/// the app picks the section from the prefix it was loaded under.
 pub static WEB: EmbeddedApp = EmbeddedApp {
-    url: "embedded://xploresuite-web",
+    url: EMBEDDED_WEB_URL,
     description: "XploreSuite",
-    prefixes: &["/webmail"],
+    prefixes: &["/webmail", "/admin", "/account"],
     zip: include_bytes!(concat!(env!("OUT_DIR"), "/xploresuite-web.zip")),
-};
-
-/// The admin and account console and the setup wizard.
-pub static ADMIN: EmbeddedApp = EmbeddedApp {
-    url: EMBEDDED_ADMIN_URL,
-    description: "XploreSuite Admin",
-    prefixes: &["/admin", "/account"],
-    zip: include_bytes!(concat!(env!("OUT_DIR"), "/xploresuite-admin.zip")),
 };
 
 /// The office editor (WebAssembly engine and its host page).
@@ -51,17 +45,21 @@ pub static OFFICE: EmbeddedApp = EmbeddedApp {
 };
 
 /// Every embedded bundle.
-pub static EMBEDDED_APPS: &[&EmbeddedApp] = &[&WEB, &ADMIN, &OFFICE];
+pub static EMBEDDED_APPS: &[&EmbeddedApp] = &[&WEB, &OFFICE];
 
-/// `resource_url` of the default admin Application.
-pub const EMBEDDED_ADMIN_URL: &str = "embedded://xploresuite-admin";
+/// `resource_url` of the web app's Application.
+pub const EMBEDDED_WEB_URL: &str = "embedded://xploresuite-web";
 
-/// Data stores created by an upstream build point the admin Application at upstream's
-/// GitHub release. Serve the embedded admin bundle instead, so an existing install never
-/// fetches (or keeps serving a cached copy of) the prebuilt upstream UI.
+/// URL of the separate admin bundle of earlier XploreSuite builds (now part of [`WEB`]).
+pub const RETIRED_ADMIN_URL: &str = "embedded://xploresuite-admin";
+
+/// Data stores created by an upstream build point the admin Application at upstream's GitHub
+/// release, and earlier XploreSuite builds at the separate admin bundle. Serve the embedded web
+/// app instead, so an existing install never fetches (or keeps serving a cached copy of) the
+/// prebuilt upstream UI.
 pub fn effective_url(url: String) -> String {
-    if url.starts_with("https://github.com/stalwartlabs/webui/") {
-        ADMIN.url.to_string()
+    if url.starts_with("https://github.com/stalwartlabs/webui/") || url == RETIRED_ADMIN_URL {
+        WEB.url.to_string()
     } else {
         url
     }

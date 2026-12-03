@@ -238,41 +238,42 @@ def apps_and_users(creds, create_users):
     for app in existing:
         for p in (app.get("urlPrefix") or {}):
             by_prefix[p] = app
+    # one web app (mail ... settings, admin and account console) on three prefixes, plus office
     want = {
-        "/admin": {"description": "XploreSuite Admin", "enable": True, "resourceUrl": "embedded://xploresuite-admin",
-                   "urlPrefix": {"/admin": True, "/account": True}, "unpackDirectory": os.path.join(A, "apps", "webui"),
-                   "oauthClientId": "xploresuite-admin"},
         "/webmail": {"description": "XploreSuite", "enable": True,
                      "resourceUrl": "embedded://xploresuite-web",
-                     "urlPrefix": {"/webmail": True}, "unpackDirectory": os.path.join(A, "apps", "webmail"),
+                     "urlPrefix": {"/webmail": True, "/admin": True, "/account": True},
+                     "unpackDirectory": os.path.join(A, "apps", "webmail"),
                      "oauthClientId": "bulwark-webmail"},
         "/office": {"description": "XploreSuite Office", "enable": True,
                     "resourceUrl": "embedded://xploresuite-office",
                     "urlPrefix": {"/office": True}, "unpackDirectory": os.path.join(A, "apps", "office")},
     }
-    create, update = {}, {}
+    create, update, destroy_apps = {}, {}, []
     for prefix, obj in want.items():
-        if prefix in by_prefix:
-            update[by_prefix[prefix]["id"]] = obj
+        owners = {by_prefix[p]["id"] for p in obj["urlPrefix"] if p in by_prefix}
+        keep = by_prefix[prefix]["id"] if prefix in by_prefix else (sorted(owners)[0] if owners else None)
+        if keep:
+            update[keep] = obj
         else:
             create[prefix.strip("/")] = obj
-    calls.append(["x:Application/set", {"create": create, "update": update}, "a"])
+        # the separate admin Application of earlier builds held /admin and /account
+        destroy_apps += [i for i in owners if i != keep and i not in destroy_apps]
+    calls.append(["x:Application/set", {"create": create, "update": update, "destroy": destroy_apps}, "a"])
 
     clients = jmap(adm, [["x:OAuthClient/query", {}, "q"], ["x:OAuthClient/get", {"#ids": {"resultOf": "q", "name": "x:OAuthClient/query", "path": "/ids"}, "properties": ["clientId"]}, "g"]])[1][1]["list"]
-    wanted = [{"clientId": "bulwark-webmail", "description": "XploreSuite Mail",
-               "redirectUris": {"http://localhost:8080/webmail/": True, "http://localhost:8080/webmail/oauth/callback": True},
-               "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]
     # An Application that names a registered client (oauthClientId) makes that client
     # first-party: full scopes, no consent screen, and the id is handed to the page in
-    # <meta name="oauth-client-id">. Without it the admin console would identify itself by
-    # its client document URL, which a release build trusts only over HTTPS once configured.
-    wanted.append({"clientId": "xploresuite-admin", "description": "XploreSuite Admin",
-                   "redirectUris": {"http://localhost:8080/admin/oauth/callback": True,
-                                    "http://localhost:8080/account/oauth/callback": True},
-                   "postLogoutRedirectUris": {"http://localhost:8080/admin/login": True,
-                                              "http://localhost:8080/account/login": True}})
+    # <meta name="oauth-client-id">. The one web app signs in once, on /webmail/oauth/callback,
+    # whichever prefix it was opened under.
+    wanted = [{"clientId": "bulwark-webmail", "description": "XploreSuite",
+               "redirectUris": {"http://localhost:8080/webmail/oauth/callback": True},
+               "postLogoutRedirectUris": {"http://localhost:8080/webmail/": True},
+               "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]
     # clients registered by an earlier version of this script under their document URL
-    destroy = [c["id"] for c in clients if c.get("clientId", "").startswith("http://localhost:8080/")]
+    # and the client of the separate admin app of earlier builds
+    destroy = [c["id"] for c in clients if c.get("clientId", "").startswith("http://localhost:8080/")
+               or c.get("clientId") == "xploresuite-admin"]
     create, update = {}, {}
     for i, client in enumerate(wanted):
         have = [c["id"] for c in clients if c.get("clientId") == client["clientId"]]

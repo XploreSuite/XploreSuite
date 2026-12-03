@@ -6,11 +6,7 @@ use std::path::Path;
 // XploreSuite: the web bundles embedded by src/manager/xploresuite_web.rs. Copied from
 // <repo>/build/web/ (XPLORESUITE_WEB_DIR overrides); a bundle not built yet is embedded as an
 // empty file, so protocol-only builds and `cargo test` work without the web build.
-const XPLORESUITE_WEB_BUNDLES: [&str; 3] = [
-    "xploresuite-web.zip",
-    "xploresuite-admin.zip",
-    "xploresuite-office.zip",
-];
+const XPLORESUITE_WEB_BUNDLES: [&str; 2] = ["xploresuite-web.zip", "xploresuite-office.zip"];
 
 fn xploresuite_web_bundles(out_dir: &Path) {
     println!("cargo:rerun-if-env-changed=XPLORESUITE_WEB_DIR");

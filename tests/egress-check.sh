@@ -5,7 +5,8 @@
 # Collects every http(s)/ws(s) host named in
 #   1. upstream-derived runtime code (server/, office/, web/, data/) (Rust, TS/JS, HTML, JSON, TOML; not tests, docs, examples or comment lines), and
 #   2. the built artifacts: the server binary, the ibis-office wasm, the webmail (Bulwark Lite) zip,
-#      the office zip and the admin UI zip (embedded in the binary, compressed, so scanned separately),
+#      the office zip (all embedded in the binary, compressed, so scanned separately; the admin console
+#      is part of the web app zip),
 # and fails when a host is not listed in tests/egress-allowlist.txt. It also fails when an upstream
 # auto-fetch address we removed comes back in a built artifact, or when a shipped default turns
 # third-party traffic back on. Fail-closed: a missing artifact or tool is an error, not a skip.
@@ -18,7 +19,7 @@
 #   EGRESS_IBIS_WASM     office/www/pkg/ibis_office_app_bg.wasm
 #   EGRESS_BULWARK_ZIP   build/web/xploresuite-web.zip   (tools/build-web.sh)
 #   EGRESS_OFFICE_ZIP    build/web/xploresuite-office.zip    (tools/package-office.sh)
-#   EGRESS_ADMIN_ZIP     build/web/xploresuite-admin.zip     (tools/build-admin-ui.sh)
+#   EGRESS_ADMIN_ZIP     build/web/xploresuite-admin.zip     (earlier builds only; scanned if present)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -125,9 +126,9 @@ DENY = [
     ("ibisjp.github.io", "ibis fonts/sounds from GitHub Pages (now in the office bundle)"),
     ("github.com/stalwartlabs/stalwart/releases", "upstream (enterprise) binary download"),
     # The binary keeps the prefix https://github.com/stalwartlabs/webui/ only to recognise old stored
-    # URLs and replace them with embedded://xploresuite-admin (xploresuite_admin.rs), so the deny
+    # URLs and replace them with embedded://xploresuite-web (xploresuite_web.rs), so the deny
     # entry is the download path itself.
-    ("github.com/stalwartlabs/webui/releases", "prebuilt upstream admin UI download (now embedded://xploresuite-admin)"),
+    ("github.com/stalwartlabs/webui/releases", "prebuilt upstream admin UI download (now embedded://xploresuite-web)"),
 ]
 
 def scan_text(text, where, deny=True):
@@ -216,8 +217,10 @@ if MODE == "all":
             csp = re.search(r'Content-Security-Policy" content="([^"]*)"', index)
             if not csp or "connect-src 'self' 'self'" not in csp.group(1) or "img-src 'self' data: blob: 'self'" not in csp.group(1):
                 problems.append("bulwark-zip: index.html must carry the no-third-party CSP (connect-src and img-src 'self')")
+    # the admin console is part of the web app zip; a separate admin zip (earlier builds) is
+    # scanned only if one is still there
     az = os.environ["EGRESS_ADMIN_ZIP"]
-    if need(az, "admin UI zip"):
+    if os.path.isfile(az):
         scan_zip(az, "admin-zip")
     oz = os.environ["EGRESS_OFFICE_ZIP"]
     if need(oz, "office zip"):

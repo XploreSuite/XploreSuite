@@ -7,8 +7,8 @@
 # Steps (each logs to build/logs/build-<step>.log; times are printed at the end):
 #   brand    tools/apply-brand.py (generated theme files for every part)
 #   web      tools/build-web.sh          -> build/web/xploresuite-web.zip    (mail, calendar,
-#                                           contacts, files, settings; Next.js static export)
-#   admin    tools/build-admin-ui.sh     -> build/web/xploresuite-admin.zip  (admin/account console)
+#                                           contacts, files, settings, admin/account console,
+#                                           setup; Next.js static export)
 #   office   tools/build-office-wasm.sh  -> office WebAssembly engine (build/target)
 #            tools/package-office.sh     -> build/web/xploresuite-office.zip
 #   server   tools/build-server.sh       -> build/target/release/xploresuite, which embeds every
@@ -58,7 +58,6 @@ step() { # step <name> <cmd...>
 
 step brand python3 -I tools/apply-brand.py
 [ "$SKIP_WEB" = 1 ] || step web tools/build-web.sh
-[ "$SKIP_WEB" = 1 ] || step admin tools/build-admin-ui.sh
 if [ "$SKIP_OFFICE" = 0 ]; then
     [ -x office/node_modules/.bin/tsc ] || step office-deps sh -c 'cd office && npm ci --no-audit --no-fund'
     step office-wasm tools/build-office-wasm.sh $OFFICE_FLAG
@@ -76,7 +75,7 @@ fi
 echo
 echo "build.sh: done"
 for t in "${TIMES[@]}"; do echo "  $t"; done
-for z in build/web/xploresuite-web.zip build/web/xploresuite-admin.zip build/web/xploresuite-office.zip; do
+for z in build/web/xploresuite-web.zip build/web/xploresuite-office.zip; do
     if [ -s "$z" ]; then echo "  embedded $z ($(wc -c <"$z" | tr -d ' ') bytes)"; else echo "  NOT embedded (not built): $z"; fi
 done
 [ "$SKIP_SERVER" = 1 ] || echo "  binary: $ROOT/bin/xploresuite ($(wc -c <"$ROOT/bin/xploresuite" | tr -d ' ') bytes)"

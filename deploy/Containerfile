@@ -48,9 +48,9 @@ COPY .cargo .cargo
 COPY server server
 # office/: members of the same Cargo workspace (not built here, but cargo loads every member)
 COPY office office
-# include_bytes! inputs outside server: the embedded admin UI (run
-# tools/build-admin-ui.sh before building the image) and the builtin ASN/Geo and spam data.
-COPY build/web/xploresuite-admin.zip build/web/xploresuite-admin.zip
+# include_bytes! inputs outside server: the embedded web app and office bundles (run
+# ./build.sh --skip-server before building the image) and the builtin ASN/Geo and spam data.
+COPY build/web/xploresuite-web.zip build/web/xploresuite-office.zip build/web/
 COPY data/ipdata/asn.csv.gz data/ipdata/geo.csv.gz data/ipdata/
 COPY data/spam-filter/spam-filter-rules.json.gz data/spam-filter/
 
