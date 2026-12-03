@@ -52,7 +52,7 @@ pub(crate) fn convert_parts(
                 }
                 ColumnType::Date(order) => {
                     if let Some(serial) = parse_date_in_order(part, order, date1904) {
-                        formats.push((one, "yyyy/m/d".into()));
+                        formats.push((one, ibis_calc::regional::current().short_date.into()));
                         CellInput::Value(CellValue::Number(serial))
                     } else {
                         formats.push((one, "@".into()));

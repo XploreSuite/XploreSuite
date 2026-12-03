@@ -138,7 +138,7 @@ pub(crate) fn cells_of(rows: &[Vec<String>], columns: &[ColumnType], origin: (u3
                     CellInput::Value(CellValue::Text(field.clone()))
                 }
                 ColumnType::Date(order) if parse_date_in_order(field, order, date1904).is_some() => {
-                    formats.push((one, "yyyy/m/d".to_string()));
+                    formats.push((one, ibis_calc::regional::current().short_date.to_string()));
                     CellInput::Value(CellValue::Number(parse_date_in_order(field, order, date1904).unwrap_or_default()))
                 }
                 ColumnType::Date(_) => {

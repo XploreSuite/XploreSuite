@@ -1501,7 +1501,7 @@ impl SlideEditor {
     pub(crate) fn insert_now_stamp(&mut self, date: bool, cx: &mut Context<Self>) {
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
         let Some(now) = ibis_calc::eval::convert::now_serial(date1904) else { return };
-        let (value, code) = if date { (now.floor(), "yyyy/m/d") } else { (now - now.floor(), "h:mm") };
+        let (value, code) = if date { (now.floor(), ibis_calc::regional::current().short_date) } else { (now - now.floor(), "h:mm") };
         let text = ibis_calc::numfmt::format(&CellValue::Number(value), code, date1904).text;
         if self.cell_edit().is_some() {
             return self.cell_replace(None, &text, None, cx);

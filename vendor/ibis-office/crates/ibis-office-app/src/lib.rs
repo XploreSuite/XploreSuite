@@ -1049,6 +1049,8 @@ mod web {
     /// cannot be read) the editor shows the start view.
     #[wasm_bindgen]
     pub async fn run(asset_base: Option<String>, file_name: Option<String>, file: Option<Vec<u8>>) -> Result<(), JsValue> {
+        // XploreSuite: new files, the currency button and typed dates follow the browser's locale (navigator.languages).
+        ibis_calc::regional::set_locale(&ibis_office_base::i18n::user_locales());
         let mut initial_jtd = None;
         let document = file.and_then(|data| {
             let name = file_name.unwrap_or_default();
@@ -1097,7 +1099,10 @@ mod web {
                 .add_fonts(vec![Cow::Borrowed(UI_FONT)])
                 .expect("failed to load the UI font");
             super::init(cx);
-            Theme::global_mut(cx).font_family = "IBM Plex Sans".into();
+            // XploreSuite: the brand's UI font (tokens.fonts.ui) when its font is in the text system, else the bundled IBM Plex Sans.
+            let loaded = cx.text_system().all_font_names();
+            let loaded: Vec<&str> = loaded.iter().map(String::as_str).collect();
+            Theme::global_mut(cx).font_family = crate::shell::xploresuite::ui_font_family(&loaded, "IBM Plex Sans").to_string().into();
             // The blocks of the fonts the page's manifest lists (GitHub issue #157, stage 2): the fonts are known before a document opens, the base block of each comes behind.
             crate::shell::web::load_subset_blocks(cx, Vec::new(), true);
             let blank = (document.is_none() && initial_jtd.is_none()).then(crate::shell::web::new_kind_of_address).flatten();

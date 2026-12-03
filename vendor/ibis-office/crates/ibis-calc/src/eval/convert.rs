@@ -565,7 +565,11 @@ fn parse_date(t: &str, date1904: bool, typed: bool) -> Option<f64> {
     let current_year = current_year();
     if parts.len() == 3 {
         if let (Some(a), Some(b), Some(c)) = (num(parts[0]), num(parts[1]), num(parts[2])) {
-            if typed && parts[0].len() <= 2 {
+            if typed && parts[0].len() <= 2 && crate::regional::current().date_order == crate::input::DateOrder::Dmy {
+                // XploreSuite: typed in a day/month/year locale (crate::regional): day/month/year.
+                (y, m, d) = (c, b, a);
+                year_width = parts[2].len();
+            } else if typed && parts[0].len() <= 2 {
                 // Typed: a short first number is the month (month/day/year).
                 (y, m, d) = (c, a, b);
                 year_width = parts[2].len();
@@ -588,7 +592,10 @@ fn parse_date(t: &str, date1904: bool, typed: bool) -> Option<f64> {
         // then day/month (`28/9` cannot be month/day), then year/month (`32/9` is September 1932, `2032/9`).
         let this_year = |m: i64| days_in_month(current_year, m as u32) as i64;
         let valid_day = |m: i64, d: i64| (1..=12).contains(&m) && d >= 1 && d <= this_year(m);
-        if parts[0].len() <= 2 && valid_day(a, b) {
+        if typed && parts[0].len() <= 2 && crate::regional::current().date_order == crate::input::DateOrder::Dmy && valid_day(b, a) {
+            // XploreSuite: typed in a day/month/year locale, day/month first (`28/9`, `3/4` is 3 April).
+            (y, m, d, year_width) = (current_year, b, a, 0);
+        } else if parts[0].len() <= 2 && valid_day(a, b) {
             (y, m, d, year_width) = (current_year, a, b, 0);
         } else if typed {
             // Month and year (`2/29` is February 2029).
