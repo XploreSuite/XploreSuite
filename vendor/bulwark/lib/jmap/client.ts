@@ -13731,6 +13731,7 @@ export class JMAPClient implements IJMAPClient {
     types: string[];
     expires?: string;
     emailPush?: Record<string, EmailPushConfig>;
+    keys?: { p256dh: string; auth: string };
   }): Promise<string> {
     const created: Record<string, unknown> = {
       deviceClientId: params.deviceClientId,
@@ -13738,6 +13739,8 @@ export class JMAPClient implements IJMAPClient {
       types: params.types,
     };
     if (params.expires) created.expires = params.expires;
+    // XploreSuite direct Web Push (lib/xploresuite/direct-push.ts): the server encrypts to these.
+    if (params.keys) created.keys = params.keys;
     const withEmailPush = !!params.emailPush && this.hasEmailPushCapability();
     if (withEmailPush) created.emailPush = params.emailPush;
 

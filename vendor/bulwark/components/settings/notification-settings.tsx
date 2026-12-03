@@ -40,6 +40,7 @@ import {
   resolveActiveRelayUrl,
   resolvePushRelayOptions,
 } from '@/lib/push-relays';
+import { XsDirectPushRows, useXsDirectPush } from '@/components/xploresuite/xs-direct-push-settings';
 
 type PushStatus =
   | { kind: 'idle' }
@@ -118,8 +119,10 @@ export function NotificationSettings() {
   const relayOptions = resolvePushRelayOptions(policy);
   const activeRelayUrl = resolveActiveRelayUrl(policy, pushRelayUrl);
   const relayChoiceFixed = pushRelayLocked || relayOptions.length < 2;
+  // XploreSuite: or the mail server pushes directly (lib/xploresuite/direct-push.ts).
+  const xsDirect = useXsDirectPush(client, activeRelayUrl);
   // Third-party traffic off and no relay of the organisation's own (#903).
-  const noRelay = !activeRelayUrl;
+  const noRelay = !activeRelayUrl && !xsDirect.direct;
   const activeRelayLabel =
     relayOptions.find((option) => option.url === activeRelayUrl)?.label ?? activeRelayUrl;
 
@@ -470,7 +473,7 @@ export function NotificationSettings() {
       <DesktopOsSettings part="notifications" />
 
       {!inApp && (
-      <SettingsSection id="push" title={t('push.title', { appName })} description={t('push.description')} term="push">
+      <SettingsSection id="push" title={t('push.title', { appName })} description={xsDirect.direct ? xsDirect.text.sectionDescription : t('push.description')} term="push">
         {perAccount ? (
           <>
             {noRelay && <p className="text-xs text-muted-foreground">{tThirdParty('push_needs_relay')}</p>}
@@ -501,6 +504,9 @@ export function NotificationSettings() {
           <p className="text-xs text-muted-foreground">{t('push.shared_mailboxes_no_push')}</p>
         )}
 
+        {xsDirect.direct ? (
+          <XsDirectPushRows client={client} pushEnabled={pushEnabled} errorText={(key) => t(`push.${key}`)} onChanged={() => void refreshDevices()} />
+        ) : (
         <SettingItem
           advanced
           label={t('push.relay_label')}
@@ -518,6 +524,7 @@ export function NotificationSettings() {
             />
           )}
         </SettingItem>
+        )}
 
         {pushStatus.kind === 'error' && (
           <p role="alert" className="flex items-start gap-1.5 text-xs text-destructive">
@@ -559,7 +566,7 @@ export function NotificationSettings() {
                       </span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {relayStatusLabel(device.relayStatus)}
+                      {xsDirect.direct ? xsDirect.text.deviceRegistered : relayStatusLabel(device.relayStatus)}
                       {device.expires
                         ? ` · ${t('push.device_expires', { date: new Date(device.expires).toLocaleDateString() })}`
                         : ''}
