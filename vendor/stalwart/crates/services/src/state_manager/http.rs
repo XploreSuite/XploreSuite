@@ -283,7 +283,12 @@ async fn post_object(
 pub(crate) fn build_push_client() -> OutboundClient {
     OutboundClient::new(
         utils::http::http_client_builder(cfg!(stalwart_tests)),
-        OutboundPolicy::PublicOnly,
+        // XploreSuite: loopback mock push service in e2e tests only (utils::xs_push)
+        if utils::xs_push::test_loopback_enabled() {
+            OutboundPolicy::Trusted
+        } else {
+            OutboundPolicy::PublicOnly
+        },
         Redirects::SameOrganization(MAX_REDIRECTS),
     )
 }
