@@ -113,6 +113,17 @@ def app_css(ctx):
               "html.xs-has-bar { --drawer-top: calc(var(--xs-bar-h, 48px) + max(var(--app-top-inset), var(--titlebar-row-height))); }\n"
               "/* Its login backdrop fills the viewport: start it below the bar. */\n"
               "html.xs-has-bar .login-frame, html.xs-has-bar .login-panel { min-height: calc(100dvh - var(--xs-bar-h, 48px)); }\n"
+              "/* Motion from the shared tokens (xs-tokens.css, tokens.motion): Tailwind's default transition and\n"
+              " * the enter/exit animations use the XploreSuite durations and easings. */\n"
+              ":root { --default-transition-duration: var(--xs-motion-fast, 120ms); --default-transition-timing-function: var(--xs-ease-standard, ease);\n"
+              "  --tw-animation-duration: var(--xs-motion-base, 180ms); --ease-out: var(--xs-ease-enter, ease-out); --ease-in: var(--xs-ease-exit, ease-in); --ease-in-out: var(--xs-ease-standard, ease-in-out); }\n"
+              ":where(.animate-in, .animate-out) { animation-duration: var(--xs-motion-base, 180ms); animation-timing-function: var(--xs-ease-enter, ease-out); }\n"
+              ":where(.animate-out) { animation-timing-function: var(--xs-ease-exit, ease-in); }\n"
+              + "".join(f".duration-{n} {{ transition-duration: var(--xs-motion-{m}); animation-duration: var(--xs-motion-{m}); }}\n"
+                        for n, m in ((75, "fast"), (100, "fast"), (150, "fast"), (200, "base"), (250, "base"), (300, "base"),
+                                     (500, "slow"), (700, "slow"), (1000, "slow")))
+              + ".ease-out { transition-timing-function: var(--xs-ease-enter); } .ease-in { transition-timing-function: var(--xs-ease-exit); } .ease-in-out { transition-timing-function: var(--xs-ease-standard); }\n"
+              "@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: var(--xs-motion-fast, 0ms) !important; transition-duration: var(--xs-motion-fast, 0ms) !important; } }\n"
               "/* The bar shows the logo: not again at the top of the left rail. */\n"
               "html.xs-has-bar [data-xs-rail-logo] { display: none; }\n")
 

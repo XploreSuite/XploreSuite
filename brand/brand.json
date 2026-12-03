@@ -3,6 +3,8 @@
   "name": "XploreSuite",
   "titlePattern": "{section} · XploreSuite",
   "sourceUrl": "https://github.com/xploresuite/xploresuite",
+  "helpUrl": "https://github.com/xploresuite/xploresuite",
+  "helpUrlNote": "Help > Help in the office editor opens this page. Points at sourceUrl until a docs site exists; change it here only.",
   "sourceUrlNote": "AGPL-3.0 source offer shown in every UI (About & licences). Placeholder until the owner publishes the source; change it here only.",
   "products": {
     "mail": "XploreSuite Mail",
@@ -174,6 +176,16 @@
   },
   "bar": {
     "height": 48
+  },
+  "motion": {
+    "$comment": "One motion language for every part (webmail, admin, office chrome). Durations in ms; easings as CSS cubic-bezier control points. reducedMotion: what 'prefers-reduced-motion: reduce' does (durations become reducedDurationMs). Placeholder values until the owner approves the style.",
+    "durations": { "fast": 120, "base": 180, "slow": 280 },
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0, 0, 0, 1],
+      "exit": [0.3, 0, 1, 1]
+    },
+    "reducedDurationMs": 0
   },
   "apps": [
     {

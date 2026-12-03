@@ -94,5 +94,22 @@
 html.xs-has-bar { --drawer-top: calc(var(--xs-bar-h, 48px) + max(var(--app-top-inset), var(--titlebar-row-height))); }
 /* Its login backdrop fills the viewport: start it below the bar. */
 html.xs-has-bar .login-frame, html.xs-has-bar .login-panel { min-height: calc(100dvh - var(--xs-bar-h, 48px)); }
+/* Motion from the shared tokens (xs-tokens.css, tokens.motion): Tailwind's default transition and
+ * the enter/exit animations use the XploreSuite durations and easings. */
+:root { --default-transition-duration: var(--xs-motion-fast, 120ms); --default-transition-timing-function: var(--xs-ease-standard, ease);
+  --tw-animation-duration: var(--xs-motion-base, 180ms); --ease-out: var(--xs-ease-enter, ease-out); --ease-in: var(--xs-ease-exit, ease-in); --ease-in-out: var(--xs-ease-standard, ease-in-out); }
+:where(.animate-in, .animate-out) { animation-duration: var(--xs-motion-base, 180ms); animation-timing-function: var(--xs-ease-enter, ease-out); }
+:where(.animate-out) { animation-timing-function: var(--xs-ease-exit, ease-in); }
+.duration-75 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-100 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-150 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-200 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-250 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-300 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-500 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.duration-700 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.duration-1000 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.ease-out { transition-timing-function: var(--xs-ease-enter); } .ease-in { transition-timing-function: var(--xs-ease-exit); } .ease-in-out { transition-timing-function: var(--xs-ease-standard); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: var(--xs-motion-fast, 0ms) !important; transition-duration: var(--xs-motion-fast, 0ms) !important; } }
 /* The bar shows the logo: not again at the top of the left rail. */
 html.xs-has-bar [data-xs-rail-logo] { display: none; }
