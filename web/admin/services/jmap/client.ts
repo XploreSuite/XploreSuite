@@ -116,7 +116,8 @@ export async function jmapRequest(methodCalls: JmapMethodCall[], signal?: AbortS
 
   logJmapExchange(methodCalls, data.methodResponses, performance.now() - startedAt);
 
-  if (import.meta.env.DEV) {
+  // XploreSuite: was import.meta.env.DEV (Vite)
+  if (process.env.NODE_ENV !== 'production') {
     for (const [methodName, result, callId] of data.methodResponses) {
       if (methodName === 'error') {
         console.error(`JMAP error [${callId}]:`, result);

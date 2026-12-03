@@ -25,7 +25,7 @@ interface DynamicIconProps {
 export function DynamicIcon({ name, className, fallback = Circle }: DynamicIconProps) {
   const key = iconKey(name);
   const icon = Object.hasOwn(ICONS, key) ? ICONS[key] : undefined;
-  if (!icon && import.meta.env.DEV && !warned.has(key)) {
+  if (!icon && process.env.NODE_ENV !== 'production' /* XploreSuite: was import.meta.env.DEV */ && !warned.has(key)) {
     warned.add(key);
     console.warn(`Unknown icon name "${name}": run npm run generate:icons after schema changes`);
   }

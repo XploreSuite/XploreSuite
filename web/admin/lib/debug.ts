@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-const isDev = import.meta.env.DEV;
+// XploreSuite: Next.js build-time env instead of Vite's import.meta.env
+const isDev = process.env.NODE_ENV !== 'production';
 
 function isEnabled(envVar: string | undefined): boolean {
   if (!isDev || !envVar) return false;
@@ -12,8 +13,8 @@ function isEnabled(envVar: string | undefined): boolean {
   return v !== '' && v !== 'false' && v !== '0';
 }
 
-export const debugJmap = isEnabled(import.meta.env.VITE_DEBUG_JMAP);
-export const debugForms = isEnabled(import.meta.env.VITE_DEBUG_FORMS);
+export const debugJmap = isEnabled(process.env.NEXT_PUBLIC_ADMIN_DEBUG_JMAP);
+export const debugForms = isEnabled(process.env.NEXT_PUBLIC_ADMIN_DEBUG_FORMS);
 
 type JmapCall = [string, Record<string, unknown>, string];
 

@@ -43,7 +43,8 @@ export const queryClient = createQueryClient();
 
 export function bindQueryClientToAuth(client: QueryClient): () => void {
   return useAuthStore.subscribe((state, prev) => {
-    if (prev.accessToken !== null && state.accessToken === null) {
+    // XploreSuite: the console holds no token; a reset session (sign-out, expiry) clears the cache.
+    if (prev.primaryAccountId !== null && state.primaryAccountId === null) {
       client.clear();
       return;
     }

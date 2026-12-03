@@ -7,6 +7,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+// XploreSuite: the console has no sign-in of its own. Tokens belong to the web
+// app's session (stores/auth-store.ts, read through lib/admin-bridge/web-session.ts);
+// this store keeps only the console's session data: the accounts the JMAP
+// session lists, the API URL, the server's limits and the active account.
+
 export interface AccountInfo {
   name: string;
   isPersonal: boolean;
@@ -14,31 +19,15 @@ export interface AccountInfo {
 }
 
 export interface AuthState {
-  accessToken: string | null;
-  refreshToken: string | null;
-  tokenExpiresAt: number | null;
-  tokenLifetime: number | null;
-  tokenEndpoint: string | null;
-  endSessionEndpoint: string | null;
-  clientId: string | null;
-  resource: string | null;
   accounts: Record<string, AccountInfo>;
   primaryAccountId: string | null;
   activeAccountId: string | null;
   apiUrl: string | null;
   maxObjectsInGet: number;
   maxObjectsInSet: number;
+  /** The web session could not be renewed while the console used it: sign in again. */
   sessionExpired: boolean;
 
-  setTokens: (
-    access: string,
-    refresh: string | null,
-    expiresIn: number,
-    tokenEndpoint: string,
-    endSessionEndpoint?: string | null,
-    clientId?: string | null,
-    resource?: string | null,
-  ) => void;
   setSession: (
     accounts: Record<string, AccountInfo>,
     primaryAccountId: string,
@@ -49,23 +38,30 @@ export interface AuthState {
   switchAccount: (accountId: string) => void;
   logout: () => void;
   expireSession: () => void;
-  isAuthenticated: () => boolean;
-  isTokenExpiringSoon: () => boolean;
 }
 
-const REFRESH_MARGIN_MS = 60_000;
+/** sessionStorage key the WebUI kept its tokens under; cleared on load (XploreSuite). */
+export const LEGACY_AUTH_STORAGE_KEY = 'stalwart-auth';
+const STORAGE_KEY = 'xs-admin-session';
+
+function sessionStore(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+// Tokens an older console build left in this tab are not used by anything any more.
+try {
+  sessionStore()?.removeItem(LEGACY_AUTH_STORAGE_KEY);
+} catch {
+  /* storage unavailable */
+}
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      accessToken: null,
-      refreshToken: null,
-      tokenExpiresAt: null,
-      tokenLifetime: null,
-      tokenEndpoint: null,
-      endSessionEndpoint: null,
-      clientId: null,
-      resource: null,
       accounts: {},
       primaryAccountId: null,
       activeAccountId: null,
@@ -74,21 +70,6 @@ export const useAuthStore = create<AuthState>()(
       maxObjectsInSet: 500,
       sessionExpired: false,
 
-      setTokens: (access, refresh, expiresIn, tokenEndpoint, endSessionEndpoint, clientId, resource) => {
-        const lifetime = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : null;
-        set({
-          accessToken: access,
-          refreshToken: refresh,
-          tokenExpiresAt: lifetime === null ? null : Date.now() + lifetime,
-          tokenLifetime: lifetime,
-          tokenEndpoint,
-          endSessionEndpoint: endSessionEndpoint === undefined ? get().endSessionEndpoint : endSessionEndpoint,
-          clientId: clientId === undefined ? get().clientId : clientId,
-          resource: resource === undefined ? get().resource : resource,
-          sessionExpired: false,
-        });
-      },
-
       setSession: (accounts, primaryAccountId, apiUrl, maxObjectsInGet, maxObjectsInSet) => {
         const current = get().activeAccountId;
         set({
@@ -96,6 +77,7 @@ export const useAuthStore = create<AuthState>()(
           primaryAccountId,
           activeAccountId: current && accounts[current] ? current : primaryAccountId,
           apiUrl,
+          sessionExpired: false,
           ...(maxObjectsInGet !== undefined ? { maxObjectsInGet } : {}),
           ...(maxObjectsInSet !== undefined ? { maxObjectsInSet } : {}),
         });
@@ -110,14 +92,6 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         set({
-          accessToken: null,
-          refreshToken: null,
-          tokenExpiresAt: null,
-          tokenLifetime: null,
-          tokenEndpoint: null,
-          endSessionEndpoint: null,
-          clientId: null,
-          resource: null,
           accounts: {},
           primaryAccountId: null,
           activeAccountId: null,
@@ -127,49 +101,35 @@ export const useAuthStore = create<AuthState>()(
       },
 
       expireSession: () => {
-        if (get().accessToken === null) return;
         get().logout();
         set({ sessionExpired: true });
       },
-
-      isAuthenticated: () => {
-        const { accessToken, refreshToken, tokenExpiresAt } = get();
-        if (accessToken === null) return false;
-        if (refreshToken) return true;
-        return tokenExpiresAt === null || Date.now() < tokenExpiresAt;
-      },
-
-      isTokenExpiringSoon: () => {
-        const { tokenExpiresAt, tokenLifetime } = get();
-        if (tokenExpiresAt === null) return false;
-        const margin = tokenLifetime === null ? REFRESH_MARGIN_MS : Math.min(REFRESH_MARGIN_MS, tokenLifetime / 2);
-        return tokenExpiresAt - Date.now() < margin;
-      },
     }),
     {
-      name: 'stalwart-auth',
+      name: STORAGE_KEY,
       storage: {
         getItem: (name) => {
-          const value = sessionStorage.getItem(name);
-          return value ? JSON.parse(value) : null;
+          const value = sessionStore()?.getItem(name);
+          if (!value) return null;
+          try {
+            return JSON.parse(value);
+          } catch {
+            return null;
+          }
         },
         setItem: (name, value) => {
-          sessionStorage.setItem(name, JSON.stringify(value));
+          try {
+            sessionStore()?.setItem(name, JSON.stringify(value));
+          } catch {
+            /* storage full or unavailable: the active account is then not remembered */
+          }
         },
         removeItem: (name) => {
-          sessionStorage.removeItem(name);
+          sessionStore()?.removeItem(name);
         },
       },
       partialize: (state) =>
         ({
-          accessToken: state.accessToken,
-          refreshToken: state.refreshToken,
-          tokenExpiresAt: state.tokenExpiresAt,
-          tokenLifetime: state.tokenLifetime,
-          tokenEndpoint: state.tokenEndpoint,
-          endSessionEndpoint: state.endSessionEndpoint,
-          clientId: state.clientId,
-          resource: state.resource,
           activeAccountId: state.activeAccountId,
         }) as AuthState,
     },
@@ -180,13 +140,4 @@ export function selectActiveAccountIsPersonal(state: AuthState): boolean {
   const { accounts, activeAccountId } = state;
   if (!activeAccountId || !Object.hasOwn(accounts, activeAccountId)) return true;
   return accounts[activeAccountId].isPersonal;
-}
-
-export function applyAccessTokenOverride(): void {
-  const token = import.meta.env.VITE_ACCESS_TOKEN as string | undefined;
-  if (!token) return;
-  const { accessToken } = useAuthStore.getState();
-  if (!accessToken || accessToken === token) {
-    useAuthStore.getState().setTokens(token, '', 86400, '');
-  }
 }
