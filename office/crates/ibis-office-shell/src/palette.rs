@@ -137,7 +137,7 @@ pub fn follow(appearance: WindowAppearance, window: Option<&mut Window>, cx: &mu
         2 => true,
         _ => matches!(appearance, WindowAppearance::Dark | WindowAppearance::VibrantDark),
     };
-    if DARK.swap(dark, Ordering::Relaxed) == dark && cx.has_global::<Theme>() && Theme::global(cx).mode.is_dark() == dark {
+    if DARK.swap(dark, Ordering::Relaxed) == dark && cx.has_global::<Theme>() && Theme::global(cx).mode.is_dark() == dark && !crate::xploresuite::theme_changed() { // XploreSuite: also on a theme switch
         return;
     }
     apply_theme(window, cx);

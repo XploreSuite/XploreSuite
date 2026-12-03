@@ -49,10 +49,19 @@
         }
       ]
     },
-    "ui": {
+    "mono": {
+      "family": "ui-monospace",
+      "fallback": "SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "$comment": "display = headings + wordmark in every theme (Sora's 'l' has a foot, so not for body text); mono = code. The UI face is per theme (themes[].fonts.ui, an id in typefaces). tokens.fonts.ui is still available to the generators: tools/apply-brand.py derives it from the default theme."
+  },
+  "typefaces": {
+    "$comment": "Every UI typeface a theme can name in themes[].fonts.ui: woff2 latin + latin-ext (variable weight, normal + italic) from Fontsource (npm @fontsource-variable/*, Google Fonts builds) with the family's OFL text. All get an @font-face rule; the browser downloads only the family the active theme uses.",
+    "inter": {
       "family": "Inter",
       "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
       "license": "fonts/inter/OFL.txt",
+      "url": "https://github.com/rsms/inter",
       "faces": [
         {
           "file": "fonts/inter/inter-latin-ext-wght-normal.woff2",
@@ -80,67 +89,137 @@
         }
       ]
     },
-    "mono": {
-      "family": "ui-monospace",
-      "fallback": "SFMono-Regular, Menlo, Consolas, monospace"
+    "ibm-plex-sans": {
+      "family": "IBM Plex Sans",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/ibm-plex-sans/OFL.txt",
+      "url": "https://github.com/IBM/plex",
+      "faces": [
+        {
+          "file": "fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 700",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/ibm-plex-sans/ibm-plex-sans-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 700",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 700",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/ibm-plex-sans/ibm-plex-sans-latin-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 700",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
     },
-    "$comment": "display = headings + wordmark (Sora's 'l' has a foot, so not for body text); ui = all UI/body text (plain 'l'). woff2 + OFL from fontsource (google/fonts builds)."
+    "plus-jakarta-sans": {
+      "family": "Plus Jakarta Sans",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/plus-jakarta-sans/OFL.txt",
+      "url": "https://github.com/tokotype/PlusJakartaSans",
+      "faces": [
+        {
+          "file": "fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "200 800",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "200 800",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-wght-italic.woff2",
+          "style": "italic",
+          "weight": "200 800",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-italic.woff2",
+          "style": "italic",
+          "weight": "200 800",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
+    },
+    "albert-sans": {
+      "family": "Albert Sans",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/albert-sans/OFL.txt",
+      "url": "https://github.com/usted/Albert-Sans",
+      "faces": [
+        {
+          "file": "fonts/albert-sans/albert-sans-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/albert-sans/albert-sans-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "100 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "fonts/albert-sans/albert-sans-latin-ext-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/albert-sans/albert-sans-latin-wght-italic.woff2",
+          "style": "italic",
+          "weight": "100 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
+    },
+    "source-sans-3": {
+      "family": "Source Sans 3",
+      "fallback": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "license": "fonts/source-sans-3/OFL.txt",
+      "url": "https://github.com/adobe-fonts/source-sans",
+      "faces": [
+        {
+          "file": "fonts/source-sans-3/source-sans-3-latin-ext-wght-normal.woff2",
+          "style": "normal",
+          "weight": "200 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/source-sans-3/source-sans-3-latin-wght-normal.woff2",
+          "style": "normal",
+          "weight": "200 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "fonts/source-sans-3/source-sans-3-latin-ext-wght-italic.woff2",
+          "style": "italic",
+          "weight": "200 900",
+          "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "fonts/source-sans-3/source-sans-3-latin-wght-italic.woff2",
+          "style": "italic",
+          "weight": "200 900",
+          "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ]
+    }
   },
   "colors": {
-    "light": {
-      "primary": "#5a3dcd",
-      "primaryHover": "#4a30b8",
-      "primaryForeground": "#ffffff",
-      "primarySoft": "#eeeafb",
-      "ink": "#10131a",
-      "ground": "#ffffff",
-      "surface": "#f5f6f9",
-      "surfaceRaised": "#ffffff",
-      "muted": "#eef0f4",
-      "mutedForeground": "#5b6170",
-      "border": "#dde0e7",
-      "input": "#cfd3dc",
-      "ring": "#5a3dcd",
-      "danger": "#c1121f",
-      "dangerSoft": "#fbe7e8",
-      "warning": "#b26a00",
-      "warningSoft": "#fdf1df",
-      "success": "#127a3a",
-      "successSoft": "#e3f3e9",
-      "info": "#5a3dcd",
-      "infoSoft": "#eeeafb"
-    },
-    "dark": {
-      "primary": "#8b7cf0",
-      "primaryHover": "#a497f5",
-      "primaryForeground": "#0f1217",
-      "primarySoft": "#221d45",
-      "ink": "#e9ebf1",
-      "ground": "#0f1217",
-      "surface": "#151922",
-      "surfaceRaised": "#1a1f2a",
-      "muted": "#1e2430",
-      "mutedForeground": "#9aa1b2",
-      "border": "#2a3140",
-      "input": "#353d4f",
-      "ring": "#8b7cf0",
-      "danger": "#ff5c66",
-      "dangerSoft": "#3a1418",
-      "warning": "#f0a43a",
-      "warningSoft": "#35260f",
-      "success": "#3fbf73",
-      "successSoft": "#10301d",
-      "info": "#8b7cf0",
-      "infoSoft": "#221d45"
-    },
-    "bar": {
-      "background": "#0e1336",
-      "foreground": "#ffffff",
-      "mutedForeground": "#a9afcf",
-      "border": "#232a5c",
-      "hover": "#1b2150",
-      "accent": "#8b7cf0"
-    },
+    "$comment": "Fixed brand colours (the mark's accents; not themed). Theme colours: themes[].colors. tools/apply-brand.py derives the older keys colors.light / colors.dark / colors.bar from the default theme for generators that still read them (see LEGACY_COLORS there).",
     "accents": {
       "$comment": "The four colours of the XploreSuite mark (assets/mark.svg); each app family in the switcher uses one. fg = icon colour on that accent.",
       "saffron": {
@@ -165,16 +244,1292 @@
       }
     }
   },
-  "radii": {
-    "sm": "6px",
-    "md": "8px",
-    "lg": "12px",
-    "xl": "16px",
-    "pill": "999px"
-  },
   "bar": {
     "height": 48
   },
+  "motion": {
+    "$comment": "One motion language for every part (webmail, admin, office chrome). Durations in ms; easings as CSS cubic-bezier control points. reducedMotion: what 'prefers-reduced-motion: reduce' does (durations become reducedDurationMs). Placeholder values until the owner approves the style.",
+    "durations": { "fast": 120, "base": 180, "slow": 280 },
+    "easing": {
+      "standard": [0.2, 0, 0, 1],
+      "enter": [0, 0, 0, 1],
+      "exit": [0.3, 0, 1, 1]
+    },
+    "reducedDurationMs": 0
+  },
+  "$themesComment": "themes: the five selectable visual styles, each light + dark (source: brand/style-options build.mjs, values copied). Per theme: fonts.ui (typefaces id; display/mono optional, default fonts.display/fonts.mono), layout (structural flags, become data-xs-* attributes on <html>), colors.light/dark (every key becomes --xs-c-<kebab key>; optional keys: railFocus (default focus), app* tile colours (only themes with layout.appTiles colour)), metrics (--xs-<key>), radii (--xs-r-<key>), shadows (--xs-shadow-<key>), typeScale (--xs-text-1..n, px), spacing (--xs-space-1..n, px), motion (--xs-dur-*, --xs-ease-*, --xs-press-scale, --xs-lift, --xs-motion-<transform>), preview (swatches for the theme picker). The contract is documented in the header of the generated web/components/ui/theme/themes.generated.ts and brand/dist/xploresuite/xs-tokens.css.",
+  "defaultTheme": "calm-indigo",
+  "themes": [
+    {
+      "id": "calm-indigo",
+      "name": "Calm Indigo",
+      "description": "Refined current look. Inter, white surfaces, indigo primary, 8px radius, soft 1px borders, comfortable density.",
+      "fonts": {
+        "ui": "inter"
+      },
+      "layout": {
+        "rail": "icons",
+        "appTiles": "plain",
+        "bar": "plain",
+        "buttonShape": "rounded",
+        "shadows": true,
+        "density": "comfortable",
+        "railActiveBar": false,
+        "selectionMark": "none",
+        "tabularNumbers": false
+      },
+      "colors": {
+        "light": {
+          "bg": "#f6f7fb",
+          "surface": "#ffffff",
+          "surface2": "#f8f9fc",
+          "text": "#1a1c2e",
+          "muted": "#575c72",
+          "border": "#e3e5ee",
+          "rowLine": "#eceef4",
+          "ctrl": "#858aa0",
+          "ctrlSoft": "#d7dae5",
+          "primary": "#5b3fd1",
+          "primaryHover": "#4a30b8",
+          "onPrimary": "#ffffff",
+          "on": "#5b3fd1",
+          "onOn": "#ffffff",
+          "link": "#4f35c2",
+          "sel": "#eeeafc",
+          "hover": "#f4f2fd",
+          "focus": "#5b3fd1",
+          "focusHalo": "#ddd6fa",
+          "railBg": "#ffffff",
+          "railFg": "#575c72",
+          "railHover": "#f4f2fd",
+          "railActBg": "#eeeafc",
+          "railActFg": "#4a2fbf",
+          "railBorder": "#e3e5ee",
+          "railBar": "#5b3fd1",
+          "topBg": "#ffffff",
+          "topFg": "#1a1c2e",
+          "topBorder": "#e3e5ee",
+          "topBorder2": "#e3e5ee",
+          "topHover": "#f2f3f8",
+          "focusTop": "#5b3fd1",
+          "searchBg": "#f2f3f8",
+          "searchFg": "#575c72",
+          "secBg": "#ffffff",
+          "secText": "#1a1c2e",
+          "okBg": "#e6f5ea",
+          "okFg": "#176a2c",
+          "warnBg": "#fdf0dc",
+          "warnFg": "#8a4a00",
+          "badBg": "#fde7e8",
+          "badFg": "#b0202a",
+          "unread": "#5b3fd1",
+          "toastBg": "#1a1c2e",
+          "toastFg": "#ffffff",
+          "toastLink": "#c4b8ff",
+          "avatarBg": "#5b3fd1",
+          "avatarFg": "#ffffff",
+          "inputBg": "#ffffff",
+          "frame": "#dfe2ec",
+          "sheetIc": "#18803a",
+          "skel": "#eceef4",
+          "skelHi": "#f7f8fb",
+          "scrim": "rgba(26,28,46,.36)"
+        },
+        "dark": {
+          "bg": "#0e0f1c",
+          "surface": "#161729",
+          "surface2": "#1b1d31",
+          "text": "#e9eaf4",
+          "muted": "#a3a6bf",
+          "border": "#2a2c44",
+          "rowLine": "#24263c",
+          "ctrl": "#6f7393",
+          "ctrlSoft": "#34374f",
+          "primary": "#a492fa",
+          "primaryHover": "#b8aafc",
+          "onPrimary": "#120e2c",
+          "on": "#a492fa",
+          "onOn": "#120e2c",
+          "link": "#b5a7ff",
+          "sel": "#262452",
+          "hover": "#1f2040",
+          "focus": "#b5a7ff",
+          "focusHalo": "#2f2a63",
+          "railBg": "#121324",
+          "railFg": "#a3a6bf",
+          "railHover": "#1f2040",
+          "railActBg": "#262452",
+          "railActFg": "#d3cbff",
+          "railBorder": "#2a2c44",
+          "railBar": "#b5a7ff",
+          "topBg": "#121324",
+          "topFg": "#e9eaf4",
+          "topBorder": "#2a2c44",
+          "topBorder2": "#2a2c44",
+          "topHover": "#1f2040",
+          "focusTop": "#b5a7ff",
+          "searchBg": "#1d1f35",
+          "searchFg": "#a3a6bf",
+          "secBg": "#1e2036",
+          "secText": "#e9eaf4",
+          "okBg": "#133222",
+          "okFg": "#7fdc98",
+          "warnBg": "#3a2a10",
+          "warnFg": "#f6c071",
+          "badBg": "#3d1619",
+          "badFg": "#ff9aa0",
+          "unread": "#b5a7ff",
+          "toastBg": "#e9eaf4",
+          "toastFg": "#161729",
+          "toastLink": "#4f35c2",
+          "avatarBg": "#a492fa",
+          "avatarFg": "#120e2c",
+          "inputBg": "#12132a",
+          "frame": "#2a2c44",
+          "sheetIc": "#6fd48a",
+          "skel": "#22243a",
+          "skelHi": "#2d2f4a",
+          "scrim": "rgba(0,0,0,.55)"
+        }
+      },
+      "metrics": {
+        "fs": "14px",
+        "top-h": "52px",
+        "rail-w": "64px",
+        "rail-wc": "0px",
+        "rail-pad": "8px",
+        "rail-pad-c": "8px 0",
+        "pad": "16px",
+        "pad-lg": "20px",
+        "row-py": "10px",
+        "list-inset": "8px",
+        "cell-py": "8px",
+        "btn-px": "14px",
+        "btn-weight": "600",
+        "h-weight": "600",
+        "stroke": "1.75",
+        "th-fs": "12px",
+        "th-case": "none",
+        "th-track": "0",
+        "press-row": "1",
+        "rail-bar-on": "0"
+      },
+      "radii": {
+        "control": "8px",
+        "frame": "12px",
+        "btn": "8px",
+        "input": "8px",
+        "card": "8px",
+        "dialog": "12px",
+        "badge": "6px",
+        "row": "8px",
+        "check": "4px",
+        "search": "8px"
+      },
+      "shadows": {
+        "pop": "0 8px 24px rgba(20,22,58,.14),0 1px 2px rgba(20,22,58,.08)",
+        "dlg": "0 24px 48px rgba(20,22,58,.22)"
+      },
+      "typeScale": [
+        {
+          "size": 12,
+          "name": "Caption"
+        },
+        {
+          "size": 13,
+          "name": "Small"
+        },
+        {
+          "size": 14,
+          "name": "Body"
+        },
+        {
+          "size": 16,
+          "name": "Title"
+        },
+        {
+          "size": 22,
+          "name": "Heading"
+        }
+      ],
+      "spacing": [4, 8, 12, 16, 24, 32],
+      "motion": {
+        "durations": {
+          "fast": 120,
+          "base": 200,
+          "slow": 300
+        },
+        "easing": {
+          "standard": [0.2, 0, 0, 1],
+          "enter": [0, 0, 0.2, 1],
+          "exit": [0.4, 0, 1, 1]
+        },
+        "press": 0.98,
+        "lift": "0px",
+        "transforms": {
+          "menu": "translateY(-4px) scale(.98)",
+          "toast": "translateY(8px)",
+          "dialog": "scale(.96)",
+          "view": "translateY(6px)"
+        },
+        "note": "Smooth decelerating fades with a small scale; nothing bounces. Buttons darken on hover and dip to 98% on press; menus drop 4px and fade; dialogs grow from 96%; toasts rise 8px; the sidebar slides shut; the selected message tints in; views fade up 6px after a shimmer skeleton."
+      },
+      "preview": [
+        {
+          "label": "Primary",
+          "color": "primary"
+        },
+        {
+          "label": "Ink",
+          "color": "text"
+        },
+        {
+          "label": "Muted text",
+          "color": "muted"
+        },
+        {
+          "label": "Surface",
+          "color": "surface"
+        },
+        {
+          "label": "Ground",
+          "color": "bg"
+        },
+        {
+          "label": "Control border",
+          "color": "ctrl"
+        },
+        {
+          "label": "Success",
+          "color": "okFg"
+        },
+        {
+          "label": "Danger",
+          "color": "badFg"
+        }
+      ]
+    },
+    {
+      "id": "crisp-grid",
+      "name": "Crisp Grid",
+      "description": "Swiss and precise. IBM Plex Sans, 2 to 4px radius, hairline borders, neutral greys, one indigo accent, compact density, tabular numbers.",
+      "fonts": {
+        "ui": "ibm-plex-sans"
+      },
+      "layout": {
+        "rail": "icons",
+        "appTiles": "plain",
+        "bar": "inverse",
+        "buttonShape": "square",
+        "shadows": true,
+        "density": "compact",
+        "railActiveBar": true,
+        "selectionMark": "bar",
+        "tabularNumbers": true
+      },
+      "colors": {
+        "light": {
+          "bg": "#f4f4f4",
+          "surface": "#ffffff",
+          "surface2": "#f4f4f4",
+          "text": "#161616",
+          "muted": "#525252",
+          "border": "#e0e0e0",
+          "rowLine": "#e8e8e8",
+          "ctrl": "#8d8d8d",
+          "ctrlSoft": "#c6c6c6",
+          "primary": "#4a32b5",
+          "primaryHover": "#3b2794",
+          "onPrimary": "#ffffff",
+          "on": "#4a32b5",
+          "onOn": "#ffffff",
+          "link": "#4a32b5",
+          "sel": "#ecebf8",
+          "hover": "#efefef",
+          "focus": "#4a32b5",
+          "focusHalo": "#ffffff",
+          "railBg": "#f4f4f4",
+          "railFg": "#525252",
+          "railHover": "#e8e8e8",
+          "railActBg": "#ffffff",
+          "railActFg": "#161616",
+          "railBorder": "#e0e0e0",
+          "railBar": "#4a32b5",
+          "topBg": "#161616",
+          "topFg": "#f4f4f4",
+          "topBorder": "#161616",
+          "topBorder2": "#525252",
+          "topHover": "#393939",
+          "focusTop": "#ffffff",
+          "searchBg": "#393939",
+          "searchFg": "#c6c6c6",
+          "secBg": "#ffffff",
+          "secText": "#161616",
+          "okBg": "#defbe6",
+          "okFg": "#0e6027",
+          "warnBg": "#fcf4d6",
+          "warnFg": "#7a4b00",
+          "badBg": "#fff1f1",
+          "badFg": "#a2191f",
+          "unread": "#4a32b5",
+          "toastBg": "#262626",
+          "toastFg": "#f4f4f4",
+          "toastLink": "#b8aaff",
+          "avatarBg": "#393939",
+          "avatarFg": "#ffffff",
+          "inputBg": "#ffffff",
+          "frame": "#c6c6c6",
+          "sheetIc": "#0e6027",
+          "skel": "#e8e8e8",
+          "skelHi": "#f6f6f6",
+          "scrim": "rgba(22,22,22,.5)"
+        },
+        "dark": {
+          "bg": "#121212",
+          "surface": "#1c1c1c",
+          "surface2": "#242424",
+          "text": "#f4f4f4",
+          "muted": "#b0b0b0",
+          "border": "#393939",
+          "rowLine": "#2e2e2e",
+          "ctrl": "#8d8d8d",
+          "ctrlSoft": "#4a4a4a",
+          "primary": "#a99bff",
+          "primaryHover": "#bdb3ff",
+          "onPrimary": "#161616",
+          "on": "#a99bff",
+          "onOn": "#161616",
+          "link": "#b9adff",
+          "sel": "#2c2a45",
+          "hover": "#2a2a2a",
+          "focus": "#b9adff",
+          "focusHalo": "#1c1c1c",
+          "railBg": "#121212",
+          "railFg": "#b0b0b0",
+          "railHover": "#262626",
+          "railActBg": "#262626",
+          "railActFg": "#f4f4f4",
+          "railBorder": "#393939",
+          "railBar": "#b9adff",
+          "topBg": "#000000",
+          "topFg": "#f4f4f4",
+          "topBorder": "#393939",
+          "topBorder2": "#525252",
+          "topHover": "#262626",
+          "focusTop": "#b9adff",
+          "searchBg": "#262626",
+          "searchFg": "#c6c6c6",
+          "secBg": "#262626",
+          "secText": "#f4f4f4",
+          "okBg": "#0f2e1a",
+          "okFg": "#6fdc8c",
+          "warnBg": "#33290a",
+          "warnFg": "#f1c21b",
+          "badBg": "#3a1214",
+          "badFg": "#ff8389",
+          "unread": "#b9adff",
+          "toastBg": "#f4f4f4",
+          "toastFg": "#161616",
+          "toastLink": "#4a32b5",
+          "avatarBg": "#c6c6c6",
+          "avatarFg": "#161616",
+          "inputBg": "#262626",
+          "frame": "#393939",
+          "sheetIc": "#6fdc8c",
+          "skel": "#2a2a2a",
+          "skelHi": "#363636",
+          "scrim": "rgba(0,0,0,.6)"
+        }
+      },
+      "metrics": {
+        "fs": "13px",
+        "top-h": "44px",
+        "rail-w": "52px",
+        "rail-wc": "0px",
+        "rail-pad": "4px",
+        "rail-pad-c": "4px 0",
+        "pad": "12px",
+        "pad-lg": "16px",
+        "row-py": "7px",
+        "list-inset": "0px",
+        "cell-py": "5px",
+        "btn-px": "12px",
+        "btn-weight": "500",
+        "h-weight": "600",
+        "stroke": "1.5",
+        "th-fs": "11px",
+        "th-case": "uppercase",
+        "th-track": ".06em",
+        "press-row": "1",
+        "rail-bar-on": "1"
+      },
+      "radii": {
+        "control": "2px",
+        "frame": "4px",
+        "btn": "2px",
+        "input": "2px",
+        "card": "2px",
+        "dialog": "4px",
+        "badge": "2px",
+        "row": "0px",
+        "check": "2px",
+        "search": "2px"
+      },
+      "shadows": {
+        "pop": "0 2px 6px rgba(0,0,0,.18)",
+        "dlg": "0 4px 16px rgba(0,0,0,.24)"
+      },
+      "typeScale": [
+        {
+          "size": 11,
+          "name": "Label"
+        },
+        {
+          "size": 12,
+          "name": "Small"
+        },
+        {
+          "size": 13,
+          "name": "Body"
+        },
+        {
+          "size": 15,
+          "name": "Title"
+        },
+        {
+          "size": 20,
+          "name": "Heading"
+        }
+      ],
+      "spacing": [2, 4, 8, 12, 16, 24],
+      "motion": {
+        "durations": {
+          "fast": 100,
+          "base": 180,
+          "slow": 260
+        },
+        "easing": {
+          "standard": [0.2, 0, 0.38, 0.9],
+          "enter": [0, 0, 0.38, 0.9],
+          "exit": [0.2, 0, 1, 0.9]
+        },
+        "press": 1,
+        "lift": "0px",
+        "transforms": {
+          "menu": "translateY(-2px)",
+          "toast": "translateY(4px)",
+          "dialog": "translateY(8px)",
+          "view": "translateX(4px)"
+        },
+        "note": "Productive and quick: short distances, no scaling, nothing decorative. Buttons only change colour; menus fade with a 2px drop; dialogs slide 8px; toasts fade up 4px; the sidebar snaps shut in 260ms; the selection bar draws in from its centre; views shift 4px after a skeleton."
+      },
+      "preview": [
+        {
+          "label": "Accent",
+          "color": "primary"
+        },
+        {
+          "label": "Ink",
+          "color": "text"
+        },
+        {
+          "label": "Muted text",
+          "color": "muted"
+        },
+        {
+          "label": "Surface",
+          "color": "surface"
+        },
+        {
+          "label": "Ground",
+          "color": "bg"
+        },
+        {
+          "label": "Hairline",
+          "color": "border"
+        },
+        {
+          "label": "Top bar",
+          "color": "topBg"
+        },
+        {
+          "label": "Danger",
+          "color": "badFg"
+        }
+      ]
+    },
+    {
+      "id": "friendly-rounded",
+      "name": "Friendly Rounded",
+      "description": "Warm and approachable. Plus Jakarta Sans, 16px radius, pill buttons, tinted surfaces; each app owns one brand colour.",
+      "fonts": {
+        "ui": "plus-jakarta-sans"
+      },
+      "layout": {
+        "rail": "icons",
+        "appTiles": "colour",
+        "bar": "plain",
+        "buttonShape": "pill",
+        "shadows": true,
+        "density": "comfortable",
+        "railActiveBar": false,
+        "selectionMark": "none",
+        "tabularNumbers": false
+      },
+      "colors": {
+        "light": {
+          "bg": "#fbf7f1",
+          "surface": "#ffffff",
+          "surface2": "#fdf8f0",
+          "text": "#2b2118",
+          "muted": "#6b5d50",
+          "border": "#efe5d6",
+          "rowLine": "#f5eee4",
+          "ctrl": "#9c8b78",
+          "ctrlSoft": "#eadfce",
+          "primary": "#f29a1f",
+          "primaryHover": "#f5ab45",
+          "onPrimary": "#2b1700",
+          "on": "#a85a00",
+          "onOn": "#ffffff",
+          "link": "#9a4f00",
+          "sel": "#fff0da",
+          "hover": "#fff7ec",
+          "focus": "#a85a00",
+          "focusHalo": "#ffe2b8",
+          "railBg": "#fdf8f0",
+          "railFg": "#6b5d50",
+          "railHover": "#f8ecdb",
+          "railActBg": "#fdf8f0",
+          "railActFg": "#2b2118",
+          "railBorder": "#efe5d6",
+          "railBar": "#a85a00",
+          "topBg": "#ffffff",
+          "topFg": "#2b2118",
+          "topBorder": "#efe5d6",
+          "topBorder2": "#efe5d6",
+          "topHover": "#fbf3e8",
+          "focusTop": "#a85a00",
+          "searchBg": "#fbf3e8",
+          "searchFg": "#6b5d50",
+          "secBg": "#fff1dc",
+          "secText": "#5e3200",
+          "okBg": "#e3f5e6",
+          "okFg": "#17692c",
+          "warnBg": "#fff0d6",
+          "warnFg": "#8a4a00",
+          "badBg": "#fde6e7",
+          "badFg": "#b51f29",
+          "unread": "#b86400",
+          "toastBg": "#2b2118",
+          "toastFg": "#ffffff",
+          "toastLink": "#ffc46b",
+          "avatarBg": "#17692c",
+          "avatarFg": "#ffffff",
+          "inputBg": "#ffffff",
+          "frame": "#eadfce",
+          "sheetIc": "#c4222c",
+          "skel": "#f5ecdf",
+          "skelHi": "#fdf8f1",
+          "scrim": "rgba(43,33,24,.38)",
+          "appSaffron": "#a85a00",
+          "appSaffronTint": "#ffe9c9",
+          "appGreen": "#18803a",
+          "appGreenTint": "#dcf3e1",
+          "appIndigo": "#5b3fd1",
+          "appIndigoTint": "#e9e4fb",
+          "appRed": "#c4222c",
+          "appRedTint": "#fde3e4",
+          "appAdmin": "#14163a",
+          "appAdminTint": "#e6e7f0",
+          "appOn": "#ffffff"
+        },
+        "dark": {
+          "bg": "#1c1916",
+          "surface": "#24201c",
+          "surface2": "#2a2520",
+          "text": "#f6efe6",
+          "muted": "#c2b5a6",
+          "border": "#3a332c",
+          "rowLine": "#302a24",
+          "ctrl": "#8a7b6c",
+          "ctrlSoft": "#463d34",
+          "primary": "#f5a83d",
+          "primaryHover": "#f8bb66",
+          "onPrimary": "#2b1700",
+          "on": "#f5a83d",
+          "onOn": "#2b1700",
+          "link": "#ffc06b",
+          "sel": "#3d2f1d",
+          "hover": "#2f2924",
+          "focus": "#ffc06b",
+          "focusHalo": "#4a3418",
+          "railBg": "#1c1916",
+          "railFg": "#c2b5a6",
+          "railHover": "#2a2520",
+          "railActBg": "#1c1916",
+          "railActFg": "#f6efe6",
+          "railBorder": "#3a332c",
+          "railBar": "#ffc06b",
+          "topBg": "#24201c",
+          "topFg": "#f6efe6",
+          "topBorder": "#3a332c",
+          "topBorder2": "#3a332c",
+          "topHover": "#2f2924",
+          "focusTop": "#ffc06b",
+          "searchBg": "#2f2924",
+          "searchFg": "#c2b5a6",
+          "secBg": "#3a2c1a",
+          "secText": "#ffd9a6",
+          "okBg": "#1b3322",
+          "okFg": "#86e09c",
+          "warnBg": "#3d2c12",
+          "warnFg": "#ffc777",
+          "badBg": "#401d1e",
+          "badFg": "#ff9ca1",
+          "unread": "#ffb04a",
+          "toastBg": "#f6efe6",
+          "toastFg": "#24201c",
+          "toastLink": "#9a4f00",
+          "avatarBg": "#6fd48a",
+          "avatarFg": "#10240f",
+          "inputBg": "#1c1916",
+          "frame": "#3a332c",
+          "sheetIc": "#ff8a90",
+          "skel": "#2f2924",
+          "skelHi": "#3a332c",
+          "scrim": "rgba(0,0,0,.55)",
+          "appSaffron": "#ffb04a",
+          "appSaffronTint": "#3d2c12",
+          "appGreen": "#6fd48a",
+          "appGreenTint": "#19331f",
+          "appIndigo": "#b2a3ff",
+          "appIndigoTint": "#2b2550",
+          "appRed": "#ff8a90",
+          "appRedTint": "#401d1e",
+          "appAdmin": "#c9cbe8",
+          "appAdminTint": "#2b2c40",
+          "appOn": "#1c1916"
+        }
+      },
+      "metrics": {
+        "fs": "14px",
+        "top-h": "56px",
+        "rail-w": "68px",
+        "rail-wc": "0px",
+        "rail-pad": "10px 8px",
+        "rail-pad-c": "10px 0",
+        "pad": "16px",
+        "pad-lg": "22px",
+        "row-py": "11px",
+        "list-inset": "8px",
+        "cell-py": "9px",
+        "btn-px": "18px",
+        "btn-weight": "600",
+        "h-weight": "600",
+        "stroke": "2",
+        "th-fs": "12px",
+        "th-case": "none",
+        "th-track": "0",
+        "press-row": ".985",
+        "rail-bar-on": "0"
+      },
+      "radii": {
+        "control": "12px",
+        "frame": "22px",
+        "btn": "999px",
+        "input": "12px",
+        "card": "16px",
+        "dialog": "22px",
+        "badge": "999px",
+        "row": "14px",
+        "check": "6px",
+        "search": "999px"
+      },
+      "shadows": {
+        "pop": "0 12px 32px rgba(90,60,20,.16)",
+        "dlg": "0 28px 60px rgba(90,60,20,.24)"
+      },
+      "typeScale": [
+        {
+          "size": 12,
+          "name": "Caption"
+        },
+        {
+          "size": 14,
+          "name": "Body"
+        },
+        {
+          "size": 15,
+          "name": "Lead"
+        },
+        {
+          "size": 18,
+          "name": "Title"
+        },
+        {
+          "size": 26,
+          "name": "Heading"
+        }
+      ],
+      "spacing": [4, 8, 12, 16, 24, 32],
+      "motion": {
+        "durations": {
+          "fast": 150,
+          "base": 220,
+          "slow": 320
+        },
+        "easing": {
+          "standard": [0.4, 0, 0.2, 1],
+          "enter": [0.34, 1.56, 0.64, 1],
+          "exit": [0.5, 0, 0.75, 0]
+        },
+        "press": 0.95,
+        "lift": "-1px",
+        "transforms": {
+          "menu": "translateY(-6px) scale(.92)",
+          "toast": "translateY(24px) scale(.92)",
+          "dialog": "scale(.88)",
+          "view": "translateY(12px)"
+        },
+        "note": "Springy and playful: things overshoot slightly as they arrive and leave quickly. Buttons lift 1px on hover and squash to 95% on press; menus pop from 92%; dialogs spring from 88%; toasts bounce up 24px; the sidebar slides; app tiles fill with colour; views rise 12px after a skeleton."
+      },
+      "preview": [
+        {
+          "label": "Mail (saffron)",
+          "color": "primary"
+        },
+        {
+          "label": "Calendar (green)",
+          "color": "appGreen"
+        },
+        {
+          "label": "Docs (indigo)",
+          "color": "appIndigo"
+        },
+        {
+          "label": "Sheets (red)",
+          "color": "appRed"
+        },
+        {
+          "label": "Ink",
+          "color": "text"
+        },
+        {
+          "label": "Muted text",
+          "color": "muted"
+        },
+        {
+          "label": "Tinted ground",
+          "color": "bg"
+        },
+        {
+          "label": "Surface",
+          "color": "surface"
+        }
+      ]
+    },
+    {
+      "id": "bold-navy",
+      "name": "Bold Navy",
+      "description": "Confident enterprise. Albert Sans, deep navy top bar and labelled app rail, white content, saffron primary action, 6px radius, strong headers.",
+      "fonts": {
+        "ui": "albert-sans"
+      },
+      "layout": {
+        "rail": "labelled",
+        "appTiles": "plain",
+        "bar": "brand",
+        "buttonShape": "rounded",
+        "shadows": true,
+        "density": "comfortable",
+        "railActiveBar": true,
+        "selectionMark": "bar",
+        "tabularNumbers": false
+      },
+      "colors": {
+        "light": {
+          "bg": "#ffffff",
+          "surface": "#ffffff",
+          "surface2": "#f4f5fa",
+          "text": "#14163a",
+          "muted": "#4e5272",
+          "border": "#e2e4ee",
+          "rowLine": "#eceef5",
+          "ctrl": "#7d81a0",
+          "ctrlSoft": "#d5d8e6",
+          "primary": "#f29a1f",
+          "primaryHover": "#f5ab45",
+          "onPrimary": "#14163a",
+          "on": "#14163a",
+          "onOn": "#ffffff",
+          "link": "#4a33c4",
+          "sel": "#fff3e0",
+          "hover": "#f6f7fb",
+          "focus": "#4a33c4",
+          "focusHalo": "#e2ddfa",
+          "railBg": "#14163a",
+          "railFg": "#c8cbea",
+          "railHover": "#22255a",
+          "railActBg": "#2c2f66",
+          "railActFg": "#ffffff",
+          "railBorder": "#14163a",
+          "railBar": "#f29a1f",
+          "railFocus": "#f29a1f",
+          "topBg": "#14163a",
+          "topFg": "#ffffff",
+          "topBorder": "#14163a",
+          "topBorder2": "#3a3e7a",
+          "topHover": "#2c2f66",
+          "focusTop": "#f29a1f",
+          "searchBg": "#2a2d5e",
+          "searchFg": "#c8cbea",
+          "secBg": "#ffffff",
+          "secText": "#14163a",
+          "okBg": "#e4f5e8",
+          "okFg": "#15652a",
+          "warnBg": "#fff0d9",
+          "warnFg": "#874800",
+          "badBg": "#fde5e6",
+          "badFg": "#b01f29",
+          "unread": "#4a33c4",
+          "toastBg": "#14163a",
+          "toastFg": "#ffffff",
+          "toastLink": "#f6b04f",
+          "avatarBg": "#f29a1f",
+          "avatarFg": "#14163a",
+          "inputBg": "#ffffff",
+          "frame": "#d5d8e6",
+          "sheetIc": "#18803a",
+          "skel": "#eceef5",
+          "skelHi": "#f8f9fc",
+          "scrim": "rgba(20,22,58,.45)"
+        },
+        "dark": {
+          "bg": "#0f1130",
+          "surface": "#151839",
+          "surface2": "#1b1f45",
+          "text": "#eef0ff",
+          "muted": "#aeb2d6",
+          "border": "#2b2f5c",
+          "rowLine": "#232752",
+          "ctrl": "#7176a6",
+          "ctrlSoft": "#363a6c",
+          "primary": "#f5a83d",
+          "primaryHover": "#f8bb66",
+          "onPrimary": "#14163a",
+          "on": "#f5a83d",
+          "onOn": "#14163a",
+          "link": "#b3a6ff",
+          "sel": "#2a2550",
+          "hover": "#1d2150",
+          "focus": "#b3a6ff",
+          "focusHalo": "#2c2a66",
+          "railBg": "#090a1f",
+          "railFg": "#b8bce0",
+          "railHover": "#181b42",
+          "railActBg": "#23275a",
+          "railActFg": "#ffffff",
+          "railBorder": "#23275a",
+          "railBar": "#f5a83d",
+          "railFocus": "#f5a83d",
+          "topBg": "#090a1f",
+          "topFg": "#ffffff",
+          "topBorder": "#23275a",
+          "topBorder2": "#2b2f5c",
+          "topHover": "#1b1f45",
+          "focusTop": "#f5a83d",
+          "searchBg": "#1b1f45",
+          "searchFg": "#b8bce0",
+          "secBg": "#1b1f45",
+          "secText": "#eef0ff",
+          "okBg": "#12301f",
+          "okFg": "#7fdc98",
+          "warnBg": "#3a2a10",
+          "warnFg": "#f6c071",
+          "badBg": "#3d1619",
+          "badFg": "#ff9aa0",
+          "unread": "#f5a83d",
+          "toastBg": "#eef0ff",
+          "toastFg": "#14163a",
+          "toastLink": "#4a33c4",
+          "avatarBg": "#f5a83d",
+          "avatarFg": "#14163a",
+          "inputBg": "#0f1130",
+          "frame": "#2b2f5c",
+          "sheetIc": "#7fdc98",
+          "skel": "#1d2150",
+          "skelHi": "#2a2f66",
+          "scrim": "rgba(0,0,0,.6)"
+        }
+      },
+      "metrics": {
+        "fs": "14px",
+        "top-h": "54px",
+        "rail-w": "80px",
+        "rail-wc": "60px",
+        "rail-pad": "8px 6px",
+        "rail-pad-c": "8px 6px",
+        "pad": "16px",
+        "pad-lg": "20px",
+        "row-py": "10px",
+        "list-inset": "0px",
+        "cell-py": "8px",
+        "btn-px": "16px",
+        "btn-weight": "700",
+        "h-weight": "700",
+        "stroke": "2",
+        "th-fs": "12px",
+        "th-case": "uppercase",
+        "th-track": ".05em",
+        "press-row": "1",
+        "rail-bar-on": "1"
+      },
+      "radii": {
+        "control": "6px",
+        "frame": "8px",
+        "btn": "6px",
+        "input": "6px",
+        "card": "6px",
+        "dialog": "8px",
+        "badge": "4px",
+        "row": "0px",
+        "check": "4px",
+        "search": "6px"
+      },
+      "shadows": {
+        "pop": "0 10px 28px rgba(20,22,58,.22)",
+        "dlg": "0 24px 56px rgba(20,22,58,.32)"
+      },
+      "typeScale": [
+        {
+          "size": 12,
+          "name": "Label"
+        },
+        {
+          "size": 13,
+          "name": "Small"
+        },
+        {
+          "size": 14,
+          "name": "Body"
+        },
+        {
+          "size": 18,
+          "name": "Title"
+        },
+        {
+          "size": 26,
+          "name": "Heading"
+        }
+      ],
+      "spacing": [4, 8, 12, 16, 24, 32],
+      "motion": {
+        "durations": {
+          "fast": 120,
+          "base": 200,
+          "slow": 300
+        },
+        "easing": {
+          "standard": [0.3, 0, 0.2, 1],
+          "enter": [0.05, 0.7, 0.1, 1],
+          "exit": [0.3, 0, 0.8, 0.15]
+        },
+        "press": 0.97,
+        "lift": "-1px",
+        "transforms": {
+          "menu": "translateY(-8px)",
+          "toast": "translateX(32px)",
+          "dialog": "translateY(24px)",
+          "view": "translateX(16px)"
+        },
+        "note": "Emphasised and directional: things arrive fast and settle firmly, and leave by accelerating away. Buttons lift 1px on hover and dip to 97% on press; menus drop 8px; dialogs rise 24px; toasts slide in from the right; the rail shrinks to icons only; the saffron bar grows on the active app; views slide 16px sideways."
+      },
+      "preview": [
+        {
+          "label": "Navy rail",
+          "color": "railBg"
+        },
+        {
+          "label": "Saffron action",
+          "color": "primary"
+        },
+        {
+          "label": "Indigo link",
+          "color": "link"
+        },
+        {
+          "label": "Ink",
+          "color": "text"
+        },
+        {
+          "label": "Muted text",
+          "color": "muted"
+        },
+        {
+          "label": "Content",
+          "color": "surface"
+        },
+        {
+          "label": "Panel",
+          "color": "surface2"
+        },
+        {
+          "label": "Danger",
+          "color": "badFg"
+        }
+      ]
+    },
+    {
+      "id": "paper-ink",
+      "name": "Paper & Ink",
+      "description": "Calm editorial. Source Sans 3 with Sora headings, neutral warm-grey ground, ink-black text and buttons, indigo links, 10px radius, generous whitespace, tone-on-tone layers instead of shadows.",
+      "fonts": {
+        "ui": "source-sans-3"
+      },
+      "layout": {
+        "rail": "labelled",
+        "appTiles": "plain",
+        "bar": "plain",
+        "buttonShape": "rounded",
+        "shadows": false,
+        "density": "spacious",
+        "railActiveBar": false,
+        "selectionMark": "none",
+        "tabularNumbers": false
+      },
+      "colors": {
+        "light": {
+          "bg": "#efeeeb",
+          "surface": "#f9f8f6",
+          "surface2": "#f4f3f0",
+          "text": "#1c1b19",
+          "muted": "#5a5852",
+          "border": "#e2e0db",
+          "rowLine": "#e9e7e3",
+          "ctrl": "#8b8880",
+          "ctrlSoft": "#d6d3cc",
+          "primary": "#1c1b19",
+          "primaryHover": "#3a3936",
+          "onPrimary": "#f9f8f6",
+          "on": "#1c1b19",
+          "onOn": "#f9f8f6",
+          "link": "#4733b0",
+          "sel": "#e7e5e0",
+          "hover": "#f1efeb",
+          "focus": "#4733b0",
+          "focusHalo": "#dcd7f5",
+          "railBg": "#efeeeb",
+          "railFg": "#4a4843",
+          "railHover": "#e7e5e0",
+          "railActBg": "#e0ded8",
+          "railActFg": "#1c1b19",
+          "railBorder": "#e2e0db",
+          "railBar": "#1c1b19",
+          "topBg": "#efeeeb",
+          "topFg": "#1c1b19",
+          "topBorder": "#e2e0db",
+          "topBorder2": "#d6d3cc",
+          "topHover": "#e4e2dd",
+          "focusTop": "#4733b0",
+          "searchBg": "#e4e2dd",
+          "searchFg": "#4f4d48",
+          "secBg": "#f9f8f6",
+          "secText": "#1c1b19",
+          "okBg": "#e2efe4",
+          "okFg": "#1e5f2e",
+          "warnBg": "#f5ead7",
+          "warnFg": "#7a4600",
+          "badBg": "#f7e2e2",
+          "badFg": "#a3232b",
+          "unread": "#4733b0",
+          "toastBg": "#1c1b19",
+          "toastFg": "#f9f8f6",
+          "toastLink": "#c3b8ff",
+          "avatarBg": "#d9d6cf",
+          "avatarFg": "#1c1b19",
+          "inputBg": "#ffffff",
+          "frame": "#e2e0db",
+          "sheetIc": "#1e5f2e",
+          "skel": "#ebe9e5",
+          "skelHi": "#f6f5f2",
+          "scrim": "rgba(28,27,25,.32)"
+        },
+        "dark": {
+          "bg": "#181817",
+          "surface": "#201f1e",
+          "surface2": "#262524",
+          "text": "#eceae6",
+          "muted": "#aaa69f",
+          "border": "#34322f",
+          "rowLine": "#2c2b29",
+          "ctrl": "#7d7a74",
+          "ctrlSoft": "#3d3b38",
+          "primary": "#eceae6",
+          "primaryHover": "#ffffff",
+          "onPrimary": "#181817",
+          "on": "#eceae6",
+          "onOn": "#181817",
+          "link": "#b0a4ff",
+          "sel": "#2f2d2b",
+          "hover": "#292826",
+          "focus": "#b0a4ff",
+          "focusHalo": "#2d2950",
+          "railBg": "#181817",
+          "railFg": "#c3bfb8",
+          "railHover": "#242322",
+          "railActBg": "#2c2b29",
+          "railActFg": "#ffffff",
+          "railBorder": "#2c2b29",
+          "railBar": "#eceae6",
+          "topBg": "#181817",
+          "topFg": "#eceae6",
+          "topBorder": "#2c2b29",
+          "topBorder2": "#3d3b38",
+          "topHover": "#262524",
+          "focusTop": "#b0a4ff",
+          "searchBg": "#262524",
+          "searchFg": "#b5b1aa",
+          "secBg": "#262524",
+          "secText": "#eceae6",
+          "okBg": "#1d2e21",
+          "okFg": "#8fd6a0",
+          "warnBg": "#352a17",
+          "warnFg": "#e9bd73",
+          "badBg": "#3a1d1e",
+          "badFg": "#f4a0a4",
+          "unread": "#b0a4ff",
+          "toastBg": "#eceae6",
+          "toastFg": "#181817",
+          "toastLink": "#4733b0",
+          "avatarBg": "#3a3835",
+          "avatarFg": "#eceae6",
+          "inputBg": "#181817",
+          "frame": "#34322f",
+          "sheetIc": "#8fd6a0",
+          "skel": "#262524",
+          "skelHi": "#302e2c",
+          "scrim": "rgba(0,0,0,.55)"
+        }
+      },
+      "metrics": {
+        "fs": "15px",
+        "top-h": "58px",
+        "rail-w": "184px",
+        "rail-wc": "60px",
+        "rail-pad": "12px 10px",
+        "rail-pad-c": "12px 8px",
+        "pad": "20px",
+        "pad-lg": "28px",
+        "row-py": "14px",
+        "list-inset": "10px",
+        "cell-py": "10px",
+        "btn-px": "18px",
+        "btn-weight": "600",
+        "h-weight": "600",
+        "stroke": "1.5",
+        "th-fs": "13px",
+        "th-case": "none",
+        "th-track": "0",
+        "press-row": "1",
+        "rail-bar-on": "0"
+      },
+      "radii": {
+        "control": "10px",
+        "frame": "14px",
+        "btn": "10px",
+        "input": "10px",
+        "card": "10px",
+        "dialog": "14px",
+        "badge": "6px",
+        "row": "10px",
+        "check": "5px",
+        "search": "10px"
+      },
+      "shadows": {
+        "pop": "0 0 0 1px transparent",
+        "dlg": "0 0 0 1px transparent"
+      },
+      "typeScale": [
+        {
+          "size": 13,
+          "name": "Caption"
+        },
+        {
+          "size": 15,
+          "name": "Body"
+        },
+        {
+          "size": 16,
+          "name": "Lead"
+        },
+        {
+          "size": 20,
+          "name": "Title"
+        },
+        {
+          "size": 28,
+          "name": "Heading"
+        }
+      ],
+      "spacing": [4, 8, 16, 24, 32, 48],
+      "motion": {
+        "durations": {
+          "fast": 140,
+          "base": 220,
+          "slow": 320
+        },
+        "easing": {
+          "standard": [0.25, 0.1, 0.25, 1],
+          "enter": [0.16, 1, 0.3, 1],
+          "exit": [0.7, 0, 0.84, 0]
+        },
+        "press": 1,
+        "lift": "0px",
+        "transforms": {
+          "menu": "translateY(-2px)",
+          "toast": "translateY(4px)",
+          "dialog": "translateY(4px)",
+          "view": "none"
+        },
+        "note": "Unhurried and almost all opacity: content fades rather than travels. Buttons change tone only, no scale; menus, dialogs and toasts fade with at most 2 to 4px of drift; the sidebar folds its labels away; the selected message changes tone; views cross-fade after a soft skeleton."
+      },
+      "preview": [
+        {
+          "label": "Ink (primary)",
+          "color": "primary"
+        },
+        {
+          "label": "Indigo link",
+          "color": "link"
+        },
+        {
+          "label": "Muted text",
+          "color": "muted"
+        },
+        {
+          "label": "Ground",
+          "color": "bg"
+        },
+        {
+          "label": "Paper",
+          "color": "surface"
+        },
+        {
+          "label": "Layer",
+          "color": "surface2"
+        },
+        {
+          "label": "Control border",
+          "color": "ctrl"
+        },
+        {
+          "label": "Success",
+          "color": "okFg"
+        }
+      ]
+    }
+  ],
   "apps": [
     {
       "id": "mail",
@@ -281,5 +1636,5 @@
       "url": "https://github.com/rsms/inter"
     }
   ],
-  "$commentContrast": "WCAG: primary #5a3dcd on white 7.04:1; dark primary #8b7cf0 on #0f1217 5.57:1; bar text white on navy #0e1336 18:1; icon on saffron uses navy."
+  "$commentContrast": "WCAG AA for every theme x mode: tests/check-theme-contrast.py (the pairs of brand/style-options build.mjs plus the pairs our variable mappings create). Fixed: bar text white on navy #0e1336 18:1; icon on saffron uses navy."
 }

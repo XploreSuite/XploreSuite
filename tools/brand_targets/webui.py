@@ -6,8 +6,8 @@ Generated (never edit by hand):
   web/admin/public/favicon.ico         XploreSuite favicon (replaces upstream's)
   web/admin/public/logo.svg            XploreSuite mark (OAuth client logo)
   web/admin/public/oauth-client.json   client name/logo shown on the consent page
-  web/admin/src/xploresuite/theme.css  WebUI's CSS variables mapped from brand/brand.json
-  web/admin/src/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
+  web/admin/xploresuite/theme.css      WebUI's CSS variables mapped onto the theme tokens
+  web/admin/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
   web/locales/en/admin.json           the console's messages (next-intl namespace "admin"): _admin_messages.py
 """
 import json
@@ -17,58 +17,55 @@ import runpy
 W = "web/admin"
 
 
+# The console's shadcn-style variables (web/admin/index.css) -> the XploreSuite theme tokens
+# (xs-tokens.css). One mapping for light and dark: the --xs-c-* tokens switch with the theme and mode.
+ADMIN_MAP = {
+    "--background": "bg", "--foreground": "text",
+    "--card": "surface", "--card-foreground": "text",
+    "--popover": "surface", "--popover-foreground": "text",
+    "--field": "input-bg",
+    "--primary": "primary", "--primary-hover": "primary-hover",
+    "--primary-foreground": "on-primary", "--brand-text": "link",
+    "--secondary": "sec-bg", "--secondary-foreground": "sec-text",
+    "--muted": "surface2", "--muted-strong": "border", "--muted-foreground": "muted",
+    "--dim": "muted",
+    "--accent": "hover", "--accent-foreground": "text",
+    "--highlight": "sel", "--highlight-strong": "sel",
+    "--highlight-foreground": "link",
+    "--clay": "surface2", "--clay-foreground": "text", "--clay-muted": "muted",
+    "--ink": "top-bg", "--ink-2": "top-hover", "--ink-foreground": "top-fg",
+    "--ink-muted": "search-fg", "--ink-accent": "focus-top",
+    "--destructive": "bad-fg", "--destructive-hover": "bad-fg",
+    "--destructive-soft": "bad-bg", "--destructive-foreground": "surface",
+    "--success": "ok-fg", "--success-soft": "ok-bg",
+    "--warning": "warn-fg", "--warning-soft": "warn-bg",
+    "--info": "link", "--info-soft": "sel",
+    "--border": "border", "--input": "ctrl", "--ring": "focus",
+    "--chart-1": "primary", "--chart-2": "warn-fg",
+    "--chart-3": "ok-fg", "--chart-4": "bad-fg", "--chart-5": "muted",
+}
+
+
 def theme_css(ctx):
-    t = ctx.tokens
-    L, D, bar = t["colors"]["light"], t["colors"]["dark"], t["colors"]["bar"]
-    acc = {k: v["color"] for k, v in t["colors"]["accents"].items() if not k.startswith("$")}
-
-    def block(c, mode):
-        dark = mode == "dark"
-        v = {
-            "--background": c["surface"], "--foreground": c["ink"],
-            "--card": c["surfaceRaised"], "--card-foreground": c["ink"],
-            "--popover": c["surfaceRaised"], "--popover-foreground": c["ink"],
-            "--field": c["ground"] if not dark else c["surface"],
-            "--primary": c["primary"], "--primary-hover": c["primaryHover"],
-            "--primary-foreground": c["primaryForeground"], "--brand-text": c["primary"],
-            "--secondary": c["muted"], "--secondary-foreground": c["ink"],
-            "--muted": c["muted"], "--muted-strong": c["border"], "--muted-foreground": c["mutedForeground"],
-            "--dim": c["mutedForeground"],
-            "--accent": c["muted"], "--accent-foreground": c["ink"],
-            "--highlight": c["primarySoft"], "--highlight-strong": c["primarySoft"],
-            "--highlight-foreground": c["primary"],
-            "--clay": c["muted"], "--clay-foreground": c["ink"], "--clay-muted": c["mutedForeground"],
-            "--ink": bar["background"], "--ink-2": bar["hover"], "--ink-foreground": bar["foreground"],
-            "--ink-muted": bar["mutedForeground"], "--ink-accent": bar["accent"],
-            "--destructive": c["danger"], "--destructive-hover": c["danger"],
-            "--destructive-soft": c["dangerSoft"], "--destructive-foreground": "#ffffff",
-            "--success": c["success"], "--success-soft": c["successSoft"],
-            "--warning": c["warning"], "--warning-soft": c["warningSoft"],
-            "--info": c["info"], "--info-soft": c["infoSoft"],
-            "--border": c["border"], "--input": c["input"], "--ring": c["ring"],
-            "--chart-1": acc["indigo"] if not dark else c["primary"], "--chart-2": acc["saffron"],
-            "--chart-3": acc["green"], "--chart-4": acc["red"], "--chart-5": c["mutedForeground"],
-        }
-        if not dark:
-            v["--radius"] = t["radii"]["md"]
-            v["--font-sans"] = ctx.font_stack("text")
-            v["--font-display"] = ctx.font_stack("display")
-        return "\n".join(f"  {k}: {val};" for k, val in v.items())
-
+    v = {k: f"var(--xs-c-{val})" for k, val in ADMIN_MAP.items()}
+    v["--radius"] = "var(--xs-r-input)"
+    v["--font-sans"] = "var(--xs-font-ui)"
+    v["--font-display"] = "var(--xs-font-display)"
+    body = "\n".join(f"  {k}: {val};" for k, val in v.items())
     return f"""/* SPDX-License-Identifier: AGPL-3.0-only
  * GENERATED by tools/apply-brand.py (tools/brand_targets/webui.py) from brand/brand.json.
- * XploreSuite theme for the admin/account console: overrides the upstream CSS variables of
- * src/index.css (imported after it from src/main.tsx). Do not edit; edit brand/brand.json. */
-:root {{
-{block(L, 'light')}
-}}
-.dark {{
-{block(D, 'dark')}
+ * XploreSuite theme for the admin/account console: the upstream CSS variables of index.css
+ * (imported after it from main.tsx) mapped onto the XploreSuite theme tokens (--xs-*, xs-tokens.css;
+ * contract in its header). They switch with <html data-xs-theme / data-xs-mode> at runtime.
+ * Do not edit; edit brand/brand.json. */
+:root, .dark {{
+{body}
 }}
 /* upstream's Tailwind theme is `@theme inline`, so font/shadow utilities carry literal values */
-html, body, .font-sans {{ font-family: {ctx.font_stack('text')} !important; }}
-.font-display, .page-title, h1, h2, h3 {{ font-family: {ctx.font_stack('display')}; }}
-.shadow-primary {{ box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--primary) 80%, transparent) !important; }}
+html, body, .font-sans {{ font-family: var(--xs-font-ui) !important; }}
+.font-display, .page-title, h1, h2, h3 {{ font-family: var(--xs-font-display); }}
+.shadow-primary {{ box-shadow: var(--xs-shadow-pop) !important; }}
+:root[data-xs-shadows="off"] .shadow-primary {{ box-shadow: none !important; }}
 /* the shared XploreSuite bar sits above the console: keep sticky chrome below it */
 html.xs-has-bar header.sticky.top-0 {{ top: var(--xs-bar-h); }}
 html.xs-has-bar aside.sticky.top-0, html.xs-has-bar nav.sticky.top-0 {{ top: var(--xs-bar-h); }}
@@ -83,14 +80,15 @@ def brand_logo_tsx(ctx):
     return f"""/*
  * SPDX-License-Identifier: AGPL-3.0-only
  * GENERATED by tools/apply-brand.py (tools/brand_targets/webui.py) from brand/brand.json.
- * Mark: public/xploresuite/mark.svg (copy of the asset tokens.logo.mark references).
+ * Mark: web/public/branding/xploresuite/mark.svg (copy of the asset tokens.logo.mark references).
  * Wordmark: live text; font and weights come from tokens.wordmark via xs-tokens.css (.xs-wm).
  */
+import {{ withBasePath }} from '@/lib/browser-navigation';
 
 export default function BrandLogo() {{
   return (
     <span className="inline-flex items-center gap-2.5" role="img" aria-label="{name}">
-      <img src="xploresuite/mark.svg" alt="" aria-hidden="true" className="h-9 w-9 shrink-0" />
+      <img src={{withBasePath('/branding/xploresuite/mark.svg')}} alt="" aria-hidden="true" className="h-9 w-9 shrink-0" />
       <span className="xs-wm text-[1.45rem] leading-none" aria-hidden="true">
         <span className="xs-wm-1">{a}</span>
         <span className="xs-wm-2">{b}</span>
@@ -116,10 +114,8 @@ def oauth_client(ctx):
 
 
 def apply(ctx):
-    ctx.copy_bundle(f"{W}/public/xploresuite")
-    ctx.copy(os.path.join(ctx.dist, "favicon.ico"), f"{W}/public/favicon.ico")
-    ctx.copy(ctx.asset("mark"), f"{W}/public/logo.svg")
-    ctx.write(f"{W}/public/oauth-client.json", oauth_client(ctx))
-    ctx.write(f"{W}/src/xploresuite/theme.css", theme_css(ctx))
-    ctx.write(f"{W}/src/xploresuite/BrandLogo.tsx", brand_logo_tsx(ctx))
+    # XploreSuite: the console is part of the web app, which serves the shell, icons and
+    # favicon (web/public/branding/xploresuite, bulwark target); no web/admin/public any more.
+    ctx.write(f"{W}/xploresuite/theme.css", theme_css(ctx))
+    ctx.write(f"{W}/xploresuite/BrandLogo.tsx", brand_logo_tsx(ctx))
     runpy.run_path(os.path.join(os.path.dirname(__file__), "_admin_messages.py"))["apply"](ctx)  # admin messages (ICU)

@@ -43,18 +43,93 @@ def mark_svg(ctx, key="mark"):
     return svg
 
 
+COLOR_FIELDS = (("primary", "primary"), ("primary_hover", "primaryHover"), ("on_primary", "onPrimary"), ("link", "link"),
+                ("focus", "focus"), ("text", "text"), ("muted", "muted"), ("bg", "bg"), ("surface", "surface"),
+                ("surface2", "surface2"), ("border", "border"), ("sel", "sel"), ("hover", "hover"),
+                ("ok", "okFg"), ("warn", "warnFg"), ("bad", "badFg"), ("top_bg", "topBg"), ("top_fg", "topFg"))
+
+
+def _px(v):
+    v = str(v).strip()
+    if not v.endswith("px"):
+        raise SystemExit(f"ibis brand: radius {v!r} is not in px")
+    return float(v[:-2])
+
+
+def rust_themes(ctx):
+    """ThemeColors / ThemeTokens for every theme x mode of brand.json (no hand-written values)."""
+    th = ctx.th
+    fields = "\n".join(f"    pub {f}: u32," for f, _k in COLOR_FIELDS)
+    out = [f"""/// The colours of one theme in one appearance (from themes[].colors in brand.json; 0xRRGGBB).
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeColors {{
+{fields}
+}}
+
+/// One selectable theme (brand.json themes[]): colours per appearance, font family names, corners,
+/// shadows and motion. `id` is the value of `<html data-xs-theme>` on the web.
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeTokens {{
+    pub id: &'static str,
+    pub name: &'static str,
+    pub ui_font: &'static str,
+    pub display_font: &'static str,
+    pub light: ThemeColors,
+    pub dark: ThemeColors,
+    /// Controls (radii.input) and large elements (radii.dialog, at most 24px), in px.
+    pub radius: f32,
+    pub radius_lg: f32,
+    pub shadows: bool,
+    pub dur_fast: u64,
+    pub dur_base: u64,
+    pub dur_slow: u64,
+    /// cubic-bezier control points.
+    pub ease_standard: [f32; 4],
+    pub ease_enter: [f32; 4],
+    pub ease_exit: [f32; 4],
+}}
+"""]
+
+    def colors(t, mode):
+        c = th.colors(t, mode)
+        body = " ".join(f"{f}: {hexu32(c[k])}," for f, k in COLOR_FIELDS)
+        return f"ThemeColors {{ {body} }}"
+
+    def arr(a):
+        return "[" + ", ".join(f"{float(x)!r}" for x in a) + "]"
+
+    rows = []
+    display = ctx.tokens["fonts"]["display"]["family"]
+    for t in th.list:
+        m = t["motion"]
+        rows.append(f"""    ThemeTokens {{
+        id: {rust_str(t['id'])},
+        name: {rust_str(t['name'])},
+        ui_font: {rust_str(th.ui_face(t)['family'])},
+        display_font: {rust_str(display)},
+        light: {colors(t, 'light')},
+        dark: {colors(t, 'dark')},
+        radius: {_px(t['radii']['input'])!r},
+        radius_lg: {min(_px(t['radii']['dialog']), 24.0)!r},
+        shadows: {str(bool(t['layout']['shadows'])).lower()},
+        dur_fast: {m['durations']['fast']},
+        dur_base: {m['durations']['base']},
+        dur_slow: {m['durations']['slow']},
+        ease_standard: {arr(m['easing']['standard'])},
+        ease_enter: {arr(m['easing']['enter'])},
+        ease_exit: {arr(m['easing']['exit'])},
+    }},""")
+    out.append(f"/// Every theme of brand/brand.json, in its order.\npub const THEMES: [ThemeTokens; {len(rows)}] = [\n"
+               + "\n".join(rows) + "\n];")
+    out.append(f"/// brand.json defaultTheme ({th.default_id}).\npub const DEFAULT_THEME: usize = {th.ids.index(th.default_id)};")
+    return "\n".join(out)
+
+
 def rust_module(ctx):
     t = ctx.tokens
-    L, D = t["colors"]["light"], t["colors"]["dark"]
     p = t["products"]
     short = lambda full: full[len(t["name"]):].strip() if full.startswith(t["name"]) else full
-    keys = ["primary", "primaryHover", "primaryForeground", "ink", "ground", "mutedForeground",
-            "danger", "warning", "success", "ring"]
-    colors = []
-    for mode, c in (("LIGHT", L), ("DARK", D)):
-        for k in keys:
-            name = re.sub(r"([A-Z])", r"_\1", k).upper()
-            colors.append(f"pub const {mode}_{name}: u32 = {hexu32(c[k])};")
+    colors = [rust_themes(ctx)]
     svg = mark_svg(ctx).replace("{w}", "{W}")
     same_dark = t["logo"].get("markDark", t["logo"]["mark"]) == t["logo"]["mark"]
     dark_const = "MARK_SVG" if same_dark else rust_str(mark_svg(ctx, "markDark").replace("{w}", "{W}"))
@@ -94,24 +169,85 @@ const WORDMARK_WEIGHTS: [FontWeight; 2] = [FontWeight::{w600[wm["weights"]["prim
 fn dark() -> bool {{
     crate::palette::is_dark()
 }}
-fn pick(light: u32, dark_: u32) -> Hsla {{
-    gpui::rgb(if dark() {{ dark_ }} else {{ light }}).into()
+/// The colours of the theme and appearance shown now.
+fn colors() -> &'static ThemeColors {{
+    let t = current();
+    if dark() {{ &t.dark }} else {{ &t.light }}
 }}
-/// The brand colour now (light or dark appearance).
+fn color_of(hex: u32) -> Hsla {{
+    gpui::rgb(hex).into()
+}}
+/// The accent for text and links now (light or dark appearance; never the fill-only primary).
 pub fn primary() -> Hsla {{
-    pick(LIGHT_PRIMARY, DARK_PRIMARY)
+    color_of(colors().link)
 }}
 fn ink() -> Hsla {{
-    pick(LIGHT_INK, DARK_INK)
+    color_of(colors().text)
 }}
 fn muted() -> Hsla {{
-    pick(LIGHT_MUTED_FOREGROUND, DARK_MUTED_FOREGROUND)
+    color_of(colors().muted)
 }}
 
-/// The theme's primary/link/status colours from the tokens (called at the end of `palette::apply_theme`).
+static APPLIED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+
+/// The index in THEMES of the theme the page has chosen now: `<html data-xs-theme>`, set by the
+/// shared shell / theme runtime from the user's choice (the default theme off the web).
+pub fn chosen_index() -> usize {{
+    #[cfg(target_family = "wasm")]
+    {{
+        use wasm_bindgen::JsValue;
+        let get = |o: &JsValue, k: &str| js_sys::Reflect::get(o, &JsValue::from_str(k)).ok().filter(|v| !v.is_undefined() && !v.is_null());
+        let id = get(&js_sys::global(), "document")
+            .and_then(|d| get(&d, "documentElement"))
+            .and_then(|e| get(&e, "dataset"))
+            .and_then(|ds| get(&ds, "xsTheme"))
+            .and_then(|v| v.as_string());
+        if let Some(i) = id.and_then(|id| THEMES.iter().position(|t| t.id == id)) {{
+            return i;
+        }}
+    }}
+    DEFAULT_THEME
+}}
+
+/// The theme last applied (the chosen one before the first `apply_theme`).
+pub fn current() -> &'static ThemeTokens {{
+    let i = APPLIED.load(std::sync::atomic::Ordering::Relaxed);
+    &THEMES[if i < THEMES.len() {{ i }} else {{ chosen_index() }}]
+}}
+
+/// Whether the page has chosen another theme than the one applied (`palette::follow` then re-applies
+/// even when light/dark is unchanged; the page signals the change through the appearance event).
+pub fn theme_changed() -> bool {{
+    APPLIED.load(std::sync::atomic::Ordering::Relaxed) != chosen_index()
+}}
+
+/// `prefers-reduced-motion: reduce` in the browser (never off the web).
+fn reduced_motion() -> bool {{
+    #[cfg(target_family = "wasm")]
+    {{
+        use wasm_bindgen::{{JsCast, JsValue}};
+        let global = js_sys::global();
+        let mm = js_sys::Reflect::get(&global, &JsValue::from_str("matchMedia")).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok());
+        if let Some(mql) = mm.and_then(|f| f.call1(&global, &JsValue::from_str("(prefers-reduced-motion: reduce)")).ok()) {{
+            return js_sys::Reflect::get(&mql, &JsValue::from_str("matches")).ok().and_then(|v| v.as_bool()).unwrap_or(false);
+        }}
+    }}
+    false
+}}
+
+fn easing(b: [f32; 4], fallback: gpui_kit::base::Easing) -> gpui_kit::base::Easing {{
+    gpui_kit::base::Easing::cubic_bezier(b[0], b[1], b[2], b[3]).unwrap_or(fallback)
+}}
+
+/// The chosen theme's colours, corners, shadows and motion (called at the end of `palette::apply_theme`).
+/// The UI font stays the editor's bundled one: GPUI's text system does not load the pages' woff2 faces
+/// (the family names are in ThemeTokens for when it does).
 pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {{
-    let c = |l: u32, d: u32| -> Hsla {{ gpui::rgb(if is_dark {{ d }} else {{ l }}).into() }};
-    let (normal, hover, text) = (c(LIGHT_PRIMARY, DARK_PRIMARY), c(LIGHT_PRIMARY_HOVER, DARK_PRIMARY_HOVER), c(LIGHT_PRIMARY_FOREGROUND, DARK_PRIMARY_FOREGROUND));
+    let i = chosen_index();
+    APPLIED.store(i, std::sync::atomic::Ordering::Relaxed);
+    let t = &THEMES[i];
+    let k = if is_dark {{ &t.dark }} else {{ &t.light }};
+    let (normal, hover, text) = (color_of(k.primary), color_of(k.primary_hover), color_of(k.on_primary));
     theme.primary = normal;
     theme.primary_hover = hover;
     theme.primary_active = hover;
@@ -128,11 +264,23 @@ pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {{
     theme.tokens.button_primary_hover = hover.into();
     theme.tokens.button_primary_active = hover.into();
     theme.tokens.button_primary_foreground = text.into();
-    theme.link = normal;
-    theme.ring = c(LIGHT_RING, DARK_RING);
-    theme.danger = c(LIGHT_DANGER, DARK_DANGER);
-    theme.warning = c(LIGHT_WARNING, DARK_WARNING);
-    theme.success = c(LIGHT_SUCCESS, DARK_SUCCESS);
+    theme.link = color_of(k.link);
+    theme.ring = color_of(k.focus);
+    theme.danger = color_of(k.bad);
+    theme.warning = color_of(k.warn);
+    theme.success = color_of(k.ok);
+    theme.radius = px(t.radius);
+    theme.radius_lg = px(t.radius_lg);
+    theme.shadow = t.shadows;
+    let m = &mut theme.motion;
+    let reduce = reduced_motion();
+    m.duration_fast = std::time::Duration::from_millis(t.dur_fast);
+    m.duration_normal = std::time::Duration::from_millis(if reduce {{ t.dur_fast }} else {{ t.dur_base }});
+    m.duration_slow = std::time::Duration::from_millis(if reduce {{ t.dur_fast }} else {{ t.dur_slow }});
+    let linear = [0.0, 0.0, 1.0, 1.0];
+    m.easing_move = easing(t.ease_standard, m.easing_move.clone());
+    m.easing_enter = easing(if reduce {{ linear }} else {{ t.ease_enter }}, m.easing_enter.clone());
+    m.easing_exit = easing(if reduce {{ linear }} else {{ t.ease_exit }}, m.easing_exit.clone());
 }}
 
 /// The XploreSuite mark for `size` logical pixels (GPUI rasterises an SVG at twice its own size).
@@ -216,22 +364,31 @@ pub fn source_link() -> Stateful<Div> {{
 
 
 def glue_js(ctx):
-    return """/* SPDX-License-Identifier: AGPL-3.0-only
+    return _GLUE.replace("/*__XS_THEME_BOOT__*/", ctx.th.boot_js())
+
+
+_GLUE = """/* SPDX-License-Identifier: AGPL-3.0-only
  * GENERATED by tools/apply-brand.py (tools/brand_targets/ibis.py). Do not edit.
  * XploreSuite glue for the ibisOffice web editor; loaded by index.html after xs-shell.js, before main.js.
  *  - The bar's section (Docs / Sheets / Slides, labels from tokens.apps) follows the document type:
  *    ?new=<ext> at start, then the file name the editor puts in document.title ("name.xlsx - ibisOffice").
  *    The shell then sets the tab title to "<Section> · XploreSuite".
- *  - The editor's light/dark follows the product theme ('xs-theme', the bar's toggle).
+ *  - The editor's light/dark follows the product theme ('xs-theme', the bar's toggle), and its theme
+ *    (colours, corners, motion: ThemeTokens in crates/ibis-office-shell/src/xploresuite.rs) follows the
+ *    chosen one (<html data-xs-theme>, 'xs-style', set in Settings > Appearance of the web app). The
+ *    theme boot at the top sets the attributes before the editor starts; afterwards every change
+ *    (this tab or another) reaches the editor as the appearance 'change' event below, on which
+ *    palette::follow re-reads data-xs-theme (xploresuite::theme_changed).
  *  - The first-run font download prompt (a Japanese font list fetched from GitHub) is off unless ?fd=1.
  */
+/*__XS_THEME_BOOT__*/
 (function () {
   'use strict';
   var params = new URLSearchParams(location.search);
   if (!params.has('fd')) {
     window.ibisOfficeOptions = Object.assign({ fd: false }, window.ibisOfficeOptions || {});
   }
-  // One product-wide theme ('xs-theme': system | light | dark, set by the bar's toggle). GPUI's web platform reads the
+  // One product-wide theme ('xs-theme': system | light | dark, set by the bar's toggle; 'xs-style': theme id). GPUI's web platform reads the
   // appearance from matchMedia('(prefers-color-scheme: dark)') and its 'change' event; answer that query with the
   // product preference so the editor follows the bar's toggle without a wasm hook.
   (function () {
@@ -247,18 +404,21 @@ def glue_js(ctx):
     mql.onchange = null;
     mql.addListener = function (f) { mql.addEventListener('change', f); };
     mql.removeListener = function (f) { mql.removeEventListener('change', f); };
-    var last = isDark();
+    function themeAttr() { return document.documentElement.getAttribute('data-xs-theme') || ''; }
+    var last = isDark() + '|' + themeAttr();
     function fire() {
       var d = isDark();
-      if (d === last) return;
-      last = d;
+      var now = d + '|' + themeAttr();
+      if (now === last) return;
+      last = now;
       var e = new Event('change'); e.matches = d; e.media = mql.media;
       mql.dispatchEvent(e);
       if (typeof mql.onchange === 'function') mql.onchange(e);
     }
     sys.addEventListener('change', fire);
     window.addEventListener('xs-themechange', fire);
-    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xs-theme') fire(); });
+    // The shell applies a change from another tab before its own event; storage events from it come here too.
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xs-theme' || e.key === 'xs-style') setTimeout(fire, 0); });
     window.matchMedia = function (q) { return Q.test(String(q)) ? mql : realMM(q); };
   })();
   var EXT = {
@@ -313,7 +473,7 @@ def manifest(ctx):
         "scope": "../",
         "display": "standalone",
         "background_color": L["ground"],
-        "theme_color": t["colors"]["bar"]["background"],
+        "theme_color": t["colors"]["accents"]["navy"]["color"],  # the fixed brand navy (not themed)
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
             {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},

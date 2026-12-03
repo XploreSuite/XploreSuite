@@ -13,11 +13,17 @@
  *   data-minimal   "1": brand only, no app switcher (sign-in page)
  *   data-title     "0": leave document.title alone (default: "<Section> · XploreSuite")
  * API: window.XploreSuiteShell.setSection(label), .openAbout(), .tokens,
- *      .theme() -> 'light'|'dark' (resolved), .setThemePreference('light'|'dark'|'system')
- * Theme: one preference for the whole product in localStorage 'xs-theme' (default 'system',
- * i.e. follow the OS). The bar's toggle cycles system -> light -> dark. On every change the shell
- * sets html.dark / html.light and fires window event 'xs-themechange' {detail:{theme, preference}};
- * each app's small adapter applies it to its own theme state.
+ *      .theme() -> 'light'|'dark' (resolved mode), .themePreference(), .setThemePreference('light'|'dark'|'system'),
+ *      .themeId() -> theme id, .themes() -> [{id, name}], .setTheme(id)
+ * Theme (the contract is in the header of xs-tokens.css): two choices for the whole product, in
+ * localStorage: 'xs-theme' = light/dark preference (default 'system', i.e. follow the OS) and
+ * 'xs-style' = the visual theme (one of tokens.themes; default tokens.defaultTheme). The bar's toggle
+ * cycles the mode only (system -> light -> dark); the theme is chosen in Settings > Appearance. On
+ * every change the shell sets data-xs-theme / data-xs-mode / the layout flags and html.dark /
+ * html.light, and fires window event 'xs-themechange' {detail:{theme: mode, mode, preference, themeId}};
+ * each app's small adapter applies it to its own theme state. The web app's own runtime
+ * (web/components/ui/theme/theme-runtime.ts) writes the same keys and fires the same event; the shell
+ * follows it (and other tabs, through 'storage') without firing again.
  */
 (function () {
   'use strict';
@@ -26,6 +32,7 @@
   var T = /*__XS_TOKENS__*/ null;
   var CSS = /*__XS_CSS__*/ '';
   var MARK = /*__XS_MARK__*/ '';
+  var TH = /*__XS_THEMES__*/ null;
 
   var script = document.currentScript;
   var base = script && script.src ? script.src.replace(/[^/]*$/, '') : '';
@@ -55,42 +62,73 @@
     auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'
   };
 
-  // ---- one theme preference for every part of XploreSuite ----
-  var THEME_KEY = 'xs-theme';
+  // ---- one theme (visual style + light/dark preference) for every part of XploreSuite ----
+  var THEME_KEY = TH.modeKey;   // 'xs-theme': light/dark preference
+  var STYLE_KEY = TH.themeKey;  // 'xs-style': theme id
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function themePref() {
     try { var v = localStorage.getItem(THEME_KEY); if (v === 'light' || v === 'dark' || v === 'system') return v; } catch (e) {}
     return 'system';
   }
+  function themeId() {
+    try { var v = localStorage.getItem(STYLE_KEY); if (v && Object.prototype.hasOwnProperty.call(TH.themes, v)) return v; } catch (e) {}
+    return TH['default'];
+  }
   function resolvedTheme() {
     var p = themePref();
     return p === 'system' ? (media && media.matches ? 'dark' : 'light') : p;
   }
+  var lastApplied = '';
   function applyTheme(fire) {
     var th = resolvedTheme();
+    var id = themeId();
     var root = document.documentElement;
+    root.setAttribute('data-xs-theme', id);
+    root.setAttribute('data-xs-mode', th);
+    var attrs = TH.themes[id].attrs;
+    for (var a in attrs) if (Object.prototype.hasOwnProperty.call(attrs, a)) root.setAttribute(a, attrs[a]);
     root.classList.toggle('dark', th === 'dark');
     root.classList.toggle('light', th === 'light');
     root.style.colorScheme = th;
-    if (fire) {
-      try { window.dispatchEvent(new CustomEvent('xs-themechange', { detail: { theme: th, preference: themePref() } })); } catch (e) {}
+    var state = id + '|' + th + '|' + themePref();
+    if (fire && state !== lastApplied) {
+      lastApplied = state;
+      try {
+        window.dispatchEvent(new CustomEvent('xs-themechange', {
+          detail: { theme: th, mode: th, preference: themePref(), themeId: id, source: 'shell' }
+        }));
+      } catch (e) {}
     }
+    lastApplied = state;
     if (bar && bar.refresh) bar.refresh();
   }
   function setThemePreference(p) {
+    if (p !== 'light' && p !== 'dark' && p !== 'system') return;
     try { localStorage.setItem(THEME_KEY, p); } catch (e) {}
     applyTheme(true);
   }
+  function setTheme(id) {
+    if (!Object.prototype.hasOwnProperty.call(TH.themes, id)) return;
+    try { localStorage.setItem(STYLE_KEY, id); } catch (e) {}
+    applyTheme(true);
+  }
   if (media && media.addEventListener) media.addEventListener('change', function () { if (themePref() === 'system') applyTheme(true); });
-  window.addEventListener('storage', function (e) { if (e.key === THEME_KEY) applyTheme(true); });
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === THEME_KEY || e.key === STYLE_KEY) applyTheme(true); });
+  // Another runtime on the page (the web app's theme-runtime.ts) changed it: follow without firing again.
+  window.addEventListener('xs-themechange', function (e) {
+    if (e.detail && e.detail.source === 'shell') return;
+    applyTheme(false);
+  });
   function icon(name, filled) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (filled ? 'currentColor' : 'none') +
       '" stroke="' + (filled ? 'none' : 'currentColor') +
       '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
   }
+  // Tile colours: the brand accent of the app (tokens.apps[].accent); themes with colour tiles
+  // (data-xs-app-tiles="colour") use their own app colours instead (xs-shell.css, :host([data-tiles])).
   function tileStyle(a) {
     var acc = a.accent && T.accents && T.accents[a.accent];
-    return acc ? ' style="background:' + esc(acc.color) + ';color:' + esc(acc.fg) + '"' : '';
+    return acc ? ' style="--tile-bg:' + esc(acc.color) + ';--tile-fg:' + esc(acc.fg) + '"' : '';
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -160,7 +198,7 @@
     var root = this._root = this.attachShadow({ mode: 'open' });
     var cur = currentApp();
     var apps = T.apps.map(function (a) {
-      return '<a class="app" role="menuitem" href="' + esc(a.href) + '"' +
+      return '<a class="app" role="menuitem" data-app="' + esc(a.id) + '" href="' + esc(a.href) + '"' +
         (cur && cur.id === a.id ? ' aria-current="page"' : '') + '><span class="tile"' + tileStyle(a) + '>' + icon(a.icon) +
         '</span>' + esc(a.label) + '</a>';
     }).join('');
@@ -237,6 +275,7 @@
     var sep = this._root.querySelector('.sep');
     el.textContent = s;
     sep.style.display = s ? '' : 'none';
+    this.setAttribute('data-tiles', document.documentElement.getAttribute('data-xs-app-tiles') || 'plain');
     var tb = this._root.querySelector('[data-act="theme"]');
     var pref = themePref();
     var label = pref === 'system' ? 'Theme: follow system (' + resolvedTheme() + ')' : 'Theme: ' + pref;
@@ -285,6 +324,9 @@
     titleFor: function (section) { return T.titlePattern.replace('{section}', section); },
     theme: resolvedTheme,
     themePreference: themePref,
-    setThemePreference: setThemePreference
+    setThemePreference: setThemePreference,
+    themeId: themeId,
+    themes: function () { return Object.keys(TH.themes).map(function (id) { return { id: id, name: TH.themes[id].name }; }); },
+    setTheme: setTheme
   };
 })();

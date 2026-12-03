@@ -4,11 +4,16 @@
 // bar offset are there at first paint; xs-shell.js finds it and does not add it again.
 // No data-app: the bar takes its section (Mail, Calendar, Contacts, Files) from the path.
 // The Lite Stalwart target points every "/branding/ URL at the runtime mount.
+// The theme boot (xs-theme-boot.js, same code as XS_THEME_BOOT_SCRIPT in
+// components/ui/theme/themes.generated.ts) is a classic blocking script so the chosen
+// theme and mode are on <html> before the first paint; a same-origin file rather than
+// inline, so it runs under the server build's nonce-based CSP too.
 import { withBasePath } from "@/lib/browser-navigation";
 
 export function XsHead() {
   return (
     <>
+      <script src={withBasePath("/branding/xploresuite/xs-theme-boot.js")} />
       <link rel="stylesheet" href={withBasePath("/branding/xploresuite/xs-tokens.css")} data-xs-tokens="" />
       <script src={withBasePath("/branding/xploresuite/xs-shell.js")} defer />
     </>

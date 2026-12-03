@@ -4,16 +4,22 @@
  *  - The bar's section (Docs / Sheets / Slides, labels from tokens.apps) follows the document type:
  *    ?new=<ext> at start, then the file name the editor puts in document.title ("name.xlsx - ibisOffice").
  *    The shell then sets the tab title to "<Section> · XploreSuite".
- *  - The editor's light/dark follows the product theme ('xs-theme', the bar's toggle).
+ *  - The editor's light/dark follows the product theme ('xs-theme', the bar's toggle), and its theme
+ *    (colours, corners, motion: ThemeTokens in crates/ibis-office-shell/src/xploresuite.rs) follows the
+ *    chosen one (<html data-xs-theme>, 'xs-style', set in Settings > Appearance of the web app). The
+ *    theme boot at the top sets the attributes before the editor starts; afterwards every change
+ *    (this tab or another) reaches the editor as the appearance 'change' event below, on which
+ *    palette::follow re-reads data-xs-theme (xploresuite::theme_changed).
  *  - The first-run font download prompt (a Japanese font list fetched from GitHub) is off unless ?fd=1.
  */
+(function(){try{var d=document.documentElement,F={"calm-indigo":{"data-xs-rail":"icons","data-xs-app-tiles":"plain","data-xs-bar":"plain","data-xs-buttons":"rounded","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"},"crisp-grid":{"data-xs-rail":"icons","data-xs-app-tiles":"plain","data-xs-bar":"inverse","data-xs-buttons":"square","data-xs-shadows":"on","data-xs-density":"compact","data-xs-rail-bar":"on","data-xs-selection":"bar","data-xs-numbers":"tabular"},"friendly-rounded":{"data-xs-rail":"icons","data-xs-app-tiles":"colour","data-xs-bar":"plain","data-xs-buttons":"pill","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"},"bold-navy":{"data-xs-rail":"labelled","data-xs-app-tiles":"plain","data-xs-bar":"brand","data-xs-buttons":"rounded","data-xs-shadows":"on","data-xs-density":"comfortable","data-xs-rail-bar":"on","data-xs-selection":"bar","data-xs-numbers":"proportional"},"paper-ink":{"data-xs-rail":"labelled","data-xs-app-tiles":"plain","data-xs-bar":"plain","data-xs-buttons":"rounded","data-xs-shadows":"off","data-xs-density":"spacious","data-xs-rail-bar":"off","data-xs-selection":"none","data-xs-numbers":"proportional"}},D="calm-indigo",s=null,m=null;try{s=localStorage.getItem("xs-style");m=localStorage.getItem("xs-theme")}catch(e){}if(!s||!Object.prototype.hasOwnProperty.call(F,s))s=D;if(m!=='light'&&m!=='dark')m='system';var k=m==='dark'||(m==='system'&&!!window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=k?'dark':'light';d.setAttribute('data-xs-theme',s);d.setAttribute('data-xs-mode',r);d.classList.remove('light','dark');d.classList.add(r);d.style.colorScheme=r;var f=F[s];for(var a in f)d.setAttribute(a,f[a])}catch(e){}})();
 (function () {
   'use strict';
   var params = new URLSearchParams(location.search);
   if (!params.has('fd')) {
     window.ibisOfficeOptions = Object.assign({ fd: false }, window.ibisOfficeOptions || {});
   }
-  // One product-wide theme ('xs-theme': system | light | dark, set by the bar's toggle). GPUI's web platform reads the
+  // One product-wide theme ('xs-theme': system | light | dark, set by the bar's toggle; 'xs-style': theme id). GPUI's web platform reads the
   // appearance from matchMedia('(prefers-color-scheme: dark)') and its 'change' event; answer that query with the
   // product preference so the editor follows the bar's toggle without a wasm hook.
   (function () {
@@ -29,18 +35,21 @@
     mql.onchange = null;
     mql.addListener = function (f) { mql.addEventListener('change', f); };
     mql.removeListener = function (f) { mql.removeEventListener('change', f); };
-    var last = isDark();
+    function themeAttr() { return document.documentElement.getAttribute('data-xs-theme') || ''; }
+    var last = isDark() + '|' + themeAttr();
     function fire() {
       var d = isDark();
-      if (d === last) return;
-      last = d;
+      var now = d + '|' + themeAttr();
+      if (now === last) return;
+      last = now;
       var e = new Event('change'); e.matches = d; e.media = mql.media;
       mql.dispatchEvent(e);
       if (typeof mql.onchange === 'function') mql.onchange(e);
     }
     sys.addEventListener('change', fire);
     window.addEventListener('xs-themechange', fire);
-    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xs-theme') fire(); });
+    // The shell applies a change from another tab before its own event; storage events from it come here too.
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'xs-theme' || e.key === 'xs-style') setTimeout(fire, 0); });
     window.matchMedia = function (q) { return Q.test(String(q)) ? mql : realMM(q); };
   })();
   var EXT = {
