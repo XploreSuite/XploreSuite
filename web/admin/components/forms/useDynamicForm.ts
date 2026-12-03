@@ -7,10 +7,10 @@
 import { useEffect, useReducer, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { usePermissionCheckers } from '@/hooks/usePermissions';
-import { useResolvedView } from '@/hooks/useResolvedView';
-import { toast } from '@/hooks/use-toast';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { useResolvedView } from '@admin/hooks/useResolvedView';
+import { toast } from '@admin/hooks/use-toast';
 import {
   buildCreateDefaults,
   buildEmbeddedDefaults,
@@ -19,14 +19,14 @@ import {
   resolveForm,
   resolveVariantForm,
   type ResolvedView,
-} from '@/lib/schemaResolver';
-import { coerceLabel } from '@/lib/objectOptions';
-import { layoutViewFor } from '@/lib/layout';
-import { switchVariantValues } from '@/lib/embeddedSchema';
-import { errorMessage, friendlySetError, validationErrorMessage } from '@/lib/jmapErrors';
-import { logFormChange } from '@/lib/debug';
-import { useJmapObject } from '@/data/objects';
-import { useJmapSet } from '@/data/mutations';
+} from '@admin/lib/schemaResolver';
+import { coerceLabel } from '@admin/lib/objectOptions';
+import { layoutViewFor } from '@admin/lib/layout';
+import { switchVariantValues } from '@admin/lib/embeddedSchema';
+import { errorMessage, friendlySetError, validationErrorMessage } from '@admin/lib/jmapErrors';
+import { logFormChange } from '@admin/lib/debug';
+import { useJmapObject } from '@admin/data/objects';
+import { useJmapSet } from '@admin/data/mutations';
 import {
   buildCreatePayload,
   buildSections,
@@ -46,12 +46,12 @@ import {
   withoutSectionTitles,
   type FieldErrors,
   type FieldValues,
-} from '@/components/forms/formLogic';
-import { formReducer, initialFormState, isFormDirty, type FormState } from '@/components/forms/formReducer';
-import { useUnsavedChangesGuard } from '@/components/forms/useUnsavedChangesGuard';
-import type { FormMode } from '@/components/forms/formContext';
-import type { JmapSetError } from '@/types/jmap';
-import type { Field, Fields, Form, FormField, Schema } from '@/types/schema';
+} from '@admin/components/forms/formLogic';
+import { formReducer, initialFormState, isFormDirty, type FormState } from '@admin/components/forms/formReducer';
+import { useUnsavedChangesGuard } from '@admin/components/forms/useUnsavedChangesGuard';
+import type { FormMode } from '@admin/components/forms/formContext';
+import type { JmapSetError } from '@admin/types/jmap';
+import type { Field, Fields, Form, FormField, Schema } from '@admin/types/schema';
 
 const CREATE_ID = 'new-0';
 const NOISY_CREATED_KEYS = new Set(['id', 'blobId']);

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { Field, FieldType, FormField } from '@/types/schema';
+import type { Field, FieldType, FormField } from '@admin/types/schema';
 
 export interface ControlProps {
   id?: string;

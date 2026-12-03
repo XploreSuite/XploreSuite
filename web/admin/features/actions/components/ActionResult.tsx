@@ -6,10 +6,10 @@
 
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, CircleCheck, Zap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { DynamicView } from '@/components/views/DynamicView';
-import type { ObjectVariant, Schema } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Card, CardContent } from '@admin/components/ui/card';
+import { DynamicView } from '@admin/components/views/DynamicView';
+import type { ObjectVariant, Schema } from '@admin/types/schema';
 
 interface ActionResultProps {
   schema: Schema;

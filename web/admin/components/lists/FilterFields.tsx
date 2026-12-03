@@ -7,13 +7,13 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Combobox } from '@/components/ui/combobox';
-import { ObjectPicker } from '@/components/common/ObjectPicker';
-import { SearchInput } from '@/components/common/SearchInput';
-import { getEnum } from '@/lib/schemaResolver';
-import type { Filter, FilterDate, FilterEnum, FilterInteger, FilterObjectId, FilterText, Schema } from '@/types/schema';
+import { Input } from '@admin/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { Combobox } from '@admin/components/ui/combobox';
+import { ObjectPicker } from '@admin/components/common/ObjectPicker';
+import { SearchInput } from '@admin/components/common/SearchInput';
+import { getEnum } from '@admin/lib/schemaResolver';
+import type { Filter, FilterDate, FilterEnum, FilterInteger, FilterObjectId, FilterText, Schema } from '@admin/types/schema';
 
 const ENUM_FILTER_COMBOBOX_THRESHOLD = 15;
 const ALL_VALUE = '__all__';

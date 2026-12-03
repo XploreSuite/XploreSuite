@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { buildJmapFilter } from '@/lib/listFilter';
-import type { ListPageParams } from '@/data/keys';
-import type { ResolvedSchema } from '@/lib/schemaResolver';
-import type { Field, List } from '@/types/schema';
+import { buildJmapFilter } from '@admin/lib/listFilter';
+import type { ListPageParams } from '@admin/data/keys';
+import type { ResolvedSchema } from '@admin/lib/schemaResolver';
+import type { Field, List } from '@admin/types/schema';
 import type { ListSort, ListUrlState } from './listUrlState';
 
 export const LIST_PAGE_SIZE = 25;

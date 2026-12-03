@@ -5,8 +5,8 @@
  */
 
 import type { TFunction } from 'i18next';
-import { formatIntervalEnd, formatList, formatLocalTime, formatWeekday, getFormatLocale } from '@/lib/format';
-import { MINUTES_PER_DAY, localTimeFromMinutes } from '@/lib/localDateTime';
+import { formatIntervalEnd, formatList, formatLocalTime, formatWeekday, getFormatLocale } from '@admin/lib/format';
+import { MINUTES_PER_DAY, localTimeFromMinutes } from '@admin/lib/localDateTime';
 import {
   WEEKDAYS,
   dayRuns,
@@ -16,7 +16,7 @@ import {
   type ScheduleRules,
   type Slot,
   type Weekday,
-} from '@/lib/weeklySchedule';
+} from '@admin/lib/weeklySchedule';
 
 const RANGE_MIN_DAYS = 3;
 const MISSING_TIME = '--:--';

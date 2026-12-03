@@ -5,12 +5,12 @@
  */
 
 import type { ReactNode } from 'react';
-import { FieldRow } from '@/components/forms/FieldRow';
-import { VariantSelect } from '@/components/forms/VariantSelect';
-import type { EmbeddedVariant } from '@/lib/embeddedSchema';
-import { cn } from '@/lib/utils';
-import type { FieldErrors, FieldValues, RenderableSection } from '@/components/forms/formLogic';
-import type { FieldOverrides } from '@/components/forms/useDynamicForm';
+import { FieldRow } from '@admin/components/forms/FieldRow';
+import { VariantSelect } from '@admin/components/forms/VariantSelect';
+import type { EmbeddedVariant } from '@admin/lib/embeddedSchema';
+import { cn } from '@admin/lib/utils';
+import type { FieldErrors, FieldValues, RenderableSection } from '@admin/components/forms/formLogic';
+import type { FieldOverrides } from '@admin/components/forms/useDynamicForm';
 
 interface VariantControl {
   variants: readonly EmbeddedVariant[];

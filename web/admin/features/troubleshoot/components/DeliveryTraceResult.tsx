@@ -7,10 +7,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, CircleX, StopCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { formatElapsed } from '@/lib/format';
+import { Button } from '@admin/components/ui/button';
+import { Card, CardContent } from '@admin/components/ui/card';
+import { cn } from '@admin/lib/utils';
+import { formatElapsed } from '@admin/lib/format';
 import { groupByAttempt, pairStages, summarizeDelivery } from '../stages';
 import type { DeliveryRun } from '../hooks/useDeliveryTrace';
 import { StageRow } from './StageRow';

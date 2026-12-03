@@ -6,11 +6,11 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBufferedValue } from '@/hooks/useBufferedValue';
+import { useBufferedValue } from '@admin/hooks/useBufferedValue';
 
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Input } from '@admin/components/ui/input';
+import { Button } from '@admin/components/ui/button';
+import { cn } from '@admin/lib/utils';
 
 import { X, Plus } from 'lucide-react';
 

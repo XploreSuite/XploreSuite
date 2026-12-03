@@ -5,8 +5,8 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { CopyButton } from '@/components/common/CopyButton';
+import { Button } from '@admin/components/ui/button';
+import { CopyButton } from '@admin/components/common/CopyButton';
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@admin/components/ui/dialog';
 
 interface CreatedValuesDialogProps {
   values: Record<string, unknown> | null;

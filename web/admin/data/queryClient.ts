@@ -5,10 +5,10 @@
  */
 
 import { QueryClient, type QueryKey } from '@tanstack/react-query';
-import { resolveAccountId, type AccountSelection } from '@/services/jmap/client';
-import { isRetryableError } from '@/services/errors';
-import { useAuthStore } from '@/stores/authStore';
-import { jmapKeys } from '@/data/keys';
+import { resolveAccountId, type AccountSelection } from '@admin/services/jmap/client';
+import { isRetryableError } from '@admin/services/errors';
+import { useAuthStore } from '@admin/stores/authStore';
+import { jmapKeys } from '@admin/data/keys';
 
 export const MAX_QUERY_RETRIES = 2;
 export const DEFAULT_STALE_TIME = 30_000;

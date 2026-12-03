@@ -6,13 +6,13 @@
 
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
-import { ObjectFieldFrame, ObjectSearchPopover } from '@/components/common/ObjectSearchPopover';
-import { useNoPermissionMessage } from '@/lib/objectOptions';
-import { useObjectOptions, useDisplayName, type ObjectOption } from '@/data/objectOptions';
-import { useFormContext } from '@/components/forms/formContext';
-import { RemovablePill } from '@/components/forms/widgets/RemovablePill';
-import type { ControlProps, WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObjectId } from '@/types/schema';
+import { ObjectFieldFrame, ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
+import { useNoPermissionMessage } from '@admin/lib/objectOptions';
+import { useObjectOptions, useDisplayName, type ObjectOption } from '@admin/data/objectOptions';
+import { useFormContext } from '@admin/components/forms/formContext';
+import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';
+import type { ControlProps, WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObjectId } from '@admin/types/schema';
 
 function ObjectIdPill({
   objectName,

@@ -6,11 +6,11 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormContext } from '@/components/forms/formContext';
-import { formatDateTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { useFormContext } from '@admin/components/forms/formContext';
+import { formatDateTime } from '@admin/lib/format';
+import { cn } from '@admin/lib/utils';
 import { hasUnsavedStatus, nextStatusChange, vacationStatus, type VacationStatus } from '../model';
-import type { FieldValues } from '@/components/forms/formLogic';
+import type { FieldValues } from '@admin/components/forms/formLogic';
 
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 

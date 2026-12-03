@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { resolveObject } from '@/lib/schemaResolver';
-import type { ObjectAction } from '@/lib/permissions';
-import type { ItemAction, MassAction, Schema } from '@/types/schema';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import type { ObjectAction } from '@admin/lib/permissions';
+import type { ItemAction, MassAction, Schema } from '@admin/types/schema';
 import { filteredListSearch } from './listUrlState';
 
 export interface ActionPermissions {

@@ -9,13 +9,13 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
-import Logo from '@/components/common/Logo';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { startAuthFlow } from '@/services/auth/oauth';
-import { errorMessage } from '@/lib/jmapErrors';
-import { useAuthStore } from '@/stores/authStore';
+import Logo from '@admin/components/common/Logo';
+import { useDocumentTitle } from '@admin/hooks/useDocumentTitle';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { startAuthFlow } from '@admin/services/auth/oauth';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { useAuthStore } from '@admin/stores/authStore';
 
 export default function LoginPage() {
   const { t } = useTranslation();

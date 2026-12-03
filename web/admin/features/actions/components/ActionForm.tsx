@@ -7,12 +7,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Zap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { FieldRow } from '@/components/forms/FieldRow';
-import { FormSectionCard } from '@/components/forms/FormSections';
-import { FormProvider } from '@/components/forms/FormProvider';
-import { resolveVariantForm } from '@/lib/schemaResolver';
-import type { ObjectVariant, Schema } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { FieldRow } from '@admin/components/forms/FieldRow';
+import { FormSectionCard } from '@admin/components/forms/FormSections';
+import { FormProvider } from '@admin/components/forms/FormProvider';
+import { resolveVariantForm } from '@admin/lib/schemaResolver';
+import type { ObjectVariant, Schema } from '@admin/types/schema';
 import { editableSections, missingRequiredFields } from '../actionModel';
 
 interface ActionFormProps {

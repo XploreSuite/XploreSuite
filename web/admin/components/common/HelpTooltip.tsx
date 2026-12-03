@@ -6,9 +6,9 @@
 
 import { useTranslation } from 'react-i18next';
 import { HelpCircle, type LucideIcon } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Markdown } from '@/components/common/Markdown';
-import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@admin/components/ui/tooltip';
+import { Markdown } from '@admin/components/common/Markdown';
+import { cn } from '@admin/lib/utils';
 
 export interface HelpTooltipProps {
   content: string;

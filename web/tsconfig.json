@@ -23,6 +23,9 @@
       }
     ],
     "paths": {
+      "@admin/*": [
+        "./admin/*"
+      ],
       "@/*": [
         "./*"
       ]
@@ -41,7 +44,6 @@
     "local-data",
     "examples",
     "integration",
-    "admin",
     ".next/dev/types"
   ]
 }

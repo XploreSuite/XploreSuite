@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { isRecord } from '@/lib/embeddedSchema';
-import { jmapMapToArray } from '@/lib/jmapUtils';
-import type { PermissionCheckers } from '@/lib/permissions';
-import type { JmapObject } from '@/services/jmap/client';
+import { isRecord } from '@admin/lib/embeddedSchema';
+import { jmapMapToArray } from '@admin/lib/jmapUtils';
+import type { PermissionCheckers } from '@admin/lib/permissions';
+import type { JmapObject } from '@admin/services/jmap/client';
 
 export const MAIL_RULE_OBJECT = 'x:MailRule';
 export const MAIL_RULE_CONDITION_OBJECT = 'x:MailRuleCondition';

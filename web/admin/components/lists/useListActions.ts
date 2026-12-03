@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useJmapBulkSet, useJmapSet, type BulkTarget } from '@/data/mutations';
-import { toast } from '@/hooks/use-toast';
+import { useJmapBulkSet, useJmapSet, type BulkTarget } from '@admin/data/mutations';
+import { toast } from '@admin/hooks/use-toast';
 import {
   bulkResultSummary,
   destroyedOutcome,
@@ -16,8 +16,8 @@ import {
   friendlySetError,
   updatedOutcome,
   type SetOutcome,
-} from '@/lib/jmapErrors';
-import type { ItemAction } from '@/types/schema';
+} from '@admin/lib/jmapErrors';
+import type { ItemAction } from '@admin/types/schema';
 import type { RunnableMassAction } from './MassActionBar';
 
 type MutationItemAction = Extract<ItemAction, { type: 'delete' | 'setProperty' }>;

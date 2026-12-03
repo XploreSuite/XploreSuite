@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { RemovablePill } from '@/components/forms/widgets/RemovablePill';
-import { SetWidget } from '@/components/forms/widgets/SetWidget';
-import type { WidgetProps } from '@/components/forms/widgets/types';
+import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';
+import { SetWidget } from '@admin/components/forms/widgets/SetWidget';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
 import { editKeywords, toSet } from '../builder';
 import { setValues } from '../model';
 import { keywordName } from '../summary';

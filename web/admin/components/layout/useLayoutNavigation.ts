@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useAccountStore } from '@/stores/accountStore';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { useIsCommunity, usePermissionCheckers } from '@/hooks/usePermissions';
-import { isLinkEnterprise, isLinkVisible, visibleLayouts } from '@/lib/layout';
-import { sectionLandingLink } from '@/lib/lastVisited';
-import type { Layout } from '@/types/schema';
+import { useAccountStore } from '@admin/stores/accountStore';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { useIsCommunity, usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { isLinkEnterprise, isLinkVisible, visibleLayouts } from '@admin/lib/layout';
+import { sectionLandingLink } from '@admin/lib/lastVisited';
+import type { Layout } from '@admin/types/schema';
 import { viewPath } from './navTree';
 
 export function useLayoutNavigation() {

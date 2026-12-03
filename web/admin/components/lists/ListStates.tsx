@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, X } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { Button } from '@admin/components/ui/button';
 
 export function ListSpinner({ className }: { className?: string }) {
   const { t } = useTranslation();

@@ -6,7 +6,7 @@
 
 import { createElement } from 'react';
 import { Circle, type LucideIcon } from 'lucide-react';
-import { ICONS } from '@/components/common/icons.generated';
+import { ICONS } from '@admin/components/common/icons.generated';
 
 const warned = new Set<string>();
 

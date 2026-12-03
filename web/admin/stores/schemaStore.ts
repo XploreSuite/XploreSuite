@@ -5,8 +5,8 @@
  */
 
 import { create } from 'zustand';
-import { layoutViewFor } from '@/lib/layout';
-import type { Schema, LayoutSubItem } from '@/types/schema';
+import { layoutViewFor } from '@admin/lib/layout';
+import type { Schema, LayoutSubItem } from '@admin/types/schema';
 
 export interface SearchIndexEntry {
   text: string;

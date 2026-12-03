@@ -6,14 +6,14 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FieldRow } from '@/components/forms/FieldRow';
-import { VariantSelect } from '@/components/forms/VariantSelect';
-import { EnclosingSchemaContext, PanelContext, useFormContext, useInPanel } from '@/components/forms/formContext';
-import { buildEmbeddedDefaults } from '@/lib/schemaResolver';
-import { embeddedEntries, isRecord, resolveEmbedded, switchVariantValues } from '@/lib/embeddedSchema';
-import type { ControlProps, WidgetProps } from '@/components/forms/widgets/types';
-import { cn } from '@/lib/utils';
-import type { FieldTypeObject } from '@/types/schema';
+import { FieldRow } from '@admin/components/forms/FieldRow';
+import { VariantSelect } from '@admin/components/forms/VariantSelect';
+import { EnclosingSchemaContext, PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';
+import { buildEmbeddedDefaults } from '@admin/lib/schemaResolver';
+import { embeddedEntries, isRecord, resolveEmbedded, switchVariantValues } from '@admin/lib/embeddedSchema';
+import type { ControlProps, WidgetProps } from '@admin/components/forms/widgets/types';
+import { cn } from '@admin/lib/utils';
+import type { FieldTypeObject } from '@admin/types/schema';
 
 interface EmbeddedObjectEditorProps {
   objectName: string;

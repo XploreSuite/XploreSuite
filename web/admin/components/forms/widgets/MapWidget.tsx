@@ -7,23 +7,23 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ObjectSearchPopover } from '@/components/common/ObjectSearchPopover';
-import { FieldScopeProvider } from '@/components/forms/FormProvider';
-import { PanelContext, useFormContext, useInPanel } from '@/components/forms/formContext';
-import { FieldControl } from '@/components/forms/widgets/FieldControl';
-import { EmbeddedObjectEditor } from '@/components/forms/widgets/EmbeddedObjectWidget';
-import { formatPlaceholder } from '@/components/forms/widgets/placeholders';
-import { widgetKey, widgetTraits } from '@/extensions/widgets';
-import { useNoPermissionMessage } from '@/lib/objectOptions';
-import { useDisplayName, useObjectOptions } from '@/data/objectOptions';
-import { buildNewObjectValue, getEnum, getEnumVariant, mapEntryValueType } from '@/lib/schemaResolver';
-import { isRecord } from '@/lib/embeddedSchema';
-import { cn } from '@/lib/utils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { Field, FieldType, FieldTypeMap, MapValueType, ScalarType } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
+import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
+import { PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';
+import { FieldControl } from '@admin/components/forms/widgets/FieldControl';
+import { EmbeddedObjectEditor } from '@admin/components/forms/widgets/EmbeddedObjectWidget';
+import { formatPlaceholder } from '@admin/components/forms/widgets/placeholders';
+import { widgetKey, widgetTraits } from '@admin/extensions/widgets';
+import { useNoPermissionMessage } from '@admin/lib/objectOptions';
+import { useDisplayName, useObjectOptions } from '@admin/data/objectOptions';
+import { buildNewObjectValue, getEnum, getEnumVariant, mapEntryValueType } from '@admin/lib/schemaResolver';
+import { isRecord } from '@admin/lib/embeddedSchema';
+import { cn } from '@admin/lib/utils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { Field, FieldType, FieldTypeMap, MapValueType, ScalarType } from '@admin/types/schema';
 
 function defaultMapValue(valueClass: MapValueType, newObject: (objectName: string) => unknown): unknown {
   switch (valueClass.type) {

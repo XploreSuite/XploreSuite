@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { changedKeys, valuesEqual, type FieldErrors, type FieldValues } from '@/components/forms/formLogic';
+import { changedKeys, valuesEqual, type FieldErrors, type FieldValues } from '@admin/components/forms/formLogic';
 
 export interface CreatedResult {
   id: string;

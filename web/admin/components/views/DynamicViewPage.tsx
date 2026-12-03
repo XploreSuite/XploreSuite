@@ -7,12 +7,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { resolveObject, resolveList, getDisplayProperty } from '@/lib/schemaResolver';
-import { coerceLabel } from '@/lib/objectOptions';
-import { errorMessage } from '@/lib/jmapErrors';
-import { useJmapObject } from '@/data/objects';
+import { Button } from '@admin/components/ui/button';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { resolveObject, resolveList, getDisplayProperty } from '@admin/lib/schemaResolver';
+import { coerceLabel } from '@admin/lib/objectOptions';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { useJmapObject } from '@admin/data/objects';
 import { DynamicView, type ViewRenderers } from './DynamicView';
 
 interface DynamicViewPageProps {

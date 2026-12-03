@@ -5,14 +5,14 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { DynamicForm } from '@/components/forms/DynamicForm';
-import { ListError, ListSpinner } from '@/components/lists/ListStates';
-import { DynamicViewPage } from '@/components/views/DynamicViewPage';
-import { errorMessage } from '@/lib/jmapErrors';
-import type { FieldErrors } from '@/components/forms/formLogic';
-import type { FieldOverrides } from '@/components/forms/useDynamicForm';
-import type { ViewRenderers } from '@/components/views/DynamicView';
-import type { PageProps } from '@/extensions/types';
+import { DynamicForm } from '@admin/components/forms/DynamicForm';
+import { ListError, ListSpinner } from '@admin/components/lists/ListStates';
+import { DynamicViewPage } from '@admin/components/views/DynamicViewPage';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import type { FieldErrors } from '@admin/components/forms/formLogic';
+import type { FieldOverrides } from '@admin/components/forms/useDynamicForm';
+import type { ViewRenderers } from '@admin/components/views/DynamicView';
+import type { PageProps } from '@admin/extensions/types';
 import { useRuleAccountId } from '../account';
 import { needsAction, newRuleValues, nextRulePosition, parseActions } from '../model';
 import { useMailRules } from '../queries';

@@ -5,12 +5,12 @@
  */
 
 import type { ComponentType } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { ValueRow } from '@/components/values/FieldValue';
-import { cn } from '@/lib/utils';
-import { resolveForm, resolveSchema, resolveVariantForm } from '@/lib/schemaResolver';
-import { isEmptyValue, variantLabel } from '@/lib/embeddedSchema';
-import type { Field, Fields, Form, FormField, Schema } from '@/types/schema';
+import { Badge } from '@admin/components/ui/badge';
+import { ValueRow } from '@admin/components/values/FieldValue';
+import { cn } from '@admin/lib/utils';
+import { resolveForm, resolveSchema, resolveVariantForm } from '@admin/lib/schemaResolver';
+import { isEmptyValue, variantLabel } from '@admin/lib/embeddedSchema';
+import type { Field, Fields, Form, FormField, Schema } from '@admin/types/schema';
 
 export interface ViewRenderProps {
   schema: Schema;

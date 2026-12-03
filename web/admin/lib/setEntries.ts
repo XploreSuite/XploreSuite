@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { parseLocalDate, parseLocalTime } from '@/lib/localDateTime';
-import type { ScalarTypeString, StringFormat } from '@/types/schema';
+import { parseLocalDate, parseLocalTime } from '@admin/lib/localDateTime';
+import type { ScalarTypeString, StringFormat } from '@admin/types/schema';
 
 const LINE_SEPARATORS = /[\r\n]+/;
 const LIST_SEPARATORS = /[\r\n,;]+/;

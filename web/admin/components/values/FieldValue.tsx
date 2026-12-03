@@ -7,13 +7,13 @@
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { HelpTooltip } from '@/components/common/HelpTooltip';
-import { formatDateTime } from '@/lib/format';
-import { resolveWidget } from '@/extensions/widgets';
-import { getEnumVariant, mapEntryValueType } from '@/lib/schemaResolver';
+import { Badge } from '@admin/components/ui/badge';
+import { cn } from '@admin/lib/utils';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
+import { HelpTooltip } from '@admin/components/common/HelpTooltip';
+import { formatDateTime } from '@admin/lib/format';
+import { resolveWidget } from '@admin/extensions/widgets';
+import { getEnumVariant, mapEntryValueType } from '@admin/lib/schemaResolver';
 import {
   embeddedEntries,
   embeddedSummary,
@@ -23,7 +23,7 @@ import {
   isRecord,
   resolveEmbedded,
   variantLabel,
-} from '@/lib/embeddedSchema';
+} from '@admin/lib/embeddedSchema';
 import {
   BooleanValue,
   EmptyValue,
@@ -33,8 +33,8 @@ import {
   ScalarLabel,
   StringValue,
   type ValueVariant,
-} from '@/components/values/ScalarValues';
-import type { Field, FieldType, MapValueType, ScalarType, Schema } from '@/types/schema';
+} from '@admin/components/values/ScalarValues';
+import type { Field, FieldType, MapValueType, ScalarType, Schema } from '@admin/types/schema';
 
 export interface FieldValueProps {
   schema: Schema;

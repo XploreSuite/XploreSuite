@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { getApiBaseUrl } from '@/services/api';
-import { getBasePath } from '@/lib/basePath';
-import { resolveOAuthClientId } from '@/lib/oauthClientId';
-import { useAuthStore } from '@/stores/authStore';
-import i18n from '@/i18n';
+import { getApiBaseUrl } from '@admin/services/api';
+import { getBasePath } from '@admin/lib/basePath';
+import { resolveOAuthClientId } from '@admin/lib/oauthClientId';
+import { useAuthStore } from '@admin/stores/authStore';
+import i18n from '@admin/i18n';
 
 const SCOPES_OVERRIDE = import.meta.env.VITE_OAUTH_SCOPES as string | undefined;
 

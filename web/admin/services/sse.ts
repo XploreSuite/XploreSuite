@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { apiFetch, getApiBaseUrl } from '@/services/api';
-import { isRetryableError } from '@/services/errors';
+import { apiFetch, getApiBaseUrl } from '@admin/services/api';
+import { isRetryableError } from '@admin/services/errors';
 
 export type StreamErrorReason = 'token' | 'rejected' | 'disconnected' | 'timeout';
 

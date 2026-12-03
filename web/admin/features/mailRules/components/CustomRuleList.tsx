@@ -25,22 +25,22 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, GripVertical, MoreHorizontal } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { Button } from '@admin/components/ui/button';
+import { Switch } from '@admin/components/ui/switch';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { ListMessage } from '@/components/lists/ListStates';
-import { useJmapBulkSet, useJmapSet } from '@/data/mutations';
-import { toast } from '@/hooks/use-toast';
-import { errorMessage, friendlySetError } from '@/lib/jmapErrors';
-import type { PermissionCheckers } from '@/lib/permissions';
-import { cn } from '@/lib/utils';
+} from '@admin/components/ui/dropdown-menu';
+import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
+import { ListMessage } from '@admin/components/lists/ListStates';
+import { useJmapBulkSet, useJmapSet } from '@admin/data/mutations';
+import { toast } from '@admin/hooks/use-toast';
+import { errorMessage, friendlySetError } from '@admin/lib/jmapErrors';
+import type { PermissionCheckers } from '@admin/lib/permissions';
+import { cn } from '@admin/lib/utils';
 import {
   MAIL_RULE_OBJECT,
   moveInOrder,

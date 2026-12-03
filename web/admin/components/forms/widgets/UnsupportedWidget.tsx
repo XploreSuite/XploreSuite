@@ -5,7 +5,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import type { WidgetProps } from '@/components/forms/widgets/types';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
 
 export function UnsupportedWidget({ type }: WidgetProps) {
   const { t } = useTranslation();

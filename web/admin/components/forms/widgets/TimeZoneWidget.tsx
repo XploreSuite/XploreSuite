@@ -7,13 +7,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LocateFixed } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
-import { useFormContext } from '@/components/forms/formContext';
-import { formatUtcOffset } from '@/lib/format';
-import { getEnum } from '@/lib/schemaResolver';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { EnumVariant, FieldTypeEnum } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Combobox, type ComboboxOption } from '@admin/components/ui/combobox';
+import { useFormContext } from '@admin/components/forms/formContext';
+import { formatUtcOffset } from '@admin/lib/format';
+import { getEnum } from '@admin/lib/schemaResolver';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { EnumVariant, FieldTypeEnum } from '@admin/types/schema';
 
 function browserTimeZone(): string | null {
   try {

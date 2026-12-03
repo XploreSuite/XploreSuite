@@ -5,7 +5,7 @@
  */
 
 import { create } from 'zustand';
-import { isCommunityEdition } from '@/lib/permissions';
+import { isCommunityEdition } from '@admin/lib/permissions';
 
 export const DEFAULT_LOCALE = 'en-US';
 

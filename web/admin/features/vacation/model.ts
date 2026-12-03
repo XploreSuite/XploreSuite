@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { MINUTES_PER_HOUR } from '@/lib/localDateTime';
-import type { FieldErrors, FieldValues } from '@/components/forms/formLogic';
+import { MINUTES_PER_HOUR } from '@admin/lib/localDateTime';
+import type { FieldErrors, FieldValues } from '@admin/components/forms/formLogic';
 
 export const SUBJECT_MAX_BYTES = 511;
 export const BODY_MAX_BYTES = 2047;

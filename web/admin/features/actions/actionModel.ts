@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { isMissingValue, isRequiredField, isUnchangedSecret } from '@/lib/fieldRules';
-import type { Fields, FormSection, ObjectVariant } from '@/types/schema';
+import { isMissingValue, isRequiredField, isUnchangedSecret } from '@admin/lib/fieldRules';
+import type { Fields, FormSection, ObjectVariant } from '@admin/types/schema';
 
 export interface ActionEntry {
   variant: ObjectVariant;

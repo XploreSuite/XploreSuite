@@ -7,8 +7,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Badge } from '@admin/components/ui/badge';
+import { cn } from '@admin/lib/utils';
 
 interface RemovablePillProps {
   label: string;

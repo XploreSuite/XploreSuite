@@ -8,21 +8,21 @@ import { useEffect, useId, useState, useSyncExternalStore, type ComponentType } 
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Loader2, RefreshCw, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { FloatingActionBar, FloatingActionDivider, FloatingActionDot } from '@/components/common/FloatingActionBar';
-import { useCanAccess } from '@/hooks/usePermissions';
-import { coerceLabel } from '@/lib/objectOptions';
-import { TENANT_PROPERTY } from '@/lib/schemaResolver';
-import { CreatedValuesDialog } from '@/components/forms/CreatedValuesDialog';
-import { FormProvider } from '@/components/forms/FormProvider';
-import { FormSections } from '@/components/forms/FormSections';
-import { UnsavedChangesDialog } from '@/components/forms/UnsavedChangesDialog';
-import { formFieldLabels } from '@/components/forms/formLogic';
-import { useDynamicForm, type DynamicFormModel, type DynamicFormOptions } from '@/components/forms/useDynamicForm';
-import type { FieldValues, RenderableSection } from '@/components/forms/formLogic';
-import { withDestroyContentsNotice } from '@/lib/destroyContents';
-import { cn } from '@/lib/utils';
+import { Button } from '@admin/components/ui/button';
+import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
+import { FloatingActionBar, FloatingActionDivider, FloatingActionDot } from '@admin/components/common/FloatingActionBar';
+import { useCanAccess } from '@admin/hooks/usePermissions';
+import { coerceLabel } from '@admin/lib/objectOptions';
+import { TENANT_PROPERTY } from '@admin/lib/schemaResolver';
+import { CreatedValuesDialog } from '@admin/components/forms/CreatedValuesDialog';
+import { FormProvider } from '@admin/components/forms/FormProvider';
+import { FormSections } from '@admin/components/forms/FormSections';
+import { UnsavedChangesDialog } from '@admin/components/forms/UnsavedChangesDialog';
+import { formFieldLabels } from '@admin/components/forms/formLogic';
+import { useDynamicForm, type DynamicFormModel, type DynamicFormOptions } from '@admin/components/forms/useDynamicForm';
+import type { FieldValues, RenderableSection } from '@admin/components/forms/formLogic';
+import { withDestroyContentsNotice } from '@admin/lib/destroyContents';
+import { cn } from '@admin/lib/utils';
 
 const SECTION_INDEX_MIN = 3;
 

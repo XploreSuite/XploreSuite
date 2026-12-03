@@ -6,8 +6,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from '@/hooks/use-toast';
-import { copyText } from '@/lib/clipboard';
+import { toast } from '@admin/hooks/use-toast';
+import { copyText } from '@admin/lib/clipboard';
 
 export interface UseCopyToClipboardOptions {
   resetMs?: number;

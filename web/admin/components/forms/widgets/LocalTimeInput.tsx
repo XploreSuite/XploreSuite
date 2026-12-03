@@ -7,9 +7,9 @@
 import { Fragment, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { formatLocalTime, localeClock, type LocaleClock } from '@/lib/format';
+import { Button } from '@admin/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { formatLocalTime, localeClock, type LocaleClock } from '@admin/lib/format';
 import {
   HOURS_PER_HALF_DAY,
   MINUTES_PER_DAY,
@@ -20,10 +20,10 @@ import {
   meridiemOf,
   parseLocalTime,
   type Meridiem,
-} from '@/lib/localDateTime';
-import { useAccountStore } from '@/stores/accountStore';
-import { cn } from '@/lib/utils';
-import type { ControlProps } from '@/components/forms/widgets/types';
+} from '@admin/lib/localDateTime';
+import { useAccountStore } from '@admin/stores/accountStore';
+import { cn } from '@admin/lib/utils';
+import type { ControlProps } from '@admin/components/forms/widgets/types';
 
 export interface LocalTimeInputProps extends ControlProps {
   value: string | null | undefined;

@@ -7,10 +7,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { CopyButton } from '@/components/common/CopyButton';
-import { DefaultLogo } from '@/components/common/Logo';
-import type { Fields } from '@/types/schema';
+import { cn } from '@admin/lib/utils';
+import { CopyButton } from '@admin/components/common/CopyButton';
+import { DefaultLogo } from '@admin/components/common/Logo';
+import type { Fields } from '@admin/types/schema';
 
 export function WizardShell({ children }: { children: ReactNode }) {
   return (

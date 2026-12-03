@@ -7,10 +7,10 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { useJmapList } from '@/data/objects';
-import { errorMessage } from '@/lib/jmapErrors';
-import { JmapMethodError } from '@/services/errors';
-import type { List } from '@/types/schema';
+import { useJmapList } from '@admin/data/objects';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { JmapMethodError } from '@admin/services/errors';
+import type { List } from '@admin/types/schema';
 import {
   LIST_PAGE_SIZE,
   buildListFilter,

@@ -7,19 +7,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { HelpTooltip } from '@/components/common/HelpTooltip';
-import { usePermissionCheckers } from '@/hooks/usePermissions';
-import { getEnum } from '@/lib/schemaResolver';
-import { useFormContext } from '@/components/forms/formContext';
-import { RemovablePill } from '@/components/forms/widgets/RemovablePill';
-import type { ControlProps, WidgetProps } from '@/components/forms/widgets/types';
-import type { EnumVariant, FieldTypeEnum } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Checkbox } from '@admin/components/ui/checkbox';
+import { Input } from '@admin/components/ui/input';
+import { Label } from '@admin/components/ui/label';
+import { Combobox, type ComboboxOption } from '@admin/components/ui/combobox';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { HelpTooltip } from '@admin/components/common/HelpTooltip';
+import { usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { getEnum } from '@admin/lib/schemaResolver';
+import { useFormContext } from '@admin/components/forms/formContext';
+import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';
+import type { ControlProps, WidgetProps } from '@admin/components/forms/widgets/types';
+import type { EnumVariant, FieldTypeEnum } from '@admin/types/schema';
 
 function ColorDot({ color, size = 'h-2.5 w-2.5' }: { color?: string; size?: string }) {
   if (!color) return null;

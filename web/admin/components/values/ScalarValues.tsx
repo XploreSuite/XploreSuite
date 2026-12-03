@@ -6,14 +6,14 @@
 
 import { useTranslation } from 'react-i18next';
 import { Check, Loader2, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { useDisplayName } from '@/data/objectOptions';
-import { formatDuration, formatNumber, formatSize } from '@/lib/format';
-import { getEnumVariant } from '@/lib/schemaResolver';
-import { SECRET_MASK } from '@/lib/jmapUtils';
-import { cn } from '@/lib/utils';
-import { isMultilineFormat } from '@/lib/embeddedSchema';
-import type { ScalarType, Schema, StringFormat } from '@/types/schema';
+import { Badge } from '@admin/components/ui/badge';
+import { useDisplayName } from '@admin/data/objectOptions';
+import { formatDuration, formatNumber, formatSize } from '@admin/lib/format';
+import { getEnumVariant } from '@admin/lib/schemaResolver';
+import { SECRET_MASK } from '@admin/lib/jmapUtils';
+import { cn } from '@admin/lib/utils';
+import { isMultilineFormat } from '@admin/lib/embeddedSchema';
+import type { ScalarType, Schema, StringFormat } from '@admin/types/schema';
 
 export type ValueVariant = 'full' | 'compact';
 

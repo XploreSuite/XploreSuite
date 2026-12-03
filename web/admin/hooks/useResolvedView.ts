@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useSchemaStore } from '@/stores/schemaStore';
-import { resolveView, type ResolvedView } from '@/lib/schemaResolver';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { resolveView, type ResolvedView } from '@admin/lib/schemaResolver';
 
 export function useResolvedView(viewName: string | null | undefined): ResolvedView | null {
   const schema = useSchemaStore((s) => s.schema);

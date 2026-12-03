@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { calculateJmapPatch } from '@/lib/jmapPatch';
-import { deepMerge, resolveForm, resolveObject, type ResolvedView } from '@/lib/schemaResolver';
-import { SECRET_MASK } from '@/lib/jmapUtils';
-import { embeddedEntries, isRecord, resolveEmbedded } from '@/lib/embeddedSchema';
-import { isMissingValue, isRequiredField, isUnchangedSecret } from '@/lib/fieldRules';
-import { parseLocalDate, parseLocalTime } from '@/lib/localDateTime';
-import { WORKING_HOURS_SLOT, isScheduleInvalid, scheduleRules } from '@/lib/weeklySchedule';
-import { widgetTraits } from '@/extensions/widgets';
-import type { BlobUpload } from '@/services/jmap/client';
-import type { JmapSetError, ValidationError } from '@/types/jmap';
+import { calculateJmapPatch } from '@admin/lib/jmapPatch';
+import { deepMerge, resolveForm, resolveObject, type ResolvedView } from '@admin/lib/schemaResolver';
+import { SECRET_MASK } from '@admin/lib/jmapUtils';
+import { embeddedEntries, isRecord, resolveEmbedded } from '@admin/lib/embeddedSchema';
+import { isMissingValue, isRequiredField, isUnchangedSecret } from '@admin/lib/fieldRules';
+import { parseLocalDate, parseLocalTime } from '@admin/lib/localDateTime';
+import { WORKING_HOURS_SLOT, isScheduleInvalid, scheduleRules } from '@admin/lib/weeklySchedule';
+import { widgetTraits } from '@admin/extensions/widgets';
+import type { BlobUpload } from '@admin/services/jmap/client';
+import type { JmapSetError, ValidationError } from '@admin/types/jmap';
 import type {
   Field,
   FieldType,
@@ -24,8 +24,8 @@ import type {
   ScalarType,
   Schema,
   StringFormat,
-} from '@/types/schema';
-import type { FormMode } from '@/components/forms/formContext';
+} from '@admin/types/schema';
+import type { FormMode } from '@admin/components/forms/formContext';
 
 export type FieldValues = Record<string, unknown>;
 export type FieldErrors = Record<string, string>;

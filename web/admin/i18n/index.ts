@@ -6,7 +6,7 @@
 
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import en from '@/xploresuite/en.json'; // XploreSuite: product name (generated from ./en.json)
+import en from '@admin/xploresuite/en.json'; // XploreSuite: product name (generated from ./en.json)
 
 const RTL_LANGUAGES = ['ar', 'he', 'fa', 'ur'];
 

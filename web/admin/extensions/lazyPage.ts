@@ -5,7 +5,7 @@
  */
 
 import { lazy, type ComponentType } from 'react';
-import type { PageComponent, PageProps } from '@/extensions/types';
+import type { PageComponent, PageProps } from '@admin/extensions/types';
 
 export function lazyPage<M>(load: () => Promise<M>, select: (module: M) => ComponentType<PageProps>): PageComponent {
   return lazy(() => load().then((module) => ({ default: select(module) })));

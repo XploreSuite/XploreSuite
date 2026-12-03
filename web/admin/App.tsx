@@ -6,10 +6,10 @@
 
 import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
-import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
-import { LoadingFallback } from '@/components/common/LoadingFallback';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { ErrorBoundary } from '@admin/components/layout/ErrorBoundary';
+import { LoadingFallback } from '@admin/components/common/LoadingFallback';
+import { Toaster } from '@admin/components/ui/toaster';
+import { TooltipProvider } from '@admin/components/ui/tooltip';
 
 export default function App() {
   return (

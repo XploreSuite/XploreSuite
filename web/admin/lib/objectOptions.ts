@@ -6,9 +6,9 @@
 
 import { useTranslation } from 'react-i18next';
 
-import { resolveObject, resolveList } from '@/lib/schemaResolver';
-import { usePermissionCheckers } from '@/hooks/usePermissions';
-import type { Schema } from '@/types/schema';
+import { resolveObject, resolveList } from '@admin/lib/schemaResolver';
+import { usePermissionCheckers } from '@admin/hooks/usePermissions';
+import type { Schema } from '@admin/types/schema';
 
 export function coerceLabel(value: unknown, fallback: string): string {
   if (value == null) return fallback;

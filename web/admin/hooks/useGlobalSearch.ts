@@ -7,11 +7,11 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { List, Plus, Settings } from 'lucide-react';
-import { useSchemaStore, type SearchIndexEntry } from '@/stores/schemaStore';
-import { usePermissionCheckers } from '@/hooks/usePermissions';
-import { isCreateOnly } from '@/lib/permissions';
-import { resolveObject } from '@/lib/schemaResolver';
-import type { Schema } from '@/types/schema';
+import { useSchemaStore, type SearchIndexEntry } from '@admin/stores/schemaStore';
+import { usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { isCreateOnly } from '@admin/lib/permissions';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import type { Schema } from '@admin/types/schema';
 
 const MAX_RESULTS = 15;
 

@@ -7,18 +7,18 @@
 import { Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { formatLocalDate } from '@/lib/format';
+import { Button } from '@admin/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { formatLocalDate } from '@admin/lib/format';
 import {
   formatLocalDateValue,
   localDateFromCalendarDate,
   localDateToCalendarDate,
   parseLocalDate,
-} from '@/lib/localDateTime';
-import { cn } from '@/lib/utils';
-import { Calendar, CalendarFallback } from '@/components/forms/widgets/DateTimeWidget';
-import type { ControlProps } from '@/components/forms/widgets/types';
+} from '@admin/lib/localDateTime';
+import { cn } from '@admin/lib/utils';
+import { Calendar, CalendarFallback } from '@admin/components/forms/widgets/DateTimeWidget';
+import type { ControlProps } from '@admin/components/forms/widgets/types';
 
 export interface LocalDateInputProps extends ControlProps {
   value: string | null | undefined;

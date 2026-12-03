@@ -7,11 +7,11 @@
 import { useTranslation } from 'react-i18next';
 import { Loader2, X } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
-import { ObjectFieldFrame, ObjectSearchPopover } from '@/components/common/ObjectSearchPopover';
-import { useNoPermissionMessage } from '@/lib/objectOptions';
-import { useObjectOptions, useDisplayName } from '@/data/objectOptions';
-import type { Schema } from '@/types/schema';
+import { Badge } from '@admin/components/ui/badge';
+import { ObjectFieldFrame, ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
+import { useNoPermissionMessage } from '@admin/lib/objectOptions';
+import { useObjectOptions, useDisplayName } from '@admin/data/objectOptions';
+import type { Schema } from '@admin/types/schema';
 
 interface ObjectPickerProps {
   schema: Schema;

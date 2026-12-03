@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { StringFormat } from '@/types/schema';
+import type { StringFormat } from '@admin/types/schema';
 
 export function formatPlaceholder(format: StringFormat): string | undefined {
   switch (format) {

@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { errorMessage } from '@/lib/jmapErrors';
-import type { StreamStatus } from '@/services/sse';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import type { StreamStatus } from '@admin/services/sse';
 import { useDeliveryTrace, type DeliveryRun } from './hooks/useDeliveryTrace';
 import { DeliveryTraceForm } from './components/DeliveryTraceForm';
 import { DeliveryTraceResult, type DeliveryTracePhase } from './components/DeliveryTraceResult';

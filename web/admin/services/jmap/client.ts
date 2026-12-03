@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useAuthStore, type AuthState } from '@/stores/authStore';
-import type { Edition } from '@/stores/accountStore';
-import { apiFetchJson } from '@/services/api';
-import { JmapMethodError, JmapProtocolError } from '@/services/errors';
-import { logJmapExchange } from '@/lib/debug';
+import { useAuthStore, type AuthState } from '@admin/stores/authStore';
+import type { Edition } from '@admin/stores/accountStore';
+import { apiFetchJson } from '@admin/services/api';
+import { JmapMethodError, JmapProtocolError } from '@admin/services/errors';
+import { logJmapExchange } from '@admin/lib/debug';
 import type {
   JmapGetResponse,
   JmapMethodCall,
@@ -16,8 +16,8 @@ import type {
   JmapQueryResponse,
   JmapResponse,
   JmapSetResponse,
-} from '@/types/jmap';
-import type { Schema } from '@/types/schema';
+} from '@admin/types/jmap';
+import type { Schema } from '@admin/types/schema';
 
 export const MANAGEMENT_CAPABILITY = 'urn:stalwart:jmap';
 

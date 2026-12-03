@@ -5,9 +5,9 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@admin/lib/utils';
 
-const MarkdownRenderer = lazy(() => import('@/components/common/MarkdownRenderer'));
+const MarkdownRenderer = lazy(() => import('@admin/components/common/MarkdownRenderer'));
 
 export interface MarkdownProps {
   source: string;

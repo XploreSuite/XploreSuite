@@ -7,16 +7,16 @@
 import { useId, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { EnumMultiSelect } from '@/components/forms/widgets/EnumWidgets';
-import { ObjectIdMultiSelect } from '@/components/forms/widgets/ObjectIdWidgets';
-import { RemovablePill } from '@/components/forms/widgets/RemovablePill';
-import { formatPlaceholder } from '@/components/forms/widgets/placeholders';
-import { isRecord } from '@/lib/embeddedSchema';
-import { addSetEntries, joinEntries, splitEntries, type SetEntriesResult } from '@/lib/setEntries';
-import type { ControlProps, WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeSet, ScalarTypeString } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { EnumMultiSelect } from '@admin/components/forms/widgets/EnumWidgets';
+import { ObjectIdMultiSelect } from '@admin/components/forms/widgets/ObjectIdWidgets';
+import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';
+import { formatPlaceholder } from '@admin/components/forms/widgets/placeholders';
+import { isRecord } from '@admin/lib/embeddedSchema';
+import { addSetEntries, joinEntries, splitEntries, type SetEntriesResult } from '@admin/lib/setEntries';
+import type { ControlProps, WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeSet, ScalarTypeString } from '@admin/types/schema';
 
 function toSetObject(items: string[]): Record<string, true> {
   const obj: Record<string, true> = {};

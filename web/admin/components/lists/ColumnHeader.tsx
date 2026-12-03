@@ -7,7 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
 
-import type { Column } from '@/types/schema';
+import type { Column } from '@admin/types/schema';
 import type { ListSort } from './listUrlState';
 
 export const HEADER_CELL =

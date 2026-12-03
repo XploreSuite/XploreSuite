@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { getBasePath } from '@/lib/basePath';
+import { getBasePath } from '@admin/lib/basePath';
 
 export const CIMD_DOCUMENT_NAME = 'oauth-client.json';
 

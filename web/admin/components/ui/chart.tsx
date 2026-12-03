@@ -7,7 +7,7 @@
 import * as React from 'react';
 import { Tooltip as RechartsTooltip } from 'recharts';
 import type { TooltipPayload } from 'recharts/types/state/tooltipSlice';
-import { cn } from '@/lib/utils';
+import { cn } from '@admin/lib/utils';
 
 export const CHART_COLORS = [
   'var(--chart-1)',

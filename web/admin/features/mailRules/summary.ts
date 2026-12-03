@@ -5,7 +5,7 @@
  */
 
 import type { TFunction } from 'i18next';
-import { isRecord, variantLabel } from '@/lib/embeddedSchema';
+import { isRecord, variantLabel } from '@admin/lib/embeddedSchema';
 import {
   formatDateTime,
   formatIntervalEnd,
@@ -13,11 +13,11 @@ import {
   formatLocalTime,
   formatPercent,
   formatSize,
-} from '@/lib/format';
-import { MINUTES_PER_DAY, localTimeFromMinutes, parseLocalTime } from '@/lib/localDateTime';
-import { jmapMapToArray } from '@/lib/jmapUtils';
-import { getEnumVariant } from '@/lib/schemaResolver';
-import type { Schema } from '@/types/schema';
+} from '@admin/lib/format';
+import { MINUTES_PER_DAY, localTimeFromMinutes, parseLocalTime } from '@admin/lib/localDateTime';
+import { jmapMapToArray } from '@admin/lib/jmapUtils';
+import { getEnumVariant } from '@admin/lib/schemaResolver';
+import type { Schema } from '@admin/types/schema';
 import { fallbackMailboxName } from './mailboxes';
 import {
   hasFlag,

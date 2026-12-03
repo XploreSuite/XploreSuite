@@ -7,15 +7,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { useResetOnChange } from '@/hooks/useBufferedValue';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { bytesToHuman, humanToBytes, msToHuman, humanToMs, SIZE_UNITS, DURATION_UNITS } from '@/lib/durationFormat';
-import { BufferedNumberInput } from '@/components/forms/widgets/BufferedInputs';
-import { useDurationUnitLabel } from '@/components/forms/widgets/useDurationUnitLabel';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeNumber } from '@/types/schema';
+import { useResetOnChange } from '@admin/hooks/useBufferedValue';
+import { Input } from '@admin/components/ui/input';
+import { Button } from '@admin/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { bytesToHuman, humanToBytes, msToHuman, humanToMs, SIZE_UNITS, DURATION_UNITS } from '@admin/lib/durationFormat';
+import { BufferedNumberInput } from '@admin/components/forms/widgets/BufferedInputs';
+import { useDurationUnitLabel } from '@admin/components/forms/widgets/useDurationUnitLabel';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeNumber } from '@admin/types/schema';
 
 export function NumberWidget({ type, value, onChange, readOnly, control }: WidgetProps<FieldTypeNumber>) {
   return (

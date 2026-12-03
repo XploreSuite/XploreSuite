@@ -7,23 +7,23 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Button } from '@admin/components/ui/button';
+import { cn } from '@admin/lib/utils';
 import { ArrowLeft, ArrowRight, Loader2, Rocket } from 'lucide-react';
 
-import { useSchemaStore } from '@/stores/schemaStore';
-import { FormProvider } from '@/components/forms/FormProvider';
-import { FieldRow } from '@/components/forms/FieldRow';
-import { mapSetError, validateRequired, type FieldErrors } from '@/components/forms/formLogic';
-import { ProgressIndicator, SuccessScreen, WizardShell } from '@/components/bootstrap/BootstrapScreens';
-import { resolveObject, resolveSchema, resolveForm, buildCreateDefaults, deepMerge } from '@/lib/schemaResolver';
-import { calculateJmapPatch } from '@/lib/jmapPatch';
-import { useJmapObject } from '@/data/objects';
-import { useJmapSet } from '@/data/mutations';
-import { errorMessage, friendlySetError, validationErrorMessage } from '@/lib/jmapErrors';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { FormProvider } from '@admin/components/forms/FormProvider';
+import { FieldRow } from '@admin/components/forms/FieldRow';
+import { mapSetError, validateRequired, type FieldErrors } from '@admin/components/forms/formLogic';
+import { ProgressIndicator, SuccessScreen, WizardShell } from '@admin/components/bootstrap/BootstrapScreens';
+import { resolveObject, resolveSchema, resolveForm, buildCreateDefaults, deepMerge } from '@admin/lib/schemaResolver';
+import { calculateJmapPatch } from '@admin/lib/jmapPatch';
+import { useJmapObject } from '@admin/data/objects';
+import { useJmapSet } from '@admin/data/mutations';
+import { errorMessage, friendlySetError, validationErrorMessage } from '@admin/lib/jmapErrors';
 
-import type { Field, Form, FormField } from '@/types/schema';
-import type { JmapSetError } from '@/types/jmap';
+import type { Field, Form, FormField } from '@admin/types/schema';
+import type { JmapSetError } from '@admin/types/jmap';
 
 const BOOTSTRAP_VIEW = 'x:Bootstrap';
 

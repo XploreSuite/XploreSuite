@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { SECRET_MASK } from '@/lib/jmapUtils';
-import type { Field } from '@/types/schema';
+import { SECRET_MASK } from '@admin/lib/jmapUtils';
+import type { Field } from '@admin/types/schema';
 
 const REQUIRABLE_TYPES = new Set(['string', 'number', 'utcDateTime', 'enum', 'blobId', 'objectId']);
 

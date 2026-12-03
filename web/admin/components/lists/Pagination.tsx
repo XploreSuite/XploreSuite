@@ -7,7 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { Button } from '@admin/components/ui/button';
 import type { PageRange } from './listQuery';
 
 interface PaginationProps {

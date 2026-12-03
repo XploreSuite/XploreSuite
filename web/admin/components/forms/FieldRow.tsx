@@ -7,19 +7,19 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
-import { Label } from '@/components/ui/label';
-import { Markdown } from '@/components/common/Markdown';
-import { HelpTooltip } from '@/components/common/HelpTooltip';
-import { FieldValue } from '@/components/values/FieldValue';
-import { FieldScopeProvider } from '@/components/forms/FormProvider';
-import { FieldControl } from '@/components/forms/widgets/FieldControl';
-import { resolveWidget } from '@/extensions/widgets';
-import { fieldIds, isEnterpriseLockedIn, useFieldScope, useFormContext } from '@/components/forms/formContext';
-import { requiredMarker } from '@/components/forms/formLogic';
-import { resolveObject } from '@/lib/schemaResolver';
-import { cn } from '@/lib/utils';
-import type { ControlProps } from '@/components/forms/widgets/types';
-import type { Field, FormField } from '@/types/schema';
+import { Label } from '@admin/components/ui/label';
+import { Markdown } from '@admin/components/common/Markdown';
+import { HelpTooltip } from '@admin/components/common/HelpTooltip';
+import { FieldValue } from '@admin/components/values/FieldValue';
+import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
+import { FieldControl } from '@admin/components/forms/widgets/FieldControl';
+import { resolveWidget } from '@admin/extensions/widgets';
+import { fieldIds, isEnterpriseLockedIn, useFieldScope, useFormContext } from '@admin/components/forms/formContext';
+import { requiredMarker } from '@admin/components/forms/formLogic';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import { cn } from '@admin/lib/utils';
+import type { ControlProps } from '@admin/components/forms/widgets/types';
+import type { Field, FormField } from '@admin/types/schema';
 
 const ARIA_REQUIRED_TYPES = new Set(['string', 'number', 'enum', 'blobId']);
 

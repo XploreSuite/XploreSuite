@@ -7,14 +7,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useBlobText } from '@/data/objects';
-import { errorMessage } from '@/lib/jmapErrors';
-import { BufferedTextarea } from '@/components/forms/widgets/BufferedInputs';
-import { SievepadButton } from '@/components/forms/SievepadButton';
-import { useFormContext } from '@/components/forms/formContext';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeBlobId } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { useBlobText } from '@admin/data/objects';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { BufferedTextarea } from '@admin/components/forms/widgets/BufferedInputs';
+import { SievepadButton } from '@admin/components/forms/SievepadButton';
+import { useFormContext } from '@admin/components/forms/formContext';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeBlobId } from '@admin/types/schema';
 
 export function BlobWidget({ type, value, onChange, readOnly, control }: WidgetProps<FieldTypeBlobId>) {
   const { t } = useTranslation();

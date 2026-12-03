@@ -7,14 +7,14 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useEnclosingSchema, useFormContext, useInPanel } from '@/components/forms/formContext';
-import { LocalTimeInput } from '@/components/forms/widgets/LocalTimeInput';
-import { WeekChart } from '@/components/values/WeeklyScheduleValue';
-import { formatSlot, localeWeekdayOrder } from '@/lib/scheduleFormat';
-import { formatWeekday } from '@/lib/format';
-import { buildNewObjectValue } from '@/lib/schemaResolver';
-import { isRecord } from '@/lib/embeddedSchema';
+import { Button } from '@admin/components/ui/button';
+import { useEnclosingSchema, useFormContext, useInPanel } from '@admin/components/forms/formContext';
+import { LocalTimeInput } from '@admin/components/forms/widgets/LocalTimeInput';
+import { WeekChart } from '@admin/components/values/WeeklyScheduleValue';
+import { formatSlot, localeWeekdayOrder } from '@admin/lib/scheduleFormat';
+import { formatWeekday } from '@admin/lib/format';
+import { buildNewObjectValue } from '@admin/lib/schemaResolver';
+import { isRecord } from '@admin/lib/embeddedSchema';
 import {
   PRESETS,
   WORKING_HOURS_SLOT,
@@ -32,10 +32,10 @@ import {
   type Slot,
   type SlotIssue,
   type Weekday,
-} from '@/lib/weeklySchedule';
-import { cn } from '@/lib/utils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObjectList } from '@/types/schema';
+} from '@admin/lib/weeklySchedule';
+import { cn } from '@admin/lib/utils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObjectList } from '@admin/types/schema';
 
 const FIRST_SLOT_DAYS: readonly Weekday[] = PRESETS.workdays[0].days;
 

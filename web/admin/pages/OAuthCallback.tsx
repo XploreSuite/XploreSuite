@@ -7,14 +7,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Button } from '@admin/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
-import { useAuthStore } from '@/stores/authStore';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { getBasePath } from '@/lib/basePath';
-import { errorMessage } from '@/lib/jmapErrors';
-import { exchangeCode, getStoredOAuthData, clearStoredOAuthData, getOAuthRedirectUri } from '@/services/auth/oauth';
+import { useAuthStore } from '@admin/stores/authStore';
+import { useDocumentTitle } from '@admin/hooks/useDocumentTitle';
+import { getBasePath } from '@admin/lib/basePath';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { exchangeCode, getStoredOAuthData, clearStoredOAuthData, getOAuthRedirectUri } from '@admin/services/auth/oauth';
 
 const exchanges = new Map<string, ReturnType<typeof exchangeCode>>();
 

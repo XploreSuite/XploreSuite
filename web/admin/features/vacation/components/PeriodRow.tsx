@@ -5,9 +5,9 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { FieldError, FieldLabel } from '@/components/forms/FieldRow';
-import { fieldIds, useFormContext } from '@/components/forms/formContext';
-import type { FieldRenderProps } from '@/components/forms/useDynamicForm';
+import { FieldError, FieldLabel } from '@admin/components/forms/FieldRow';
+import { fieldIds, useFormContext } from '@admin/components/forms/formContext';
+import type { FieldRenderProps } from '@admin/components/forms/useDynamicForm';
 import { rangeOf, utcDateValue } from '../model';
 import { DateRangePicker } from './DateRangePicker';
 import { VacationStatusLine } from './VacationStatusLine';

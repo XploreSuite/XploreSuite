@@ -6,10 +6,10 @@
 
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, CircleCheck, CircleX, Globe, Loader2, Mail, TriangleAlert } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { cn } from '@/lib/utils';
-import { formatElapsed } from '@/lib/format';
+import { Badge } from '@admin/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
+import { cn } from '@admin/lib/utils';
+import { formatElapsed } from '@admin/lib/format';
 import { phaseLabel, stageBody } from '../stageText';
 import { stageSeverity, type DeliveryStage, type MX, type ReportUri, type StageSeverity } from '../types';
 

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { isRecord, isMultilineFormat } from '@/lib/embeddedSchema';
-import type { Field } from '@/types/schema';
+import { isRecord, isMultilineFormat } from '@admin/lib/embeddedSchema';
+import type { Field } from '@admin/types/schema';
 import { FLAG_ACTIONS, setValues, type FlagAction, type KeywordSet } from './model';
 
 export type ListItems = Record<string, Record<string, unknown>>;

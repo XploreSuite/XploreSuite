@@ -7,15 +7,15 @@
 import { Suspense, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CalendarRange, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar, CalendarFallback } from '@/components/forms/widgets/DateTimeWidget';
-import { LocalTimeInput } from '@/components/forms/widgets/LocalTimeInput';
-import { formatDateTime } from '@/lib/format';
-import { localTimeFromMinutes, parseLocalTime } from '@/lib/localDateTime';
-import { cn } from '@/lib/utils';
+import { Button } from '@admin/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { Calendar, CalendarFallback } from '@admin/components/forms/widgets/DateTimeWidget';
+import { LocalTimeInput } from '@admin/components/forms/widgets/LocalTimeInput';
+import { formatDateTime } from '@admin/lib/format';
+import { localTimeFromMinutes, parseLocalTime } from '@admin/lib/localDateTime';
+import { cn } from '@admin/lib/utils';
 import { atLocalTime, localMinutes, pickRangeDay, type DateRange, type RangeEdge } from '../model';
-import type { ControlProps } from '@/components/forms/widgets/types';
+import type { ControlProps } from '@admin/components/forms/widgets/types';
 
 const TWO_MONTHS_QUERY = '(min-width: 48rem)';
 

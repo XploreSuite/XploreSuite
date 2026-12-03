@@ -6,9 +6,9 @@
 
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
-import { Button, type ButtonProps } from '@/components/ui/button';
-import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
-import { cn } from '@/lib/utils';
+import { Button, type ButtonProps } from '@admin/components/ui/button';
+import { useCopyToClipboard } from '@admin/hooks/useCopyToClipboard';
+import { cn } from '@admin/lib/utils';
 
 export interface CopyButtonProps extends Omit<ButtonProps, 'onClick' | 'children' | 'value'> {
   value: string;

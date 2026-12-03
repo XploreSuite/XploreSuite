@@ -7,10 +7,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronsUpDown, Check, X } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@admin/lib/utils';
+import { Button } from '@admin/components/ui/button';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@admin/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
 
 export interface ComboboxOption {
   value: string;

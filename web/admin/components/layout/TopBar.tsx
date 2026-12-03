@@ -7,8 +7,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LogOut, Menu, Search, User } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { CommandPalette } from '@/components/common/CommandPalette';
+import { Button } from '@admin/components/ui/button';
+import { CommandPalette } from '@admin/components/common/CommandPalette';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,11 +19,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { DynamicIcon } from '@/components/common/DynamicIcon';
-import { useUIStore } from '@/stores/uiStore';
-import { useAuthStore } from '@/stores/authStore';
-import { buildEndSessionUrl, getPostLogoutRedirectUri } from '@/services/auth/oauth';
+} from '@admin/components/ui/dropdown-menu';
+import { DynamicIcon } from '@admin/components/common/DynamicIcon';
+import { useUIStore } from '@admin/stores/uiStore';
+import { useAuthStore } from '@admin/stores/authStore';
+import { buildEndSessionUrl, getPostLogoutRedirectUri } from '@admin/services/auth/oauth';
 import { useEffect, useState } from 'react';
 import { SIDEBAR_ID } from './sidebarContext';
 import { useLayoutNavigation } from './useLayoutNavigation';

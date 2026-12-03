@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useAuthStore } from '@/stores/authStore';
-import { ApiError, NetworkError, isAbortError } from '@/services/errors';
+import { useAuthStore } from '@admin/stores/authStore';
+import { ApiError, NetworkError, isAbortError } from '@admin/services/errors';
 
-export { ApiError } from '@/services/errors';
+export { ApiError } from '@admin/services/errors';
 
 export function getApiBaseUrl(): string {
   const envUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;

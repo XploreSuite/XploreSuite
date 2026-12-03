@@ -7,16 +7,16 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronUp, X } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { FloatingActionBar, FloatingActionDivider, FloatingActionDot } from '@/components/common/FloatingActionBar';
+import { Button } from '@admin/components/ui/button';
+import { FloatingActionBar, FloatingActionDivider, FloatingActionDot } from '@admin/components/common/FloatingActionBar';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import type { MassAction } from '@/types/schema';
+} from '@admin/components/ui/dropdown-menu';
+import type { MassAction } from '@admin/types/schema';
 
 export type RunnableMassAction = Exclude<MassAction, { type: 'separator' }>;
 

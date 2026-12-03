@@ -6,12 +6,12 @@
 
 import { useCallback, useState } from 'react';
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { jmapKeys } from '@/data/keys';
-import { loadDisplayName } from '@/data/displayNames';
-import { coerceLabel } from '@/lib/objectOptions';
-import { getDisplayProperty, isTenantScoped, resolveList, resolveObject, TENANT_PROPERTY } from '@/lib/schemaResolver';
-import { jmapQueryAllAndGet } from '@/services/jmap/client';
-import type { Schema } from '@/types/schema';
+import { jmapKeys } from '@admin/data/keys';
+import { loadDisplayName } from '@admin/data/displayNames';
+import { coerceLabel } from '@admin/lib/objectOptions';
+import { getDisplayProperty, isTenantScoped, resolveList, resolveObject, TENANT_PROPERTY } from '@admin/lib/schemaResolver';
+import { jmapQueryAllAndGet } from '@admin/services/jmap/client';
+import type { Schema } from '@admin/types/schema';
 
 export interface ObjectOption {
   id: string;

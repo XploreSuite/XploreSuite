@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useEventStream } from '@/hooks/useEventStream';
+import { useEventStream } from '@admin/hooks/useEventStream';
 import { parseDeliveryBatch, type DeliveryBatch } from '../stages';
 import type { DeliveryStage } from '../types';
 

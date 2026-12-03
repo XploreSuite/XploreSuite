@@ -9,14 +9,14 @@ import { useTranslation } from 'react-i18next';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react';
-import { CopyButton } from '@/components/common/CopyButton';
+import { CopyButton } from '@admin/components/common/CopyButton';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { SECRET_MASK } from '@/lib/jmapUtils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObject } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { Label } from '@admin/components/ui/label';
+import { SECRET_MASK } from '@admin/lib/jmapUtils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObject } from '@admin/types/schema';
 
 interface OtpAuthValue {
   otpUrl?: string | null;

@@ -6,12 +6,12 @@
 
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FieldLabel } from '@/components/forms/FieldRow';
-import { fieldIds, useFieldScope, useFormContext, useInPanel } from '@/components/forms/formContext';
-import { VARIANT_FIELD } from '@/components/forms/formLogic';
-import type { EmbeddedVariant } from '@/lib/embeddedSchema';
-import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { FieldLabel } from '@admin/components/forms/FieldRow';
+import { fieldIds, useFieldScope, useFormContext, useInPanel } from '@admin/components/forms/formContext';
+import { VARIANT_FIELD } from '@admin/components/forms/formLogic';
+import type { EmbeddedVariant } from '@admin/lib/embeddedSchema';
+import { cn } from '@admin/lib/utils';
 
 const SEGMENTED_MAX_VARIANTS = 4;
 const SEGMENTED_MAX_LABEL_CHARS = 44;

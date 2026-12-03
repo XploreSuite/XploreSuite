@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { Toast, ToastClose, ToastDescription, ToastTitle, ToastViewport } from '@/components/ui/toast';
-import { useToast } from '@/hooks/use-toast';
+import { Toast, ToastClose, ToastDescription, ToastTitle, ToastViewport } from '@admin/components/ui/toast';
+import { useToast } from '@admin/hooks/use-toast';
 
 export function Toaster() {
   const { toasts } = useToast();

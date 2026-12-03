@@ -11,8 +11,8 @@ import {
   layoutContainsLink,
   type CanGet,
   type HasPermission,
-} from '@/lib/layout';
-import type { Layout, Schema } from '@/types/schema';
+} from '@admin/lib/layout';
+import type { Layout, Schema } from '@admin/types/schema';
 
 const STORAGE_KEY = 'stalwart-last-visited';
 

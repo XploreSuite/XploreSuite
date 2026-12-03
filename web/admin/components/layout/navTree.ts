@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { Layout, LayoutItem, LayoutSubItem } from '@/types/schema';
+import type { Layout, LayoutItem, LayoutSubItem } from '@admin/types/schema';
 
 export type NavNode =
   | { kind: 'link'; name: string; icon?: string; viewName: string }

@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { ExpressionEditor, type ExpressionValue } from '@/components/expression/ExpressionEditor';
-import { isRecord } from '@/lib/embeddedSchema';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObject } from '@/types/schema';
+import { ExpressionEditor, type ExpressionValue } from '@admin/components/expression/ExpressionEditor';
+import { isRecord } from '@admin/lib/embeddedSchema';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObject } from '@admin/types/schema';
 
 function toExpression(value: unknown): ExpressionValue {
   const obj = isRecord(value) ? value : {};

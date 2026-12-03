@@ -5,10 +5,10 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { useInPanel } from '@/components/forms/formContext';
-import { formatNumber, formatWeekday } from '@/lib/format';
-import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from '@/lib/localDateTime';
-import { formatSlot, localeWeekdayOrder } from '@/lib/scheduleFormat';
+import { useInPanel } from '@admin/components/forms/formContext';
+import { formatNumber, formatWeekday } from '@admin/lib/format';
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from '@admin/lib/localDateTime';
+import { formatSlot, localeWeekdayOrder } from '@admin/lib/scheduleFormat';
 import {
   daySegments,
   parseSlot,
@@ -17,9 +17,9 @@ import {
   type ScheduleRules,
   type Slot,
   type Weekday,
-} from '@/lib/weeklySchedule';
-import { cn } from '@/lib/utils';
-import type { ValueProps } from '@/extensions/types';
+} from '@admin/lib/weeklySchedule';
+import { cn } from '@admin/lib/utils';
+import type { ValueProps } from '@admin/extensions/types';
 
 const AXIS_HOURS = [0, 6, 12, 18, 24] as const;
 

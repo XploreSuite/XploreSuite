@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { FieldValue, VariantValue } from '@/components/values/FieldValue';
-import { EmptyValue } from '@/components/values/ScalarValues';
-import type { Field, Schema } from '@/types/schema';
+import { FieldValue, VariantValue } from '@admin/components/values/FieldValue';
+import { EmptyValue } from '@admin/components/values/ScalarValues';
+import type { Field, Schema } from '@admin/types/schema';
 import { scalarText } from './listQuery';
 
 interface ListCellProps {

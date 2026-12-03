@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { Schema } from '@/types/schema';
-import { resolveObject } from '@/lib/schemaResolver';
+import type { Schema } from '@admin/types/schema';
+import { resolveObject } from '@admin/lib/schemaResolver';
 
 export type ObjectAction = 'Get' | 'Query' | 'Create' | 'Update' | 'Destroy';
 

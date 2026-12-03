@@ -14,7 +14,7 @@ import type {
   EnumVariant,
   MapValueType,
   ScalarType,
-} from '@/types/schema';
+} from '@admin/types/schema';
 
 export interface ResolvedObject {
   viewName: string;

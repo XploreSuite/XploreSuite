@@ -7,15 +7,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
-import { useResetOnChange } from '@/hooks/useBufferedValue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DURATION_UNITS, humanToMs, msToHuman } from '@/lib/durationFormat';
-import { formatDuration, formatNumber } from '@/lib/format';
-import { useDurationUnitLabel } from '@/components/forms/widgets/useDurationUnitLabel';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObject } from '@/types/schema';
+import { useResetOnChange } from '@admin/hooks/useBufferedValue';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { DURATION_UNITS, humanToMs, msToHuman } from '@admin/lib/durationFormat';
+import { formatDuration, formatNumber } from '@admin/lib/format';
+import { useDurationUnitLabel } from '@admin/components/forms/widgets/useDurationUnitLabel';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObject } from '@admin/types/schema';
 
 interface RateValue {
   count?: number;

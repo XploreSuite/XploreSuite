@@ -5,7 +5,7 @@
  */
 
 import { createContext, useContext } from 'react';
-import type { Schema } from '@/types/schema';
+import type { Schema } from '@admin/types/schema';
 
 export type FormMode = 'create' | 'edit';
 

@@ -5,10 +5,10 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { DynamicForm } from '@/components/forms/DynamicForm';
-import type { FieldOverrides } from '@/components/forms/useDynamicForm';
-import type { PageProps } from '@/extensions/types';
-import { formatNumber } from '@/lib/format';
+import { DynamicForm } from '@admin/components/forms/DynamicForm';
+import type { FieldOverrides } from '@admin/components/forms/useDynamicForm';
+import type { PageProps } from '@admin/extensions/types';
+import { formatNumber } from '@admin/lib/format';
 import { validateVacation } from './model';
 import { PeriodRow } from './components/PeriodRow';
 import { VacationPreview } from './components/VacationPreview';

@@ -6,8 +6,8 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getLogoState, loadLogoOnce, subscribeToLogo } from '@/lib/logoCache';
-import BrandLogo from '@/xploresuite/BrandLogo';
+import { getLogoState, loadLogoOnce, subscribeToLogo } from '@admin/lib/logoCache';
+import BrandLogo from '@admin/xploresuite/BrandLogo';
 
 export function DefaultLogo() {
   return <BrandLogo />; // XploreSuite brand

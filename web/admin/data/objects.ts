@@ -5,8 +5,8 @@
  */
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { jmapKeys, type ListPageParams } from '@/data/keys';
-import { fetchBlobText, jmapGetOne, jmapQueryAndGet, type JmapObject } from '@/services/jmap/client';
+import { jmapKeys, type ListPageParams } from '@admin/data/keys';
+import { fetchBlobText, jmapGetOne, jmapQueryAndGet, type JmapObject } from '@admin/services/jmap/client';
 
 export interface ListPage {
   ids: string[];

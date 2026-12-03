@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { jmapGetBatched } from '@/services/jmap/client';
-import { coerceLabel } from '@/lib/objectOptions';
+import { jmapGetBatched } from '@admin/services/jmap/client';
+import { coerceLabel } from '@admin/lib/objectOptions';
 
 interface Waiter {
   resolve: (label: string | null) => void;

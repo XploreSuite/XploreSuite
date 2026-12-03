@@ -11,7 +11,7 @@ import {
   type EventStream,
   type EventStreamOptions,
   type StreamStatus,
-} from '@/services/sse';
+} from '@admin/services/sse';
 
 export type StartStreamOptions<T> = Omit<EventStreamOptions<T>, 'onStatus'>;
 

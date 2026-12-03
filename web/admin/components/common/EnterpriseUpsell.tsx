@@ -14,8 +14,8 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+} from '@admin/components/ui/dialog';
+import { Button } from '@admin/components/ui/button';
 
 interface EnterpriseUpsellProps {
   open: boolean;

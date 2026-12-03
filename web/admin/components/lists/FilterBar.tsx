@@ -8,10 +8,10 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Filter as FilterIcon, RotateCcw, Search } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import type { Filter, Schema } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { cn } from '@admin/lib/utils';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@admin/components/ui/collapsible';
+import type { Filter, Schema } from '@admin/types/schema';
 import { filtersKey } from './listUrlState';
 import { FilterField } from './FilterFields';
 

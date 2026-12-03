@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { Filter } from '@/types/schema';
+import type { Filter } from '@admin/types/schema';
 
 const OP_SUFFIX = new Map<string, string>([
   ['eq', ''],

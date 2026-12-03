@@ -4,7 +4,7 @@
  * (public/xploresuite/xs-shell.js) owns the preference ('xs-theme': system | light | dark,
  * default system) and its toggle; this adapter keeps the console's own theme store in step.
  */
-import { useUIStore } from '@/stores/uiStore';
+import { useUIStore } from '@admin/stores/uiStore';
 
 type Theme = 'light' | 'dark';
 interface Shell {

@@ -5,12 +5,12 @@
  */
 
 import type { ComponentType } from 'react';
-import { Markdown } from '@/components/common/Markdown';
-import { FieldError, FieldLabel, type FieldRowProps } from '@/components/forms/FieldRow';
-import { fieldIds, useFieldScope, useFormContext } from '@/components/forms/formContext';
-import { widgetTraits } from '@/extensions/widgets';
-import { cn } from '@/lib/utils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
+import { Markdown } from '@admin/components/common/Markdown';
+import { FieldError, FieldLabel, type FieldRowProps } from '@admin/components/forms/FieldRow';
+import { fieldIds, useFieldScope, useFormContext } from '@admin/components/forms/formContext';
+import { widgetTraits } from '@admin/extensions/widgets';
+import { cn } from '@admin/lib/utils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
 
 interface RuleFieldRowProps extends Omit<FieldRowProps, 'readOnly'> {
   Edit: ComponentType<WidgetProps>;

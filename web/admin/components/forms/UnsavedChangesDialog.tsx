@@ -6,7 +6,7 @@
 
 import { useTranslation } from 'react-i18next';
 import type { Blocker } from 'react-router-dom';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
 
 export function UnsavedChangesDialog({ blocker }: { blocker: Blocker }) {
   const { t } = useTranslation();

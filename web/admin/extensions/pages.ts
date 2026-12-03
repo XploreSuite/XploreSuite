@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { lazyPage } from '@/extensions/lazyPage';
-import { resolveObject } from '@/lib/schemaResolver';
-import type { PermissionCheckers } from '@/lib/permissions';
-import type { ObjectMatch, PageComponent, PageGate, PageMode, PageOverride, RouteMatch } from '@/extensions/types';
-import type { Schema } from '@/types/schema';
+import { lazyPage } from '@admin/extensions/lazyPage';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import type { PermissionCheckers } from '@admin/lib/permissions';
+import type { ObjectMatch, PageComponent, PageGate, PageMode, PageOverride, RouteMatch } from '@admin/extensions/types';
+import type { Schema } from '@admin/types/schema';
 
 export const CUSTOM_COMPONENT_PREFIX = 'CustomComponent/';
 
@@ -18,7 +18,7 @@ export const PAGES: readonly PageOverride[] = [
   {
     match: { customComponent: 'LiveDelivery' },
     component: lazyPage(
-      () => import('@/features/troubleshoot/DeliveryTracePage'),
+      () => import('@admin/features/troubleshoot/DeliveryTracePage'),
       (m) => m.DeliveryTracePage,
     ),
     gate: { permission: 'liveDeliveryTest' },
@@ -27,7 +27,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:Action' },
     modes: ALL_MODES,
     component: lazyPage(
-      () => import('@/features/actions/ActionPage'),
+      () => import('@admin/features/actions/ActionPage'),
       (m) => m.ActionPage,
     ),
   },
@@ -35,7 +35,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:MailRule' },
     modes: ['list'],
     component: lazyPage(
-      () => import('@/features/mailRules/components/MailRulesPage'),
+      () => import('@admin/features/mailRules/components/MailRulesPage'),
       (m) => m.MailRulesPage,
     ),
   },
@@ -43,7 +43,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:MailRule' },
     modes: ['create', 'edit'],
     component: lazyPage(
-      () => import('@/features/mailRules/components/MailRuleFormPage'),
+      () => import('@admin/features/mailRules/components/MailRuleFormPage'),
       (m) => m.MailRuleFormPage,
     ),
   },
@@ -51,7 +51,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:MailRule' },
     modes: ['detail'],
     component: lazyPage(
-      () => import('@/features/mailRules/components/MailRuleFormPage'),
+      () => import('@admin/features/mailRules/components/MailRuleFormPage'),
       (m) => m.MailRuleViewPage,
     ),
   },
@@ -59,7 +59,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:BlockedSender' },
     modes: ['list', 'create', 'edit', 'detail'],
     component: lazyPage(
-      () => import('@/features/mailRules/components/SenderListPage'),
+      () => import('@admin/features/mailRules/components/SenderListPage'),
       (m) => m.SenderListPage,
     ),
   },
@@ -67,7 +67,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'x:SafeSender' },
     modes: ['list', 'create', 'edit', 'detail'],
     component: lazyPage(
-      () => import('@/features/mailRules/components/SenderListPage'),
+      () => import('@admin/features/mailRules/components/SenderListPage'),
       (m) => m.SenderListPage,
     ),
   },
@@ -75,7 +75,7 @@ export const PAGES: readonly PageOverride[] = [
     match: { object: 'VacationResponse' },
     modes: ['singleton'],
     component: lazyPage(
-      () => import('@/features/vacation/VacationResponsePage'),
+      () => import('@admin/features/vacation/VacationResponsePage'),
       (m) => m.VacationResponsePage,
     ),
   },

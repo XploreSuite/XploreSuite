@@ -5,7 +5,7 @@
  */
 
 import { useMutation, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { jmapKeys } from '@/data/keys';
+import { jmapKeys } from '@admin/data/keys';
 import {
   jmapQueryAll,
   jmapSet,
@@ -13,11 +13,11 @@ import {
   type JmapObject,
   type JmapQueryOptions,
   type JmapSetOptions,
-} from '@/services/jmap/client';
-import { destroyedOutcome, errorMessage, updatedOutcome, type SetOutcome } from '@/lib/jmapErrors';
-import { isAbortError } from '@/services/errors';
-import { useAuthStore } from '@/stores/authStore';
-import type { JmapSetResponse } from '@/types/jmap';
+} from '@admin/services/jmap/client';
+import { destroyedOutcome, errorMessage, updatedOutcome, type SetOutcome } from '@admin/lib/jmapErrors';
+import { isAbortError } from '@admin/services/errors';
+import { useAuthStore } from '@admin/stores/authStore';
+import type { JmapSetResponse } from '@admin/types/jmap';
 
 export interface SetVariables extends JmapSetOptions {
   blobs?: Record<string, BlobUpload>;

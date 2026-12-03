@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import i18n from '@/i18n';
+import i18n from '@admin/i18n';
 
 export function destroyContentsNotice(objectName: string): string | null {
   switch (objectName) {

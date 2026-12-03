@@ -6,10 +6,10 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { friendlyName, getActionInfo, getObjectKind, useGlobalSearch } from '@/hooks/useGlobalSearch';
-import type { SearchIndexEntry } from '@/stores/schemaStore';
+import { Dialog, DialogContent, DialogTitle } from '@admin/components/ui/dialog';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@admin/components/ui/command';
+import { friendlyName, getActionInfo, getObjectKind, useGlobalSearch } from '@admin/hooks/useGlobalSearch';
+import type { SearchIndexEntry } from '@admin/stores/schemaStore';
 
 function uniqueEntries(entries: SearchIndexEntry[]): Array<[string, SearchIndexEntry]> {
   const seen = new Map<string, SearchIndexEntry>();

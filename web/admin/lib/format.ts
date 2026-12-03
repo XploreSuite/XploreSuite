@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import i18n from '@/i18n';
-import { SIZE_UNITS } from '@/lib/durationFormat';
+import i18n from '@admin/i18n';
+import { SIZE_UNITS } from '@admin/lib/durationFormat';
 import {
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   localDateToUtcDate,
   parseLocalDate,
   parseLocalTime,
-} from '@/lib/localDateTime';
-import { WEEKDAYS, type Weekday } from '@/lib/weeklySchedule';
-import { DEFAULT_LOCALE, useAccountStore } from '@/stores/accountStore';
+} from '@admin/lib/localDateTime';
+import { WEEKDAYS, type Weekday } from '@admin/lib/weeklySchedule';
+import { DEFAULT_LOCALE, useAccountStore } from '@admin/stores/accountStore';
 
 export type DateInput = string | number | Date;
 

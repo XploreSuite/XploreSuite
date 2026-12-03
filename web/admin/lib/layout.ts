@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { Layout, LayoutSubItem, Schema } from '@/types/schema';
-import { resolveObject } from '@/lib/schemaResolver';
-import { isCommunityEdition, isCreateOnly } from '@/lib/permissions';
-import { CUSTOM_COMPONENT_PREFIX, matchRoutePage } from '@/extensions/pages';
+import type { Layout, LayoutSubItem, Schema } from '@admin/types/schema';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import { isCommunityEdition, isCreateOnly } from '@admin/lib/permissions';
+import { CUSTOM_COMPONENT_PREFIX, matchRoutePage } from '@admin/extensions/pages';
 
 export type CanGet = (permissionPrefix: string) => boolean;
 export type HasPermission = (permission: string) => boolean;

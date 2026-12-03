@@ -15,8 +15,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@admin/components/ui/alert-dialog';
+import { Button } from '@admin/components/ui/button';
 
 export interface ConfirmDialogProps {
   open: boolean;

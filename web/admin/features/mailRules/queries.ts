@@ -5,11 +5,11 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { jmapKeys } from '@/data/keys';
-import { invalidateObjectType } from '@/data/mutations';
-import { errorMessage } from '@/lib/jmapErrors';
-import { jmapGet, jmapSet } from '@/services/jmap/client';
-import { useAuthStore } from '@/stores/authStore';
+import { jmapKeys } from '@admin/data/keys';
+import { invalidateObjectType } from '@admin/data/mutations';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { jmapGet, jmapSet } from '@admin/services/jmap/client';
+import { useAuthStore } from '@admin/stores/authStore';
 import { buildMailboxOptions, MAILBOX_PROPERTIES, type MailboxOption } from './mailboxes';
 import { MAIL_RULE_OBJECT, parseMailRules } from './model';
 import {

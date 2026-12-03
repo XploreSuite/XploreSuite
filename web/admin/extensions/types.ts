@@ -5,9 +5,9 @@
  */
 
 import type { ComponentType, LazyExoticComponent } from 'react';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { ValueVariant } from '@/components/values/ScalarValues';
-import type { FieldType, NumberFormat, ScalarType, Schema, StringFormat } from '@/types/schema';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { ValueVariant } from '@admin/components/values/ScalarValues';
+import type { FieldType, NumberFormat, ScalarType, Schema, StringFormat } from '@admin/types/schema';
 
 export type PageMode = 'list' | 'create' | 'edit' | 'detail' | 'singleton';
 

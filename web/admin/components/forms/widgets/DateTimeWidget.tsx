@@ -7,15 +7,15 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar as CalendarIcon, Loader2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { formatDateTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeUtcDateTime } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';
+import { formatDateTime } from '@admin/lib/format';
+import { cn } from '@admin/lib/utils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeUtcDateTime } from '@admin/types/schema';
 
-export const Calendar = lazy(() => import('@/components/ui/calendar').then((m) => ({ default: m.Calendar })));
+export const Calendar = lazy(() => import('@admin/components/ui/calendar').then((m) => ({ default: m.Calendar })));
 
 export function CalendarFallback() {
   return (

@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { JmapSetError, JmapSetResponse, ValidationError } from '@/types/jmap';
-import { ApiError, JmapMethodError, JmapProtocolError, isAbortError } from '@/services/errors';
-import i18n from '@/i18n';
+import type { JmapSetError, JmapSetResponse, ValidationError } from '@admin/types/jmap';
+import { ApiError, JmapMethodError, JmapProtocolError, isAbortError } from '@admin/services/errors';
+import i18n from '@admin/i18n';
 
 const MAX_REPORTED_ERRORS = 3;
 

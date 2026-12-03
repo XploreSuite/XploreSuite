@@ -8,10 +8,10 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
-import type { Column, Field, Schema } from '@/types/schema';
-import { isEmptyValue } from '@/lib/embeddedSchema';
+import { Checkbox } from '@admin/components/ui/checkbox';
+import { cn } from '@admin/lib/utils';
+import type { Column, Field, Schema } from '@admin/types/schema';
+import { isEmptyValue } from '@admin/lib/embeddedSchema';
 import { ListCell } from './ListCell';
 import { ColumnHeader, HEADER_CELL } from './ColumnHeader';
 import { ListSpinner, ListTableMessage } from './ListStates';

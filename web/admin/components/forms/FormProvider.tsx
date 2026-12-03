@@ -5,7 +5,7 @@
  */
 
 import { useId, type ReactNode } from 'react';
-import { useIsCommunity } from '@/hooks/usePermissions';
+import { useIsCommunity } from '@admin/hooks/usePermissions';
 import {
   FieldScopeContext,
   FormContext,
@@ -13,8 +13,8 @@ import {
   type FieldScope,
   type FormContextValue,
   type FormMode,
-} from '@/components/forms/formContext';
-import type { Schema } from '@/types/schema';
+} from '@admin/components/forms/formContext';
+import type { Schema } from '@admin/types/schema';
 
 interface FormProviderProps {
   schema: Schema;

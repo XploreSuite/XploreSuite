@@ -5,18 +5,18 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { sessionKeys } from '@/data/keys';
+import { sessionKeys } from '@admin/data/keys';
 import {
   fetchAccountInfo,
   fetchSchema,
   fetchSession,
   MANAGEMENT_CAPABILITY,
   type JmapSession,
-} from '@/services/jmap/client';
-import { useAuthStore, type AccountInfo } from '@/stores/authStore';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { useAccountStore } from '@/stores/accountStore';
-import { setLocale } from '@/i18n';
+} from '@admin/services/jmap/client';
+import { useAuthStore, type AccountInfo } from '@admin/stores/authStore';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { useAccountStore } from '@admin/stores/accountStore';
+import { setLocale } from '@admin/i18n';
 
 export interface SessionInfo {
   accounts: Record<string, AccountInfo>;

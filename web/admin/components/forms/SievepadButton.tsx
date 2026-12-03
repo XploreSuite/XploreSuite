@@ -8,14 +8,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bug } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { toast } from '@/hooks/use-toast';
-import { dismissSievepadWarning, isSievepadWarningDismissed, openInSievepad } from '@/lib/sievepad';
-import { useFormContext } from '@/components/forms/formContext';
-import type { WidgetProps } from '@/components/forms/widgets/types';
+import { Button } from '@admin/components/ui/button';
+import { Checkbox } from '@admin/components/ui/checkbox';
+import { Label } from '@admin/components/ui/label';
+import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';
+import { toast } from '@admin/hooks/use-toast';
+import { dismissSievepadWarning, isSievepadWarningDismissed, openInSievepad } from '@admin/lib/sievepad';
+import { useFormContext } from '@admin/components/forms/formContext';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
 
 interface SievepadButtonProps {
   scriptName: string;

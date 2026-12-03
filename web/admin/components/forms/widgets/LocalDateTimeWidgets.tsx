@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { LocalDateInput } from '@/components/forms/widgets/LocalDateInput';
-import { LocalTimeInput } from '@/components/forms/widgets/LocalTimeInput';
-import { formatLocalDate, formatLocalTime } from '@/lib/format';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { ValueProps } from '@/extensions/types';
-import type { FieldTypeString } from '@/types/schema';
+import { LocalDateInput } from '@admin/components/forms/widgets/LocalDateInput';
+import { LocalTimeInput } from '@admin/components/forms/widgets/LocalTimeInput';
+import { formatLocalDate, formatLocalTime } from '@admin/lib/format';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { ValueProps } from '@admin/extensions/types';
+import type { FieldTypeString } from '@admin/types/schema';
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;

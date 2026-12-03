@@ -7,14 +7,14 @@
 import { Suspense, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { usePermissionCheckers } from '@/hooks/usePermissions';
-import { pageObjectId, resolvePage, type PageTarget } from '@/extensions/pages';
-import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
-import { DynamicList } from '@/components/lists/DynamicList';
-import { DynamicForm } from '@/components/forms/DynamicForm';
-import { DynamicViewPage } from '@/components/views/DynamicViewPage';
-import { LoadingFallback } from '@/components/common/LoadingFallback';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { pageObjectId, resolvePage, type PageTarget } from '@admin/extensions/pages';
+import { ErrorBoundary } from '@admin/components/layout/ErrorBoundary';
+import { DynamicList } from '@admin/components/lists/DynamicList';
+import { DynamicForm } from '@admin/components/forms/DynamicForm';
+import { DynamicViewPage } from '@admin/components/views/DynamicViewPage';
+import { LoadingFallback } from '@admin/components/common/LoadingFallback';
 
 interface MainContentProps {
   viewName?: string;

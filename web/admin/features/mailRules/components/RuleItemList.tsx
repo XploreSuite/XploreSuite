@@ -7,16 +7,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FieldError, FieldRow } from '@/components/forms/FieldRow';
-import { FieldScopeProvider } from '@/components/forms/FormProvider';
-import { missingNestedFields } from '@/components/forms/formLogic';
-import { EnclosingSchemaContext, fieldIds, useFieldScope, useFormContext } from '@/components/forms/formContext';
-import { FieldControl } from '@/components/forms/widgets/FieldControl';
-import { embeddedEntries, resolveEmbedded, switchVariantValues } from '@/lib/embeddedSchema';
-import { formatList } from '@/lib/format';
-import { buildEmbeddedDefaults, buildNewObjectValue } from '@/lib/schemaResolver';
+import { Button } from '@admin/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
+import { FieldError, FieldRow } from '@admin/components/forms/FieldRow';
+import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
+import { missingNestedFields } from '@admin/components/forms/formLogic';
+import { EnclosingSchemaContext, fieldIds, useFieldScope, useFormContext } from '@admin/components/forms/formContext';
+import { FieldControl } from '@admin/components/forms/widgets/FieldControl';
+import { embeddedEntries, resolveEmbedded, switchVariantValues } from '@admin/lib/embeddedSchema';
+import { formatList } from '@admin/lib/format';
+import { buildEmbeddedDefaults, buildNewObjectValue } from '@admin/lib/schemaResolver';
 import {
   appendItem,
   isInlineField,

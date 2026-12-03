@@ -5,7 +5,7 @@
  */
 
 import type { TFunction } from 'i18next';
-import type { JmapObject } from '@/services/jmap/client';
+import type { JmapObject } from '@admin/services/jmap/client';
 
 export const MAILBOX_PROPERTIES = ['id', 'name', 'parentId', 'role', 'sortOrder'];
 

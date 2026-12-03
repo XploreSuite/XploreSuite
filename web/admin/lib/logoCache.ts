@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { getApiBaseUrl } from '@/services/api';
+import { getApiBaseUrl } from '@admin/services/api';
 
 export type LogoState = { status: 'loading' } | { status: 'custom'; url: string } | { status: 'default' };
 

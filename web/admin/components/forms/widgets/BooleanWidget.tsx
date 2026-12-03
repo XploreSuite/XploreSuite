@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { Switch } from '@/components/ui/switch';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeBoolean } from '@/types/schema';
+import { Switch } from '@admin/components/ui/switch';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeBoolean } from '@admin/types/schema';
 
 export function BooleanWidget({ value, onChange, readOnly, control }: WidgetProps<FieldTypeBoolean>) {
   return (

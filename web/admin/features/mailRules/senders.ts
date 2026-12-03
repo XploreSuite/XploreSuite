@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { JmapObject } from '@/services/jmap/client';
-import type { JmapSetError, JmapSetResponse } from '@/types/jmap';
+import type { JmapObject } from '@admin/services/jmap/client';
+import type { JmapSetError, JmapSetResponse } from '@admin/types/jmap';
 
 export const BLOCKED_SENDER_OBJECT = 'x:BlockedSender';
 export const SAFE_SENDER_OBJECT = 'x:SafeSender';

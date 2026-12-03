@@ -11,34 +11,34 @@ import {
   SecretWidget,
   SieveWidget,
   TextWidget,
-} from '@/components/forms/widgets/StringWidgets';
-import { DurationWidget, NumberWidget, SizeWidget } from '@/components/forms/widgets/NumberWidgets';
-import { DateTimeWidget } from '@/components/forms/widgets/DateTimeWidget';
+} from '@admin/components/forms/widgets/StringWidgets';
+import { DurationWidget, NumberWidget, SizeWidget } from '@admin/components/forms/widgets/NumberWidgets';
+import { DateTimeWidget } from '@admin/components/forms/widgets/DateTimeWidget';
 import {
   LocalDateValue,
   LocalDateWidget,
   LocalTimeValue,
   LocalTimeWidget,
-} from '@/components/forms/widgets/LocalDateTimeWidgets';
-import { BooleanWidget } from '@/components/forms/widgets/BooleanWidget';
-import { EnumWidget } from '@/components/forms/widgets/EnumWidgets';
-import { BlobWidget } from '@/components/forms/widgets/BlobWidget';
-import { ObjectIdWidget } from '@/components/forms/widgets/ObjectIdWidgets';
-import { SetWidget } from '@/components/forms/widgets/SetWidget';
-import { EmbeddedObjectWidget } from '@/components/forms/widgets/EmbeddedObjectWidget';
-import { ObjectListWidget } from '@/components/forms/widgets/ObjectListWidget';
-import { MapWidget } from '@/components/forms/widgets/MapWidget';
-import { RateWidget } from '@/components/forms/widgets/RateWidget';
-import { ExpressionWidget } from '@/components/forms/widgets/ExpressionWidget';
-import { OtpAuthWidget, PasskeyRegistrationWidget } from '@/components/forms/widgets/LazyWidgets';
-import { UnsupportedWidget } from '@/components/forms/widgets/UnsupportedWidget';
-import { TimeZoneWidget } from '@/components/forms/widgets/TimeZoneWidget';
-import { WeeklyScheduleWidget } from '@/components/forms/widgets/WeeklyScheduleWidget';
-import { TimeZoneValue } from '@/components/values/TimeZoneValue';
-import { WeeklyScheduleValue } from '@/components/values/WeeklyScheduleValue';
-import { SievepadRowAddon } from '@/components/forms/SievepadButton';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { ResolvedWidget, WidgetDefinition, WidgetKey, WidgetMatch, WidgetTraits } from '@/extensions/types';
+} from '@admin/components/forms/widgets/LocalDateTimeWidgets';
+import { BooleanWidget } from '@admin/components/forms/widgets/BooleanWidget';
+import { EnumWidget } from '@admin/components/forms/widgets/EnumWidgets';
+import { BlobWidget } from '@admin/components/forms/widgets/BlobWidget';
+import { ObjectIdWidget } from '@admin/components/forms/widgets/ObjectIdWidgets';
+import { SetWidget } from '@admin/components/forms/widgets/SetWidget';
+import { EmbeddedObjectWidget } from '@admin/components/forms/widgets/EmbeddedObjectWidget';
+import { ObjectListWidget } from '@admin/components/forms/widgets/ObjectListWidget';
+import { MapWidget } from '@admin/components/forms/widgets/MapWidget';
+import { RateWidget } from '@admin/components/forms/widgets/RateWidget';
+import { ExpressionWidget } from '@admin/components/forms/widgets/ExpressionWidget';
+import { OtpAuthWidget, PasskeyRegistrationWidget } from '@admin/components/forms/widgets/LazyWidgets';
+import { UnsupportedWidget } from '@admin/components/forms/widgets/UnsupportedWidget';
+import { TimeZoneWidget } from '@admin/components/forms/widgets/TimeZoneWidget';
+import { WeeklyScheduleWidget } from '@admin/components/forms/widgets/WeeklyScheduleWidget';
+import { TimeZoneValue } from '@admin/components/values/TimeZoneValue';
+import { WeeklyScheduleValue } from '@admin/components/values/WeeklyScheduleValue';
+import { SievepadRowAddon } from '@admin/components/forms/SievepadButton';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { ResolvedWidget, WidgetDefinition, WidgetKey, WidgetMatch, WidgetTraits } from '@admin/extensions/types';
 import type {
   FieldType,
   FieldTypeEnum,
@@ -49,7 +49,7 @@ import type {
   FieldTypeString,
   NumberFormat,
   StringFormat,
-} from '@/types/schema';
+} from '@admin/types/schema';
 
 type MatchedType<M extends WidgetMatch> = M extends { objectName: string }
   ? FieldTypeObject

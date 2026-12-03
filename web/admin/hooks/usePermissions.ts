@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useAccountStore, selectIsCommunity } from '@/stores/accountStore';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { selectActiveAccountIsPersonal, useAuthStore } from '@/stores/authStore';
+import { useAccountStore, selectIsCommunity } from '@admin/stores/accountStore';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { selectActiveAccountIsPersonal, useAuthStore } from '@admin/stores/authStore';
 import {
   canAccessView,
   createPermissionCheckers,
   personalOnlyPermissions,
   type ObjectAction,
   type PermissionCheckers,
-} from '@/lib/permissions';
+} from '@admin/lib/permissions';
 
 export function usePermissionCheckers(): PermissionCheckers {
   const permissions = useAccountStore((s) => s.permissions);

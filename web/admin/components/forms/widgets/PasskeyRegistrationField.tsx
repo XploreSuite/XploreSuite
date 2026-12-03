@@ -8,14 +8,14 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FingerprintPattern, Loader2, ShieldCheck } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useFormContext } from '@/components/forms/formContext';
-import { getAccountId, jmapCall, jmapGetOne } from '@/services/jmap/client';
-import { JmapMethodError } from '@/services/errors';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeObject } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { Input } from '@admin/components/ui/input';
+import { Label } from '@admin/components/ui/label';
+import { useFormContext } from '@admin/components/forms/formContext';
+import { getAccountId, jmapCall, jmapGetOne } from '@admin/services/jmap/client';
+import { JmapMethodError } from '@admin/services/errors';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeObject } from '@admin/types/schema';
 
 interface PasskeyRegistrationValue {
   clientDataJson?: string;

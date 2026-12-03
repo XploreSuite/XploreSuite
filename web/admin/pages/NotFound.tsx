@@ -7,8 +7,8 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { Button } from '@admin/components/ui/button';
+import { useDocumentTitle } from '@admin/hooks/useDocumentTitle';
 
 export default function NotFound() {
   const { t } = useTranslation();

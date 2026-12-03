@@ -7,16 +7,16 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff } from 'lucide-react';
-import { useResetOnChange } from '@/hooks/useBufferedValue';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { SECRET_MASK } from '@/lib/jmapUtils';
-import { cn } from '@/lib/utils';
-import { BufferedInput, BufferedTextarea } from '@/components/forms/widgets/BufferedInputs';
-import { formatPlaceholder, inputTypeFor } from '@/components/forms/widgets/placeholders';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { FieldTypeString } from '@/types/schema';
+import { useResetOnChange } from '@admin/hooks/useBufferedValue';
+import { Input } from '@admin/components/ui/input';
+import { Textarea } from '@admin/components/ui/textarea';
+import { Button } from '@admin/components/ui/button';
+import { SECRET_MASK } from '@admin/lib/jmapUtils';
+import { cn } from '@admin/lib/utils';
+import { BufferedInput, BufferedTextarea } from '@admin/components/forms/widgets/BufferedInputs';
+import { formatPlaceholder, inputTypeFor } from '@admin/components/forms/widgets/placeholders';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { FieldTypeString } from '@admin/types/schema';
 
 function stringCommitter({ type, onChange }: WidgetProps<FieldTypeString>) {
   return (v: string) => onChange(type.nullable && v === '' ? null : v);

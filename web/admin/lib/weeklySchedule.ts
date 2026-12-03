@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { MINUTES_PER_DAY, parseLocalTime } from '@/lib/localDateTime';
-import { isRecord } from '@/lib/embeddedSchema';
+import { MINUTES_PER_DAY, parseLocalTime } from '@admin/lib/localDateTime';
+import { isRecord } from '@admin/lib/embeddedSchema';
 
 export const WORKING_HOURS_SLOT = 'x:WorkingHoursSlot';
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { JmapQueryOptions } from '@/services/jmap/client';
+import type { JmapQueryOptions } from '@admin/services/jmap/client';
 
 export interface ListPageParams extends JmapQueryOptions {
   properties?: string[];

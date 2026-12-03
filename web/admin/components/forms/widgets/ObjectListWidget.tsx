@@ -7,18 +7,18 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { FieldScopeProvider } from '@/components/forms/FormProvider';
-import { PanelContext, useFormContext, useInPanel } from '@/components/forms/formContext';
-import { FieldControl } from '@/components/forms/widgets/FieldControl';
-import { EmbeddedObjectEditor } from '@/components/forms/widgets/EmbeddedObjectWidget';
-import { widgetKey } from '@/extensions/widgets';
-import { FieldValue } from '@/components/values/FieldValue';
-import { buildNewObjectValue } from '@/lib/schemaResolver';
-import { embeddedSummary, isRecord } from '@/lib/embeddedSchema';
-import { cn } from '@/lib/utils';
-import type { WidgetProps } from '@/components/forms/widgets/types';
-import type { Field, FieldTypeObject, FieldTypeObjectList } from '@/types/schema';
+import { Button } from '@admin/components/ui/button';
+import { FieldScopeProvider } from '@admin/components/forms/FormProvider';
+import { PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';
+import { FieldControl } from '@admin/components/forms/widgets/FieldControl';
+import { EmbeddedObjectEditor } from '@admin/components/forms/widgets/EmbeddedObjectWidget';
+import { widgetKey } from '@admin/extensions/widgets';
+import { FieldValue } from '@admin/components/values/FieldValue';
+import { buildNewObjectValue } from '@admin/lib/schemaResolver';
+import { embeddedSummary, isRecord } from '@admin/lib/embeddedSchema';
+import { cn } from '@admin/lib/utils';
+import type { WidgetProps } from '@admin/components/forms/widgets/types';
+import type { Field, FieldTypeObject, FieldTypeObjectList } from '@admin/types/schema';
 
 export function ObjectListWidget({
   type,

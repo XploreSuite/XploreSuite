@@ -5,10 +5,10 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FormSectionCard } from '@/components/forms/FormSections';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@admin/components/ui/tabs';
+import { FormSectionCard } from '@admin/components/forms/FormSections';
 import { htmlToText, previewDocument, vacationPreview } from '../model';
-import type { FieldValues } from '@/components/forms/formLogic';
+import type { FieldValues } from '@admin/components/forms/formLogic';
 
 function TextBody({ text, note }: { text: string; note?: string }) {
   return (

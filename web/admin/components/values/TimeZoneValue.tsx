@@ -5,9 +5,9 @@
  */
 
 import { useState } from 'react';
-import { formatUtcOffset } from '@/lib/format';
-import { getEnumVariant } from '@/lib/schemaResolver';
-import type { ValueProps } from '@/extensions/types';
+import { formatUtcOffset } from '@admin/lib/format';
+import { getEnumVariant } from '@admin/lib/schemaResolver';
+import type { ValueProps } from '@admin/extensions/types';
 
 export function TimeZoneValue({ schema, type, value, variant }: ValueProps) {
   const [now] = useState(() => new Date());

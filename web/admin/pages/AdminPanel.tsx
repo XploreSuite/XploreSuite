@@ -7,34 +7,34 @@
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuthStore } from '@/stores/authStore';
-import { useSchemaStore } from '@/stores/schemaStore';
-import { useAccountStore } from '@/stores/accountStore';
-import { useUIStore } from '@/stores/uiStore';
-import { useSessionInit } from '@/data/session';
-import { errorMessage } from '@/lib/jmapErrors';
-import { TopBar } from '@/components/layout/TopBar';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { MainContent } from '@/components/layout/MainContent';
-import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
-import { LoadingFallback } from '@/components/common/LoadingFallback';
+import { useAuthStore } from '@admin/stores/authStore';
+import { useSchemaStore } from '@admin/stores/schemaStore';
+import { useAccountStore } from '@admin/stores/accountStore';
+import { useUIStore } from '@admin/stores/uiStore';
+import { useSessionInit } from '@admin/data/session';
+import { errorMessage } from '@admin/lib/jmapErrors';
+import { TopBar } from '@admin/components/layout/TopBar';
+import { Sidebar } from '@admin/components/layout/Sidebar';
+import { MainContent } from '@admin/components/layout/MainContent';
+import { ErrorBoundary } from '@admin/components/layout/ErrorBoundary';
+import { LoadingFallback } from '@admin/components/common/LoadingFallback';
 import {
   findFirstAccessibleLinkInLayout,
   findFirstVisibleLinkInLayout,
   isLinkAccessible,
   layoutContainsLink,
   visibleLayouts,
-} from '@/lib/layout';
-import { useCanAccess, usePermissionCheckers } from '@/hooks/usePermissions';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { friendlyName } from '@/hooks/useGlobalSearch';
-import { rememberLastVisited, sectionLandingLink } from '@/lib/lastVisited';
-import { parseAdminRoute } from '@/lib/adminRoute';
-import { resolveObject } from '@/lib/schemaResolver';
-import { Button } from '@/components/ui/button';
+} from '@admin/lib/layout';
+import { useCanAccess, usePermissionCheckers } from '@admin/hooks/usePermissions';
+import { useDocumentTitle } from '@admin/hooks/useDocumentTitle';
+import { friendlyName } from '@admin/hooks/useGlobalSearch';
+import { rememberLastVisited, sectionLandingLink } from '@admin/lib/lastVisited';
+import { parseAdminRoute } from '@admin/lib/adminRoute';
+import { resolveObject } from '@admin/lib/schemaResolver';
+import { Button } from '@admin/components/ui/button';
 
 const BootstrapWizard = lazy(() =>
-  import('@/components/bootstrap/BootstrapWizard').then((m) => ({ default: m.BootstrapWizard })),
+  import('@admin/components/bootstrap/BootstrapWizard').then((m) => ({ default: m.BootstrapWizard })),
 );
 
 export default function AdminPanel() {
