@@ -80,8 +80,14 @@ fn rows(text: &'static str) -> impl Iterator<Item = (&'static str, &'static str)
     text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')).filter_map(|line| line.split_once('\t'))
 }
 
+/// XploreSuite: `{app}` in a text is the product's name (`ibis_doc_model::xploresuite_brand::APP_NAME`, generated from
+/// brand/brand.json), filled in once when the tables are read; the tables never name the product themselves.
+fn brand(text: &'static str) -> &'static str {
+    if text.contains("{app}") { Box::leak(text.replace("{app}", ibis_doc_model::xploresuite_brand::APP_NAME).into_boxed_str()) } else { text }
+}
+
 fn table(files: &[&'static str]) -> HashMap<&'static str, &'static str> {
-    files.iter().flat_map(|text| rows(text)).collect()
+    files.iter().flat_map(|text| rows(text)).map(|(k, v)| (k, brand(v))).collect()
 }
 
 fn tables() -> &'static (HashMap<&'static str, &'static str>, HashMap<&'static str, &'static str>) {
@@ -369,6 +375,12 @@ pub fn system_language() -> Language {
         Some(tag) if tag.to_ascii_lowercase().starts_with("ja") => Language::Japanese,
         _ => Language::English,
     }
+}
+
+/// XploreSuite: the user's locales, most preferred first (BCP 47 tags with their region where the system gives one: `en-IN`), for
+/// the regional defaults of `ibis_calc::regional`.
+pub fn user_locales() -> Vec<String> {
+    preferred_languages()
 }
 
 /// The user's preferred languages, most preferred first (BCP 47 tags).

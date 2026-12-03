@@ -6,10 +6,29 @@
  *    The shell then sets the tab title to "<Section> · XploreSuite".
  *  - The editor's light/dark follows the product theme ('xs-theme', the bar's toggle).
  *  - The first-run font download prompt (a Japanese font list fetched from GitHub) is off unless ?fd=1.
+ *  - Office is part of Files: opened inside XploreSuite Files (index.html?host=1 in an iframe of the webmail), the page
+ *    shows no bar of its own (the Files page around it has it). Opened directly (/office/), it goes to the office start
+ *    view in Files (the docs/sheets/slides hrefs of brand.json); ?new=<ext> there makes a new file in Files.
+ *    ?standalone=1 keeps the page (and its bar) where it is: screenshots, tests.
  */
 (function () {
   'use strict';
   var params = new URLSearchParams(location.search);
+  var HOME = {"docs": "/webmail/files?office=docs", "sheets": "/webmail/files?office=sheets", "slides": "/webmail/files?office=slides"};
+  var framed = false;
+  try { framed = window.parent !== window; } catch (e) { framed = true; }
+  if (params.get('host') === '1' && framed) {
+    // The shell sees this and mounts no bar; the canvas starts at the top of the frame.
+    window.XploreSuiteShell = { embedded: true, tokens: { apps: [] }, setSection: function () {} };
+    document.documentElement.style.setProperty('--xs-bar-h', '0px');
+  } else if (!framed && params.get('standalone') !== '1') {
+    var kind = (params.get('new') || '').toLowerCase();
+    var target = HOME[{ docx: 'docs', xlsx: 'sheets', pptx: 'slides' }[kind] || 'docs'];
+    if (target) {
+      location.replace(target + (kind && HOME[{ docx: 'docs', xlsx: 'sheets', pptx: 'slides' }[kind]] ? (target.indexOf('?') < 0 ? '?' : '&') + 'new=' + encodeURIComponent(kind) : ''));
+      return;
+    }
+  }
   if (!params.has('fd')) {
     window.ibisOfficeOptions = Object.assign({ fd: false }, window.ibisOfficeOptions || {});
   }

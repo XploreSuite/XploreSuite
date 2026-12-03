@@ -1,4 +1,4 @@
-# ibisOffice の UI の文字（日本語）：xlsx 担当。キー<TAB>文字（shell/i18n.rs）。
+# UI の文字（日本語）：xlsx 担当。キー<TAB>文字（shell/i18n.rs）。
 xlsx.sort	並べ替え…
 xlsx.delete-row	行の削除
 xlsx.delete-column	列の削除
@@ -1499,6 +1499,7 @@ xlsx.currency.gbp	£ 英語（英国）
 xlsx.currency.eur	€ ユーロ（€ 123）
 xlsx.currency.cny	¥ 中国語（中国）
 xlsx.currency.chf	CHF スイス フラン
+xlsx.currency.regional	{symbol} {code}
 xlsx.currency.more	その他の会計表示形式…
 xlsx.analysis.out.column	列
 xlsx.analysis.out.row	行

@@ -85,6 +85,12 @@
   --xs-wordmark-w1: 600;
   --xs-wordmark-w2: 400;
   --xs-bar-h: 48px;
+  --xs-motion-fast: 120ms;
+  --xs-motion-base: 180ms;
+  --xs-motion-slow: 280ms;
+  --xs-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --xs-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --xs-ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --xs-accent-saffron: #f78913;
   --xs-accent-saffron-fg: #0e1336;
   --xs-accent-green: #179939;
@@ -152,6 +158,14 @@
     --xs-info-soft: #221d45;
     --xs-primary-fg: #0f1217;
     --xs-muted-fg: #9aa1b2;
+  }
+}
+/* motion: one set of durations and easings (tokens.motion); none when the user asks for less motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --xs-motion-fast: 0ms;
+    --xs-motion-base: 0ms;
+    --xs-motion-slow: 0ms;
   }
 }
 /* live-text wordmark (font and weights from tokens.wordmark) */

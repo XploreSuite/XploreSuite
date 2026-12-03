@@ -1,4 +1,4 @@
-# ibisOffice UI text (English): 共通（shell）。キー<TAB>文字（shell/i18n.rs）。
+# UI text (English): 共通（shell）。キー<TAB>文字（shell/i18n.rs）。
 menu.file	File
 menu.edit	Edit
 menu.view	View
@@ -44,7 +44,7 @@ help.search	Search Menus
 help.help	Help
 help.shortcuts	Keyboard Shortcuts
 help.source-code	Source Code (AGPL)…
-help.about	About ibisOffice
+help.about	About
 file.new.document	Document
 file.new.workbook	Spreadsheet
 file.new.presentation	Presentation
@@ -133,7 +133,7 @@ settings.general	General
 settings.language	Language
 settings.language.system	Use System Setting
 settings.language.note	The language of the menus, toolbars and panes. It changes at once.
-app.quit	Quit ibisOffice
+app.quit	Quit {app}
 app.file.new	New Document
 app.file.open	Open…
 app.file.save	Save
@@ -529,7 +529,7 @@ _shell.accessibility	Accessibility
 _shell.settings	Settings…
 _shell.search-menus-2	Search Menus
 _shell.keyboard-shortcuts	Keyboard Shortcuts
-_shell.about-ibisoffice	About ibisOffice
+_shell.about-ibisoffice	About
 _shell.document	Document
 _shell.spreadsheet	Spreadsheet
 _shell.presentation	Presentation
@@ -655,7 +655,7 @@ _shell.paste-special	Paste Special
 _shell.general	General
 _shell.use-system-setting	Use System Setting
 _shell.the-language-of-the-menus-toolbars-and-panes-it	The language of the menus, toolbars and panes. It changes at once.
-_shell.quit-ibisoffice	Quit ibisOffice
+_shell.quit-ibisoffice	Quit {app}
 _shell.new-document	New Document
 _shell.legend	Legend
 file.cannot-write	Can't write to {path}: {error}
@@ -718,7 +718,7 @@ start.open	Open…
 start.recent	Recent Files
 start.recent-none	No Recent Files
 start.request	We Need Your Help
-start.request-body	ibisOffice is a free office suite. Its goal is complete accuracy with Word, Excel and PowerPoint files, both in the layout of what it draws and in the compatibility of the file structure.
+start.request-body	{app} is a free office suite for Word, Excel and PowerPoint files.
 start.request-report	If you find a bug or have a request, we would be grateful if you could report it on {link}.
 start.request-link	GitHub Issues
 _shell.stem-slide-slide-index-png	{stem}-Slide{slide_index}.png
@@ -812,8 +812,8 @@ autocorrect.auto-lists	Make paragraphs that start with * or 1. into lists
 autocorrect.auto-borders	Turn a paragraph of --- or === into a border line with Enter
 _shell.hide-notes-pane	Hide Notes
 _shell.show-notes-pane	Show Notes
-shell.linux-desktop.ask	Add ibisOffice to your list of apps?
-shell.linux-desktop.ask.detail	You can then start it from the list of apps, and it appears under "Open With Other Application" for documents, workbooks and presentations (.docx, .xlsx, .pptx and others). Without it, the dock may show no icon for ibisOffice. Only your home folder is changed, and you can do this later from Help > Add to List of Apps.
+shell.linux-desktop.ask	Add {app} to your list of apps?
+shell.linux-desktop.ask.detail	You can then start it from the list of apps, and it appears under "Open With Other Application" for documents, workbooks and presentations (.docx, .xlsx, .pptx and others). Without it, the dock may show no icon for {app}. Only your home folder is changed, and you can do this later from Help > Add to List of Apps.
 shell.linux-desktop.yes	Add
 shell.linux-desktop.no	Don't Add
 _shell.comma-style	Comma Style
@@ -944,7 +944,7 @@ shell.comments.save-hint-other	Ctrl+Enter to save
 shell.menu-search.history	History
 shell.menu-search.commands	Commands
 file.modify-locked-no-overwrite	This file needs its password to modify, so it cannot be overwritten. Use Save As
-start.update	Update ibisOffice
+start.update	Update {app}
 start.version	ver.{version}
 shell.open-failed.title	Could not open the file
 shell.file-name-menu.tooltip	File name menu
@@ -1175,7 +1175,7 @@ shell.cmyk.profile.found	{count} CMYK profile(s) found on this computer (searche
 shell.cmyk.profile.none-found	No CMYK profile found on this computer (searched: {places}). Choose a file instead.
 shell.cmyk.profile.web-note	The browser cannot look for profiles on this computer. The file you choose is kept in this browser.
 shell.action.cancel	Cancel
-shell.ibis-ext.title	ibisOffice feature
+shell.ibis-ext.title	{app} feature
 shell.ibis-ext.message	This feature is not in Microsoft Office. Do you want to turn it on?
 view.print-colors	Show in Print Colors
 shell.print.cmyk-heading	Colour (CMYK)
@@ -1454,7 +1454,7 @@ file.new-presentation	New Presentation
 file.close-window	Close Window
 window.minimize	Minimize
 app.services	Services
-app.hide	Hide ibisOffice
+app.hide	Hide {app}
 file.copy-download	Save a Copy (Download)
 shell.action.close	Close
 pii.remove	Remove…

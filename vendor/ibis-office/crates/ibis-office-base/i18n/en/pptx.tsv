@@ -1,4 +1,4 @@
-# ibisOffice UI text (English): pptx 担当。キー<TAB>文字（shell/i18n.rs）。
+# UI text (English): pptx 担当。キー<TAB>文字（shell/i18n.rs）。
 pptx.text.wrap	Wrap Text in Shape
 pptx.text.autofit-none	Do Not Autofit
 pptx.text.autofit-shrink	Shrink Text on Overflow
@@ -1073,7 +1073,7 @@ pptx.chrome.bubble-size-scale	Bubble Size (Scale)
 pptx.chrome.smooth-lines	Smooth Lines
 pptx.clips.cannot-played-here	This cannot be played here
 pptx.clips.file-cannot-inserted	This file cannot be inserted
-pptx.clips.web-format-unsupported	This file format is not supported. Please use the desktop version of ibisOffice.
+pptx.clips.web-format-unsupported	This file format is not supported in the browser.
 pptx.clips.web-playback-failed	The browser could not play it ({reason})
 pptx.misc.play	Play
 pptx.slideshow.swap-displays	Swap Displays

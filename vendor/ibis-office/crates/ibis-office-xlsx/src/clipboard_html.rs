@@ -177,7 +177,8 @@ pub(crate) fn write(clip: &Clip, merges: &[CellRange]) -> String {
     let columns = clip.range.last_column - clip.range.first_column + 1;
     let mut out = String::new();
     out.push_str(
-        "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"\nxmlns:x=\"urn:schemas-microsoft-com:office:excel\"\nxmlns=\"http://www.w3.org/TR/REC-html40\">\n\n<head>\n<meta http-equiv=Content-Type content=\"text/html; charset=utf-8\">\n<meta name=ProgId content=Excel.Sheet>\n<meta name=Generator content=\"ibisOffice\">\n</head>\n\n<body>\n",
+        &"<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"\nxmlns:x=\"urn:schemas-microsoft-com:office:excel\"\nxmlns=\"http://www.w3.org/TR/REC-html40\">\n\n<head>\n<meta http-equiv=Content-Type content=\"text/html; charset=utf-8\">\n<meta name=ProgId content=Excel.Sheet>\n<meta name=Generator content=\"{APP}\">\n</head>\n\n<body>\n"
+            .replace("{APP}", ibis_doc_model::xploresuite_brand::APP_NAME), // XploreSuite: was "ibisOffice"
     );
     out.push_str("<table border=0 cellpadding=0 cellspacing=0 style='border-collapse:collapse'>\n<!--StartFragment-->\n");
     for c in 0..columns {
@@ -571,7 +572,7 @@ fn number_format(value: &str) -> String {
         "Percent" => "0%".into(),
         "Fixed" => "0.00".into(),
         "Standard" => "#,##0.00".into(),
-        "Short Date" => "yyyy/m/d".into(),
+        "Short Date" => ibis_calc::regional::current().short_date.into(), // XploreSuite: the locale's short date
         "Scientific" => "0.00E+00".into(),
         _ => code,
     }

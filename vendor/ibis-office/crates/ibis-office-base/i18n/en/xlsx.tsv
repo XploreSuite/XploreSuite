@@ -1,4 +1,4 @@
-# ibisOffice UI text (English): xlsx 担当。キー<TAB>文字（shell/i18n.rs）。
+# UI text (English): xlsx 担当。キー<TAB>文字（shell/i18n.rs）。
 xlsx.sort	Sort Range
 xlsx.delete-row	Delete Row
 xlsx.delete-column	Delete Column
@@ -1502,6 +1502,7 @@ xlsx.currency.gbp	£ English (United Kingdom)
 xlsx.currency.eur	€ Euro (€ 123)
 xlsx.currency.cny	¥ Chinese (PRC)
 xlsx.currency.chf	CHF Swiss Franc
+xlsx.currency.regional	{symbol} {code}
 xlsx.currency.more	More Accounting Formats…
 xlsx.analysis.out.column	Column
 xlsx.analysis.out.row	Row

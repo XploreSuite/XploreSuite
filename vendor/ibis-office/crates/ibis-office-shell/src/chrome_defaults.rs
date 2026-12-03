@@ -73,8 +73,8 @@ pub(crate) fn menus(editor: &SlideEditor) -> Menus {
             MenuId::Help => {
                 let mut entries: Vec<MenuEntry> = vec![
                     item("help.search", "search").shortcut("⌥/").on(|this, window, cx| this.open_toolbar_menu_search(window, cx)).into(),
-                    item("help.help", "help").into(),
-                    item("help.shortcuts", "keyboard").shortcut("⌘/").into(),
+                    // XploreSuite: Help opens the product's help page (tokens.helpUrl); there is no shortcuts screen, so no greyed line for one.
+                    item("help.help", "help").on(|_, _, cx| crate::external::open_url(crate::xploresuite::HELP_URL, cx)).into(),
                     SEP,
                 ];
                 // The update's check and log (no update in the browser).

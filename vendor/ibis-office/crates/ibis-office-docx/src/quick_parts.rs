@@ -222,8 +222,8 @@ pub(crate) fn default_building_blocks() -> Vec<BuildingBlock> {
             name: "会社署名".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
             gallery: BuildingBlockGallery::AutoText,
             category: "署名".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
-            description: "アイビス公式署名".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
-            content: "株式会社アイビス\n〒104-0032 東京都中央区八丁堀2-16-3\nTEL: 03-5250-7380".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
+            description: "会社署名のサンプル".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
+            content: "会社名\n〒000-0000 住所\nTEL: 00-0000-0000".to_string(), // i18n-ok（サンプルの文書パーツ（文書に入る既定の内容））
             insert_option: BuildingBlockOption::Paragraph,
             scope: BuildingBlockScope::Global,
         },

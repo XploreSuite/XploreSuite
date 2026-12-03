@@ -759,6 +759,8 @@ impl Source {
                 docx::write_changes(&mut package, map, &self.baseline, current, &new_charts, &chart_data)?
             }
         }
+        // XploreSuite: a changed file names the product as the program that saved it (docProps/app.xml Application).
+        docx::stamp_application(&mut package)?;
         Ok(package.save(options)?)
     }
 }

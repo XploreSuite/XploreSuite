@@ -75,9 +75,9 @@ pub(crate) const START_WINDOW_WIDTH: f32 = COLUMN_WIDTH + REQUEST_WIDTH + COLUMN
 #[allow(dead_code)] // XploreSuite: the panel is not shown
 const ISSUES_URL: &str = "https://github.com/ibisjp/ibis-office/issues";
 
-/// The window's title while no file is open: the app and its version.
+/// The window's title while no file is open: the product's name (XploreSuite: was "ibisOffice <version>").
 pub fn start_title() -> String {
-    format!("ibisOffice {}", env!("IBIS_VERSION"))
+    crate::xploresuite::NAME.to_string()
 }
 
 /// 協力のお願い, right of the column: what ibisOffice aims at, and a link to
@@ -162,12 +162,12 @@ impl SlideEditor {
             )
             .child(v_flex().when(!narrow, |d| d.w(px(REQUEST_WIDTH)).min_w(px(REQUEST_MIN_WIDTH)).flex_shrink(1.).mr(px(COLUMN_PADDING))).when(narrow, |d| d.w_full().flex_none().px(px(COLUMN_PADDING)).pb(px(BOTTOM_MARGIN))).mt(px(BOTTOM_MARGIN)).gap_4()
                 .children(Self::update_button())
-                .child(crate::xploresuite::start_brand()) // XploreSuite: was crate::chrome::brand_logo("start-app-logo", ..)
-                .child(Self::version_line(muted)))
+                .child(crate::xploresuite::start_brand())) // XploreSuite: was crate::chrome::brand_logo("start-app-logo", ..) and the "ver.x.y.z" line
                 // XploreSuite: upstream's 協力のお願い panel (and its GitHub Issues link) is not shown.
     }
 
     /// 「ver.0.8.6」 under the logo, right-aligned, a little smaller than the body text.
+    #[allow(dead_code)] // XploreSuite: the start view shows no version
     fn version_line(muted: Hsla) -> impl IntoElement {
         div().id("start-version").w_full().flex().justify_end().text_xs().text_color(muted).mt(px(-8.)).child(crate::i18n::format("start.version", &[("version", &env!("IBIS_VERSION"))]))
     }

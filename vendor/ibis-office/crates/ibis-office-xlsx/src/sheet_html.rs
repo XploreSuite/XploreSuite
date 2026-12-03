@@ -87,7 +87,7 @@ pub fn sheet_to_html_with(presentation: &Presentation, slide: usize, raster: Ras
         sheet.merges.iter().any(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c) && !(m.first_row == r && m.first_column == c))
     };
     let mut out = String::new();
-    out.push_str("<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"ibisOffice\">\n");
+    out.push_str(&"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"{APP}\">\n".replace("{APP}", ibis_doc_model::xploresuite_brand::APP_NAME)); // XploreSuite
     out.push_str(&format!("<title>{}</title>\n", escape(&title, false)));
     out.push_str("<style>body{margin:8px}.scroll{overflow-x:auto}table{border-collapse:collapse}td{padding:0 2px;overflow:hidden}</style>\n</head>\n<body>\n<div class=\"scroll\">\n<table>\n");
     for c in 0..columns {

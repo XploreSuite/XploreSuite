@@ -487,7 +487,7 @@ fn write_ibis_features(package: &mut Package, workbook: &str, enabled: bool) -> 
     use super::pptx_ibis::{NS_IBIS, URI_FEATURES};
     let doc = package.xml_mut(workbook)?;
     let root = doc.root_element().ok_or_else(|| Error::new("ブックの XML が空です"))?;
-    if doc.local_name(root) != "workbook" || doc.namespace(root) != Some(MAIN_NS) { return Err(unsupported("ibisOffice の拡張のブック名前空間")); }
+    if doc.local_name(root) != "workbook" || doc.namespace(root) != Some(MAIN_NS) { return Err(unsupported("拡張のブック名前空間")); }
     let lists: Vec<_> = doc.elements(root).filter(|&n| doc.local_name(n) == "extLst" && doc.namespace(n) == Some(MAIN_NS)).collect();
     for &list in &lists {
         let old: Vec<_> = doc.elements(list).filter(|&e| doc.local_name(e) == "ext" && doc.attr(e, "uri") == Some(URI_FEATURES)).collect();
