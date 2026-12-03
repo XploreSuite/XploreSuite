@@ -89,8 +89,13 @@ impl<T: SessionStream> Session<T> {
                 .with_tag(arguments.tag)
                 .serialize(
                     concat!(
-                        "* ID (\"name\" \"Stalwart\" \"version\" \"1.0.0\" \"vendor\" \"Stalwart Labs LLC\" ",
-                        "\"support-url\" \"https://stalw.art\")\r\n"
+                        "* ID (\"name\" \"",
+                        trc::brand_name!(),
+                        "\" \"version\" \"1.0.0\" \"vendor\" \"",
+                        trc::brand_vendor!(),
+                        "\" \"support-url\" \"",
+                        trc::brand_url!(),
+                        "\")\r\n"
                     )
                     .as_bytes()
                     .to_vec(),

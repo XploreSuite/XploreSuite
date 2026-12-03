@@ -9,7 +9,7 @@
 pub mod core;
 pub mod op;
 
-static SERVER_GREETING: &str = "XploreSuite ManageSieve at your service.";
+static SERVER_GREETING: &str = concat!(trc::brand_name!(), " ManageSieve at your service.");
 
 #[cfg(all(test, stalwart_tests))]
 #[rustfmt::skip]

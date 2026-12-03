@@ -7,6 +7,7 @@
 #![warn(clippy::large_futures)]
 
 pub mod atomics;
+pub mod brand; // XploreSuite: product name for server texts (generated)
 pub mod event;
 pub mod ipc;
 pub mod macros;

@@ -16,6 +16,6 @@ impl<T: AsyncRead + AsyncWrite> Session<T> {
             Elapsed = trc::Value::Duration(0)
         );
 
-        Ok(StatusResponse::ok("XploreSuite ManageSieve bids you farewell.").into_bytes())
+        Ok(StatusResponse::ok(concat!(trc::brand_name!(), " ManageSieve bids you farewell.")).into_bytes())
     }
 }

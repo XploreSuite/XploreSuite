@@ -204,7 +204,7 @@ impl Network {
             }),
             info: Info {
                 provider: Provider {
-                    name: "Stalwart".into(),
+                    name: trc::brand_name!().into(),
                     ..Default::default()
                 },
                 ..Default::default()

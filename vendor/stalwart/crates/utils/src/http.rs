@@ -145,7 +145,7 @@ pub fn build_http_client(
     allow_invalid_certs: bool,
 ) -> Result<Client, String> {
     let mut headers = build_http_headers(raw_headers, username, password, token, content_type)?;
-    headers.insert(USER_AGENT, HeaderValue::from_static("Stalwart/1.0.0"));
+    headers.insert(USER_AGENT, HeaderValue::from_static(concat!(trc::brand_name!(), "/1.0.0")));
 
     match http_client_builder(allow_invalid_certs)
         .connect_timeout(timeout)

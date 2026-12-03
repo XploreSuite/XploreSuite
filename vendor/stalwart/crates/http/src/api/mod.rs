@@ -300,7 +300,7 @@ pub fn accept_language(req: &HttpRequest) -> &str {
         .unwrap_or("en")
 }
 
-pub(crate) const BASIC_CHALLENGE: &str = "Basic realm=\"XploreSuite\"";
+pub(crate) const BASIC_CHALLENGE: &str = concat!("Basic realm=\"", trc::brand_name!(), "\"");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthChallenge {
@@ -329,7 +329,8 @@ impl UnauthorizedResponse for HttpResponse {
         let response = HttpResponse::new(StatusCode::UNAUTHORIZED);
         let bearer = || {
             format!(
-                "Bearer realm=\"XploreSuite\", resource_metadata=\"{}\"",
+                "Bearer realm=\"{}\", resource_metadata=\"{}\"",
+                trc::brand_name!(),
                 resource_metadata()
             )
         };

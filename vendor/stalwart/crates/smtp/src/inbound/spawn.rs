@@ -126,7 +126,7 @@ impl<T: SessionStream> Session<T> {
             .await
             .filter(|g| !g.is_empty())
             .map(|g| format!("220 {}\r\n", g))
-            .unwrap_or_else(|| "220 XploreSuite ESMTP at your service.\r\n".to_string());
+            .unwrap_or_else(|| concat!("220 ", trc::brand_name!(), " ESMTP at your service.\r\n").to_string());
 
         self.write(greeting.as_bytes()).await.is_ok()
     }

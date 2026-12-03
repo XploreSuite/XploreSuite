@@ -106,7 +106,8 @@ impl<T: SessionStream> Session<T> {
                 }
                 if not_deleted.is_empty() {
                     self.write_ok(format!(
-                        "XploreSuite POP3 bids you farewell ({num_deleted} messages deleted)."
+                        "{} POP3 bids you farewell ({num_deleted} messages deleted).",
+                        trc::brand_name!()
                     ))
                     .await?;
                 } else {
@@ -117,11 +118,11 @@ impl<T: SessionStream> Session<T> {
                     .await?;
                 }
             } else {
-                self.write_ok("XploreSuite POP3 bids you farewell (no messages deleted).")
+                self.write_ok(concat!(trc::brand_name!(), " POP3 bids you farewell (no messages deleted)."))
                     .await?;
             }
         } else {
-            self.write_ok("XploreSuite POP3 bids you farewell.").await?;
+            self.write_ok(concat!(trc::brand_name!(), " POP3 bids you farewell.")).await?;
         }
 
         trc::event!(

@@ -46,7 +46,8 @@ pub struct IpcReceivers {
 }
 
 const HELP: &str = concat!(
-    "Stalwart Server v",
+    trc::brand_name!(),
+    " Server v",
     env!("CARGO_PKG_VERSION"),
     r#"
 

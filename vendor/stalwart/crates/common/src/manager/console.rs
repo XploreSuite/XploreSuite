@@ -12,7 +12,8 @@ use store::write::{AnyClass, AnyKey, BatchBuilder, ValueClass};
 use store::{IterateParams, Shape, Store, Subspace};
 
 const HELP: &str = concat!(
-    "Stalwart Server v",
+    trc::brand_name!(),
+    " Server v",
     env!("CARGO_PKG_VERSION"),
     r#" Data Store CLI
 
