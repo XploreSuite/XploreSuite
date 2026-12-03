@@ -5,7 +5,7 @@
  */
 
 import { useId, useState, type FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ChevronDown, ChevronUp, Filter as FilterIcon, RotateCcw, Search } from 'lucide-react';
 
 import { Button } from '@admin/components/ui/button';

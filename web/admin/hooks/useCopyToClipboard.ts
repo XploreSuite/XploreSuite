@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { toast } from '@admin/hooks/use-toast';
 import { copyText } from '@admin/lib/clipboard';
 

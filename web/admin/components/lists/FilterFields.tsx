@@ -5,7 +5,7 @@
  */
 
 import { useId, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 
 import { Input } from '@admin/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';

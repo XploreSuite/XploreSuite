@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';

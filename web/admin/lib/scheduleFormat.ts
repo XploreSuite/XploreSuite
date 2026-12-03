@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { TFunction } from 'i18next';
+import type { TFunction } from '@admin/i18n';
 import { formatIntervalEnd, formatList, formatLocalTime, formatWeekday, getFormatLocale } from '@admin/lib/format';
 import { MINUTES_PER_DAY, localTimeFromMinutes } from '@admin/lib/localDateTime';
 import {

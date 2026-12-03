@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { useFormContext } from '@admin/components/forms/formContext';
 import { formatDateTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/utils';

@@ -5,7 +5,7 @@
  */
 
 import { Fragment, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Clock, X } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';

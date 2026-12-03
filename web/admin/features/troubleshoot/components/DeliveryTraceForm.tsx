@@ -5,7 +5,7 @@
  */
 
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Loader2, Play } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Input } from '@admin/components/ui/input';

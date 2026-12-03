@@ -5,7 +5,7 @@
  */
 
 import { useId } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { useEnclosingSchema, useFormContext, useInPanel } from '@admin/components/forms/formContext';

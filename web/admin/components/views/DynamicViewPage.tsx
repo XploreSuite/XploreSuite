@@ -5,7 +5,7 @@
  */
 
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { useSchemaStore } from '@admin/stores/schemaStore';

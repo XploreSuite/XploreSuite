@@ -5,7 +5,7 @@
  */
 
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Plus } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { ListError, ListSpinner } from '@admin/components/lists/ListStates';

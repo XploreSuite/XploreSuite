@@ -5,7 +5,7 @@
  */
 
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { FieldScopeProvider } from '@admin/components/forms/FormProvider';

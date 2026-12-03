@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { useInPanel } from '@admin/components/forms/formContext';
 import { formatNumber, formatWeekday } from '@admin/lib/format';
 import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from '@admin/lib/localDateTime';

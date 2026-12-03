@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { FingerprintPattern, Loader2, ShieldCheck } from 'lucide-react';
 
 import { Button } from '@admin/components/ui/button';

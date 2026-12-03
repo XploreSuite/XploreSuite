@@ -5,7 +5,7 @@
  */
 
 import { Suspense, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@admin/components/ui/popover';

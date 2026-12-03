@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { useBufferedValue } from '@admin/hooks/useBufferedValue';
 
 import { Input } from '@admin/components/ui/input';

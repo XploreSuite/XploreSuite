@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ArrowLeft, Zap } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { FieldRow } from '@admin/components/forms/FieldRow';

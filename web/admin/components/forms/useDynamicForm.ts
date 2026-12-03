@@ -6,7 +6,7 @@
 
 import { useEffect, useReducer, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { usePermissionCheckers } from '@admin/hooks/usePermissions';
 import { useResolvedView } from '@admin/hooks/useResolvedView';

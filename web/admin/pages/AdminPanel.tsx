@@ -6,7 +6,7 @@
 
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { useAuthStore } from '@admin/stores/authStore';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { useAccountStore } from '@admin/stores/accountStore';

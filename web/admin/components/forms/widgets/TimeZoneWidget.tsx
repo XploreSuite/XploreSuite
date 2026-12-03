@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { LocateFixed } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Combobox, type ComboboxOption } from '@admin/components/ui/combobox';

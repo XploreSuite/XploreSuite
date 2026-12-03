@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Dialog, DialogContent, DialogTitle } from '@admin/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@admin/components/ui/command';
 import { friendlyName, getActionInfo, getObjectKind, useGlobalSearch } from '@admin/hooks/useGlobalSearch';

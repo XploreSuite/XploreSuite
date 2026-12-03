@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react';

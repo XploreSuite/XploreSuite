@@ -5,7 +5,7 @@
  */
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Loader2, Plus, X } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { SearchInput } from '@admin/components/common/SearchInput';

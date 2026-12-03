@@ -5,7 +5,7 @@
  */
 
 import { useRef, type ComponentProps } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Search, X } from 'lucide-react';
 import { Input } from '@admin/components/ui/input';
 import { cn } from '@admin/lib/utils';

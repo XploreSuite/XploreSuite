@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Lock } from 'lucide-react';
 import { Label } from '@admin/components/ui/label';
 import { Markdown } from '@admin/components/common/Markdown';

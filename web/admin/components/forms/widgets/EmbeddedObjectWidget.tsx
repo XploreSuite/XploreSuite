@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { FieldRow } from '@admin/components/forms/FieldRow';
 import { VariantSelect } from '@admin/components/forms/VariantSelect';
 import { EnclosingSchemaContext, PanelContext, useFormContext, useInPanel } from '@admin/components/forms/formContext';

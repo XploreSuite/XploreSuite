@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Check } from 'lucide-react';
 import { cn } from '@admin/lib/utils';
 import { CopyButton } from '@admin/components/common/CopyButton';

@@ -5,7 +5,7 @@
  */
 
 import { useState, type CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Eye, EyeOff } from 'lucide-react';
 import { useResetOnChange } from '@admin/hooks/useBufferedValue';
 import { Input } from '@admin/components/ui/input';

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { TFunction } from 'i18next';
+import type { TFunction } from '@admin/i18n';
 import type { JmapObject } from '@admin/services/jmap/client';
 
 export const MAILBOX_PROPERTIES = ['id', 'name', 'parentId', 'role', 'sortOrder'];

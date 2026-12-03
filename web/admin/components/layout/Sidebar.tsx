@@ -6,7 +6,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ChevronRight, Lock } from 'lucide-react';
 import { cn } from '@admin/lib/utils';
 import { Button } from '@admin/components/ui/button';

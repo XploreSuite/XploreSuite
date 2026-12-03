@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 
 import { Button } from '@admin/components/ui/button';
 import { cn } from '@admin/lib/utils';

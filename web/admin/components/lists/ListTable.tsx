@@ -6,7 +6,7 @@
 
 import type { MouseEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 
 import { Checkbox } from '@admin/components/ui/checkbox';
 import { cn } from '@admin/lib/utils';

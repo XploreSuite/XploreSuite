@@ -5,8 +5,7 @@
  */
 
 import { useId, useState, type ComponentType, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
+import { useTranslation, type TFunction } from '@admin/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { Switch } from '@admin/components/ui/switch';

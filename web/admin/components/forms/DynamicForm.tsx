@@ -6,7 +6,7 @@
 
 import { useEffect, useId, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ArrowLeft, Check, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@admin/components/ui/button';
 import { ConfirmDialog } from '@admin/components/common/ConfirmDialog';

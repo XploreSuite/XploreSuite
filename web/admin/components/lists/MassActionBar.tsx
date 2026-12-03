@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ChevronUp, X } from 'lucide-react';
 
 import { Button } from '@admin/components/ui/button';

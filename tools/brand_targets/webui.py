@@ -8,11 +8,11 @@ Generated (never edit by hand):
   web/admin/public/oauth-client.json   client name/logo shown on the consent page
   web/admin/src/xploresuite/theme.css  WebUI's CSS variables mapped from brand/brand.json
   web/admin/src/xploresuite/BrandLogo.tsx  logo component (mark image + live-text wordmark)
-  web/admin/src/xploresuite/en.json    upstream i18n/en.json with the product name replaced
+  web/locales/en/admin.json           the console's messages (next-intl namespace "admin"): _admin_messages.py
 """
 import json
 import os
-import re
+import runpy
 
 W = "web/admin"
 
@@ -101,24 +101,6 @@ export default function BrandLogo() {{
 """
 
 
-def en_json(ctx):
-    src = json.loads(ctx.read(f"{W}/src/i18n/en.json"))
-    name = ctx.tokens["name"]
-    admin = ctx.tokens["products"]["admin"]
-
-    def fix(v):
-        if isinstance(v, dict):
-            return {k: fix(x) for k, x in v.items()}
-        if isinstance(v, str):
-            v = v.replace("Stalwart WebUI", admin)
-            v = re.sub(r"\bStalwart Logo\b", f"{name} logo", v)
-            v = re.sub(r"\bStalwart\b(?![_A-Z])", name, v)  # keeps STALWART_RECOVERY_ADMIN etc.
-            return v
-        return v
-
-    return json.dumps(fix(src), ensure_ascii=False, indent=2) + "\n"
-
-
 def oauth_client(ctx):
     doc = {
         "client_name": ctx.tokens["products"]["admin"],
@@ -140,4 +122,4 @@ def apply(ctx):
     ctx.write(f"{W}/public/oauth-client.json", oauth_client(ctx))
     ctx.write(f"{W}/src/xploresuite/theme.css", theme_css(ctx))
     ctx.write(f"{W}/src/xploresuite/BrandLogo.tsx", brand_logo_tsx(ctx))
-    ctx.write(f"{W}/src/xploresuite/en.json", en_json(ctx))
+    runpy.run_path(os.path.join(os.path.dirname(__file__), "_admin_messages.py"))["apply"](ctx)  # admin messages (ICU)

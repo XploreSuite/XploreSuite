@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { HelpCircle, type LucideIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@admin/components/ui/tooltip';
 import { Markdown } from '@admin/components/common/Markdown';

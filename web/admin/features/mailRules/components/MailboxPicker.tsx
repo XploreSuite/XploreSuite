@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@admin/components/ui/select';
 import { BufferedInput } from '@admin/components/forms/widgets/BufferedInputs';
 import { RemovablePill } from '@admin/components/forms/widgets/RemovablePill';

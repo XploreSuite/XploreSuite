@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Button } from '@admin/components/ui/button';
 import { CopyButton } from '@admin/components/common/CopyButton';
 import {

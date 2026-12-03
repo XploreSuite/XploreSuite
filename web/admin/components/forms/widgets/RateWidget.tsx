@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Plus, X } from 'lucide-react';
 import { useResetOnChange } from '@admin/hooks/useBufferedValue';
 import { Button } from '@admin/components/ui/button';

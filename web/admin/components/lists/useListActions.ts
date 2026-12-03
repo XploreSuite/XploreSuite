@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 
 import { useJmapBulkSet, useJmapSet, type BulkTarget } from '@admin/data/mutations';
 import { toast } from '@admin/hooks/use-toast';

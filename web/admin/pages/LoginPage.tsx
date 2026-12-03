@@ -6,7 +6,7 @@
 
 import { type FormEvent, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
 import Logo from '@admin/components/common/Logo';

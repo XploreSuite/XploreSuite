@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import type { TFunction } from 'i18next';
+import type { TFunction } from '@admin/i18n';
 import { phaseKey } from './stages';
 import type { DeliveryStage } from './types';
 

@@ -5,7 +5,7 @@
  */
 
 import { Loader2 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { cn } from '@admin/lib/utils';
 
 export function LoadingFallback({ fullScreen = false }: { fullScreen?: boolean }) {

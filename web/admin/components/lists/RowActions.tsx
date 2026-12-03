@@ -5,7 +5,7 @@
  */
 
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Lock, MoreHorizontal } from 'lucide-react';
 
 import { Button } from '@admin/components/ui/button';

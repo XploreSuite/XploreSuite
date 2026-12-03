@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { Loader2 } from 'lucide-react';
 import { ObjectFieldFrame, ObjectSearchPopover } from '@admin/components/common/ObjectSearchPopover';
 import { useNoPermissionMessage } from '@admin/lib/objectOptions';

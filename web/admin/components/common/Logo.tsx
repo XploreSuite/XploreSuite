@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@admin/i18n';
 import { getLogoState, loadLogoOnce, subscribeToLogo } from '@admin/lib/logoCache';
 import BrandLogo from '@admin/xploresuite/BrandLogo';
 
