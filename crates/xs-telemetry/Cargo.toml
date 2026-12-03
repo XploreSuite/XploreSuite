@@ -1,0 +1,16 @@
+[package]
+name = "xs-telemetry"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+description = "XploreSuite admin dashboard and live tracing: metric catalogue, ring buffers, series aggregation, trace filters and secret redaction (no dependencies)"
+publish = false
+
+[dependencies]
+
+# Standalone: `cargo test` here does not look for a parent workspace. Used by
+# vendor/stalwart/crates/common as a path dependency.
+[workspace]
+
+# not part of Stalwart's workspace: no lint inheritance
+[lints]
