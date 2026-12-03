@@ -74,7 +74,21 @@ html.xs-has-bar header.sticky.top-0 {{ top: var(--xs-bar-h); }}
 html.xs-has-bar aside.sticky.top-0, html.xs-has-bar nav.sticky.top-0 {{ top: var(--xs-bar-h); }}
 /* fixed panels placed under the console header (sidebar, its mobile overlay): also below the bar */
 html.xs-has-bar .fixed.top-16 {{ top: calc(var(--xs-bar-h) + 4rem); }}
-"""
+""" + motion_css()
+
+
+def motion_css():
+    """Motion from the shared tokens (--xs-motion-*, --xs-ease-* in xs-tokens.css, tokens.motion), the same
+    mapping as the webmail's (tools/brand_targets/bulwark.py): Tailwind's defaults and duration utilities."""
+    rows = "".join(f".duration-{n} {{ transition-duration: var(--xs-motion-{m}); animation-duration: var(--xs-motion-{m}); }}\n"
+                   for n, m in ((75, "fast"), (100, "fast"), (150, "fast"), (200, "base"), (250, "base"), (300, "base"),
+                                (500, "slow"), (700, "slow"), (1000, "slow")))
+    return ("/* motion: XploreSuite durations and easings */\n"
+            ":root { --default-transition-duration: var(--xs-motion-fast, 120ms); --default-transition-timing-function: var(--xs-ease-standard, ease);\n"
+            "  --ease-out: var(--xs-ease-enter, ease-out); --ease-in: var(--xs-ease-exit, ease-in); --ease-in-out: var(--xs-ease-standard, ease-in-out); }\n"
+            + rows +
+            ".ease-out { transition-timing-function: var(--xs-ease-enter); } .ease-in { transition-timing-function: var(--xs-ease-exit); } .ease-in-out { transition-timing-function: var(--xs-ease-standard); }\n"
+            "@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: var(--xs-motion-fast, 0ms) !important; transition-duration: var(--xs-motion-fast, 0ms) !important; } }\n")
 
 
 def brand_logo_tsx(ctx):

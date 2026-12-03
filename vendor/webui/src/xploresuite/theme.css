@@ -114,3 +114,17 @@ html.xs-has-bar header.sticky.top-0 { top: var(--xs-bar-h); }
 html.xs-has-bar aside.sticky.top-0, html.xs-has-bar nav.sticky.top-0 { top: var(--xs-bar-h); }
 /* fixed panels placed under the console header (sidebar, its mobile overlay): also below the bar */
 html.xs-has-bar .fixed.top-16 { top: calc(var(--xs-bar-h) + 4rem); }
+/* motion: XploreSuite durations and easings */
+:root { --default-transition-duration: var(--xs-motion-fast, 120ms); --default-transition-timing-function: var(--xs-ease-standard, ease);
+  --ease-out: var(--xs-ease-enter, ease-out); --ease-in: var(--xs-ease-exit, ease-in); --ease-in-out: var(--xs-ease-standard, ease-in-out); }
+.duration-75 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-100 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-150 { transition-duration: var(--xs-motion-fast); animation-duration: var(--xs-motion-fast); }
+.duration-200 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-250 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-300 { transition-duration: var(--xs-motion-base); animation-duration: var(--xs-motion-base); }
+.duration-500 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.duration-700 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.duration-1000 { transition-duration: var(--xs-motion-slow); animation-duration: var(--xs-motion-slow); }
+.ease-out { transition-timing-function: var(--xs-ease-enter); } .ease-in { transition-timing-function: var(--xs-ease-exit); } .ease-in-out { transition-timing-function: var(--xs-ease-standard); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: var(--xs-motion-fast, 0ms) !important; transition-duration: var(--xs-motion-fast, 0ms) !important; } }
