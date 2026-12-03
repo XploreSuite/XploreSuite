@@ -1,4 +1,5 @@
 {
+  "_comment": "XploreSuite Mail runtime configuration, generated from XploreSuite's brand settings. Read-only inside the application bundle. An empty jmapServerUrl means the server that serves this page.",
   "appName": "XploreSuite Mail",
   "faviconUrl": "/branding/xploresuite/favicon.svg",
   "appLogoLightUrl": "/branding/xploresuite/mark.svg",

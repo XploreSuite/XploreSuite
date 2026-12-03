@@ -1,5 +1,5 @@
 {
-  "_comment": "XploreSuite: Bulwark's built-in themes are off; the XploreSuite theme (themes.json) is the only one.",
+  "_comment": "XploreSuite: the built-in themes are off; the XploreSuite theme (themes.json) is the only one.",
   "features": {
     "pluginsEnabled": false,
     "sidebarAppsEnabled": false
