@@ -9,16 +9,13 @@ import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CopyButton } from '@/components/common/CopyButton';
-import { DefaultLogo } from '@/components/common/Logo';
 import type { Fields } from '@/types/schema';
 
 export function WizardShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-20 flex h-16 items-center bg-background/80 px-6 backdrop-blur-md">
-        <DefaultLogo />
-      </header>
-      <main className="flex-1 overflow-auto px-4 pb-10 pt-4 sm:px-6">
+      {/* XploreSuite: no logo header here; the shared XploreSuite bar above shows the logo */}
+      <main className="flex-1 overflow-auto px-4 pb-10 pt-10 sm:px-6">
         <div className="mx-auto max-w-3xl">{children}</div>
       </main>
     </div>
