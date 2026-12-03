@@ -112,7 +112,9 @@ def app_css(ctx):
               "/* Bulwark's drawers start at --drawer-top (\"under the top bar\"): below the XploreSuite bar too. */\n"
               "html.xs-has-bar { --drawer-top: calc(var(--xs-bar-h, 48px) + max(var(--app-top-inset), var(--titlebar-row-height))); }\n"
               "/* Its login backdrop fills the viewport: start it below the bar. */\n"
-              "html.xs-has-bar .login-frame, html.xs-has-bar .login-panel { min-height: calc(100dvh - var(--xs-bar-h, 48px)); }\n")
+              "html.xs-has-bar .login-frame, html.xs-has-bar .login-panel { min-height: calc(100dvh - var(--xs-bar-h, 48px)); }\n"
+              "/* The bar shows the logo: not again at the top of the left rail. */\n"
+              "html.xs-has-bar [data-xs-rail-logo] { display: none; }\n")
 
 
 def theme_css(ctx):

@@ -12,7 +12,7 @@
  *   data-section   fixed section label (else the matched app's label)
  *   data-minimal   "1": brand only, no app switcher (sign-in page)
  *   data-title     "0": leave document.title alone (default: "<Section> · XploreSuite")
- * API: window.XploreSuiteShell.setSection(label), .openAbout(), .tokens,
+ * API: window.XploreSuiteShell.setSection(label), .setTitleDetail(text), .openAbout(), .tokens,
  *      .theme() -> 'light'|'dark' (resolved), .setThemePreference('light'|'dark'|'system')
  * Theme: one preference for the whole product in localStorage 'xs-theme' (default 'system',
  * i.e. follow the OS). The bar's toggle cycles system -> light -> dark. On every change the shell
@@ -129,6 +129,8 @@
   }
 
   var sectionOverride = fixedSection || '';
+  // What the app says about the view in front of the section ("Inbox (1)"): "<detail> · <Section> · XploreSuite".
+  var titleDetail = '';
   function sectionLabel() {
     if (sectionOverride) return sectionOverride;
     var a = currentApp();
@@ -136,7 +138,8 @@
   }
   function wantedTitle() {
     var s = sectionLabel();
-    return s ? T.titlePattern.replace('{section}', s) : T.name;
+    var base = s ? T.titlePattern.replace('{section}', s) : T.name;
+    return titleDetail && titleDetail !== s && titleDetail !== T.name ? titleDetail + ' · ' + base : base;
   }
 
   var titleBusy = false;
@@ -281,6 +284,7 @@
   window.XploreSuiteShell = {
     tokens: T,
     setSection: function (label) { sectionOverride = label || ''; update(); },
+    setTitleDetail: function (text) { text = text ? String(text).replace(/\s+/g, ' ').trim() : ''; if (text !== titleDetail) { titleDetail = text; update(); } },
     openAbout: function () { mount(); if (bar && bar.openAbout) bar.openAbout(); },
     titleFor: function (section) { return T.titlePattern.replace('{section}', section); },
     theme: resolvedTheme,
