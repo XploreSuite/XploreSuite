@@ -152,7 +152,13 @@ export function TopBarBrand({ href = "/", label, linkAs }: { href?: string; labe
 /** The account button's face: a picture, or initials in --xs-c-avatar-bg / -fg (AvatarFace, tone theme). */
 export function AccountAvatar({ user, size }: { user: TopBarUser; size?: "lg" }) {
   if (user.avatar) return <>{user.avatar}</>;
-  return <AvatarFace tone="theme" size={size === "lg" ? "md" : "top"} initials={avatarInitials(user.name, user.email)} aria-hidden="true" />;
+  const initials = avatarInitials(user.name, user.email);
+  // In the bar the avatar is the account button's picture, like a photo: the button is named
+  // "Account: <name>", so the initials are drawn (data-initials, styles/data.css), not written as
+  // text that would read as a different label (WCAG 2.5.3, label in name). In the open menu they
+  // sit beside the written name and stay text.
+  if (size !== "lg") return <AvatarFace tone="theme" size="top" data-initials={initials} aria-hidden="true" />;
+  return <AvatarFace tone="theme" size="md" initials={initials} aria-hidden="true" />;
 }
 
 interface AccountMenuModel {

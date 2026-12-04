@@ -418,6 +418,8 @@ html:root[data-focus-always="on"] .xs-tree-item:focus:focus:focus:focus:focus { 
   user-select: none;
 }
 .xs-avatar[data-tone="warning"] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+/* initials drawn as the picture of a control that is named otherwise (the top bar's account button) */
+.xs-avatar[data-initials]::before { content: attr(data-initials); }
 .xs-avatar > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .xs-avatar[data-kind="logo"] { box-shadow: inset 0 0 0 1px var(--xs-c-border); }
 .xs-avatar > .xs-ic { width: 55%; height: 55%; }
