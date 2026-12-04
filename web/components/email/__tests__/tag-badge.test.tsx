@@ -33,11 +33,12 @@ describe('TagBadge', () => {
     expect(onRemove).toHaveBeenCalledOnce();
   });
 
-  it('gives the remove button a 24px target: a 12px icon and 6px padding all round', () => {
+  it("draws the remove button as the library tag's own (a 24px target, styles/mail-dialogs.css .xs-tag-remove)", () => {
     render(<TagBadge tagId="work" variant="badge" onRemove={() => {}} />);
     const remove = screen.getByRole('button', { name: 'remove_tag' });
-    expect(remove).toHaveClass('p-1.5');
-    expect(remove.querySelector('svg')).toHaveClass('w-3', 'h-3');
+    expect(remove).toHaveClass('xs-tag-remove');
+    expect(remove.closest('.xs-tag')).toHaveAttribute('data-tone', 'label');
+    expect(remove.querySelector('svg')).toHaveClass('xs-ic');
   });
 
   it('leaves the dot alone, having nowhere to put the control', () => {

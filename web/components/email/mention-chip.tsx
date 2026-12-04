@@ -7,7 +7,10 @@ import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { useTranslations } from "next-intl";
 import { X } from "@/components/icons";
-import { RecipientCard, recipientCardClass } from "@/components/email/recipient-popover";
+import { RecipientCard } from "@/components/email/recipient-popover";
+import { PopoverPanel } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { mentionFromLink, mentionHref, type MentionCandidate, type MentionContact } from "@/lib/recipient-mentions";
 
 /**
@@ -223,12 +226,12 @@ export function MentionChipCard({ editor, recipients, findContacts, addsTo, onAd
   };
 
   return createPortal(
-    <div
+    <PopoverPanel
       ref={cardRef}
-      role="dialog"
       aria-label={name}
       data-testid="mention-card"
-      className={recipientCardClass}
+      data-state="open"
+      className="fixed z-50 w-[300px] max-w-[calc(100vw-16px)] p-0"
       style={{
         left: position?.x ?? 0,
         top: position?.y ?? 0,
@@ -241,32 +244,29 @@ export function MentionChipCard({ editor, recipients, findContacts, addsTo, onAd
         name={name !== label ? name : undefined}
         email={email}
         actions={
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={remove}
-            className="ms-auto flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded hover:bg-muted transition-colors"
+            className="ms-auto"
+            leadingIcon={<X className="xs-ic" aria-hidden="true" />}
           >
-            <X className="w-3.5 h-3.5" />
             {t("mention_card_remove")}
-          </button>
+          </Button>
         }
       >
         {outside && (
           <div className="space-y-2">
-            <p className="text-xs text-warning">{t("mention_card_not_recipient")}</p>
+            <Text as="p" size="xs" tone="warn">{t("mention_card_not_recipient")}</Text>
             {onAdd && (
-              <button
-                type="button"
-                onClick={add}
-                className="px-2.5 py-1 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90"
-              >
+              <Button variant="primary" size="sm" onClick={add}>
                 {t("mention_card_add", { field: t(addsTo) })}
-              </button>
+              </Button>
             )}
           </div>
         )}
       </RecipientCard>
-    </div>,
+    </PopoverPanel>,
     document.body,
   );
 }

@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Key } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { Chip } from "@/components/ui/chip";
+import { Text } from "@/components/ui/text";
 import type { Email } from "@/lib/jmap/types";
 import { listVerificationCode } from "@/lib/verification-code";
 import { useSettingsStore } from "@/stores/settings-store";
 import { toast } from "@/stores/toast-store";
-import { CHIP_BOX_CLASS, CHIP_ICON_CLASS, MV_CHIP_BADGE_CLASS, MV_CHIP_BADGE_ICON_CLASS, MV_CHIP_BOX_CLASS, type ChipVariant } from "./attachment-chips";
+import type { ChipVariant } from "./attachment-chips";
 
 /** The code a list row offers: found in the subject and preview of a fresh mail. */
 export function useListVerificationCode(email: Email): string | null {
@@ -48,27 +49,30 @@ export function VerificationCodeChip({ code, variant = "default", className }: V
   };
 
   const Icon = copied ? Check : Key;
+  // One chip in every look (Mountain View's included): the library's static chip, pressable here.
+  // The icon turns from the key (warn) to a tick (ok) once copied; the toast says it in words.
+  void variant;
   return (
-    <button
-      type="button"
+    <Chip
+      role="button"
+      tabIndex={0}
       // In a list row the row itself opens the message; the chip must not do both.
       onClick={(e) => { e.stopPropagation(); void copy(); }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          void copy();
+        }
+      }}
       onDoubleClick={(e) => e.stopPropagation()}
       title={t("copy", { code })}
       aria-label={t("copy", { code })}
       data-testid="verification-code-chip"
-      className={variant === "mountain-view"
-        ? cn(MV_CHIP_BOX_CLASS, "flex-shrink-0 bg-transparent font-medium text-foreground hover:bg-muted", className)
-        : cn(CHIP_BOX_CLASS, "flex-shrink-0 bg-background/60 font-medium text-foreground hover:bg-muted", className)}
+      className={className}
+      icon={<Icon className="xs-ic" data-tone={copied ? "ok" : "warn"} aria-hidden="true" />}
     >
-      {variant === "mountain-view" ? (
-        <span className={cn(MV_CHIP_BADGE_CLASS, copied ? "bg-success" : "bg-warning")}>
-          <Icon className={MV_CHIP_BADGE_ICON_CLASS} />
-        </span>
-      ) : (
-        <Icon className={cn(CHIP_ICON_CLASS, copied ? "text-success" : "text-warning")} />
-      )}
-      <span className="font-mono tracking-wide">{code}</span>
-    </button>
+      <Text mono weight="semibold">{code}</Text>
+    </Chip>
   );
 }

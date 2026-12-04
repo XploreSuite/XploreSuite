@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Building } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { Badge, BadgeButton } from '@/components/ui/badge';
 import {
   externalMailContextFor,
   externalSenders,
@@ -124,30 +125,26 @@ export function ExternalSenderChip({ from, accountId, className, interactive = t
     ? t('sender_tooltip', { domain: named })
     : t('sender_tooltip_no_domain');
 
-  const chipClass = cn(
-    'inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-medium leading-none',
-    'border-warning/30 bg-warning/10 text-warning',
-  );
   const content = (
     <>
-      <Building className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+      <Building className="xs-ic" aria-hidden="true" />
       {t('sender_label')}
     </>
   );
 
   if (!interactive) {
     return (
-      <span data-external-sender-chip="" data-plugin-list-avoid="" title={description} className={cn(chipClass, 'cursor-help', className)}>
+      <Badge variant="warning" data-external-sender-chip="" data-plugin-list-avoid="" title={description} className={cn('cursor-help', className)}>
         {content}
         <span className="sr-only">{` (${description})`}</span>
-      </span>
+      </Badge>
     );
   }
 
   return (
     <span ref={wrapRef} data-plugin-list-avoid="" className={cn('relative inline-flex flex-shrink-0', className)}>
-      <button
-        type="button"
+      <BadgeButton
+        variant="warning"
         data-external-sender-chip=""
         title={description}
         aria-label={`${t('sender_label')}: ${description}`}
@@ -164,16 +161,15 @@ export function ExternalSenderChip({ from, accountId, className, interactive = t
             setOpen(false);
           }
         }}
-        className={cn(chipClass, 'cursor-pointer hover:bg-warning/20 focus-visible:outline-hidden')}
       >
         {content}
-      </button>
+      </BadgeButton>
       {open && (
         <span
           id={popoverId}
           role="status"
           data-external-sender-detail=""
-          className="absolute start-0 top-full z-30 mt-1 w-max max-w-[16rem] whitespace-normal rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
+          className="xs-popover absolute start-0 top-full z-30 mt-1 w-max max-w-[16rem] whitespace-normal px-2.5 py-1.5"
         >
           {description}
         </span>

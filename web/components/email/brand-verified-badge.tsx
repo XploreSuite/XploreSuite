@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { BadgeCheck } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 import { IS_LITE } from '@/lib/lite';
 import { withBasePath } from '@/lib/browser-navigation';
 import { senderFaviconsAllowed } from '@/lib/outgoing-hosts';
@@ -106,11 +107,12 @@ export function BrandVerifiedBadge({ domain, className }: { domain?: string; cla
 
   return (
     <span ref={wrapRef} className={cn('inline-flex flex-shrink-0', className)}>
-      <button
-        type="button"
+      <IconButton
+        variant="quiet"
+        size="icon-sm"
         data-brand-verified=""
         title={description}
-        aria-label={`${t('verified_label')}: ${description}`}
+        label={`${t('verified_label')}: ${description}`}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={(e) => {
@@ -123,10 +125,9 @@ export function BrandVerifiedBadge({ domain, className }: { domain?: string; cla
             close();
           }
         }}
-        className="inline-flex items-center rounded-full text-primary hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-      </button>
+        <BadgeCheck className="xs-ic" data-tone="primary" data-size="sm" aria-hidden="true" />
+      </IconButton>
       {placement && createPortal(
         <span
           ref={popoverRef}
@@ -137,7 +138,7 @@ export function BrandVerifiedBadge({ domain, className }: { domain?: string; cla
           // would fold the message.
           onClick={(e) => e.stopPropagation()}
           style={placement}
-          className="fixed z-50 w-max whitespace-normal rounded-md border border-border bg-popover px-2.5 py-1.5 text-start text-xs font-normal text-popover-foreground shadow-md"
+          className="xs-popover fixed z-50 w-max whitespace-normal px-2.5 py-1.5 text-start"
         >
           {description}
         </span>,

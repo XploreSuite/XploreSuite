@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowDown } from '@/components/icons';
 import type { Email } from '@/lib/jmap/types';
 import { emailPriority } from '@/lib/message-priority';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * "High importance" / "Low importance" on a received message whose
@@ -16,19 +16,16 @@ export function ImportanceChip({ email, className }: { email: Pick<Email, 'heade
   if (priority === 'normal') return null;
   const high = priority === 'high';
   return (
-    <span
+    <Badge
       data-testid="importance-chip"
       data-priority={priority}
-      className={cn(
-        'inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-medium leading-none',
-        high ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground',
-        className,
-      )}
+      variant={high ? 'destructive' : 'secondary'}
+      className={className}
     >
       {high
-        ? <span aria-hidden="true" className="font-bold">!</span>
-        : <ArrowDown className="h-3 w-3 flex-shrink-0" aria-hidden="true" />}
+        ? <span aria-hidden="true">!</span>
+        : <ArrowDown className="xs-ic" aria-hidden="true" />}
       {t(high ? 'high_importance' : 'low_importance')}
-    </span>
+    </Badge>
   );
 }
