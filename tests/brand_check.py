@@ -21,9 +21,14 @@ Run through tests/brand-check.sh (and tests/run-all.sh, section "brand"). Sectio
   office    hook for saved-document metadata (.docx/.xlsx/.pptx docProps): runs
             tests/brand_check_office.py when the office agent provides it, else SKIPPED.
 
-Forbidden (user-visible): Stalwart, Bulwark, bulwarkmail, ibisOffice, "ibis inc" (any case),
-stalw.art. Allowed: only the entries of ALLOW below, each with its reason. Licence files (LICENSE,
-NOTICE, THIRD_PARTY_LICENSES, ...) are not scanned: upstream credits belong there.
+Forbidden (user-visible), in any letter case: Stalwart, Bulwark (bulwarkmail too), ibisOffice,
+"ibis inc", stalw.art. Any case matters because a browser shows more than text on screen: storage
+keys (localStorage, IndexedDB, Cache Storage), cookie names, DOM ids/classes/data attributes, CSS
+custom properties, event and channel names, URL parameters, window globals and the manifest are all
+visible in its developer tools. Allowed: only the entries of ALLOW below, each with its reason; a
+camelCase code identifier (isStalwart, bulwarkDesktop, IbisOfficeHost) is allowed, a key-like
+spelling (bulwark-theme-cache, stalwart_hint, __BULWARK_LITE_MOUNT__) is not. Licence files
+(LICENSE, NOTICE, THIRD_PARTY_LICENSES, ...) are not scanned: upstream credits belong there.
 
 Exit status: 0 when nothing failed (skips are listed, never counted as passes), 1 on findings,
 2 on usage errors. Only 127.0.0.1 is contacted. Nothing is written except under build/.
@@ -51,18 +56,20 @@ for item in filter(None, os.environ.get("XS_BRAND_PORTS", "").split(",")):
     k, v = item.split("=", 1)
     PORTS[k.strip()] = int(v)
 
-FORBIDDEN = re.compile(r"Stalwart|Bulwark|bulwarkmail|ibisOffice|[Ii][Bb][Ii][Ss] [Ii][Nn][Cc]|stalw\.art")
+FORBIDDEN = re.compile(r"(?i)stalwart|bulwark|ibisoffice|ibis inc|stalw\.art")
 
 # ---------------------------------------------------------------------------------------------
 # The allow-list. A finding is allowed when one of these patterns matches the text around it
 # (the pattern must cover the forbidden word itself). Keep every entry commented with its reason.
 ALLOW = [
-    # -- Code identifiers (not text anyone reads): the word glued to other identifier characters,
-    #    e.g. isStalwart, BulwarkMetadata, installStalwartFetchShim, STALWART_RECEIVED_RE,
-    #    stalwart_common. A capital or digit/underscore after it, or any identifier character
-    #    before it. (Inflected words like "Bulwarku" have a lower-case letter after and no
-    #    identifier character before, so they are still caught.)
-    (r"[A-Za-z0-9_$](?:Stalwart|Bulwark|ibisOffice)|(?:Stalwart|Bulwark|ibisOffice)[A-Z0-9_$]",
+    # -- Code identifiers (not text anyone reads, and renamed by nobody's minifier only because
+    #    they are property names): the word inside a camelCase identifier, e.g. isStalwart,
+    #    BulwarkMetadata, installStalwartFetchShim, bulwarkDesktop, IbisOfficeConnectError. A capital
+    #    letter or digit right after it, or a letter, digit or $ right before it. Underscores, hyphens,
+    #    colons and dots do not count: stalwart_hint, __BULWARK_LITE_MOUNT__, bulwark-theme-cache
+    #    and bulwark.moveRecent are keys a browser stores or shows, and are findings. (Inflected
+    #    words like "Bulwarku" have a lower-case letter after and none before, so they are caught.)
+    (r"[A-Za-z0-9$](?:Stalwart|Bulwark|ibisOffice)|(?:[Ss]talwart|[Bb]ulwark|[Ii]bisOffice)[A-Z0-9$]",
      "code identifier"),
     # ...but not the upstream logo/favicon files: a page that links them shows an upstream asset URL.
     # (handled in is_allowed: /branding/Bulwark_ is never allowed)
@@ -77,12 +84,22 @@ ALLOW = [
     (r'"credit": ?"ibis inc\.?"', "asset attribution in a resource list (credit + licence of each bundled asset)"),
 
     # -- Protocol and storage identifiers kept for compatibility with data already on servers.
-    (r"X-Bulwark-[A-Za-z-]+", "internal header names: drafts (X-Bulwark-Label), team notes, internal HTTP; "
+    (r"(?i)X-Bulwark-[A-Za-z-]+", "internal header names (HTTP sends them lower-case too): drafts (X-Bulwark-Label), team notes, internal HTTP; "
                               "never sent to recipients (labels go out as SIO-Label)"),
     (r"org\.bulwarkmail(?:\.[\w-]+)*", "JMAP metadata namespace / desktop bundle id stored on servers"),
     (r"https://bulwarkmail\.com/ns/jmap/[\w/-]+", "JMAP keyword namespace URI stored on messages"),
     (r"bulwarkmail://", "mobile-app pairing URL scheme inside a QR code"),
     (r"Software\\\\+Policies\\\\+Bulwark\\\\+Desktop", "Windows registry path of desktop-app policies"),
+    (r"urn:stalwart:[a-z]+(?::[\w-]+)*", "server protocol URNs: the JMAP capability (urn:stalwart:jmap), the OAuth "
+                                          "scopes configured at external identity providers and the WebDAV sync/lock "
+                                          "tokens CalDAV/CardDAV clients already hold (server/crates/{common,dav,directory})"),
+    (r"\$bulwark-(?:notes?|mention-[\w$-]*)", "JMAP keywords stored on messages already on servers (team notes, mentions)"),
+    (r"[\w.$-]*@notes\.bulwark\.invalid", "sender address of team notes stored in messages already on servers"),
+    (r"bulwark-(?:ooo-|out-of-office|sm-)[\w${}<>-]*(?:@structured\.bulwark)?|@structured\.bulwark|[\w$<>{}.-]*\.plugin\.bulwark",
+     "calendar event UIDs and keywords stored on servers (out-of-office event, events from structured mail, "
+     "plugin events): found again by these exact values, so renaming them would orphan existing events"),
+    (r"bulwarkmobile://auth/callback", "redirect URI registered by the separate mobile app (not ours to rename)"),
+    (r"/bulwark-desktop\\?/callback", "loopback redirect URI registered by the separate desktop app (not ours to rename)"),
     (r"\(\?:Stalwart\|", "regex: also recognises Received lines written by the upstream server before "
                          "the rebrand (web/lib/email-headers.ts)"),
     (r"\(\?:Stalwart \|", "regex: default collection names from before the rebrand "
