@@ -46,20 +46,25 @@
 }
 :root[data-xs-rail-bar="on"][dir="rtl"] [data-xs-rail-item][data-active]::before { border-radius: 3px 0 0 3px; }
 
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item] svg {
+/* colour tiles: [data-xs-theme] too, so a tile keeps its colour on the active app over the
+   active-item rules above (the same specificity, later in the file); without it the active
+   app's tile turned transparent, leaving its white icon on the page colour (Friendly Rounded) */
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item] svg {
   box-sizing: content-box;
   padding: 3px;
   border-radius: var(--xs-r-control);
   color: var(--xs-c-app-on);
   background: var(--xs-c-app-indigo);
 }
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="calendar"] svg { background: var(--xs-c-app-red); }
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="contacts"] svg { background: var(--xs-c-app-green); }
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="files"] svg,
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="tasks"] svg { background: var(--xs-c-app-saffron); }
-:root[data-xs-app-tiles="colour"] [data-xs-rail-item][data-active] svg { color: var(--xs-c-app-on); }
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="calendar"] svg { background: var(--xs-c-app-red); }
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="contacts"] svg { background: var(--xs-c-app-green); }
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="files"] svg,
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="tasks"] svg { background: var(--xs-c-app-saffron); }
+:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-active] svg { color: var(--xs-c-app-on); }
 
 :root[data-xs-rail="labelled"] [data-xs-rail-root][data-collapsed] [data-xs-rail-item] {
+  /* the whole column, not the icon-only w-10: at 40px "Calendar" and "Contacts" were cut */
+  width: 100%;
   flex-direction: column;
   gap: 2px;
   height: auto;
