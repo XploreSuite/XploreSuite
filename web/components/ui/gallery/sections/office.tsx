@@ -109,13 +109,13 @@ function ToolbarPartsDemo() {
           </Toolbar>
         </Specimen>
         <Specimen label="Dropdown open (font family, the theme's UI font first)">
-          <div className="xs-otb" role="toolbar" aria-label="Font (open)" style={{ paddingBlockEnd: 200, alignItems: "flex-start" }}>
+          <div className="xs-otb" role="toolbar" aria-label="Font (open)" style={{ paddingBlockEnd: 230, alignItems: "flex-start" }}>
             <span className="xs-dd-wrap">
               <button type="button" className="xs-dd" data-width="font" aria-expanded="true" aria-label={`Font: ${font}`}>
                 <span>{font}</span>
                 <IconChevron {...ic} />
               </button>
-              <MenuPanel label="Font">
+              <MenuPanel label="Font" style={{ minInlineSize: 200, whiteSpace: "nowrap" }}>
                 {[font, ...FONTS.filter((f) => f !== font).slice(0, 4)].map((f, k) => (
                   <MenuPanelItem key={f} kind="radio" checked={k === 0} highlighted={k === 1} style={{ fontFamily: `'${f}'` }}>
                     {f}
