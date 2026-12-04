@@ -51,7 +51,9 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { resolveConflictsInTurn, type ConflictAnswer, type UploadConflictResolver } from "@/lib/files-upload-conflicts";
 import { useWopiStatus, canWopiOpen, fileExtension } from "@/hooks/use-wopi-status";
 // XploreSuite: office documents open in the XploreSuite editor inside Files (no WOPI).
-import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, withOfficeParams } from "@/components/xploresuite/office/xs-office";
+import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, useXsOfficeStore, withOfficeParams } from "@/components/xploresuite/office/xs-office";
+import { settledPending, withPendingRows } from "@/components/xploresuite/office/xs-office-pending";
+import type { XsOfficeShareProps } from "@/components/xploresuite/office/xs-office-editor";
 import { XsOfficeHome, XsOfficeHost, XsOfficeNewBar, useXsOfficeHome } from "@/components/xploresuite/office/xs-office-host";
 import { isTrashLocation as isTrashParent } from "@/lib/files-trash";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -903,6 +905,13 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const isFocusedProTab = useIsFocusedProTab();
   // A shared drive's folders and pages are linked by id (see openSharedLink).
   const currentParentId = useFileStore((s) => s.currentParentId);
+  // XploreSuite: a new office document is in its folder's list at once ("Creating…"), before the server lists it.
+  const xsPending = useXsOfficeStore((s) => s.pending);
+  const shownResources = useMemo(() => withPendingRows(resources, xsPending, currentParentId), [resources, xsPending, currentParentId]);
+  useEffect(() => {
+    const done = settledPending(resources, xsPending);
+    if (done.length) for (const id of done) useXsOfficeStore.getState().removePending(id);
+  }, [resources, xsPending]);
   const filesLinkPath = appPath(isSharedLocation(currentParentId)
     ? buildSharedFilesPath(currentParentId, previewFile)
     : buildFilesPath(currentPath, previewFile));
@@ -985,6 +994,16 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       });
     });
   }, [storeClient, filesAccountId, tUx, router]);
+  // XploreSuite: the office header's Share is Files' own share flow for the open file.
+  const xsOfficeShare = useMemo<XsOfficeShareProps | undefined>(() => (sharingEnabled && filesAccountId ? {
+    ownAccountId: filesAccountId,
+    share: (id, principalId, rights) => handleShare(id, principalId, rights),
+    shared: (id, name, principalId) => handleShared(
+      useFileStore.getState().resources.find((r) => r.id === id)
+        ?? { id, name, serverName: name, isDirectory: false, contentType: "", contentLength: 0, lastModified: "", blobId: null, parentId: null },
+      principalId,
+    ),
+  } : undefined), [sharingEnabled, filesAccountId, handleShare, handleShared]);
 
   // Pro shell only: all connected accounts are equal top-level entries at
   // the root. The root path "/" itself is a cross-account picker - no
@@ -1130,7 +1149,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                 )}
                 <FileBrowser
                   currentPath={currentPath}
-                  resources={resources}
+                  resources={shownResources}
                   isLoading={isLoading}
                   error={error}
                   selectedResources={selectedResources}
@@ -1254,7 +1273,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       })()}
 
       {/* XploreSuite: the office editor of this page (and its ?edit= address). */}
-      {xsOffice && <XsOfficeHost client={storeClient} onChanged={() => void refresh()} />}
+      {xsOffice && <XsOfficeHost client={storeClient} onChanged={() => void refresh()} share={xsOfficeShare} />}
 
       {/* WOPI document editor overlay (#425) */}
       {editFile && !xsOffice && (() => {

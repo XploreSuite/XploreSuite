@@ -18,10 +18,55 @@ import {
 } from "./xs-office";
 import { initialLinkSearch } from "@/hooks/use-lite-link-segments";
 import { listRecentOfficeFiles, type OfficeNodeInfo, type RecentOfficeFile } from "./xs-office-jmap";
-import { XsOfficeEditor } from "./xs-office-editor";
+import { XsOfficeEditor, useXsOfficeEditorOptions, type XsOfficeShareProps } from "./xs-office-editor";
+import { prewarmEditor } from "./xs-office-frame-pool";
+import { prefetchBlankTemplates } from "./xs-office-templates";
+
+/** What, under the pointer or the focus, means an office document is about to open: New, an office file's row. */
+function aboutToOpen(el: Element | null): boolean {
+  const hit = el?.closest?.("[data-testid^='xs-office-new-'], [data-testid^='xs-office-home-new-'], [data-xs-office-file], [data-resource]");
+  if (!hit) return false;
+  const resource = hit.getAttribute("data-resource");
+  return resource === null || isOfficeName(resource);
+}
+
+/**
+ * The page's editor started ahead of the first click: in idle time once Files is open, and at once
+ * when the pointer or the focus reaches New or an office file (the pool skips it on Save-Data, 2G
+ * or a small device: there it starts on demand). The blank documents are fetched alongside.
+ */
+function usePrewarm(enabled: boolean): void {
+  const options = useXsOfficeEditorOptions();
+  useEffect(() => {
+    if (!enabled) return;
+    let done = false;
+    const warm = () => {
+      if (done) return;
+      if (prewarmEditor(options)) {
+        done = true;
+        prefetchBlankTemplates();
+      }
+    };
+    type IdleWindow = Window & { requestIdleCallback?(cb: () => void, o?: { timeout: number }): number; cancelIdleCallback?(id: number): void };
+    const w = window as IdleWindow;
+    const idle = w.requestIdleCallback ? w.requestIdleCallback(warm, { timeout: 4000 }) : window.setTimeout(warm, 1500);
+    const onIntent = (e: Event) => {
+      if (!done && aboutToOpen(e.target as Element | null)) warm();
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    return () => {
+      if (w.cancelIdleCallback && w.requestIdleCallback) w.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      document.removeEventListener("pointerover", onIntent);
+      document.removeEventListener("focusin", onIntent);
+    };
+  }, [enabled, options]);
+}
 
 /** The editor of the Files page, and the ?edit= address that reopens it (a reload, a link, a sign-in again). */
-export function XsOfficeHost({ client, onChanged }: { client: IJMAPClient | null; onChanged(): void }) {
+export function XsOfficeHost({ client, onChanged, share }: { client: IJMAPClient | null; onChanged(): void; share?: XsOfficeShareProps }) {
+  usePrewarm(!!client);
   const target = useXsOfficeStore((s) => s.target);
   const open = useXsOfficeStore((s) => s.open);
   const close = useXsOfficeStore((s) => s.close);
@@ -57,8 +102,8 @@ export function XsOfficeHost({ client, onChanged }: { client: IJMAPClient | null
   }, [close, onChanged]);
 
   if (!target || !client) return null;
-  const key = target.mode === "open" ? `open:${target.storeId}` : `new:${target.ext}:${target.name}`;
-  return <XsOfficeEditor key={key} target={target} client={client} onBound={onBound} onChanged={onChanged} onClose={onClose} />;
+  const key = target.mode === "open" ? `open:${target.storeId}` : `new:${target.ext}:${target.requestId ?? target.name}`;
+  return <XsOfficeEditor key={key} target={target} client={client} onBound={onBound} onChanged={onChanged} onClose={onClose} share={share} />;
 }
 
 const KIND_ICON = { docx: FileText, xlsx: FileSpreadsheet, pptx: Presentation } as const;
@@ -231,6 +276,7 @@ export function XsOfficeHome({ kind, client, parentStoreId, onBrowse, refreshKey
                   <li key={f.storeId}>
                     <button
                       type="button"
+                      data-xs-office-file=""
                       onClick={() => open({ mode: "open", storeId: f.storeId, name: f.name })}
                       className="flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
                     >

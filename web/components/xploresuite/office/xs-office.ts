@@ -69,28 +69,130 @@ export function useXsOfficeStatus(upstream: WopiStatus | null): WopiStatus | nul
 
 export type OfficeTarget =
   | { mode: "open"; storeId: string; name?: string }
-  | { mode: "new"; ext: OfficeExt; name: string; parentStoreId: string | null };
+  | { mode: "new"; ext: OfficeExt; name: string; parentStoreId: string | null; requestId?: string };
+
+/**
+ * A new file on its way (one per click on New): shown in its folder's list at once, "Creating…",
+ * until the server has it ("created", then the real row takes over) or it failed (removed).
+ */
+export interface PendingCreate {
+  requestId: string;
+  name: string;
+  ext: OfficeExt;
+  parentStoreId: string | null;
+  startedAt: number;
+  /** Set when the server made it: the real node's store id and name (a clash gives "name (2)"). */
+  created?: { storeId: string; name: string; size: number; blobId: string; modified?: string };
+}
+
+/** The id a pending row carries in Files' list (never a server id: those have no colon prefix like this). */
+export const PENDING_ID_PREFIX = "xs-pending:";
+export function isXsPendingId(id: string | null | undefined): boolean {
+  return typeof id === "string" && id.startsWith(PENDING_ID_PREFIX);
+}
 
 interface OfficeState {
   target: OfficeTarget | null;
   /** Bumped when the editor saved or made a file, so Files lists again. */
   changes: number;
+  /** A new file is being made (from the click until the server answered): a second New waits. */
+  creating: boolean;
+  pending: PendingCreate[];
   open(target: OfficeTarget): void;
   close(): void;
   changed(): void;
+  setCreating(creating: boolean): void;
+  addPending(p: PendingCreate): void;
+  resolvePending(requestId: string, created: NonNullable<PendingCreate["created"]>): void;
+  removePending(requestId: string): void;
 }
 
-export const useXsOfficeStore = create<OfficeState>((set) => ({
+let requestSeq = 0;
+function nextRequestId(): string {
+  requestSeq += 1;
+  return `${Date.now().toString(36)}-${requestSeq}`;
+}
+
+export const useXsOfficeStore = create<OfficeState>((set, get) => ({
   target: null,
   changes: 0,
-  open: (target) => set({ target }),
-  close: () => set({ target: null }),
+  creating: false,
+  pending: [],
+  open: (target) => {
+    // A double click on New, or New again while the first is still being made: one file only.
+    if (target.mode === "new" && get().creating) return;
+    if (target.mode === "open" && isXsPendingId(target.storeId)) return;
+    if (target.mode === "new") {
+      set({ target: { ...target, requestId: target.requestId ?? nextRequestId() }, creating: true });
+    } else {
+      set({ target, creating: false });
+    }
+  },
+  close: () => set({ target: null, creating: false }),
   changed: () => set((s) => ({ changes: s.changes + 1 })),
+  setCreating: (creating) => set({ creating }),
+  addPending: (p) => set((s) => ({ pending: [...s.pending.filter((x) => x.requestId !== p.requestId), p] })),
+  resolvePending: (requestId, created) =>
+    set((s) => ({ pending: s.pending.map((x) => (x.requestId === requestId ? { ...x, created } : x)) })),
+  removePending: (requestId) => set((s) => ({ pending: s.pending.filter((x) => x.requestId !== requestId) })),
 }));
 
 /** Open a Files node in the editor. */
 export function openInXsOffice(storeId: string, name?: string): void {
   useXsOfficeStore.getState().open({ mode: "open", storeId, name });
+}
+
+// ---- file names: the header's inline rename and the editor's File > Rename ----
+
+/** Characters no file name may hold here, whatever the server publishes (a path, a shell, Windows). */
+const ALWAYS_FORBIDDEN = new Set(["/", "\\"]);
+const PORTABLE_FORBIDDEN = new Set([":", "*", "?", "\"", "<", ">", "|"]);
+
+export type NameCheck = { ok: true; name: string } | { ok: false; message: string };
+
+/**
+ * The full name for `input` (what the user typed, with or without the extension) of a file with
+ * extension `ext`: trimmed, the extension kept (typing another one does not change the format),
+ * refused when empty, "." / "..", with a forbidden or control character, too long, reserved by the
+ * server (`rules`), or the name of another file of the folder (`siblings`, case-insensitive).
+ */
+export function checkOfficeName(
+  input: string,
+  ext: string,
+  options: { rules?: { forbiddenChars: string; forbiddenNames: string[]; maxNameBytes: number } | null; siblings?: string[]; current?: string } = {},
+): NameCheck {
+  let stem = input.replace(/\s+/g, " ").trim();
+  const suffix = ext ? `.${ext}` : "";
+  if (suffix && stem.toLowerCase().endsWith(suffix.toLowerCase())) stem = stem.slice(0, -suffix.length).trimEnd();
+  if (!stem) return { ok: false, message: "Enter a name." };
+  if (stem === "." || stem === "..") return { ok: false, message: "This name cannot be used." };
+  if (stem.endsWith(".")) return { ok: false, message: "A name cannot end with a dot." };
+  const name = stem + suffix;
+  const chars = [...name];
+  if (chars.some((c) => { const n = c.codePointAt(0) ?? 0; return n < 0x20 || (n >= 0x7f && n <= 0x9f); })) {
+    return { ok: false, message: "The name has a character that cannot be used." };
+  }
+  const serverForbidden = options.rules?.forbiddenChars ?? "";
+  const bad = [...new Set(chars.filter((c) => ALWAYS_FORBIDDEN.has(c) || PORTABLE_FORBIDDEN.has(c) || serverForbidden.includes(c)))];
+  if (bad.length) return { ok: false, message: `A name cannot contain ${bad.join(" ")}` };
+  const maxBytes = options.rules?.maxNameBytes ?? 255;
+  if (new TextEncoder().encode(name).length > maxBytes) return { ok: false, message: "The name is too long." };
+  const reserved = options.rules?.forbiddenNames ?? [];
+  const lowerStem = stem.split(".")[0].toLowerCase();
+  if (reserved.some((r) => r.toLowerCase() === name.toLowerCase() || r.toLowerCase() === lowerStem)) {
+    return { ok: false, message: "This name is reserved. Choose another." };
+  }
+  const current = options.current?.toLowerCase();
+  if (options.siblings?.some((s) => s.toLowerCase() === name.toLowerCase() && s.toLowerCase() !== current)) {
+    return { ok: false, message: `There is already a file named ${name} here.` };
+  }
+  return { ok: true, name };
+}
+
+/** The name without its extension (what the header lets the user edit). */
+export function stemOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
 }
 
 /**

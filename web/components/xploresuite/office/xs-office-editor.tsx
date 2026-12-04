@@ -2,64 +2,45 @@
 "use client";
 
 /**
- * XploreSuite office editor inside Files. The page under the XploreSuite bar holds a slim file bar
- * (back to Files, name, save state) and the editor (ibisOffice, /office/index.html?host=1 in an
- * iframe of this same origin) connected with ibisOffice's host interface (attachIframe): the editor
- * edits, this page keeps the file. Bytes come from and go to Files over JMAP with the user's own
- * session (xs-office-jmap.ts); a save never overwrites a newer version (conflict -> save as a copy or
- * reload); edits survive a lost connection or an ended session (xs-office-drafts.ts).
+ * XploreSuite office editor inside Files. The page under the XploreSuite bar holds the one document
+ * header (back to Files, the name, the save state, the editor's controls, share, download:
+ * xs-office-header.tsx) and the editor (/office/index.html?host=1, same origin), which is the page's
+ * one warm editor lent to this document (xs-office-frame-pool.ts): it is laid over the region below
+ * the header and loads the document with handle.load. The editor edits, this page keeps the file.
+ * Bytes come from and go to Files over JMAP with the user's own session (xs-office-jmap.ts); a save
+ * never overwrites a newer version (conflict -> save as a copy or reload); edits survive a lost
+ * connection or an ended session (xs-office-drafts.ts).
+ *
+ * A new file is made from the engine's blank document (/office/templates/blank.<ext>) in one JMAP
+ * request while the editor gets ready: its row shows in Files at once ("Creating…"), the editor
+ * region at once shows that it is being made.
  */
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Check, CloudOff, Download, Loader2, Lock, RefreshCw } from "@/components/icons";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Download, Loader2, LogIn, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { ShareCollectionDialog } from "@/components/settings/share-collection-dialog";
 import { useStrictestDevices } from "@/hooks/use-device-policy";
 import { registerComposeFlush } from "@/lib/compose-flush-registry";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
+import type { FileNodeRights } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import {
-  KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, XS_OFFICE_URL, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, xsShell,
-  type OfficeTarget,
+  KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, checkOfficeName, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, useXsOfficeStore, xsShell,
+  type OfficeExt, type OfficeTarget,
 } from "./xs-office";
 import {
-  OfficeFileError, classify, createOfficeFile, downloadOfficeBytes, getOfficeNode, saveOfficeBytes,
+  OfficeFileError, classify, createOfficeFile, downloadOfficeBytes, getOfficeNode, getOfficeShareWith, renameOfficeFile, saveOfficeBytes,
   type OfficeFailureReason, type OfficeNodeInfo,
 } from "./xs-office-jmap";
 import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-drafts";
-
-// ---- the editor's host interface (office/www/office-host.d.ts), the part used here ----
-interface HostFailure { ok: false; reason: OfficeFailureReason | "locked" | "exists"; message?: string; offerSaveAs?: boolean; silent?: boolean }
-type IbisEvent =
-  | { type: "ready" }
-  | { type: "loaded"; name: string; kind: "docx" | "xlsx" | "pptx" }
-  | { type: "dirty"; dirty: boolean }
-  | { type: "documentChanged"; source: "local" | "host" | "new" }
-  | { type: "saved"; trigger: string }
-  | { type: "closeRequested" }
-  | { type: "download"; name: string; bytes: ArrayBuffer }
-  | { type: "error"; message: string };
-interface IbisHandle {
-  load(doc: { name: string; bytes: ArrayBuffer; version: string; readOnly?: boolean; readOnlyMessage?: string; bound?: boolean }): Promise<void>;
-  setReadOnly(readOnly: boolean, message?: string): void;
-  notify(notice: { level: "info" | "warn" | "error"; message: string; id?: string } | null): void;
-  snapshot(): Promise<{ name: string; bytes: ArrayBuffer }>;
-  destroy(): void;
-}
-interface HostModule {
-  attachIframe(iframe: HTMLIFrameElement, init: Record<string, unknown>): Promise<IbisHandle>;
-}
-
-let hostModule: Promise<HostModule> | null = null;
-function loadHostModule(): Promise<HostModule> {
-  hostModule ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${XS_OFFICE_URL}office-host.js`) as Promise<HostModule>)
-    .catch((e) => {
-      hostModule = null;
-      throw e;
-    });
-  return hostModule;
-}
+import {
+  acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type IbisEvent, type Lease, type SessionHost,
+} from "./xs-office-frame-pool";
+import { blankTemplate } from "./xs-office-templates";
+import { XsOfficeHeader, type SaveState } from "./xs-office-header";
 
 const READ_ONLY_SHARED = "This file is shared with you read-only. You can download a copy.";
 const READ_ONLY_ODF = "OpenDocument files open read-only here. Download the file to keep a copy.";
@@ -69,17 +50,9 @@ const DRAFT_EVERY_MS = 60_000;
 const SAVE_KEY_WAIT_MS = 2_000;
 
 type Phase =
-  | { kind: "starting"; loaded?: number; total?: number }
+  | { kind: "starting"; step: "creating" | "opening"; loaded?: number; total?: number }
   | { kind: "ready" }
   | { kind: "failed"; reason: OfficeFailureReason | "tooBig" | "unsupported" | "editor"; message: string };
-
-type SaveState =
-  | { kind: "clean" }
-  | { kind: "dirty" }
-  | { kind: "saving" }
-  | { kind: "saved"; at: Date }
-  | { kind: "offline"; message: string }
-  | { kind: "error"; message: string };
 
 type Ask =
   | { kind: "conflict"; bytes: ArrayBuffer }
@@ -90,9 +63,6 @@ type Ask =
 
 function mb(n: number): string {
   return `${(n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0)} MB`;
-}
-function time(d: Date): string {
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 function copyName(name: string, suffix: string): string {
   const dot = name.lastIndexOf(".");
@@ -108,41 +78,74 @@ function saveBlob(name: string, bytes: ArrayBuffer): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+/** Marks for the timing test and the browser's performance panel (xs-office:<what>). */
+function mark(what: string): void {
+  try {
+    performance.mark(`xs-office:${what}`);
+  } catch {
+    /* no performance API */
+  }
+}
+function isAbort(e: unknown): boolean {
+  return e instanceof DOMException && e.name === "AbortError";
+}
+
+/** The editor's options of this page (who works, what the device policy allows): the warm editor is started with them. */
+export function useXsOfficeEditorOptions(): Record<string, unknown> {
+  const downloadsOff = useStrictestDevices().noDownloads;
+  const userName = useAccountStore((s) => {
+    const a = s.accounts.find((x) => x.id === s.activeAccountId);
+    return a?.label || a?.username || "";
+  });
+  return useMemo(() => buildEditorOptions({ userName, downloadsOff, sourceUrl: xsShell()?.tokens?.sourceUrl }), [userName, downloadsOff]);
+}
+
+export interface XsOfficeShareProps {
+  ownAccountId: string;
+  share(storeId: string, principalId: string, rights: FileNodeRights | null): Promise<void>;
+  /** Someone new can see it: Files offers to tell them. */
+  shared?(storeId: string, name: string, principalId: string): void;
+}
 
 export interface XsOfficeEditorProps {
   target: OfficeTarget;
   client: IJMAPClient;
   /** The editor bound to a node (opened, or made by "new"): the page's address names it. */
   onBound(info: OfficeNodeInfo): void;
-  /** Files should list again (a save, a new file, a copy). */
+  /** Files should list again (a save, a new file, a copy, a rename). */
   onChanged(): void;
   onClose(): void;
+  /** Sharing from the header (Files' own share dialog); absent: no Share button. */
+  share?: XsOfficeShareProps;
 }
 
-export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: XsOfficeEditorProps) {
+export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, share }: XsOfficeEditorProps) {
   const titleId = useId();
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const handleRef = useRef<IbisHandle | null>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const leaseRef = useRef<Lease | null>(null);
   const infoRef = useRef<OfficeNodeInfo | null>(null);
   const versionRef = useRef<string>("");
   const dirtyRef = useRef(false);
+  /** What the editor itself last said about unsaved changes (a released editor with some is not reused). */
+  const engineDirtyRef = useRef(false);
   const readOnlyRef = useRef(false);
   const saveCalledRef = useRef(0);
   const [attempt, setAttempt] = useState(0);
-  const [phase, setPhase] = useState<Phase>({ kind: "starting" });
+  const [phase, setPhase] = useState<Phase>({ kind: "starting", step: target.mode === "new" ? "creating" : "opening" });
   const [save, setSave] = useState<SaveState>({ kind: "clean" });
   const [info, setInfo] = useState<OfficeNodeInfo | null>(null);
   const [readOnly, setReadOnly] = useState(false);
   const [ask, setAsk] = useState<Ask>(null);
   const [busy, setBusy] = useState(false);
+  const [chrome, setChrome] = useState<ChromeState | null>(null);
+  const [canCommand, setCanCommand] = useState(false);
+  const [shareWith, setShareWith] = useState<Record<string, FileNodeRights> | null | undefined>(undefined);
   const downloadsOff = useStrictestDevices().noDownloads;
-  const userName = useAccountStore((s) => {
-    const a = s.accounts.find((x) => x.id === s.activeAccountId);
-    return a?.label || a?.username || "";
-  });
+  const editorOptions = useXsOfficeEditorOptions();
 
   const name = info?.name ?? (target.mode === "open" ? target.name : target.name) ?? "";
   const kind = KIND_OF_EXT[extOf(name)];
+  const creating = target.mode === "new" && !info && phase.kind === "starting";
 
   const bind = useCallback((next: OfficeNodeInfo) => {
     infoRef.current = next;
@@ -166,7 +169,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
   // ---- keep unsaved edits in this browser ----
   const keepDraft = useCallback(async (bytes?: ArrayBuffer): Promise<boolean> => {
     const current = infoRef.current;
-    const handle = handleRef.current;
+    const handle = leaseRef.current?.handle;
     if (!current || readOnlyRef.current) return false;
     try {
       const data = bytes ?? (handle ? (await handle.snapshot()).bytes : null);
@@ -197,7 +200,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
       switch (err.reason) {
         case "conflict":
           void keepDraft(bytes);
-          setSave({ kind: "error", message: "Not saved: someone else changed this file." });
+          setSave({ kind: "conflict", message: "Not saved: someone else changed this file." });
           setAsk({ kind: "conflict", bytes });
           break;
         case "network":
@@ -213,7 +216,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
         case "noPermission":
           readOnlyRef.current = true;
           setReadOnly(true);
-          handleRef.current?.setReadOnly(true, err.message);
+          leaseRef.current?.handle.setReadOnly(true, err.message);
           setSave({ kind: "error", message: err.message });
           break;
         default:
@@ -221,13 +224,13 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
           setSave({ kind: "error", message: err.message });
       }
       // The page shows these itself (dialog, status, read-only bar): the editor stays quiet (`silent`).
-      return { ok: false, reason: err.reason, message: err.message, offerSaveAs: false, silent: true };
+      return { ok: false, reason: err.reason === "exists" ? "other" : err.reason, message: err.message, offerSaveAs: false, silent: true };
     }
   }, [client, keepDraft, onChanged]);
 
   /** Save from this page: the snapshot of the document, through saveBytes. */
   const saveSnapshot = useCallback(async (): Promise<boolean> => {
-    const handle = handleRef.current;
+    const handle = leaseRef.current?.handle;
     if (!handle) return false;
     try {
       const { bytes } = await handle.snapshot();
@@ -244,7 +247,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
    * Save shortcut, pressed into it. When the editor does not take it, this page saves itself.
    */
   const requestSave = useCallback(async () => {
-    const frame = iframeRef.current;
+    const frame = leaseRef.current?.iframe;
     const before = saveCalledRef.current;
     try {
       const doc = frame?.contentDocument;
@@ -263,21 +266,54 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
     if (saveCalledRef.current === before) await saveSnapshot();
   }, [saveSnapshot]);
 
-  // ---- start: connect the editor, fetch the file, hand it over ----
+  // ---- names: the header's inline rename and the editor's File > Rename, one function ----
+  const checkName = useCallback((input: string) => {
+    const current = infoRef.current;
+    const ext = extOf(current?.name ?? name);
+    const rules = client.getFileNameRules?.(current?.accountId) ?? null;
+    return checkOfficeName(input, ext, { rules, current: current?.name });
+  }, [client, name]);
+
+  const rename = useCallback(async (requested: string): Promise<string> => {
+    const current = infoRef.current;
+    if (!current) throw new OfficeFileError("other", "The document is not tied to a file yet.");
+    const check = checkName(requested);
+    if (!check.ok) throw new OfficeFileError("other", check.message);
+    if (check.name === current.name) return current.name;
+    const stored = await renameOfficeFile(client, current.storeId, check.name);
+    const next = { ...(infoRef.current ?? current), name: stored };
+    infoRef.current = next;
+    setInfo(next);
+    leaseRef.current?.handle.setName?.(stored);
+    onChanged();
+    return stored;
+  }, [checkName, client, onChanged]);
+
+  const renameFromHeader = useCallback(async (requested: string) => {
+    try {
+      await rename(requested);
+    } catch (e) {
+      throw new Error(classify(e).message);
+    }
+  }, [rename]);
+
+  // ---- start: the warm editor, the file (made or fetched), the document handed over ----
   useEffect(() => {
     let cancelled = false;
-    const frame = iframeRef.current;
-    if (!frame) return;
-    setPhase({ kind: "starting" });
+    const abort = new AbortController();
+    const isNew = target.mode === "new" && !infoRef.current;
+    setPhase({ kind: "starting", step: isNew ? "creating" : "opening" });
     setSave({ kind: "clean" });
+    setChrome(null);
     dirtyRef.current = false;
+    engineDirtyRef.current = false;
 
-    const host = {
-      saveFile: async (req: { bytes: ArrayBuffer; baseVersion: string; trigger: string }) => {
+    const host: SessionHost = {
+      saveFile: async (req) => {
         saveCalledRef.current += 1;
         return saveBytes(req.bytes);
       },
-      saveFileAs: async (req: { kind: "saveAs" | "export" | "copy"; folderId?: string; name: string; bytes: ArrayBuffer }) => {
+      saveFileAs: async (req) => {
         try {
           const parent = infoRef.current?.parentStoreId ?? (target.mode === "new" ? target.parentStoreId : null);
           const made = await createOfficeFile(client, parent, req.name, mimeOf(req.name), req.bytes);
@@ -289,7 +325,20 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
           return { ok: false, reason: err.reason, message: err.message };
         }
       },
-      openUrl: async (req: { url: string }) => {
+      renameFile: async (req) => {
+        try {
+          const current = infoRef.current;
+          // The editor may send the stem only: the extension never changes.
+          const ext = extOf(current?.name ?? "");
+          const wanted = ext && extOf(req.name) !== ext ? `${req.name}.${ext}` : req.name;
+          const stored = await rename(wanted);
+          return { ok: true, name: stored, version: versionRef.current };
+        } catch (e) {
+          const err = classify(e);
+          return { ok: false, reason: err.reason, message: err.message };
+        }
+      },
+      openUrl: async (req) => {
         if (!/^(https?:|mailto:)/i.test(req.url)) return { ok: false, reason: "other", message: "This link cannot be opened." };
         window.open(req.url, "_blank", "noopener,noreferrer");
         return { ok: true };
@@ -298,103 +347,123 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
     const onEvent = (event: IbisEvent) => {
       if (cancelled) return;
       if (event.type === "dirty") {
+        engineDirtyRef.current = event.dirty;
         dirtyRef.current = event.dirty;
-        if (event.dirty) setSave((s) => (s.kind === "offline" || s.kind === "error" ? s : { kind: "dirty" }));
+        if (event.dirty) setSave((s) => (s.kind === "offline" || s.kind === "error" || s.kind === "conflict" ? s : { kind: "dirty" }));
+      } else if (event.type === "chrome") {
+        setChrome(event.state);
       } else if (event.type === "download" && !downloadsOff) {
         saveBlob(event.name, event.bytes);
       } else if (event.type === "error") {
-        setPhase((p) => (p.kind === "ready" ? p : { kind: "failed", reason: "editor", message: event.message || "The editor could not open this file." }));
+        setPhase((p) => (p.kind === "ready" && event.message !== "The editor stopped unexpectedly." ? p : { kind: "failed", reason: "editor", message: event.message || "The editor could not open this file." }));
+        if (event.message === "The editor stopped unexpectedly.") leaseRef.current?.release({ discard: true });
       }
     };
 
-    const connect = (async () => {
-      const mod = await loadHostModule();
-      return mod.attachIframe(frame, {
-        connectTimeoutSeconds: 180,
-        options: {
-          locale: "en",
-          user: userName ? { name: userName } : undefined,
-          sourceUrl: xsShell()?.tokens?.sourceUrl,
-          ui: { startWindow: false, closeButton: false, downloadButton: !downloadsOff, fontSetupPrompt: false },
-          features: { localFiles: false, fontDownload: false, print: !downloadsOff, export: downloadsOff ? false : ["pdf"] },
-        },
-        host,
-        onEvent,
-      });
-    })();
+    // The editor gets ready while the file is made or fetched.
+    const leaseP = acquireEditor(editorOptions, { host, onEvent }, abort.signal);
+    leaseP.then((lease) => {
+      if (cancelled) lease.release({ discard: engineDirtyRef.current });
+      else mark("editor-ready");
+    }, () => undefined);
+
+    /** Hand the document to the editor and lay it over the region. */
+    const showDocument = async (doc: { name: string; bytes: ArrayBuffer; version: string; readOnly?: boolean; readOnlyMessage?: string }) => {
+      const lease = await leaseP;
+      if (cancelled) return false;
+      leaseRef.current = lease;
+      setCanCommand(lease.capabilities.command);
+      await lease.handle.load(doc);
+      if (cancelled) return false;
+      engineDirtyRef.current = false;
+      if (slotRef.current) lease.show(slotRef.current);
+      setPhase({ kind: "ready" });
+      mark("loaded");
+      lease.focus();
+      return true;
+    };
 
     (async () => {
+      const store = useXsOfficeStore.getState();
+      const requestId = target.mode === "new" ? target.requestId ?? `r${Date.now()}` : "";
       try {
-        if (target.mode === "open") {
-          if (target.name && !isOfficeName(target.name)) {
-            throw Object.assign(new OfficeFileError("other", "This kind of file does not open in the editor."), { unsupported: true });
-          }
-          const node = await getOfficeNode(client, target.storeId);
-          if (cancelled) return;
-          if (!isOfficeName(node.name)) {
-            infoRef.current = node;
-            setInfo(node);
-            setPhase({ kind: "failed", reason: "unsupported", message: `${node.name} does not open in the editor. Download it instead.` });
-            return;
-          }
-          if (node.size > MAX_OPEN_BYTES) {
-            infoRef.current = node;
-            setInfo(node);
-            setPhase({ kind: "failed", reason: "tooBig", message: `${node.name} is ${mb(node.size)}, too large to edit in the browser (up to ${mb(MAX_OPEN_BYTES)}). Download it instead.` });
-            return;
-          }
-          bind(node);
-          const viewOnly = !isEditableName(node.name);
-          readOnlyRef.current = viewOnly || !node.canWrite;
-          setReadOnly(readOnlyRef.current);
-          setPhase({ kind: "starting", loaded: 0, total: node.size });
-          const bytes = await downloadOfficeBytes(client, node, (loaded, total) => {
-            if (!cancelled) setPhase({ kind: "starting", loaded, total });
+        if (isNew && target.mode === "new") {
+          const fileName = target.name || UNTITLED[target.ext];
+          store.addPending({ requestId, name: fileName, ext: target.ext, parentStoreId: target.parentStoreId, startedAt: Date.now() });
+          mark("row");
+          // Made even when the page closed meanwhile (the click asked for a file, and Files lists
+          // it); one create per click, however often this effect runs.
+          const { made, blank } = await createOnce(requestId, async () => {
+            let bytes = await blankTemplate(target.ext);
+            // An office bundle without blank templates: the engine makes the empty document.
+            bytes ??= await blankFromEngine(target.ext as OfficeExt, editorOptions);
+            const node = await createOfficeFile(client, target.parentStoreId, fileName, mimeOf(fileName), bytes.slice(0));
+            mark("created");
+            useXsOfficeStore.getState().resolvePending(requestId, { storeId: node.storeId, name: node.name, size: node.size, blobId: node.blobId, modified: node.modified });
+            finishCreating(requestId);
+            onChanged();
+            return { made: node, blank: bytes };
           });
-          const handle = await connect;
-          if (cancelled) return handle.destroy();
-          handleRef.current = handle;
-          await handle.load({
-            name: node.name, bytes, version: node.blobId,
-            readOnly: readOnlyRef.current,
-            readOnlyMessage: viewOnly ? READ_ONLY_ODF : !node.canWrite ? READ_ONLY_SHARED : undefined,
-          });
-          if (cancelled) return;
-          setPhase({ kind: "ready" });
-          if (!readOnlyRef.current) {
-            const draft = await getDraft(node.storeId);
-            if (draft && !cancelled) setAsk({ kind: "restore", draft, sameBase: draft.baseVersion === node.blobId });
-          }
-        } else {
-          // A new file: the editor makes the empty document (its own blank, the app's defaults),
-          // which is saved into the folder at once and then edited as any file.
-          const handle = await connect;
-          if (cancelled) return handle.destroy();
-          handleRef.current = handle;
-          let blank: ArrayBuffer | null = null;
-          for (let i = 0; i < 100 && !blank && !cancelled; i++) {
-            try {
-              blank = (await handle.snapshot()).bytes;
-            } catch {
-              await new Promise((r) => setTimeout(r, 300));
-            }
-          }
-          if (cancelled) return;
-          if (!blank) throw new OfficeFileError("other", "The editor did not start a new document.");
-          const made = await createOfficeFile(client, target.parentStoreId, target.name || UNTITLED[target.ext], mimeOf(target.name || UNTITLED[target.ext]), blank);
           if (cancelled) return;
           bind(made);
-          onChanged();
-          await handle.load({ name: made.name, bytes: blank, version: made.blobId });
-          if (cancelled) return;
-          setPhase({ kind: "ready" });
+          readOnlyRef.current = false;
+          setReadOnly(false);
+          await showDocument({ name: made.name, bytes: blank.slice(0), version: made.blobId });
+          return;
         }
-      } catch (e) {
+
+        const storeId = target.mode === "open" ? target.storeId : infoRef.current!.storeId;
+        if (target.mode === "open" && target.name && !isOfficeName(target.name)) {
+          throw Object.assign(new OfficeFileError("other", "This kind of file does not open in the editor."), { unsupported: true });
+        }
+        const node = await getOfficeNode(client, storeId);
         if (cancelled) return;
+        if (!isOfficeName(node.name)) {
+          infoRef.current = node;
+          setInfo(node);
+          setPhase({ kind: "failed", reason: "unsupported", message: `${node.name} does not open in the editor. Download it instead.` });
+          return;
+        }
+        if (node.size > MAX_OPEN_BYTES) {
+          infoRef.current = node;
+          setInfo(node);
+          setPhase({ kind: "failed", reason: "tooBig", message: `${node.name} is ${mb(node.size)}, too large to edit in the browser (up to ${mb(MAX_OPEN_BYTES)}). Download it instead.` });
+          return;
+        }
+        bind(node);
+        const viewOnly = !isEditableName(node.name);
+        readOnlyRef.current = viewOnly || !node.canWrite;
+        setReadOnly(readOnlyRef.current);
+        setPhase({ kind: "starting", step: "opening", loaded: 0, total: node.size });
+        const bytes = await downloadOfficeBytes(client, node, (loaded, total) => {
+          if (!cancelled) setPhase({ kind: "starting", step: "opening", loaded, total });
+        }, abort.signal);
+        if (cancelled) return;
+        const shown = await showDocument({
+          name: node.name, bytes, version: node.blobId,
+          readOnly: readOnlyRef.current,
+          readOnlyMessage: viewOnly ? READ_ONLY_ODF : !node.canWrite ? READ_ONLY_SHARED : undefined,
+        });
+        if (!shown || readOnlyRef.current) return;
+        const draft = await getDraft(node.storeId);
+        if (draft && !cancelled) setAsk({ kind: "restore", draft, sameBase: draft.baseVersion === node.blobId });
+      } catch (e) {
+        if (requestId && !infoRef.current) {
+          useXsOfficeStore.getState().removePending(requestId);
+          finishCreating(requestId);
+        }
+        if (cancelled || isAbort(e)) return;
+        leaseRef.current?.hide();
         const unsupported = (e as { unsupported?: boolean })?.unsupported;
         const reason = (e as { reason?: string })?.reason;
-        if (typeof reason === "string" && ["originMismatch", "loaderTimeout", "helloTimeout", "connectTimeout", "protocolMismatch", "refused"].includes(reason)) {
-          setPhase({ kind: "failed", reason: "editor", message: "The editor did not start. Check your connection and try again." });
+        const editorFailed = !(e instanceof OfficeFileError) && (
+          (typeof reason === "string" && ["originMismatch", "loaderTimeout", "helloTimeout", "connectTimeout", "protocolMismatch", "refused"].includes(reason))
+          || /editor/i.test(e instanceof Error ? e.message : ""));
+        if (editorFailed) {
+          // Not reusable: the next try starts a fresh editor.
+          leaseRef.current?.release({ discard: true });
+          leaseRef.current = null;
+          setPhase({ kind: "failed", reason: "editor", message: e instanceof Error && e.message ? e.message : "The editor did not start. Check your connection and try again." });
           return;
         }
         const err = classify(e);
@@ -404,8 +473,11 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
 
     return () => {
       cancelled = true;
-      void connect.then((h) => h.destroy()).catch(() => undefined);
-      handleRef.current = null;
+      abort.abort();
+      const lease = leaseRef.current;
+      leaseRef.current = null;
+      // Hidden and kept warm for the next document; not when it holds changes nobody saved.
+      lease?.release({ discard: engineDirtyRef.current });
     };
     // `attempt` restarts everything (Try again); the target is fixed for the life of this editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -413,9 +485,10 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
 
   // ---- an ending session saves first (the webmail's own sign-out flush), then keeps a copy ----
   useEffect(() => registerComposeFlush(async () => {
-    if (!dirtyRef.current || readOnlyRef.current || !handleRef.current) return;
-    const { bytes } = await handleRef.current.snapshot();
-    await putDraft({ key: infoRef.current!.storeId, name: infoRef.current!.name, baseVersion: versionRef.current, bytes, savedAt: Date.now() });
+    const handle = leaseRef.current?.handle;
+    if (!dirtyRef.current || readOnlyRef.current || !handle || !infoRef.current) return;
+    const { bytes } = await handle.snapshot();
+    await putDraft({ key: infoRef.current.storeId, name: infoRef.current.name, baseVersion: versionRef.current, bytes, savedAt: Date.now() });
     const r = await saveBytes(bytes);
     if (!r.ok) throw new Error(r.message || "not saved");
   }), [saveBytes]);
@@ -474,13 +547,14 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
     if (!current) return;
     setBusy(true);
     try {
-      const made = await createOfficeFile(client, current.parentStoreId, copyName(current.name, suffix), current.type || mimeOf(current.name), bytes);
+      const made = await createOfficeFile(client, current.parentStoreId, copyName(current.name, suffix), current.type || mimeOf(current.name), bytes.slice(0));
       void deleteDraft(current.storeId);
       bind(made);
       readOnlyRef.current = false;
       setReadOnly(false);
-      await handleRef.current?.load({ name: made.name, bytes, version: made.blobId });
+      await leaseRef.current?.handle.load({ name: made.name, bytes, version: made.blobId });
       dirtyRef.current = false;
+      engineDirtyRef.current = false;
       setSave({ kind: "saved", at: new Date() });
       onChanged();
       setAsk(null);
@@ -500,8 +574,9 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
       const bytes = await downloadOfficeBytes(client, node);
       bind(node);
       void deleteDraft(node.storeId);
-      await handleRef.current?.load({ name: node.name, bytes, version: node.blobId, readOnly: readOnlyRef.current });
+      await leaseRef.current?.handle.load({ name: node.name, bytes, version: node.blobId, readOnly: readOnlyRef.current });
       dirtyRef.current = false;
+      engineDirtyRef.current = false;
       setSave({ kind: "clean" });
       setAsk(null);
     } catch (e) {
@@ -514,7 +589,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
   const restoreDraft = useCallback(async (draft: OfficeDraft) => {
     setBusy(true);
     try {
-      await handleRef.current?.load({ name: infoRef.current?.name ?? draft.name, bytes: draft.bytes, version: versionRef.current });
+      await leaseRef.current?.handle.load({ name: infoRef.current?.name ?? draft.name, bytes: draft.bytes.slice(0), version: versionRef.current });
       const r = await saveBytes(draft.bytes);
       if (r.ok) setAsk(null);
     } finally {
@@ -526,8 +601,9 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
     const current = infoRef.current;
     if (!current || downloadsOff) return;
     try {
-      if (handleRef.current && phase.kind === "ready") {
-        const snap = await handleRef.current.snapshot();
+      const handle = leaseRef.current?.handle;
+      if (handle && phase.kind === "ready") {
+        const snap = await handle.snapshot();
         saveBlob(current.name, snap.bytes);
       } else {
         await client.downloadBlob(current.blobId, current.name, current.type, current.accountId, { kind: "file" } as never);
@@ -537,77 +613,81 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
     }
   }, [client, downloadsOff, phase.kind]);
 
-  const iframeSrc = `${XS_OFFICE_URL}index.html?host=1&fd=0${target.mode === "new" ? `&new=${target.ext}` : ""}`;
+  const openShare = useCallback(async () => {
+    const current = infoRef.current;
+    if (!current) return;
+    try {
+      setShareWith((await getOfficeShareWith(client, current.storeId)) ?? null);
+    } catch {
+      setShareWith(null);
+    }
+  }, [client]);
+
+  const command = useCallback((id: string) => {
+    leaseRef.current?.handle.command?.(id);
+  }, []);
+
+  const own = !!info && info.accountId === (client.getFilesAccountId?.() ?? info.accountId);
+  const failedReason = phase.kind === "failed" ? phase.reason : null;
 
   return (
     <div
       role="region"
       aria-labelledby={titleId}
+      aria-busy={phase.kind === "starting" ? true : undefined}
       data-testid="xs-office-editor"
       data-phase={phase.kind}
+      data-step={phase.kind === "starting" ? phase.step : undefined}
       data-save={save.kind}
       data-readonly={readOnly ? "1" : "0"}
-      className="fixed inset-x-0 bottom-0 top-[var(--xs-bar-h,0px)] z-[55] flex flex-col bg-background"
+      className="fixed inset-x-0 bottom-0 top-[var(--xs-bar-h,0px)] z-[55] flex flex-col bg-(--xs-c-bg)"
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-secondary px-2">
-        <Button variant="ghost" size="xs" onClick={leave} aria-label="Back to Files" data-testid="xs-office-back">
-          <ArrowLeft aria-hidden="true" />
-          <span className="hidden sm:inline">Files</span>
-        </Button>
-        <span className="h-5 w-px bg-border" aria-hidden="true" />
-        <h2 id={titleId} className="min-w-0 truncate text-sm font-medium text-foreground" title={name}>{name || "Document"}</h2>
-        {readOnly && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" data-testid="xs-office-readonly">
-            <Lock className="h-3 w-3" aria-hidden="true" /> Read-only
-          </span>
-        )}
-        <div className="ms-auto flex items-center gap-2">
-          <SaveStatus save={save} readOnly={readOnly} />
-          {(save.kind === "offline" || save.kind === "error") && !readOnly && phase.kind === "ready" && (
-            <Button variant="outline" size="xs" onClick={() => void requestSave()} data-testid="xs-office-retry">
-              <RefreshCw aria-hidden="true" /> Retry
-            </Button>
-          )}
-          {!readOnly && phase.kind === "ready" && (save.kind === "dirty") && (
-            <Button variant="default" size="xs" onClick={() => void requestSave()} data-testid="xs-office-save">Save</Button>
-          )}
-          {!downloadsOff && info && (
-            <Button variant="ghost" size="icon-sm" onClick={() => void download()} aria-label="Download" title="Download">
-              <Download aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </div>
+      <XsOfficeHeader
+        titleId={titleId}
+        name={name || (target.mode === "new" ? UNTITLED[target.ext] : "")}
+        bound={!!info && phase.kind !== "failed"}
+        creating={creating}
+        readOnly={readOnly}
+        canRename={!!info && info.canWrite && isEditableName(info.name)}
+        save={save}
+        chrome={phase.kind === "ready" ? chrome : null}
+        canCommand={canCommand}
+        onCommand={command}
+        onBack={leave}
+        checkName={checkName}
+        onRename={renameFromHeader}
+        showRetry={(save.kind === "offline" || save.kind === "error") && !readOnly && phase.kind === "ready"}
+        onRetry={() => void requestSave()}
+        showSave={!readOnly && phase.kind === "ready" && save.kind === "dirty"}
+        onSave={() => void requestSave()}
+        canShare={!!share && own && phase.kind === "ready"}
+        onShare={() => void openShare()}
+        canDownload={!downloadsOff && !!info}
+        onDownload={() => void download()}
+      />
 
-      <div className="relative min-h-0 flex-1">
-        <iframe
-          ref={iframeRef}
-          key={attempt}
-          src={iframeSrc}
-          title={name ? `Editor: ${name}` : "Editor"}
-          className="h-full w-full border-0"
-          allow="clipboard-read; clipboard-write"
-          data-testid="xs-office-frame"
-        />
+      <div ref={slotRef} className="relative min-h-0 flex-1" data-testid="xs-office-slot">
         {phase.kind !== "ready" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background p-6">
+          <div className="absolute inset-0 flex items-center justify-center bg-(--xs-c-bg) p-6">
             {phase.kind === "starting" ? (
-              <div role="status" className="flex w-80 max-w-full flex-col items-center gap-3 text-sm text-muted-foreground">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-                <p>{target.mode === "new" ? "Creating a new file…" : `Opening ${name || "the file"}…`}</p>
+              <div role="status" className="flex w-80 max-w-full flex-col items-center gap-3 text-sm text-(--xs-c-muted)">
+                <Loader2 className="h-6 w-6 animate-spin text-(--xs-c-primary)" aria-hidden="true" />
+                <p>{phase.step === "creating" ? `Creating ${name || "a new file"}…` : `Opening ${name || "the file"}…`}</p>
                 {phase.total ? (
                   <>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={phase.total} aria-valuenow={phase.loaded ?? 0}>
-                      <div className="h-full bg-primary transition-all" style={{ width: `${Math.min(100, ((phase.loaded ?? 0) / phase.total) * 100)}%` }} />
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-(--xs-c-surface2)" role="progressbar" aria-label="Download" aria-valuemin={0} aria-valuemax={phase.total} aria-valuenow={phase.loaded ?? 0}>
+                      <div className="h-full bg-(--xs-c-primary) transition-all" style={{ width: `${Math.min(100, ((phase.loaded ?? 0) / phase.total) * 100)}%` }} />
                     </div>
                     <p className="text-xs tabular-nums">{mb(phase.loaded ?? 0)} / {mb(phase.total)}</p>
                   </>
                 ) : null}
               </div>
             ) : (
-              <div role="alert" className="flex max-w-md flex-col items-center gap-3 text-center" data-testid="xs-office-failed">
-                <AlertTriangle className="h-8 w-8 text-warning" aria-hidden="true" />
-                <p className="text-sm text-foreground">{phase.message}</p>
+              <div role="alert" className="flex max-w-md flex-col items-center gap-3 text-center" data-testid="xs-office-failed" data-reason={phase.reason}>
+                <AlertTriangle className="h-8 w-8 text-(--xs-c-warn-fg)" aria-hidden="true" />
+                <p className="text-sm text-(--xs-c-text)">
+                  {target.mode === "new" && !info ? `${name || "The new file"} was not created. ` : ""}{phase.message}
+                </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button variant="outline" size="sm" onClick={onClose}>Back to Files</Button>
                   {!downloadsOff && info && (
@@ -615,8 +695,12 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
                       <Download aria-hidden="true" /> Download
                     </Button>
                   )}
-                  {phase.reason !== "unsupported" && phase.reason !== "tooBig" && phase.reason !== "notFound" && (
-                    <Button variant="default" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                  {failedReason === "unauthorized" ? (
+                    <Button variant="default" size="sm" onClick={() => { saveRedirectAfterLogin(); redirectToLogin(); }} data-testid="xs-office-signin">
+                      <LogIn aria-hidden="true" /> Sign in again
+                    </Button>
+                  ) : failedReason !== "unsupported" && failedReason !== "tooBig" && failedReason !== "notFound" && (
+                    <Button variant="default" size="sm" onClick={() => setAttempt((n) => n + 1)} data-testid="xs-office-try-again">
                       <RefreshCw aria-hidden="true" /> Try again
                     </Button>
                   )}
@@ -626,6 +710,23 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
           </div>
         )}
       </div>
+
+      {shareWith !== undefined && share && info && (
+        <ShareCollectionDialog
+          client={client}
+          kind="file"
+          collectionName={info.name}
+          shareWith={shareWith}
+          ownAccountId={share.ownAccountId}
+          onShare={async (principalId, rights) => {
+            const added = !!rights && !shareWith?.[principalId];
+            await share.share(info.storeId, principalId, rights as FileNodeRights | null);
+            if (added) share.shared?.(info.storeId, info.name, principalId);
+            setShareWith((await getOfficeShareWith(client, info.storeId).catch(() => shareWith)) ?? null);
+          }}
+          onClose={() => setShareWith(undefined)}
+        />
+      )}
 
       <Dialog
         isOpen={ask?.kind === "conflict"}
@@ -644,7 +745,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
           </>
         }
       >
-        <p className="text-sm text-muted-foreground">&quot;Save as copy&quot; keeps your version next to theirs as a new file and goes on editing it.</p>
+        <p className="text-sm text-(--xs-c-muted)">&quot;Save as copy&quot; keeps your version next to theirs as a new file and goes on editing it.</p>
       </Dialog>
 
       <Dialog
@@ -668,7 +769,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
         ) : null}
       >
         {ask?.kind === "restore" && !ask.sameBase && (
-          <p className="text-sm text-muted-foreground">The file has been changed since, so they are saved next to it as a copy.</p>
+          <p className="text-sm text-(--xs-c-muted)">The file has been changed since, so they are saved next to it as a copy.</p>
         )}
       </Dialog>
 
@@ -686,7 +787,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
               setBusy(true);
               const ok = await saveSnapshot();
               setBusy(false);
-              if (ok) { dirtyRef.current = false; setAsk(null); onClose(); } else if (ask?.kind === "leave") setAsk((a) => (a?.kind === "leave" ? null : a));
+              if (ok) { dirtyRef.current = false; setAsk(null); onClose(); } else setAsk((a) => (a?.kind === "leave" ? null : a));
             })()}>
               {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null} Save
             </Button>
@@ -711,31 +812,21 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose }: 
   );
 }
 
-function SaveStatus({ save, readOnly }: { save: SaveState; readOnly: boolean }) {
-  if (readOnly) return null;
-  let body: React.ReactNode = null;
-  switch (save.kind) {
-    case "dirty":
-      body = <span className="text-muted-foreground">Unsaved changes</span>;
-      break;
-    case "saving":
-      body = <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Saving…</>;
-      break;
-    case "saved":
-      body = <><Check className="h-3.5 w-3.5 text-success" aria-hidden="true" /> Saved {time(save.at)}</>;
-      break;
-    case "offline":
-      body = <><CloudOff className="h-3.5 w-3.5 text-warning" aria-hidden="true" /> {save.message}</>;
-      break;
-    case "error":
-      body = <><AlertTriangle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" /> {save.message}</>;
-      break;
-    default:
-      body = null;
+const creates = new Map<string, Promise<{ made: OfficeNodeInfo; blank: ArrayBuffer }>>();
+/** The one create of a click: a second run of the starting effect (React's strict mode, a remount) waits for the first. A failed one may be tried again. */
+function createOnce(requestId: string, run: () => Promise<{ made: OfficeNodeInfo; blank: ArrayBuffer }>): Promise<{ made: OfficeNodeInfo; blank: ArrayBuffer }> {
+  let p = creates.get(requestId);
+  if (!p) {
+    p = run();
+    creates.set(requestId, p);
+    p.catch(() => creates.delete(requestId));
   }
-  return (
-    <span role="status" aria-live="polite" data-testid="xs-office-status" className="inline-flex max-w-[40vw] items-center gap-1.5 truncate text-xs text-muted-foreground">
-      {body}
-    </span>
-  );
+  return p;
+}
+
+/** The create of `requestId` is over: a New click is taken again (unless a later New already runs). */
+function finishCreating(requestId: string): void {
+  const s = useXsOfficeStore.getState();
+  if (!s.creating) return;
+  if (s.target === null || (s.target.mode === "new" && s.target.requestId === requestId) || s.target.mode === "open") s.setCreating(false);
 }

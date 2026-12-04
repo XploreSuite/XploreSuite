@@ -14,6 +14,9 @@ import { FilesSyncBadge } from "@/components/files-sync/files-sync-item";
 import type { SortDir, SortKey } from "@/components/files/files-header";
 import { TOUCH_HIT_AREA } from "@/components/ui/button";
 import { FILE_LIST_COLUMNS } from "./file-list-layout";
+// XploreSuite: a new office document shows in its folder at once, "Creating…", until the server has it.
+import { isXsPendingId } from "@/components/xploresuite/office/xs-office";
+import { XsPendingFileRow, XsPendingFileTile } from "@/components/xploresuite/office/xs-office-pending";
 
 export interface FileItemHandlers {
   /** Selection click (plain, Ctrl/Cmd, Shift) on the item body. */
@@ -186,7 +189,9 @@ export function FileListView({
         <SortHeader label={t("size")} column="size" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="hidden sm:block text-end" />
         <div role="columnheader" className="w-[4.75rem]"><span className="sr-only">{t("context_menu")}</span></div>
       </div>
-      {resources.map((resource) => (
+      {resources.map((resource) => isXsPendingId(resource.id) ? (
+        <XsPendingFileRow key={resource.id} resource={resource} className={LIST_COLUMNS} touch={touch} icon={<ResourceIcon resource={resource} size="sm" options={iconOptions} />} />
+      ) : (
         <FileListRow
           key={resource.id}
           resource={resource}
@@ -365,7 +370,9 @@ export function FileGridView({
         <div role="rowgroup" aria-label={t("files_heading")}>
           {folders.length > 0 && <h3 aria-hidden="true" className="text-xs font-medium text-muted-foreground mb-2 px-0.5">{t("files_heading")}</h3>}
           <div role="row" className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
-            {files.map((resource) => (
+            {files.map((resource) => isXsPendingId(resource.id) ? (
+              <XsPendingFileTile key={resource.id} resource={resource} icon={<ResourceIcon resource={resource} size="xl" options={iconOptions} />} />
+            ) : (
               <FileTile
                 key={resource.id}
                 resource={resource}
