@@ -18,8 +18,9 @@
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNodeRights } from "@/lib/jmap/types";
 import { findTrashFolder, trashSubtreeIds } from "@/lib/files-trash";
+import { acceptedFileName } from "@/lib/file-name-rules";
 
-export type OfficeFailureReason = "conflict" | "readOnly" | "noPermission" | "notFound" | "tooLarge" | "unauthorized" | "network" | "other";
+export type OfficeFailureReason = "conflict" | "readOnly" | "noPermission" | "notFound" | "exists" | "tooLarge" | "unauthorized" | "network" | "other";
 
 export class OfficeFileError extends Error {
   constructor(readonly reason: OfficeFailureReason, message: string) {
@@ -46,10 +47,16 @@ export interface OfficeNodeInfo {
 type MethodCall = [string, Record<string, unknown>, string];
 type MethodResponse = [string, Record<string, unknown> & { type?: string; description?: string }, string];
 interface Requester {
-  request(calls: MethodCall[], using?: string[]): Promise<{ methodResponses?: MethodResponse[] }>;
+  request(calls: MethodCall[], using?: string[], opts?: { networkOnly?: boolean }): Promise<{ methodResponses?: MethodResponse[] }>;
 }
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:filenode"];
+const BLOB_CAPABILITY = "urn:ietf:params:jmap:blob";
+const FILENODE_CAPABILITY = "urn:ietf:params:jmap:filenode";
+/** New files up to this size go inline (base64) in the one request that makes them; bigger ones are uploaded first. */
+const INLINE_UPLOAD_MAX = 4 * 1024 * 1024;
+/** Servers that ignore onExists refuse a clash: try "name (2)" ... up to this many. */
+const NAME_ATTEMPTS = 20;
 const NODE_PROPERTIES = ["id", "name", "blobId", "size", "type", "parentId", "myRights", "modified"];
 /** How many times a save re-checks when another change to the account's files raced it. */
 const STATE_RETRIES = 6;
@@ -129,32 +136,34 @@ async function inheritedRights(client: IJMAPClient, accountId: string, parentId:
   return readOnly;
 }
 
+/** A FileNode/get entry -> OfficeNodeInfo (null: not a file). */
+async function nodeInfo(client: IJMAPClient, accountId: string, node: Record<string, unknown> | undefined): Promise<OfficeNodeInfo | null> {
+  if (!node || typeof node.blobId !== "string" || typeof node.id !== "string") return null;
+  const parentId = typeof node.parentId === "string" ? node.parentId : null;
+  let rights = node.myRights as FileNodeRights | undefined;
+  if (!rights && accountId !== ownAccountId(client)) rights = await inheritedRights(client, accountId, parentId);
+  return {
+    storeId: toStoreId(client, accountId, node.id),
+    accountId,
+    id: node.id,
+    name: String(node.name ?? ""),
+    blobId: node.blobId,
+    size: typeof node.size === "number" ? node.size : 0,
+    type: String(node.type ?? node.mediaType ?? "application/octet-stream"),
+    parentStoreId: parentId === null ? null : toStoreId(client, accountId, parentId),
+    canWrite: canWrite(rights),
+    modified: typeof node.modified === "string" ? node.modified : undefined,
+  };
+}
+
 async function getNodeWithState(client: IJMAPClient, storeId: string): Promise<{ info: OfficeNodeInfo | null; state: string | null }> {
   const { accountId, id } = splitStoreId(client, storeId);
   const res = await requester(client).request([["FileNode/get", { accountId, ids: [id], properties: NODE_PROPERTIES }, "g0"]], USING);
   const r = res.methodResponses?.[0];
   if (!r || r[0] === "error") throw new OfficeFileError(r?.[1]?.type === "accountNotFound" ? "notFound" : "other", String(r?.[1]?.description ?? r?.[1]?.type ?? "FileNode/get failed"));
   const list = (r[1].list as Record<string, unknown>[] | undefined) ?? [];
-  const node = list[0];
-  if (!node || typeof node.blobId !== "string") return { info: null, state: typeof r[1].state === "string" ? r[1].state : null };
-  const parentId = typeof node.parentId === "string" ? node.parentId : null;
-  let rights = node.myRights as FileNodeRights | undefined;
-  if (!rights && accountId !== ownAccountId(client)) rights = await inheritedRights(client, accountId, parentId);
-  return {
-    state: typeof r[1].state === "string" ? r[1].state : null,
-    info: {
-      storeId,
-      accountId,
-      id,
-      name: String(node.name ?? ""),
-      blobId: node.blobId,
-      size: typeof node.size === "number" ? node.size : 0,
-      type: String(node.type ?? node.mediaType ?? "application/octet-stream"),
-      parentStoreId: parentId === null ? null : toStoreId(client, accountId, parentId),
-      canWrite: canWrite(rights),
-      modified: typeof node.modified === "string" ? node.modified : undefined,
-    },
-  };
+  const info = await nodeInfo(client, accountId, list[0] ? { id, ...list[0] } : undefined);
+  return { state: typeof r[1].state === "string" ? r[1].state : null, info: info ? { ...info, storeId } : null };
 }
 
 /** The node as the server has it now; throws "notFound" when it is gone. */
@@ -271,7 +280,124 @@ export async function saveOfficeBytes(
   }
 }
 
-/** A new file `name` in `parentStoreId` (renamed "name (2)" on a clash). Returns the new node. */
+interface ClientCapabilities {
+  hasCapability?(capability: string): boolean;
+  getAccountCapability?(capability: string, accountId?: string): unknown;
+}
+
+/** The filenode capability that applies in `accountId` (a shared account may come without one: the own one stands in). */
+function fileNodeLimits(client: IJMAPClient, accountId: string): Record<string, unknown> | undefined {
+  const c = client as unknown as ClientCapabilities;
+  const of = (id: string) => c.getAccountCapability?.(FILENODE_CAPABILITY, id) as Record<string, unknown> | undefined;
+  return of(accountId) ?? of(ownAccountId(client));
+}
+
+/** Whether the server takes Blob/upload (RFC 9404) in a request, so a new file needs one round trip. */
+export function supportsInlineUpload(client: IJMAPClient): boolean {
+  const c = client as unknown as ClientCapabilities;
+  return typeof c.hasCapability === "function" && c.hasCapability(BLOB_CAPABILITY) && typeof (client as unknown as Partial<Requester>).request === "function";
+}
+
+/** ArrayBuffer -> base64, in slices (a 4 MB file in one String.fromCharCode call overflows the stack). */
+export function toBase64(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes);
+  let binary = "";
+  for (let i = 0; i < view.length; i += 0x8000) {
+    binary += String.fromCharCode(...view.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function numbered(name: string, n: number): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
+}
+
+/** A refused create/update entry -> OfficeFileError. */
+function refusal(err: { type?: string; description?: string } | undefined, what: string): OfficeFileError {
+  switch (err?.type) {
+    case "forbidden":
+      return new OfficeFileError("noPermission", err.description || "You may not add files to this folder.");
+    case "overQuota":
+    case "tooLarge":
+      return new OfficeFileError("tooLarge", err.description || "There is no room for this file.");
+    case "alreadyExists":
+      return new OfficeFileError("exists", err.description || "A file of that name exists.");
+    case "notFound":
+      return new OfficeFileError("notFound", err.description || "The folder no longer exists.");
+    default:
+      return new OfficeFileError("other", err?.description || err?.type || `The server refused ${what}.`);
+  }
+}
+
+class InlineUnsupported extends Error {}
+
+/**
+ * One request: Blob/upload with the bytes inline (RFC 9404), FileNode/set create of the node with
+ * that blob ("#b"), FileNode/get of the new node ("#n"). One round trip instead of three.
+ */
+async function createInOneRequest(
+  client: IJMAPClient,
+  accountId: string,
+  parentId: string | null,
+  name: string,
+  type: string,
+  bytes: ArrayBuffer,
+): Promise<OfficeNodeInfo> {
+  const limits = fileNodeLimits(client, accountId);
+  const rules = client.getFileNameRules?.(accountId) ?? null;
+  const baseName = acceptedFileName(name, rules);
+  // Stalwart 1.0 (File Storage draft 18, the one that lists supportedNodeTypes) wants @type and
+  // mediaType; earlier drafts take type, at most 30 characters before 0.16.6.
+  const draft18 = !!limits && "supportedNodeTypes" in limits;
+  const legacy = !!limits && !("forbiddenNameChars" in limits);
+  const essence = type.split(";")[0].trim().toLowerCase() || "application/octet-stream";
+  const nodeType = legacy && essence.length > 30 ? "application/octet-stream" : essence;
+  const data = toBase64(bytes);
+  for (let attempt = 1; attempt <= NAME_ATTEMPTS; attempt++) {
+    const fileName = attempt === 1 ? baseName : numbered(baseName, attempt);
+    const props: Record<string, unknown> = draft18
+      ? { "@type": "File", name: fileName, blobId: "#b", mediaType: nodeType }
+      : { name: fileName, blobId: "#b", type: nodeType };
+    if (parentId !== null) props.parentId = parentId;
+    const res = await requester(client).request([
+      ["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"],
+      ["FileNode/set", { accountId, onExists: "rename", create: { n: props } }, "c"],
+      ["FileNode/get", { accountId, ids: ["#n"], properties: NODE_PROPERTIES }, "g"],
+    ], [...USING, BLOB_CAPABILITY], { networkOnly: true });
+    const byId = new Map((res.methodResponses ?? []).map((r) => [r[2], r] as const));
+    const up = byId.get("u");
+    if (!up) throw new OfficeFileError("other", "The server gave no answer to the new file.");
+    if (up[0] === "error") {
+      if (up[1]?.type === "unknownMethod" || up[1]?.type === "unknownCapability") throw new InlineUnsupported();
+      throw classify(new Error(String(up[1]?.description ?? up[1]?.type ?? "Blob/upload failed")));
+    }
+    const upRefused = (up[1].notCreated as Record<string, { type?: string; description?: string }> | undefined)?.b;
+    if (upRefused) throw refusal(upRefused, "the upload");
+    const made = byId.get("c");
+    if (!made) throw new OfficeFileError("other", "The server gave no answer to the new file.");
+    if (made[0] === "error") throw classify(new Error(String(made[1]?.description ?? made[1]?.type ?? "FileNode/set failed")));
+    const createdId = (made[1].created as Record<string, { id?: string }> | undefined)?.n?.id;
+    if (!createdId) {
+      const err = (made[1].notCreated as Record<string, { type?: string; description?: string }> | undefined)?.n;
+      // Servers before 0.16.6 ignore onExists and refuse the clash instead.
+      if ((err?.type === "alreadyExists" || /already exists/i.test(err?.description ?? "")) && attempt < NAME_ATTEMPTS) continue;
+      throw refusal(err, "the new file");
+    }
+    const got = byId.get("g");
+    const listed = got && got[0] !== "error" ? ((got[1].list as Record<string, unknown>[] | undefined) ?? [])[0] : undefined;
+    const info = await nodeInfo(client, accountId, listed ? { id: createdId, ...listed } : undefined);
+    // An answer without the node (an older server's back-reference): read it on its own.
+    return info ?? (await getOfficeNode(client, toStoreId(client, accountId, createdId)));
+  }
+  throw new OfficeFileError("exists", "Too many files of that name exist here.");
+}
+
+/**
+ * A new file `name` in `parentStoreId` (renamed "name (2)" on a clash). Returns the new node.
+ * One JMAP request (inline upload + create + read back) when the server takes Blob/upload; else the
+ * upload, the create and the read back one after the other.
+ */
 export async function createOfficeFile(
   client: IJMAPClient,
   parentStoreId: string | null,
@@ -280,11 +406,64 @@ export async function createOfficeFile(
   bytes: ArrayBuffer,
 ): Promise<OfficeNodeInfo> {
   try {
-    const accountId = parentStoreId ? splitStoreId(client, parentStoreId).accountId : ownAccountId(client);
-    const blobId = await uploadBytes(client, accountId, name, type, bytes);
+    const parent = parentStoreId ? splitStoreId(client, parentStoreId) : { accountId: ownAccountId(client), id: null as string | null };
+    const max = client.getMaxSizeUpload?.() ?? 0;
+    if (max > 0 && bytes.byteLength > max) {
+      throw new OfficeFileError("tooLarge", `The file is ${(bytes.byteLength / 1048576).toFixed(1)} MB; the server accepts at most ${(max / 1048576).toFixed(0)} MB.`);
+    }
+    if (supportsInlineUpload(client) && bytes.byteLength <= INLINE_UPLOAD_MAX) {
+      try {
+        return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes);
+      } catch (e) {
+        if (!(e instanceof InlineUnsupported)) throw e;
+      }
+    }
+    const blobId = await uploadBytes(client, parent.accountId, name, type, bytes);
     const node = await client.createFileNode(name, blobId, type, bytes.byteLength, parentStoreId);
     // createFileNode answers in the store's id form already.
     return await getOfficeNode(client, node.id);
+  } catch (e) {
+    throw classify(e);
+  }
+}
+
+/**
+ * Rename the file (the header's inline rename and the editor's File > Rename). A clash is refused
+ * ("exists"), never renamed behind the user's back. Returns the name the server stored.
+ */
+export async function renameOfficeFile(client: IJMAPClient, storeId: string, name: string): Promise<string> {
+  try {
+    const { accountId, id } = splitStoreId(client, storeId);
+    const res = await requester(client).request([
+      ["FileNode/set", { accountId, update: { [id]: { name } } }, "r"],
+      ["FileNode/get", { accountId, ids: [id], properties: ["id", "name"] }, "g"],
+    ], USING, { networkOnly: true });
+    const r = res.methodResponses?.[0];
+    if (!r) throw new OfficeFileError("other", "The server gave no answer to the rename.");
+    if (r[0] === "error") throw classify(new Error(String(r[1]?.description ?? r[1]?.type ?? "FileNode/set failed")));
+    const refused = (r[1].notUpdated as Record<string, { type?: string; description?: string }> | undefined)?.[id];
+    if (refused) {
+      if (refused.type === "alreadyExists") throw new OfficeFileError("exists", `There is already a file named ${name} here.`);
+      if (refused.type === "forbidden") throw new OfficeFileError("noPermission", refused.description || "You may not rename this file.");
+      if (refused.type === "invalidProperties") throw new OfficeFileError("other", refused.description || "This name cannot be used.");
+      throw refusal(refused, "the rename");
+    }
+    const stored = ((res.methodResponses?.[1]?.[1]?.list as { name?: string }[] | undefined) ?? [])[0]?.name;
+    return typeof stored === "string" && stored ? stored : name;
+  } catch (e) {
+    throw classify(e);
+  }
+}
+
+/** Who the file is shared with (the share dialog's list). */
+export async function getOfficeShareWith(client: IJMAPClient, storeId: string): Promise<Record<string, FileNodeRights> | null> {
+  try {
+    const { accountId, id } = splitStoreId(client, storeId);
+    const res = await requester(client).request([["FileNode/get", { accountId, ids: [id], properties: ["id", "shareWith"] }, "s"]], USING);
+    const r = res.methodResponses?.[0];
+    if (!r || r[0] === "error") return null;
+    const node = ((r[1].list as Record<string, unknown>[] | undefined) ?? [])[0];
+    return (node?.shareWith as Record<string, FileNodeRights> | null | undefined) ?? null;
   } catch (e) {
     throw classify(e);
   }
