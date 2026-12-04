@@ -16,7 +16,7 @@ const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relatio
 pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
     match kind {
         Kind::Document => zip(&blank_docx_parts()),
-        // XploreSuite: new sheets are in the locale's font (`ibis_calc::regional`): the bundled IBM Plex Sans 11 pt, 游ゴシック in Japanese.
+        // XploreSuite: new sheets are in the locale's font (`ibis_calc::regional`): the brand's document font (Inter) 11 pt, 游ゴシック in Japanese.
         Kind::Workbook => {
             let r = ibis_calc::regional::current();
             let font = if r.japanese { r.east_asian_font } else { r.body_font };
@@ -104,6 +104,29 @@ fn xml_attr(text: &str) -> String {
     text.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;")
 }
 
+/// XploreSuite: the office bundle's blank templates (`/office/templates/blank.{docx,xlsx,pptx}`, which the Files app creates new files
+/// from): this engine's empty files in [`TEMPLATE_LOCALE`]'s defaults, the brand's document font (Inter), A4. They are committed under
+/// office/asset/templates/ (tools/build-office-wasm.sh copies them into the bundle) and a test checks they are what this writes.
+pub fn templates() -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
+    let mut made = ibis_calc::regional::with_locale(TEMPLATE_LOCALE, || -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
+        Ok(vec![
+            ("blank.docx", blank_file(Kind::Document)?),
+            ("blank.xlsx", blank_file(Kind::Workbook)?),
+            ("blank.pptx", blank_file(Kind::Presentation)?),
+        ])
+    })?;
+    // Regions that use US Letter (`Regional::letter_paper`: US, CA, MX, PH ...) get a document on Letter; a sheet and a presentation
+    // have no paper of their own, so they are the same everywhere.
+    made.push(("blank-letter.docx", ibis_calc::regional::with_locale(LETTER_TEMPLATE_LOCALE, || blank_file(Kind::Document))?));
+    Ok(made)
+}
+
+/// The locale of the Letter-paper document template.
+pub const LETTER_TEMPLATE_LOCALE: &str = "en-US";
+
+/// The locale of the bundle's templates: English with A4 paper and day-first dates (the templates are the same for every user).
+pub const TEMPLATE_LOCALE: &str = "en-GB";
+
 fn zip(parts: &[(&str, String)]) -> Result<Vec<u8>, Error> {
     let mut writer = ibis_ooxml::zip::Writer::new();
     for (name, xml) in parts {
@@ -115,6 +138,43 @@ fn zip(parts: &[(&str, String)]) -> Result<Vec<u8>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// office/asset/templates/blank.* are this engine's empty files ([`templates`]). `XS_WRITE_TEMPLATES=1 cargo test -p ibis-formats
+    /// --lib blank::tests::bundle_templates` writes them again after a change to what a new file is.
+    #[test]
+    fn bundle_templates_are_the_engines() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../asset/templates");
+        let made = templates().unwrap();
+        // The same bytes each time (no clock in the packages).
+        assert_eq!(made, templates().unwrap());
+        if std::env::var_os("XS_WRITE_TEMPLATES").is_some() {
+            std::fs::create_dir_all(&dir).unwrap();
+            for (name, bytes) in &made {
+                std::fs::write(dir.join(name), bytes).unwrap();
+            }
+        }
+        for (name, bytes) in &made {
+            let committed = std::fs::read(dir.join(name)).unwrap_or_else(|_| panic!("office/asset/templates/{name} missing: XS_WRITE_TEMPLATES=1"));
+            assert!(&committed == bytes, "office/asset/templates/{name} is not the engine's blank file: XS_WRITE_TEMPLATES=1 cargo test -p ibis-formats --lib bundle_templates");
+        }
+        // Each opens, in the brand's document font, on A4.
+        let docx = crate::open(made[0].1.clone()).unwrap();
+        let flow = docx.presentation.flow.as_deref().unwrap();
+        assert_eq!((flow.page.size.width, flow.page.size.height), (11906 * 635, 16838 * 635));
+        for (name, bytes) in &made {
+            crate::open(bytes.clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        let letter = crate::open(made.iter().find(|(n, _)| *n == "blank-letter.docx").unwrap().1.clone()).unwrap();
+        let flow = letter.presentation.flow.as_deref().unwrap();
+        assert_eq!((flow.page.size.width, flow.page.size.height), (12240 * 635, 15840 * 635));
+        ibis_calc::regional::with_locale(TEMPLATE_LOCALE, || {
+            let parts = blank_docx_parts();
+            let styles = &parts.iter().find(|(n, _)| *n == "word/styles.xml").unwrap().1;
+            assert!(styles.contains(&format!("w:ascii=\"{}\"", ibis_calc::xploresuite_brand::DOCUMENT_FONT)), "{styles}");
+        });
+        // The app's defaults were not changed by making them.
+        assert!(ibis_calc::regional::current().japanese || ibis_calc::regional::current().tag != TEMPLATE_LOCALE);
+    }
 
     /// A new document opens as a Word document of one empty A4 page, and
     /// typing into it saves and reads back.
