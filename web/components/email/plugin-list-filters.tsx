@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { iconForName, X } from "@/components/icons";
+import { iconForName } from "@/components/icons";
+import { Chip } from "@/components/ui/chip";
+import { ListBar } from "@/components/ui/list-bar";
 import { cn } from "@/lib/utils";
 import {
   activeListFilterCondition,
@@ -61,39 +63,31 @@ export function PluginListFilters({
   const shown = filters.filter((f) => listFilterApplies(f, { role: mailboxRole, accountKind }));
   if (shown.length === 0) return null;
   return (
-    <div
+    <ListBar
       role="group"
       aria-label={t("filters")}
       data-testid="plugin-list-filters"
-      className={cn("px-4 py-1.5 border-b border-border flex items-center gap-2 flex-wrap", className)}
+      className={cn("px-4 py-1.5 flex items-center gap-2 flex-wrap", className)}
     >
       {shown.map((filter) => {
         const on = active.has(filter.key);
         const Icon = iconForName(filter.icon);
         return (
-          <button
+          <Chip
             key={filter.key}
-            type="button"
-            aria-pressed={on}
-            // The name stays the filter's label; aria-pressed says it is on,
-            // and the tooltip says a click removes it.
+            // A filter chip: aria-pressed says it is on (and it shows a tick);
+            // the name stays the filter's label, the tooltip says a click removes it.
+            selected={on}
             title={on ? t("remove_filter", { label: filter.label }) : filter.pluginName}
             data-plugin-list-filter={filter.key}
             onClick={() => setListFilterActive(filter.key)}
-            className={cn(
-              "inline-flex items-center gap-1 h-7 max-w-[12rem] px-2.5 rounded-full text-xs border transition-colors",
-              "focus-visible:outline-hidden",
-              on
-                ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
-                : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            icon={Icon ? <Icon className="xs-ic" aria-hidden /> : undefined}
+            className="max-w-[12rem] overflow-hidden"
           >
-            {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden />}
-            <span className="truncate font-medium">{filter.label}</span>
-            {on && <X className="w-3 h-3 flex-shrink-0" aria-hidden />}
-          </button>
+            {filter.label}
+          </Chip>
         );
       })}
-    </div>
+    </ListBar>
   );
 }
