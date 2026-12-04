@@ -19,16 +19,15 @@ import { isTraceEvent, type TraceEvent } from './types';
 const FLUSH_MS = 200;
 
 function classify(err: unknown): { error: TraceError; retryable: boolean } {
-  const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, { ns: XS_NS, ...options });
   if (err instanceof StreamStalledError) {
-    return { error: { kind: 'stalled', message: t('xsTrace.error.stalled') }, retryable: true };
+    return { error: { kind: 'stalled', message: i18n.t('xsTrace.error.stalled', { ns: XS_NS }) }, retryable: true };
   }
   if (err instanceof ApiError) {
     switch (err.status) {
       case 429:
-        return { error: { kind: 'tooMany', message: t('xsTrace.error.tooMany') }, retryable: false };
+        return { error: { kind: 'tooMany', message: i18n.t('xsTrace.error.tooMany', { ns: XS_NS }) }, retryable: false };
       case 403:
-        return { error: { kind: 'forbidden', message: t('xsTrace.error.forbidden') }, retryable: false };
+        return { error: { kind: 'forbidden', message: i18n.t('xsTrace.error.forbidden', { ns: XS_NS }) }, retryable: false };
       case 400:
         return { error: { kind: 'badRequest', message: errorMessage(err) }, retryable: false };
       case 409: {
@@ -38,7 +37,7 @@ function classify(err: unknown): { error: TraceError; retryable: boolean } {
           error: {
             kind: 'otherNode',
             servingNode,
-            message: t('xsTrace.error.otherNode', { node: servingNode ?? '?' }),
+            message: i18n.t('xsTrace.error.otherNode', { ns: XS_NS, node: servingNode ?? '?' }),
           },
           retryable: false,
         };
@@ -48,7 +47,7 @@ function classify(err: unknown): { error: TraceError; retryable: boolean } {
     }
   }
   if (err instanceof NetworkError) {
-    return { error: { kind: 'network', message: t('xsTrace.error.network') }, retryable: true };
+    return { error: { kind: 'network', message: i18n.t('xsTrace.error.network', { ns: XS_NS }) }, retryable: true };
   }
   return { error: { kind: 'server', message: errorMessage(err) }, retryable: false };
 }

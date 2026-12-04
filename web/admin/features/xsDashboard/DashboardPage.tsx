@@ -28,6 +28,7 @@ import {
 } from './metrics';
 import { formatMetricValue } from './format';
 import { useReducedMotion } from './useReducedMotion';
+import { chartTitle, metricLabelFor, rangeLabel, sectionTitle } from './xsLabels';
 import { MetricCard } from './components/MetricCard';
 import { MetricChart } from './components/MetricChart';
 import { WebPushCard } from './components/WebPushCard';
@@ -38,7 +39,7 @@ type TFn = ReturnType<typeof useTranslation>['t'];
 
 function metricLabel(t: TFn, id: string, server: readonly MetricInfo[] | undefined): string {
   const fallback = server?.find((m) => m.id === id)?.label ?? id;
-  return t(`xsDash.metric.${metricKey(id)}`, { defaultValue: fallback });
+  return metricLabelFor(t, metricKey(id), fallback);
 }
 
 function RangeSwitcher({
@@ -72,8 +73,8 @@ function RangeSwitcher({
               active && 'bg-card text-foreground shadow-tile hover:bg-card hover:text-foreground',
             )}
           >
-            <span aria-hidden="true">{t(`xsDash.range.short_${range}`)}</span>
-            <span className="sr-only">{t(`xsDash.range.long_${range}`)}</span>
+            <span aria-hidden="true">{rangeLabel(t, range, 'short')}</span>
+            <span className="sr-only">{rangeLabel(t, range, 'long')}</span>
           </Button>
         );
       })}
@@ -130,7 +131,7 @@ function Section({
   return (
     <section aria-labelledby={headingId} className="space-y-3">
       <h2 id={headingId} className="section-title px-1">
-        {t(`xsDash.section.${section.id}`)}
+        {sectionTitle(t, section.id)}
       </h2>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
         {section.cards.map((card) => {
@@ -155,7 +156,7 @@ function Section({
           return (
             <MetricChart
               key={chart.id}
-              title={t(`xsDash.chartTitle.${chart.id}`)}
+              title={chartTitle(t, chart.id)}
               series={chart.metrics.map((id) => ({ id, label: metricLabel(t, id, server) }))}
               rows={seriesToRows(data, chart.metrics)}
               unit={first.unit}

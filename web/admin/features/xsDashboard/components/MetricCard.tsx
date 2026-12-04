@@ -12,6 +12,7 @@ import { computeChange, type Change } from '../metrics';
 import { formatChange, formatMetricValue } from '../format';
 import type { MetricDef, Trend } from '../catalogue';
 import type { MetricSummary, RangeId } from '../types';
+import { rangeLabel } from '../xsLabels';
 
 function changeTone(change: Change, trend: Trend): string {
   if ((change.kind !== 'up' && change.kind !== 'down') || trend === 'neutral') return 'text-muted-foreground';
@@ -34,8 +35,8 @@ export function MetricCard({ def, label, summary, range, of }: MetricCardProps) 
   const change = computeChange(current, summary?.previous);
   const value = formatMetricValue(current, def.unit);
   const counter = def.kind === 'counter';
-  const caption = counter ? t(`xsDash.range.total_${range}`) : t('xsDash.card.now');
-  const against = counter ? t(`xsDash.range.previous_${range}`) : t(`xsDash.range.start_${range}`);
+  const caption = counter ? rangeLabel(t, range, 'total') : t('xsDash.card.now');
+  const against = rangeLabel(t, range, counter ? 'previous' : 'start');
 
   let changeText: string;
   let srText: string;
@@ -50,10 +51,10 @@ export function MetricCard({ def, label, summary, range, of }: MetricCardProps) 
       break;
     default:
       changeText = formatChange(change, def.unit);
-      srText = t(change.kind === 'up' ? 'xsDash.change.upBy' : 'xsDash.change.downBy', {
-        amount: changeText,
-        against,
-      });
+      srText =
+        change.kind === 'up'
+          ? t('xsDash.change.upBy', { amount: changeText, against })
+          : t('xsDash.change.downBy', { amount: changeText, against });
   }
   const Icon = change.kind === 'up' ? ArrowUp : change.kind === 'down' ? ArrowDown : Minus;
 

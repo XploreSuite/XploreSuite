@@ -21,6 +21,7 @@ import { XS_NS } from '../xsI18n';
 import { seriesStats, type ChartRow } from '../metrics';
 import { formatBucket, formatMetricValue, formatTick } from '../format';
 import type { MetricKind, MetricUnit, RangeId } from '../types';
+import { perStepLabel } from '../xsLabels';
 
 // Theme tokens only (light and dark come from the theme). Series also differ by dash pattern,
 // so they can be told apart without colour.
@@ -94,7 +95,7 @@ export function MetricChart({ title, series, rows, unit, kind, range, step, redu
   const { t } = useTranslation(XS_NS);
   const titleId = useId();
   const summaryId = useId();
-  const per = kind === 'counter' ? t(`xsDash.chart.per_${step}`, { defaultValue: t('xsDash.chart.perBucket') }) : '';
+  const per = kind === 'counter' ? perStepLabel(t, step) : '';
 
   const summary = series
     .map((s) => {

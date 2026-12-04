@@ -66,8 +66,20 @@ export interface CardDef {
   of?: string;
 }
 
+export type ChartId =
+  | 'mailThroughput'
+  | 'mailProblems'
+  | 'queueSize'
+  | 'signIns'
+  | 'abuse'
+  | 'connections'
+  | 'cpu'
+  | 'load'
+  | 'memory'
+  | 'disk';
+
 export interface ChartDef {
-  id: string;
+  id: ChartId;
   metrics: readonly string[];
 }
 
