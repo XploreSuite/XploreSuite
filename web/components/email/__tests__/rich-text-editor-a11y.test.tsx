@@ -5,12 +5,6 @@ import type { Editor } from '@tiptap/core';
 
 import { RichTextEditor } from '../rich-text-editor';
 
-// The image description dialog's checkbox is the library's (Radix), which measures itself with a
-// ResizeObserver; jsdom has none.
-if (typeof ResizeObserver === 'undefined') {
-  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-}
-
 type Props = Partial<React.ComponentProps<typeof RichTextEditor>>;
 
 async function setup(props: Props = {}) {
