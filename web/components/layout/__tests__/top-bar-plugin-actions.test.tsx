@@ -57,7 +57,7 @@ describe('Mountain View top bar', () => {
 
     const toggle = screen.getByRole('button', { name: 'Follow up' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(toggle.className).toContain('bg-primary/10');
+    expect(toggle).toHaveClass('xs-tbar-on');
     // A button that is no toggle says nothing about being pressed.
     expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveAttribute('aria-pressed');
 
@@ -66,7 +66,7 @@ describe('Mountain View top bar', () => {
     ]));
     const off = screen.getByRole('button', { name: 'Follow up' });
     expect(off).toHaveAttribute('aria-pressed', 'false');
-    expect(off.className).not.toContain('bg-primary/10');
+    expect(off).not.toHaveClass('xs-tbar-on');
   });
 });
 

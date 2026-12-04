@@ -31,10 +31,11 @@ describe('the time zone list in the event editor', () => {
   it('opens at the field\'s start and width, with the search box\'s ring inside', () => {
     render(<TimeZonePicker value="Europe/Berlin" onChange={vi.fn()} withAuto={false} className="w-full" fullWidthMenu defaultOpen />);
     const search = screen.getByRole('combobox', { name: 'time_zone_search' });
-    const menu = search.closest('.absolute')!;
+    const menu = search.closest('.xs-listbox')!;
     expect(menu.className).toContain('start-0');
     expect(menu.className).toContain('end-0');
     expect(menu.className).not.toMatch(/\bw-(64|72)\b/);
-    expect(search.className).toContain('focus-inset');
+    // The ring is the search row's inset underline (styles/inputs.css .xs-listbox-search:focus-within).
+    expect(search.parentElement).toHaveClass('xs-listbox-search');
   });
 });

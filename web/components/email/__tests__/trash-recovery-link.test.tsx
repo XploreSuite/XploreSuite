@@ -65,7 +65,7 @@ describe('TrashRecoveryLink', () => {
     const { client } = await renderLink(TRASH);
     expect(client.hasArchivedEmail).toHaveBeenCalledWith(undefined, { days: 14 });
     fireEvent.click(screen.getByRole('button', { name: 'trash_link' }));
-    expect(push).toHaveBeenCalledWith('/settings/recovery');
+    expect(push).toHaveBeenCalledWith('/settings/mail/recovery');
   });
 
   it('is not there when the archive holds no message inside the days', async () => {

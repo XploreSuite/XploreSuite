@@ -204,11 +204,12 @@ describe('phone touch targets (MAIL-18)', () => {
   it('draws the panel close at 44px and gives the subject star the touch hit area', () => {
     renderViewer({ onToggleStar: vi.fn() });
     const close = screen.getByTestId('more-panel-close');
-    expect(close.className).toContain('h-11');
-    expect(close.className).toContain('w-11');
+    // The library's large icon button; .xs-icon-btn gives it the 44px hit area on touch (styles/actions.css).
+    expect(close).toHaveClass('xs-icon-btn');
+    expect(close).toHaveAttribute('data-size', 'lg');
     const star = screen.getByTestId('subject-star');
     expect(star).toHaveAccessibleName('star');
-    expect(star.className).toContain('large-targets:after:min-h-11');
+    expect(star).toHaveClass('xs-icon-btn');
   });
 });
 

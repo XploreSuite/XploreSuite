@@ -100,12 +100,12 @@ describe('the desktop app, with a server of one\'s own', () => {
     render(<LoginPage />);
     const button = await browserButton();
     const submit = email().closest('form')!.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    // The main button is the Button's filled default variant; the other one is outlined.
-    expect(button).toHaveAttribute('data-variant', 'default');
-    expect(submit).toHaveAttribute('data-variant', 'outline');
+    // The main button is the Button's filled primary variant; the other one is secondary.
+    expect(button).toHaveAttribute('data-variant', 'primary');
+    expect(submit).toHaveAttribute('data-variant', 'secondary');
     fireEvent.change(document.getElementById('password')!, { target: { value: 'secret' } });
-    await waitFor(() => expect(submit).toHaveAttribute('data-variant', 'default'));
-    expect(button).toHaveAttribute('data-variant', 'outline');
+    await waitFor(() => expect(submit).toHaveAttribute('data-variant', 'primary'));
+    expect(button).toHaveAttribute('data-variant', 'secondary');
   }, 30_000);
 
   it('asks for the address under its field when the browser button is pressed first', async () => {

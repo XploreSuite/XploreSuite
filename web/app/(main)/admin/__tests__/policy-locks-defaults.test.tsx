@@ -58,7 +58,7 @@ afterEach(() => {
 describe('User policy page: locks', () => {
   it('locks single-key shortcuts to the value picked', async () => {
     render(<PolicyPage />);
-    await screen.findByText('Locked settings');
+    await screen.findByRole('heading', { name: 'Locked settings' });
     const shortcuts = row(section('restrictions'), 'Single-key shortcuts');
     fireEvent.click(within(shortcuts).getByRole('checkbox', { name: /Lock/ }));
     const value = within(shortcuts).getByRole('switch', { name: 'Value users get for Single-key shortcuts' });
@@ -71,7 +71,7 @@ describe('User policy page: locks', () => {
 
   it('sets a minimum notification duration instead of a lock', async () => {
     render(<PolicyPage />);
-    await screen.findByText('Locked settings');
+    await screen.findByRole('heading', { name: 'Locked settings' });
     const toast = row(section('restrictions'), 'Notification duration');
     expect(within(toast).queryByRole('checkbox', { name: /Lock/ })).toBeNull();
     fireEvent.change(within(toast).getByRole('combobox', { name: 'Minimum for Notification duration' }), { target: { value: '20' } });
@@ -82,7 +82,7 @@ describe('User policy page: locks', () => {
 
   it('offers no lock for text size, contrast or motion', async () => {
     render(<PolicyPage />);
-    await screen.findByText('Locked settings');
+    await screen.findByRole('heading', { name: 'Locked settings' });
     const locks = section('restrictions');
     for (const label of ['Text size', 'Contrast', 'Reduce motion', 'Font', 'Line spacing']) {
       expect(within(locks).queryByText(label)).toBeNull();
@@ -93,7 +93,7 @@ describe('User policy page: locks', () => {
   it('offers to give an old lock without a value one', async () => {
     stored = { ...BASE, restrictions: { showPreview: { locked: true } }, defaults: { showPreview: false } };
     render(<PolicyPage />);
-    await screen.findByText('Locked settings');
+    await screen.findByRole('heading', { name: 'Locked settings' });
     const preview = row(section('restrictions'), 'Show Preview');
     expect(within(preview).getByText('No value: each user keeps the value they had.')).toBeTruthy();
     fireEvent.click(within(preview).getByRole('button', { name: 'Lock to Off' }));
@@ -106,7 +106,7 @@ describe('User policy page: locks', () => {
 describe('User policy page: defaults', () => {
   it('presets accessibility options, including ones that cannot be locked', async () => {
     render(<PolicyPage />);
-    await screen.findByText('Defaults');
+    await screen.findByRole('heading', { name: 'Defaults' });
     const accessibility = screen.getByTestId('defaults-Accessibility');
     fireEvent.change(within(row(accessibility, 'Text size')).getByRole('combobox'), { target: { value: 'xx-large' } });
     fireEvent.change(within(row(accessibility, 'Contrast')).getByRole('combobox'), { target: { value: 'more' } });
@@ -120,7 +120,7 @@ describe('User policy page: defaults', () => {
   it('removes a default and keeps unknown ones from policy.json', async () => {
     stored = { ...BASE, defaults: { reduceMotion: 'on', dateFormat: 'iso' } };
     render(<PolicyPage />);
-    await screen.findByText('Defaults');
+    await screen.findByRole('heading', { name: 'Defaults' });
     const defaults = section('defaults');
     fireEvent.click(within(row(defaults, 'Reduce motion')).getByRole('button', { name: 'Remove the default' }));
     expect(within(row(defaults, 'dateFormat')).getByRole('textbox')).toBeTruthy();
@@ -136,7 +136,7 @@ describe('User policy page: defaults', () => {
       scopes: [{ id: 'team', label: 'Team', match: { groups: ['team@example.org'] }, policy: {} }],
     };
     render(<PolicyPage />);
-    await screen.findByText('Defaults');
+    await screen.findByRole('heading', { name: 'Defaults' });
     const defaults = section('defaults');
     fireEvent.click(within(defaults).getByRole('button', { name: 'Team' }));
     const size = row(defaults, 'Text size');

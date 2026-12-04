@@ -46,7 +46,7 @@ describe('resolving to app paths', () => {
   });
 
   it('resolves a settings tab', () => {
-    expect(path('settings', { tab: 'filters' })).toBe('/settings/filters');
+    expect(path('settings', { tab: 'filters' })).toBe('/settings/mail/filters');
   });
 
   it('resolves a calendar view and date', () => {
@@ -172,7 +172,7 @@ describe('parameter validation', () => {
     // A connector newer than this instance may carry something extra; the link
     // should still open the surface it named.
     expect(path('settings', { tab: 'filters', redirect: 'https://evil.example' })).toBe(
-      '/settings/filters',
+      '/settings/mail/filters',
     );
   });
 

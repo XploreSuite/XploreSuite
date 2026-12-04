@@ -23,7 +23,7 @@ describe('RecurrenceScopeDialog', () => {
     expect(dialog).toHaveAccessibleDescription('delete_following_message(Yoga)');
     // The cancellation note for an organizer's event with participants
     expect(screen.getByText('cancel_notification')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'delete' })).toHaveAttribute('data-variant', 'destructive');
+    expect(screen.getByRole('button', { name: 'delete' })).toHaveAttribute('data-variant', 'danger');
   });
 
   it('keeps the edit wording for an edit', () => {

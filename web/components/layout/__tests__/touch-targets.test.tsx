@@ -20,12 +20,15 @@ const { useAccountStore } = await import('@/stores/account-store');
 const { useAuthStore } = await import('@/stores/auth-store');
 
 const HIT = 'large-targets:after:min-h-11';
+// A library button (.xs-btn, .xs-icon-btn) carries the same 44px hit area in its stylesheet
+// (components/ui/styles/actions.css); a control drawn by hand carries the utility classes.
+const hasHit = (el: HTMLElement) => /\bxs-(btn|icon-btn)\b/.test(el.className) || el.className.includes(HIT);
 
 describe('touch targets', () => {
   it('notification sheet header buttons', () => {
     render(<NotificationPanel onClose={vi.fn()} sheet />);
     for (const name of ['mark_all_read', 'clear', 'close']) {
-      expect(screen.getByRole('button', { name }).className).toContain(HIT);
+      expect(hasHit(screen.getByRole('button', { name }))).toBe(true);
     }
   });
 
@@ -33,7 +36,7 @@ describe('touch targets', () => {
     useSettingsStore.setState({ onboardingCompleted: false });
     render(<WelcomeBanner />);
     for (const name of ['dismiss', 'start_tour', 'settings', 'got_it']) {
-      expect(screen.getByRole('button', { name: new RegExp(name) }).className).toContain(HIT);
+      expect(hasHit(screen.getByRole('button', { name: new RegExp(name) }))).toBe(true);
     }
   });
 
