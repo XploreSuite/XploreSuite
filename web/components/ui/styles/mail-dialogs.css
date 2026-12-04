@@ -15,10 +15,3 @@
 }
 .xs-note[data-state="error"] { border-color: var(--xs-c-bad-fg); }
 .xs-note[data-highlighted] { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
-
-/* ---------- Badge as a button (BadgeButton): the pill, pressable, with the theme's ring ---------- */
-.xs-badge[data-interactive] { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: filter var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard); }
-.xs-badge[data-interactive]:hover { filter: brightness(0.96); }
-.xs-badge[data-interactive]:active { transform: scale(var(--xs-press-scale)); }
-.xs-badge[data-interactive]:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
-.xs-badge[data-interactive][aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
