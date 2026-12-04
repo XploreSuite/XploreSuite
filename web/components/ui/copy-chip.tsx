@@ -18,11 +18,17 @@ export interface CopyChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
   copied?: boolean;
   /** sm (default) in text; md as tall as the buttons of an action row. */
   size?: "sm" | "md";
+  /**
+   * Read out (a polite live region beside the button) while `copied`, so the tick is not the only sign:
+   * "Booking reference copied". Leave it out when the caller already announces the copy (a toast).
+   */
+  copiedLabel?: string;
 }
 
-const CopyChip = React.forwardRef<HTMLButtonElement, CopyChipProps>(({ value, label, copied, size = "sm", className, type = "button", ...props }, ref) => {
+const CopyChip = React.forwardRef<HTMLButtonElement, CopyChipProps>(({ value, label, copied, size = "sm", copiedLabel, className, type = "button", ...props }, ref) => {
   const Icon = copied ? Check : Copy;
   return (
+    <>
     <button
       ref={ref}
       type={type}
@@ -39,6 +45,12 @@ const CopyChip = React.forwardRef<HTMLButtonElement, CopyChipProps>(({ value, la
         {value}
       </bdi>
     </button>
+    {copiedLabel !== undefined ? (
+      <span className="xs-sr" role="status" aria-live="polite">
+        {copied ? copiedLabel : ""}
+      </span>
+    ) : null}
+    </>
   );
 });
 CopyChip.displayName = "CopyChip";

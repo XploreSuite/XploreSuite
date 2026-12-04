@@ -165,9 +165,10 @@ const MessageAttachment = React.forwardRef<HTMLButtonElement, MessageAttachmentP
       {...props}
     >
       {icon}
-      {actionLabel ? <span className="xs-sr">{actionLabel} </span> : null}
+      {actionLabel ? <><span className="xs-sr">{actionLabel}</span>{" "}</> : null}
       <span className="xs-attach-name">{name}</span>
-      {size != null ? <span className="xs-attach-size">{size}</span> : null}
+      {/* a space, so the name reads "invoice.pdf 24 KB" (the flex gap draws the visible one) */}
+      {size != null ? <>{" "}<span className="xs-attach-size">{size}</span></> : null}
       {actionIcon ? <span className="xs-attach-act" aria-hidden="true">{actionIcon}</span> : null}
     </button>
   ),
