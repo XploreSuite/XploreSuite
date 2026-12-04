@@ -19,6 +19,10 @@ import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNodeRights } from "@/lib/jmap/types";
 import { findTrashFolder, trashSubtreeIds } from "@/lib/files-trash";
 import { acceptedFileName } from "@/lib/file-name-rules";
+import {
+  FILE_CREATE_KEY_NAMESPACE, fileCreateKeyFilter, fileCreateKeyProperties, fileCreateKeyScope, fileCreateKeyUsing, isFileCreateKeyRefusal,
+  type FileCreateKeyScope,
+} from "@/lib/jmap/bulwark-metadata";
 
 export type OfficeFailureReason = "conflict" | "readOnly" | "noPermission" | "notFound" | "exists" | "tooLarge" | "unauthorized" | "network" | "other";
 
@@ -333,25 +337,14 @@ function refusal(err: { type?: string; description?: string } | undefined, what:
 class InlineUnsupported extends Error {}
 class KeyRefused extends Error {}
 
-const METADATA_CAPABILITY = "urn:ietf:params:jmap:metadata";
-/** Vendor metadata namespace of a new file's creation key (vendor names need a dot). */
-export const CREATE_KEY_NAMESPACE = "org.xploresuite.create";
+/** Vendor metadata namespace of a new file's creation key (the metadata adapter writes it). */
+export const CREATE_KEY_NAMESPACE = FILE_CREATE_KEY_NAMESPACE;
 
-/**
- * Where the creation key of a new file goes: the user's private metadata of the node (only they see
- * it, no share right needed), else its shared metadata, else nowhere (a server without FileNode
- * metadata: a retry cannot check, see createOfficeFile).
- */
-export type CreateKeyRoot = "privateMetadata" | "metadata";
-
-export function createKeyRoot(client: IJMAPClient, accountId: string): CreateKeyRoot | null {
+/** Where the creation key goes in `accountId` (the metadata adapter decides; null: nowhere). */
+export function createKeyScope(client: IJMAPClient, accountId: string): FileCreateKeyScope | null {
   const c = client as unknown as ClientCapabilities;
-  const cap = (c.getAccountCapability?.(METADATA_CAPABILITY, accountId) ?? c.getAccountCapability?.(METADATA_CAPABILITY, ownAccountId(client))) as
-    | { dataTypes?: Record<string, { supportsVendorNamespaces?: boolean; supportsPrivate?: boolean }> }
-    | undefined;
-  const fileNode = cap?.dataTypes?.FileNode;
-  if (!fileNode?.supportsVendorNamespaces) return null;
-  return fileNode.supportsPrivate ? "privateMetadata" : "metadata";
+  const caps = (id: string) => ({ [fileCreateKeyUsing()]: c.getAccountCapability?.(fileCreateKeyUsing(), id) });
+  return fileCreateKeyScope(caps(accountId)) ?? fileCreateKeyScope(caps(ownAccountId(client)));
 }
 
 /** The JMAP creation id of the node: the key's letters and digits (creation ids take [A-Za-z0-9_-]). */
@@ -365,12 +358,12 @@ export function creationIdOf(key: string | undefined): string {
  * moved since): FileNode/query on the key in the node's metadata + FileNode/get, one request.
  * null: none. Throws when the server cannot answer (offline, an error): the caller must not create.
  */
-async function findByCreateKey(client: IJMAPClient, accountId: string, root: CreateKeyRoot, key: string): Promise<OfficeNodeInfo | null> {
-  const filter = { [root === "privateMetadata" ? "privateMetadataTextEquals" : "metadataTextEquals"]: { path: `${CREATE_KEY_NAMESPACE}/key`, value: key } };
+async function findByCreateKey(client: IJMAPClient, accountId: string, scope: FileCreateKeyScope, key: string): Promise<OfficeNodeInfo | null> {
+  const filter = fileCreateKeyFilter(scope, key);
   const res = await requester(client).request([
     ["FileNode/query", { accountId, filter, limit: 2 }, "q"],
     ["FileNode/get", { accountId, "#ids": { resultOf: "q", name: "FileNode/query", path: "/ids" }, properties: NODE_PROPERTIES }, "g"],
-  ], [...USING, METADATA_CAPABILITY], { networkOnly: true });
+  ], [...USING, fileCreateKeyUsing()], { networkOnly: true });
   const q = res.methodResponses?.find((r) => r[2] === "q");
   const g = res.methodResponses?.find((r) => r[2] === "g");
   if (!q || q[0] === "error" || !g || g[0] === "error") {
@@ -394,7 +387,7 @@ async function createNode(
   name: string,
   type: string,
   source: { bytes: ArrayBuffer } | { blobId: string },
-  key?: { root: CreateKeyRoot; value: string },
+  key?: { scope: FileCreateKeyScope; value: string },
 ): Promise<OfficeNodeInfo> {
   const limits = fileNodeLimits(client, accountId);
   const rules = client.getFileNameRules?.(accountId) ?? null;
@@ -412,9 +405,9 @@ async function createNode(
       ? { "@type": "File", name: fileName, blobId: data === null ? (source as { blobId: string }).blobId : "#b", mediaType: nodeType }
       : { name: fileName, blobId: data === null ? (source as { blobId: string }).blobId : "#b", type: nodeType };
     if (parentId !== null) props.parentId = parentId;
-    if (key) props[key.root] = { [CREATE_KEY_NAMESPACE]: { key: key.value } };
+    if (key) Object.assign(props, fileCreateKeyProperties(key.scope, key.value));
     const cid = creationIdOf(key?.value);
-    const using = [...USING, ...(data !== null ? [BLOB_CAPABILITY] : []), ...(key ? [METADATA_CAPABILITY] : [])];
+    const using = [...USING, ...(data !== null ? [BLOB_CAPABILITY] : []), ...(key ? [fileCreateKeyUsing()] : [])];
     const res = await requester(client).request([
       ...(data !== null ? [["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"] as [string, Record<string, unknown>, string]] : []),
       ["FileNode/set", { accountId, onExists: "rename", create: { [cid]: props } }, "c"],
@@ -438,7 +431,7 @@ async function createNode(
     if (!createdId) {
       const err = (made[1].notCreated as Record<string, { type?: string; description?: string; properties?: string[] }> | undefined)?.[cid];
       // Refused for the key alone (metadata off for this user): nothing was made, so make it without.
-      if (key && err && ((err.properties ?? []).some((p) => p.startsWith(key.root)) || /metadata/i.test(err.description ?? ""))) throw new KeyRefused();
+      if (key && isFileCreateKeyRefusal(err, key.scope)) throw new KeyRefused();
       // Servers before 0.16.6 ignore onExists and refuse the clash instead.
       if ((err?.type === "alreadyExists" || /already exists/i.test(err?.description ?? "")) && attempt < NAME_ATTEMPTS) continue;
       throw refusal(err, "the new file");
@@ -522,12 +515,12 @@ export async function createOfficeFile(
     if (max > 0 && bytes.byteLength > max) {
       throw new OfficeFileError("tooLarge", `The file is ${(bytes.byteLength / 1048576).toFixed(1)} MB; the server accepts at most ${(max / 1048576).toFixed(0)} MB.`);
     }
-    const root = options.key ? createKeyRoot(client, parent.accountId) : null;
-    const key = root && options.key ? { root, value: options.key } : undefined;
+    const scope = options.key ? createKeyScope(client, parent.accountId) : null;
+    const key = scope && options.key ? { scope, value: options.key } : undefined;
     // A retry looks for the first try's file before it makes one; if it cannot look, it fails
     // (the caller shows the error and Try again), never creates blind.
     if (key && (options.retry ?? sentKeys.has(key.value))) {
-      const found = await findByCreateKey(client, parent.accountId, key.root, key.value);
+      const found = await findByCreateKey(client, parent.accountId, key.scope, key.value);
       if (found && options.ifFound === "overwrite") {
         const version = await saveOfficeBytes(client, found.storeId, bytes, found.blobId, found.name, found.type);
         return { ...found, blobId: version, size: bytes.byteLength };

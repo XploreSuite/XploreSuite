@@ -124,3 +124,47 @@ export function bulwarkEntries(metadata: unknown): Record<string, unknown> {
 export function metadataValueBytes(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
 }
+
+/*
+ * XploreSuite: the creation key of a new office file (components/xploresuite/office), so a retry
+ * after a lost answer finds the file the first try made instead of making a second one. The key
+ * is stored in the node's metadata at FileNode/set create, in the user's private metadata when the
+ * account keeps it (only they see it; no share right needed), else the shared one, and found
+ * with FileNode/query. Sent only when the account advertises vendor metadata on FileNode (the
+ * XploreSuite server, Stalwart 1.0 release); none of it otherwise.
+ */
+export const FILE_CREATE_KEY_NAMESPACE = 'org.xploresuite.create';
+
+/** Where a file's creation key goes: "private" or "shared" metadata, or null (no FileNode metadata). */
+export type FileCreateKeyScope = 'private' | 'shared';
+
+export function fileCreateKeyScope(accountCapabilities: Record<string, unknown> | undefined): FileCreateKeyScope | null {
+  const cap = accountCapabilities?.[METADATA_CAPABILITY] as
+    | { dataTypes?: Record<string, { supportsVendorNamespaces?: boolean; supportsPrivate?: boolean }> }
+    | undefined;
+  const fileNode = cap?.dataTypes?.FileNode;
+  if (!fileNode?.supportsVendorNamespaces) return null;
+  return fileNode.supportsPrivate ? 'private' : 'shared';
+}
+
+/** The capability a request with a creation key adds to `using`. */
+export function fileCreateKeyUsing(): string {
+  return METADATA_CAPABILITY;
+}
+
+/** The properties a FileNode/set create adds to carry `key`. */
+export function fileCreateKeyProperties(scope: FileCreateKeyScope, key: string): Record<string, unknown> {
+  return { [scope === 'private' ? 'privateMetadata' : 'metadata']: { [FILE_CREATE_KEY_NAMESPACE]: { key } } };
+}
+
+/** The FileNode/query filter for the node made with `key`. */
+export function fileCreateKeyFilter(scope: FileCreateKeyScope, key: string): Record<string, unknown> {
+  return { [scope === 'private' ? 'privateMetadataTextEquals' : 'metadataTextEquals']: { path: `${FILE_CREATE_KEY_NAMESPACE}/key`, value: key } };
+}
+
+/** Whether a refused create was refused for its creation key alone (metadata off for this user). */
+export function isFileCreateKeyRefusal(error: { description?: string; properties?: string[] } | undefined, scope: FileCreateKeyScope): boolean {
+  if (!error) return false;
+  const property = scope === 'private' ? 'privateMetadata' : 'metadata';
+  return (error.properties ?? []).some((p) => p === property || p.startsWith(`${property}/`)) || /metadata/i.test(error.description ?? '');
+}
