@@ -338,7 +338,12 @@ function refusal(err: { type?: string; description?: string } | undefined, what:
 class InlineUnsupported extends Error {}
 class KeyRefused extends Error {}
 /** A request with a creation key failed on the server (not the network): a server that breaks on metadata. */
-class KeyServerFail extends Error {}
+class KeyServerFail extends Error {
+  /** An HTTP 5xx: the create may have been applied (a method error means it was not). */
+  constructor(readonly ambiguous: boolean) {
+    super("the server failed on the creation key");
+  }
+}
 
 /** An HTTP 5xx answer of the server itself (a gateway's 502/503/504 is "no connection"). */
 function isServerFailure(e: unknown): boolean {
@@ -425,7 +430,7 @@ async function createNode(
         ["FileNode/get", { accountId, ids: [`#${cid}`], properties: NODE_PROPERTIES }, "g"],
       ], using, { networkOnly: true });
     } catch (e) {
-      if (key && isServerFailure(e)) throw new KeyServerFail();
+      if (key && isServerFailure(e)) throw new KeyServerFail(true);
       throw e;
     }
     const byId = new Map((res.methodResponses ?? []).map((r) => [r[2], r] as const));
@@ -441,7 +446,7 @@ async function createNode(
     }
     const made = byId.get("c");
     if (!made) throw new OfficeFileError("other", "The server gave no answer to the new file.");
-    if (made[0] === "error" && key) throw new KeyServerFail();
+    if (made[0] === "error" && key) throw new KeyServerFail(false);
     if (made[0] === "error") throw classify(new Error(String(made[1]?.description ?? made[1]?.type ?? "FileNode/set failed")));
     const createdId = (made[1].created as Record<string, { id?: string }> | undefined)?.[cid]?.id;
     if (!createdId) {
@@ -549,6 +554,19 @@ export async function createOfficeFile(
         return await createNode(client, parent.accountId, parent.id, name, type, source, key);
       } catch (e) {
         if (e instanceof KeyServerFail) {
+          // An HTTP 5xx may have come after the create was applied: look for it first, as a retry
+          // does. Found: that is the file. Nothing, or the lookup fails on the server too (metadata
+          // broken): fall through. The lookup without a connection: the error, no resend.
+          if (e.ambiguous && key) {
+            let found: OfficeNodeInfo | null = null;
+            try {
+              found = await findByCreateKey(client, parent.accountId, key.scope, key.value);
+            } catch (lookupError) {
+              const reason = classify(lookupError).reason;
+              if (reason === "network" || reason === "unauthorized") throw lookupError;
+            }
+            if (found) return found;
+          }
           // Metadata advertised but broken on this server: no key for a while; this create once more without.
           pauseFileCreateKey(parent.accountId);
         } else if (!(e instanceof KeyRefused)) {

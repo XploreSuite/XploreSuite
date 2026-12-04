@@ -403,17 +403,67 @@ describe('createOfficeFile: a creation key per click (idempotent retry)', () => 
     const a = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
     expect(server.nodes).toHaveLength(1);
     expect(a.id).toBe(server.nodes[0].id);
-    expect(requests).toHaveLength(2);
+    // an HTTP 500 is ambiguous: the key is looked up first (nothing found); a method error is not
+    expect(requests.map((r) => r.calls[0][0])).toEqual(how === 'http' ? ['Blob/upload', 'FileNode/query', 'Blob/upload'] : ['Blob/upload', 'Blob/upload']);
+    const sent = requests.length;
     expect(keyed(requests[0].calls)).toBe(true);
-    expect(keyed(requests[1].calls)).toBe(false);
+    expect(keyed(requests[sent - 1].calls)).toBe(false);
     expect(isFileCreateKeyPaused('A')).toBe(true);
     // a later click in the pause: no key, one request
     await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: '7d3e1c2b-0000-4000-8000-000000000003' });
-    expect(requests).toHaveLength(3);
-    expect(keyed(requests[2].calls)).toBe(false);
-    expect(requests[2].using).not.toContain('urn:ietf:params:jmap:metadata');
+    expect(requests).toHaveLength(sent + 1);
+    expect(keyed(requests[sent].calls)).toBe(false);
+    expect(requests[sent].using).not.toContain('urn:ietf:params:jmap:metadata');
     // after the pause the key is back
     expect(isFileCreateKeyPaused('A', Date.now() + FILE_CREATE_KEY_PAUSE_MS + 1)).toBe(false);
+  });
+
+  it('an HTTP 500 after the server applied the create: the lookup finds it, exactly one file, no unkeyed resend', async () => {
+    const server = keepingServer();
+    const { client, requests } = fakeClient({
+      metadata: { private: true },
+      replies: (calls, n) => {
+        const out = server.replies(calls, n);
+        if (n === 1) throw new Error('Request failed: 500 - internal error');
+        return out;
+      },
+    });
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(server.nodes).toHaveLength(1);
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(requests.map((r) => r.calls[0][0])).toEqual(['Blob/upload', 'FileNode/query']);
+    expect(isFileCreateKeyPaused('A')).toBe(false);
+  });
+
+  it('an HTTP 500, then the lookup without a connection: the error, no resend, no pause', async () => {
+    const server = keepingServer({ fail: [2] });
+    const { client, requests } = fakeClient({
+      metadata: { private: true },
+      replies: (calls, n) => {
+        if (n === 1) throw new Error('Request failed: 500 - internal error');
+        return server.replies(calls, n);
+      },
+    });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toMatchObject({ reason: 'network' });
+    expect(requests).toHaveLength(2);
+    expect(server.nodes).toHaveLength(0);
+    expect(isFileCreateKeyPaused('A')).toBe(false);
+  });
+
+  it('an HTTP 500, then the lookup fails on the server too: pause and one unkeyed create', async () => {
+    const server = keepingServer({ queryError: true });
+    const { client, requests } = fakeClient({
+      metadata: { private: true },
+      replies: (calls, n) => {
+        if (n === 1) throw new Error('Request failed: 500 - internal error');
+        return server.replies(calls, n);
+      },
+    });
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(server.nodes).toHaveLength(1);
+    expect(requests.map((r) => r.calls[0][0])).toEqual(['Blob/upload', 'FileNode/query', 'Blob/upload']);
+    expect(isFileCreateKeyPaused('A')).toBe(true);
   });
 
   it('a network error keeps the key and does not pause', async () => {
