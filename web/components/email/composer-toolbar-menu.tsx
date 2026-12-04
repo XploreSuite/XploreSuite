@@ -2,9 +2,12 @@
 
 import { formatShortcutCombo } from "@/lib/shortcut-keys";
 import { Button } from "@/components/ui/button";
-import { ContextMenu, CONTEXT_MENU_ITEM_CLASS } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuSeparator } from "@/components/ui/context-menu";
+import { MenuPanelItem } from "@/components/ui/dropdown-menu";
+import { Count } from "@/components/ui/status-pill";
+import { Text } from "@/components/ui/text";
 import { useContextMenu } from "@/hooks/use-context-menu";
-import { Check, ChevronDown, iconForName, Puzzle, type AppIcon } from "@/components/icons";
+import { ChevronDown, iconForName, Puzzle, type AppIcon } from "@/components/icons";
 import { usePluginActions } from "@/components/plugins/plugin-actions";
 import { runAction } from "@/lib/plugin-sandbox/actions";
 import { cn } from "@/lib/utils";
@@ -34,7 +37,6 @@ export function ComposerToolbarMenu({ icon: Icon, label, activeCount = 0, testId
     <div className="relative">
       <Button
         type="button"
-        variant="ghost"
         // The press that would close an open menu as a click outside toggles it instead.
         onMouseDown={(e) => { if (open) e.stopPropagation(); }}
         onClick={(e) => {
@@ -42,23 +44,21 @@ export function ComposerToolbarMenu({ icon: Icon, label, activeCount = 0, testId
           else menu.openContextMenuFrom(e.currentTarget, null, "start");
         }}
         // 44px on a phone, where 36px was hard to hit with a finger.
-        className={cn("h-9 max-md:h-11 max-md:min-w-11 justify-center gap-1.5 px-2 sm:px-2.5", open && "bg-muted")}
+        variant="quiet"
         title={label}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid={testId}
       >
-        <Icon className="w-4 h-4" />
+        <Icon className="xs-ic" />
         {/* By the bar's width, not the window's: a composer pane on a wide
             screen has no room for the labels either (#1375). */}
-        <span className={cn(bar.label, "text-sm")}>{label}</span>
-        {activeCount > 0 && (
-          <span className="min-w-4 h-4 rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-4 text-primary-foreground">
-            {activeCount}
-          </span>
-        )}
-        <ChevronDown className={cn(bar.chevron, "w-3.5 h-3.5 text-muted-foreground")} />
+        <span className={bar.label}>{label}</span>
+        {activeCount > 0 && <Count value={activeCount} />}
+        <span className={bar.chevron} aria-hidden="true">
+          <ChevronDown className="xs-ic xs-chev" data-size="xs" data-tone="muted" />
+        </span>
       </Button>
       <ContextMenu ref={menu.menuRef} isOpen={open} position={menu.contextMenu.position} onClose={close}>
         <div className="min-w-56">{children(close)}</div>
@@ -80,19 +80,16 @@ interface ItemProps {
 
 export function ComposerToolbarMenuItem({ icon: Icon, onSelect, description, muted, testId, children }: ItemProps) {
   return (
-    <button
-      type="button"
-      role="menuitem"
+    <MenuPanelItem
       onClick={onSelect}
       data-testid={testId}
-      className={cn(CONTEXT_MENU_ITEM_CLASS, description && "items-start", muted && "text-muted-foreground")}
+      icon={Icon ? <Icon className="xs-ic" /> : undefined}
+      hint={description}
+      className="pointer-coarse:min-h-11"
     >
-      {Icon ? <Icon className={cn("w-4 h-4 shrink-0", description && "mt-0.5")} /> : null}
-      <span className="flex-1">
-        <span className="block">{children}</span>
-        {description && <span className="block text-xs text-muted-foreground">{description}</span>}
-      </span>
-    </button>
+      {/* Muted: the item can't do its job here yet (its hint says where to set it up). */}
+      <Text as="span" className="block" tone={muted ? "muted" : undefined} data-menu-label="">{children}</Text>
+    </MenuPanelItem>
   );
 }
 
@@ -107,31 +104,19 @@ interface CheckItemProps {
 /** A menu entry that stays open on click so several options can be set in one go. */
 export function ComposerToolbarMenuCheckItem({ checked, onToggle, description, testId, children }: CheckItemProps) {
   return (
-    <button
-      type="button"
+    <MenuPanelItem
       role="menuitemcheckbox"
       aria-checked={checked}
       onClick={onToggle}
       data-testid={testId}
-      className={cn(CONTEXT_MENU_ITEM_CLASS, "items-start")}
+      hint={description}
+      className="pointer-coarse:min-h-11"
+      // A box, empty when off: with nothing drawn, an option that is off
+      // didn't look like something to switch on (compose-p3-17).
+      icon={<span className="xs-checkbox" data-state={checked ? "checked" : "unchecked"} data-check-box={checked ? "on" : "off"} aria-hidden="true" />}
     >
-      {/* A box, empty when off: with nothing drawn, an option that is off
-          didn't look like something to switch on (compose-p3-17). */}
-      <span
-        className={cn(
-          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border",
-          checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60",
-        )}
-        aria-hidden="true"
-        data-check-box={checked ? "on" : "off"}
-      >
-        {checked && <Check className="w-3 h-3" />}
-      </span>
-      <span className="flex-1">
-        <span className="block" data-menu-label="">{children}</span>
-        {description && <span className="block text-xs text-muted-foreground">{description}</span>}
-      </span>
-    </button>
+      <span className="block" data-menu-label="">{children}</span>
+    </MenuPanelItem>
   );
 }
 
@@ -145,19 +130,9 @@ interface RadioItemProps {
 /** One choice of a group (message priority); stays open like the check items. */
 export function ComposerToolbarMenuRadioItem({ checked, onSelect, testId, children }: RadioItemProps) {
   return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={checked}
-      onClick={onSelect}
-      data-testid={testId}
-      className={CONTEXT_MENU_ITEM_CLASS}
-    >
-      <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
-        {checked && <Check className="w-4 h-4" />}
-      </span>
-      <span className="flex-1" data-menu-label="">{children}</span>
-    </button>
+    <MenuPanelItem kind="radio" checked={checked} onClick={onSelect} data-testid={testId} className="pointer-coarse:min-h-11">
+      <span data-menu-label="">{children}</span>
+    </MenuPanelItem>
   );
 }
 
@@ -194,20 +169,22 @@ export function ComposerPluginToolbarButtons({ surface, context, alwaysVisible =
         const Icon = iconForName(action.icon) ?? Puzzle;
         const tip = action.shortcut ? `${action.label} (${formatShortcutCombo(action.shortcut)})` : action.label;
         return (
+          // The wrapper hides it in a narrow bar: a display utility never wins over the Button's own.
+          <span key={`${action.pluginId}:${action.id}`} className={cn("min-w-0", alwaysVisible ? "inline-flex max-w-full" : "hidden @[44rem]/composer-bar:inline-flex")}>
           <Button
-            key={`${action.pluginId}:${action.id}`}
             type="button"
-            variant="ghost"
-            className={cn("h-9 gap-1.5 px-2 sm:px-2.5", alwaysVisible && "max-w-full", !alwaysVisible && "hidden @[44rem]/composer-bar:inline-flex", action.danger && "text-destructive")}
+            variant={action.danger ? "danger-ghost" : "quiet"}
+            className={cn(alwaysVisible && "max-w-full")}
             title={tip}
             aria-label={action.label}
             aria-keyshortcuts={action.shortcut}
             data-plugin-action={`${action.pluginId}:${action.id}`}
             onClick={() => { void runAction(action, surface, context()); }}
           >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span className={cn("text-sm", alwaysVisible && "truncate")}>{action.label}</span>
+            <Icon className="xs-ic" />
+            <span className={cn(alwaysVisible && "truncate")}>{action.label}</span>
           </Button>
+          </span>
         );
       })}
     </>
@@ -226,7 +203,7 @@ export function ComposerPluginMenuItems({ surface, context, onSelect, separator,
   if (actions.length === 0) return null;
   return (
     <NarrowOnly active={!!onlyWhenNarrow}>
-      {separator && <div role="separator" className="my-1 h-px bg-border" />}
+      {separator && <ContextMenuSeparator />}
       {actions.map((action) => {
         const Icon = iconForName(action.icon) ?? Puzzle;
         if (action.checked !== undefined) {
@@ -244,23 +221,20 @@ export function ComposerPluginMenuItems({ surface, context, onSelect, separator,
           );
         }
         return (
-          <button
+          <MenuPanelItem
             key={`${action.pluginId}:${action.id}`}
-            type="button"
-            role="menuitem"
             title={action.pluginName}
+            danger={action.danger}
+            icon={<Icon className="xs-ic" />}
+            hint={action.description}
+            className="pointer-coarse:min-h-11"
             onClick={() => {
               onSelect?.();
               void runAction(action, surface, typeof context === "function" ? context() : context);
             }}
-            className={cn(CONTEXT_MENU_ITEM_CLASS, action.danger && "text-destructive")}
           >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span className="flex-1">
-              <span className="block">{action.label}</span>
-              {action.description && <span className="block text-xs text-muted-foreground">{action.description}</span>}
-            </span>
-          </button>
+            <span className="block">{action.label}</span>
+          </MenuPanelItem>
         );
       })}
     </NarrowOnly>

@@ -50,12 +50,13 @@ describe('ComposerToolbarMenu', () => {
     const { rerender } = render(<ComposerToolbarMenuCheckItem checked={false} onToggle={() => {}} testId="opt">Plain text</ComposerToolbarMenuCheckItem>);
     const off = screen.getByTestId('opt').querySelector('[data-check-box]')!;
     expect(off.getAttribute('data-check-box')).toBe('off');
-    expect(off.className).toContain('border');
-    expect(off.querySelector('svg')).toBeNull();
+    // The library checkbox box (xs-checkbox), drawn empty when off.
+    expect(off).toHaveClass('xs-checkbox');
+    expect(off.getAttribute('data-state')).toBe('unchecked');
     rerender(<ComposerToolbarMenuCheckItem checked onToggle={() => {}} testId="opt">Plain text</ComposerToolbarMenuCheckItem>);
     const on = screen.getByTestId('opt').querySelector('[data-check-box]')!;
     expect(on.getAttribute('data-check-box')).toBe('on');
-    expect(on.querySelector('svg')).not.toBeNull();
+    expect(on.getAttribute('data-state')).toBe('checked');
   });
 
   it('keeps the menu open while toggling options and closes on Escape or outside click', async () => {

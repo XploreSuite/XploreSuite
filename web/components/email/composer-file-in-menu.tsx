@@ -1,5 +1,7 @@
 "use client";
 
+import { ContextMenuSeparator } from "@/components/ui/context-menu";
+import { Text } from "@/components/ui/text";
 import { useTranslations } from "next-intl";
 import { FolderInput, X } from "@/components/icons";
 import { ComposerToolbarMenu, ComposerToolbarMenuItem } from "@/components/email/composer-toolbar-menu";
@@ -29,13 +31,13 @@ export function ComposerFileInMenu({ folders, value, onChange }: ComposerFileInM
   return (
     <ComposerToolbarMenu icon={FolderInput} label={label} activeCount={chosen ? 1 : 0} testId="composer-file-in">
       {(close) => <>
-        <div className="px-3 pt-1.5 pb-1 text-xs text-muted-foreground">{t("file_in_hint")}</div>
+        <Text as="div" size="xs" tone="muted" className="px-3 pt-1.5 pb-1">{t("file_in_hint")}</Text>
         {chosen && (
           <>
             <ComposerToolbarMenuItem icon={X} onSelect={() => { close(); onChange(null); }} testId="composer-file-in-none">
               {t("file_in_none")}
             </ComposerToolbarMenuItem>
-            <div role="separator" className="my-1 h-px bg-border" />
+            <ContextMenuSeparator />
           </>
         )}
         <div className="w-64 max-w-full">
