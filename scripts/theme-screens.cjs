@@ -3,7 +3,13 @@
 // with a document open, a spreadsheet, the admin Dashboard and Settings > Appearance (default
 // theme, light and dark). Headless Chromium on 127.0.0.1 only; works on macOS and Linux.
 //
-//   node scripts/theme-screens.cjs [--out DIR] [--only signin,mail,files,sheets,admin,appearance]
+//   node scripts/theme-screens.cjs [--out DIR] [--only signin,mail,files,sheets,admin,appearance,dashboard,about]
+//
+// dashboard: the admin Dashboard in every theme x light/dark at 1440, 1024 and 768 px wide, plus a
+// layout check of each section's stat cards (no card alone on a row beside a fuller one unless it
+// spans the row). about: Settings > About, the admin console's About & licences and the office
+// editor's About & licences, light and dark. Both pick the theme on the administrator's account
+// and put the account's own theme back at the end.
 //
 // Light/dark is the user's setting too, synced to the account: each browser context picks its mode
 // once (first page load) and puts the account back to "system" before it closes
@@ -43,8 +49,8 @@ const problems = [];
 
 // Contexts still open, and whether they signed in (their account's mode is put back on close).
 const open = new Map();
-async function context(browser, theme, mode) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: mode });
+async function context(browser, theme, mode, width = 1440) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: mode });
   await ctx.addInitScript(([t, m]) => {
     try {
       localStorage.setItem('xs-style', t);
@@ -110,6 +116,21 @@ async function editorReady(page) {
   }
   problems.push(`office editor not ready at ${page.url()}`);
   return false;
+}
+// The "About & licences" dialog of the XploreSuite bar (xs-shell.js, shadow DOM), in this page or
+// in the office editor's frame.
+async function openShellAbout(page) {
+  for (const f of page.frames()) {
+    const ok = await f.evaluate(() => {
+      const bar = document.querySelector('xs-bar');
+      const btn = bar && bar.shadowRoot && bar.shadowRoot.querySelector('[data-act="about"]');
+      if (!btn) return false;
+      btn.click();
+      return true;
+    }).catch(() => false);
+    if (ok) { await page.waitForTimeout(800); return; }
+  }
+  problems.push(`no About & licences button at ${page.url()}`);
 }
 async function step(name, fn) {
   try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); console.error(`FAILED ${name}: ${e.message.split('\n')[0]}`); }
@@ -200,6 +221,83 @@ async function step(name, fn) {
         await closeContext(ctx);
       });
     }
+  }
+  if (want('dashboard') || want('about')) {
+    await step('dashboard+about', async () => {
+      // one sign-in per width and mode; the theme is switched in Settings > Appearance
+      let original = null;
+      const readTheme = (page) => page.evaluate(() => document.documentElement.getAttribute('data-xs-theme'));
+      for (const width of want('dashboard') ? [1440, 1024, 768] : [1440]) {
+        for (const mode of MODES) {
+          const { ctx, page } = await context(browser, THEMES[0], mode, width);
+          await toSignIn(page);
+          await signIn(page, C.ADMIN_EMAIL, C.ADMIN_PASSWORD);
+          if (original === null) original = await readTheme(page);
+          for (const theme of want('dashboard') ? THEMES : [THEMES[0]]) {
+            await pickTheme(page, theme);
+            if (want('dashboard')) {
+              await page.goto(`${A}/admin/`, { waitUntil: 'load' });
+              await page.getByRole('link', { name: 'Dashboard' }).first().click({ timeout: 30000 });
+              await page.waitForSelector('section h2', { timeout: 30000 });
+              await page.waitForTimeout(3000);
+              await checkTheme(page, theme, mode, `dashboard-${theme}-${mode}-${width}`);
+              // each section's card rows: tops of the cards, grouped; the last row may be short
+              // only by less than half, or hold one card that spans the grid
+              const rows = await page.evaluate(() => Array.from(document.querySelectorAll('section')).map((sec) => {
+                const grid = sec.querySelector(':scope > div.grid');
+                if (!grid) return null;
+                const cards = Array.from(grid.children).map((c) => c.getBoundingClientRect());
+                const tops = [...new Set(cards.map((r) => Math.round(r.top)))];
+                const per = tops.map((t) => cards.filter((r) => Math.round(r.top) === t));
+                return { title: sec.querySelector('h2')?.textContent, rows: per.map((r) => r.length),
+                  lastWidth: per.at(-1)?.[0]?.width, gridWidth: grid.getBoundingClientRect().width };
+              }).filter(Boolean));
+              for (const r of rows) {
+                const first = r.rows[0], last = r.rows.at(-1);
+                const spans = last === 1 && r.lastWidth > r.gridWidth * 0.9;
+                if (r.rows.length > 1 && last < Math.ceil(first / 2) && !spans) {
+                  problems.push(`dashboard-${theme}-${mode}-${width}: ${r.title} rows ${r.rows.join('+')}`);
+                }
+              }
+              index.push(`# dashboard-${theme}-${mode}-${width} rows: ${rows.map((r) => `${r.title}=${r.rows.join('+')}`).join(' ')}`);
+              await page.screenshot({ path: path.join(OUT, `dashboard-${theme}-${mode}-${width}.png`), fullPage: true });
+              index.push(`dashboard-${theme}-${mode}-${width}.png\t${await page.title()}\t${page.url()}`);
+              console.log(`shot dashboard-${theme}-${mode}-${width}`);
+            }
+          }
+          if (want('about') && width === 1440) {
+            await pickTheme(page, THEMES[0]);
+            await page.goto(`${A}/webmail/settings/about`, { waitUntil: 'load' });
+            await page.waitForSelector('[data-testid=settings-about]', { timeout: 30000 });
+            await page.waitForTimeout(1500);
+            await shot(page, `settings-about-${mode}`);
+            await page.goto(`${A}/admin/`, { waitUntil: 'load' });
+            await page.waitForTimeout(4000);
+            await openShellAbout(page);
+            await shot(page, `admin-about-${mode}`);
+            await page.goto(`${A}/webmail/files`, { waitUntil: 'load' });
+            await page.waitForTimeout(3000);
+            await page.getByText('Documents', { exact: true }).last().dblclick({ timeout: 30000 }).catch(() => {});
+            await page.waitForTimeout(2500);
+            const doc = page.getByText(/\.docx$/).first();
+            if (await doc.count()) {
+              await doc.dblclick();
+              await editorReady(page);
+              await openShellAbout(page);
+              await shot(page, `office-about-${mode}`);
+            } else problems.push(`office-about-${mode}: no .docx in the administrator's Files`);
+          }
+          await closeContext(ctx);
+        }
+      }
+      if (original) {
+        const { ctx, page } = await context(browser, original, 'light');
+        await toSignIn(page);
+        await signIn(page, C.ADMIN_EMAIL, C.ADMIN_PASSWORD);
+        await pickTheme(page, original);
+        await closeContext(ctx);
+      }
+    });
   }
   await browser.close();
   fs.writeFileSync(path.join(OUT, 'index.txt'), index.join('\n') + '\n');
