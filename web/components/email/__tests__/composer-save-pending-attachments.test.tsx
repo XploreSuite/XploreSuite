@@ -174,7 +174,7 @@ async function openComposer() {
   };
 }
 async function complete(index: number) { await act(async () => Upload.requests[index].succeed()); await flush(); }
-function chip(name: string) { return screen.getByText(name).closest('.rounded-md') as HTMLElement; }
+function chip(name: string) { return screen.getByText(name).closest('.xs-compose-attach') as HTMLElement; }
 async function expectSaved(names: string[]) {
   await waitFor(() => expect(creations).toHaveLength(1));
   expect(creations[0].attachments?.map(part => [part.name, part.blobId]) ?? []).toEqual(names.map(name => [name, `blob-${name}`]));

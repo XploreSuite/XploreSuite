@@ -296,7 +296,7 @@ describe('re-opened draft attachments (#849)', () => {
     // Removing the only attachment used to not count as dirty (`>` compare),
     // so the removal never reached the server. The remove control is the
     // chip's last button (the X, which carries no stable label).
-    const chip = screen.getByText('report.pdf').closest('.rounded-md') as HTMLElement;
+    const chip = screen.getByText('report.pdf').closest('.xs-compose-attach') as HTMLElement;
     const chipButtons = within(chip).getAllByRole('button');
     fireEvent.click(chipButtons[chipButtons.length - 1]);
     await act(async () => { await vi.advanceTimersByTimeAsync(2500); });

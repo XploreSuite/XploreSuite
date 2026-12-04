@@ -222,7 +222,7 @@ function mockClient(createDraft = vi.fn().mockResolvedValueOnce('draft-v2').mock
 }
 
 async function renameChip(from: string, stem: string) {
-  const chip = screen.getByText(from).closest('.rounded-md') as HTMLElement;
+  const chip = screen.getByText(from).closest('.xs-compose-attach') as HTMLElement;
   fireEvent.click(within(chip).getByTestId('composer-rename'));
   const input = screen.getByRole('textbox', { name: 'rename_title' }) as HTMLInputElement;
   fireEvent.change(input, { target: { value: stem } });
@@ -244,7 +244,7 @@ describe('renaming an attachment in the composer', () => {
     mockClient();
     render(<EmailComposer initialData={REOPENED_DRAFT} onClose={vi.fn()} />);
 
-    const chip = screen.getByText('report.pdf').closest('.rounded-md') as HTMLElement;
+    const chip = screen.getByText('report.pdf').closest('.xs-compose-attach') as HTMLElement;
     fireEvent.click(within(chip).getByTestId('composer-rename'));
     const input = screen.getByRole('textbox', { name: 'rename_title' }) as HTMLInputElement;
     expect(input.value).toBe('report');
@@ -339,7 +339,7 @@ describe('renaming an attachment in the composer', () => {
     mockClient();
     render(<EmailComposer initialData={REOPENED_DRAFT} onClose={vi.fn()} />);
 
-    const chip = screen.getByText('report.pdf').closest('.rounded-md') as HTMLElement;
+    const chip = screen.getByText('report.pdf').closest('.xs-compose-attach') as HTMLElement;
     fireEvent.contextMenu(chip, { clientX: 5, clientY: 5 });
     const menu = screen.getByRole('menu');
     const items = within(menu).getAllByRole('menuitem');

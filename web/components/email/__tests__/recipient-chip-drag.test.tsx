@@ -261,26 +261,26 @@ describe('RecipientChipInput drag and drop', () => {
     expect(payload).toMatchObject({ recipient: { name: 'Doo, John', email: 'john@doo.org' }, fromField: 'to', fromIndex: 0 });
   });
 
-  it('onDragEnd clears the opacity class on the chip', async () => {
+  it('onDragEnd clears the dragging state on the chip', async () => {
     render(<EmailComposer initialData={BASE_DATA} />);
 
     const chipText = await screen.findByText('alice@example.com');
     const chipSpan = chipText.closest('[draggable]') as HTMLElement;
 
     fireEvent.dragStart(chipSpan, { dataTransfer: new MockDataTransfer() });
-    expect(chipSpan.className).toContain('opacity-50');
+    expect(chipSpan).toHaveAttribute('data-dragging');
 
     fireEvent.dragEnd(chipSpan);
-    expect(chipSpan.className).not.toContain('opacity-50');
+    expect(chipSpan).not.toHaveAttribute('data-dragging');
   });
 
-  it('dragOver on a different field container adds ring indicator; dragLeave removes it', async () => {
+  it('dragOver on a different field container marks it as a drop target; dragLeave clears it', async () => {
     render(<EmailComposer initialData={BASE_DATA} />);
 
     await screen.findByText('alice@example.com');
 
-    // The flex-wrap containers are the actual drop zones
-    const allContainers = Array.from(document.querySelectorAll('[class*="flex-wrap"]'));
+    // The recipient fields are the actual drop zones
+    const allContainers = Array.from(document.querySelectorAll('[data-recipient-field]'));
     // To-container has the draggable chip; cc-container doesn't
     const toContainer = allContainers.find(el => el.querySelector('[draggable]')) as HTMLElement;
     const ccContainer = allContainers.find(el => el !== toContainer) as HTMLElement;
@@ -291,17 +291,17 @@ describe('RecipientChipInput drag and drop', () => {
     dt.setData('application/x-recipient-chip', JSON.stringify({ recipient: { email: 'alice@example.com' }, fromField: 'to' }));
 
     fireEvent.dragOver(ccContainer, { dataTransfer: dt });
-    expect(ccContainer.className).toContain('ring-primary');
+    expect(ccContainer).toHaveAttribute('data-dragover');
 
     fireEvent.dragLeave(ccContainer, { relatedTarget: null });
-    expect(ccContainer.className).not.toContain('ring-primary');
+    expect(ccContainer).not.toHaveAttribute('data-dragover');
   });
 
   it('drop on a different field container moves the chip', async () => {
     render(<EmailComposer initialData={BASE_DATA} />);
     await screen.findByText('alice@example.com');
 
-    const allContainers = Array.from(document.querySelectorAll('[class*="flex-wrap"]'));
+    const allContainers = Array.from(document.querySelectorAll('[data-recipient-field]'));
     const toContainer = allContainers.find(el => el.querySelector('[draggable]')) as HTMLElement;
     const ccContainer = allContainers.find(el => el !== toContainer) as HTMLElement;
 
@@ -326,7 +326,7 @@ describe('RecipientChipInput drag and drop', () => {
     render(<EmailComposer initialData={BASE_DATA} />);
     await screen.findByText('alice@example.com');
 
-    const allContainers = Array.from(document.querySelectorAll('[class*="flex-wrap"]'));
+    const allContainers = Array.from(document.querySelectorAll('[data-recipient-field]'));
     const toContainer = allContainers.find(el => el.querySelector('[draggable]')) as HTMLElement;
 
     const dt = new MockDataTransfer();
@@ -381,7 +381,7 @@ describe('RecipientChipInput drag and drop', () => {
 
   /** Ordered chip labels of the field-container that holds `anchorText`. */
   const orderIn = (anchorText: string) => {
-    const containers = Array.from(document.querySelectorAll('[class*="flex-wrap"]'));
+    const containers = Array.from(document.querySelectorAll('[data-recipient-field]'));
     const c = containers.find(el =>
       Array.from(el.querySelectorAll('[draggable]')).some(d => d.textContent?.includes(anchorText))
     ) as HTMLElement;
