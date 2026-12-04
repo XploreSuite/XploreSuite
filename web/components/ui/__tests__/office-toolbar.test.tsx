@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   DocToolbar,
@@ -228,6 +228,21 @@ describe('SheetTabs', () => {
     fireEvent.change(input, { target: { value: '   ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onRename).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the tab roles while a name is edited, and restores them after', () => {
+    render(<SheetTabs sheets={sheets} activeId="a" onSelect={() => {}} onRename={() => {}} />);
+    fireEvent.doubleClick(screen.getByRole('tab', { name: 'Stock' }));
+    // a tablist may own only tabs: while the field is open the row is a group of plain buttons
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const group = screen.getByRole('group', { name: 'Sheets' });
+    expect(within(group).getByRole('textbox', { name: 'Sheet name' })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: 'Prices' })).toHaveAttribute('aria-current', 'true');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Sheet name' }), { key: 'Escape' });
+    expect(screen.getByRole('tablist', { name: 'Sheets' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getByRole('tab', { name: 'Stock' })).toHaveFocus();
   });
 
   it('keeps the field open and marked when a name is refused', () => {

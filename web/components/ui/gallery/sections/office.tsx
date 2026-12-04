@@ -225,12 +225,13 @@ function SheetTabsDemo() {
         <div className="xs-sheet" style={{ maxWidth: 520 }}>
           <div className="xs-sheettabs">
             <div className="xs-sheettabs-scroll">
-              <div role="tablist" aria-label="Sheets (renaming)" className="xs-sheettabs-list">
-                <button type="button" role="tab" aria-selected="false" tabIndex={-1} className="xs-sheettab">
+              {/* SheetTabs while renaming: a group of plain buttons around the field (no tab roles) */}
+              <div role="group" aria-label="Sheets (renaming)" className="xs-sheettabs-list">
+                <button type="button" tabIndex={-1} className="xs-sheettab">
                   <span>Prices</span>
                 </button>
                 <input className="xs-sheettab-input" aria-label="Sheet name" defaultValue="Stock, Kochi" />
-                <button type="button" role="tab" aria-selected="false" tabIndex={-1} className="xs-sheettab">
+                <button type="button" tabIndex={-1} className="xs-sheettab">
                   <span>Suppliers</span>
                 </button>
               </div>

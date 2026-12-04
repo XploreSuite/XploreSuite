@@ -942,7 +942,10 @@ export const SheetTabs = React.forwardRef<HTMLDivElement, SheetTabsProps>(
           <ChevronLeft {...ic} />
         </IconButton>
         <div ref={scrollRef} className="xs-sheettabs-scroll">
-          <div role="tablist" aria-label={labels?.list ?? "Sheets"} className="xs-sheettabs-list">
+          {/* While a name is edited in place the row is a plain group of buttons: a tablist may own only
+              tabs, and a tab cannot hold a text field (its children are presentational). The tab roles
+              come back, and focus returns to the tab, when the field closes. */}
+          <div role={renaming === null ? "tablist" : "group"} aria-label={labels?.list ?? "Sheets"} className="xs-sheettabs-list">
             {sheets.map((s, i) =>
               renaming === s.id ? (
                 <input
@@ -977,9 +980,10 @@ export const SheetTabs = React.forwardRef<HTMLDivElement, SheetTabsProps>(
                     else tabRefs.current.delete(s.id);
                   }}
                   type="button"
-                  role="tab"
-                  aria-selected={s.id === activeId}
-                  aria-controls={panelId}
+                  role={renaming === null ? "tab" : undefined}
+                  aria-selected={renaming === null ? s.id === activeId : undefined}
+                  aria-current={renaming !== null && s.id === activeId ? "true" : undefined}
+                  aria-controls={renaming === null ? panelId : undefined}
                   tabIndex={s.id === activeId ? 0 : -1}
                   className="xs-sheettab"
                   data-colour={s.colour ? "" : undefined}
