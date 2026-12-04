@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ReactNode, type RefObject, type FormEvent } from "react";
+import { forwardRef, useId, useRef, type ReactNode, type RefObject, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
@@ -24,7 +24,7 @@ export interface DialogProps {
   footer?: ReactNode;
   /** `alertdialog` for confirmations. */
   role?: "dialog" | "alertdialog";
-  /** sm 384px, md 448px (default), lg 672px; full-on-phone fills a phone screen and is lg above. */
+  /** sm 384px, md 420px (default, the mock's dialog), lg 672px; full-on-phone fills a phone screen and is lg above. */
   size?: DialogSize;
   /** Drawn before the title, e.g. the warning icon of a destructive confirm. */
   icon?: ReactNode;
@@ -50,14 +50,6 @@ export interface DialogProps {
    */
   inPage?: boolean;
 }
-
-const SIZES: Record<DialogSize, string> = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-2xl",
-  "full-on-phone":
-    "max-w-2xl max-sm:max-w-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
-};
 
 // A field out of the tab order (the hidden input behind a file drop zone)
 // can't take the focus: picking it left the focus on the page behind.
@@ -124,84 +116,28 @@ export function Dialog({
 
   const blockOutside = preventOutsideClose || dirty;
 
-  // In a window of its own the header is where the window is moved from.
-  const heading = (
-    <div data-dialog-drag="">
-      <h2 id={titleId} className={cn("text-lg font-semibold text-foreground", showClose && "pe-8")}>
-        {title}
-      </h2>
-      {description && (
-        <p id={descriptionId} className="mt-2 text-sm text-muted-foreground">
-          {description}
-        </p>
-      )}
-    </div>
-  );
-
-  const footerRow = footer && (
-    <div className="flex flex-wrap items-center justify-end gap-3 px-6 pb-6 shrink-0">{footer}</div>
-  );
-
-  // With an icon the title, text and body sit in one column beside it (a
-  // destructive confirm). Without one, the title stays put while a long
-  // body scrolls under it. The spacing is the same either way.
-  const body = icon ? (
-    <>
-      <div className={cn("p-6 overflow-y-auto min-h-0", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>
-        <div className="flex items-start gap-4">
-          {icon}
-          <div className="flex-1 min-w-0">
-            {heading}
-            {children}
-          </div>
-        </div>
-      </div>
-      {footerRow}
-    </>
-  ) : (
-    <>
-      <div className="px-6 pt-6 shrink-0">{heading}</div>
-      <div className={cn("px-6 pb-6 overflow-y-auto min-h-0", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>
-        {children}
-      </div>
-      {footerRow}
-    </>
-  );
-
   const panel = (
-    <div
+    <DialogPanel
       ref={panelRef}
+      title={title}
+      titleId={titleId}
+      description={description}
+      descriptionId={descriptionId}
+      footer={footer}
       role={role}
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
-      data-testid={testId}
-      data-dialog-window={inWindow ? "" : undefined}
-      className={cn(
-        "relative flex flex-col max-h-full bg-background border border-border rounded-lg shadow-xl w-full outline-none animate-in zoom-in-95 duration-200",
-        SIZES[size],
-        className
-      )}
+      size={size}
+      icon={icon}
+      showClose={showClose}
+      closeLabel={tCommon("close")}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      className={className}
+      bodyClassName={bodyClassName}
+      testId={testId}
+      inWindow={inWindow}
     >
-      {/* The strip above the title moves the window too. */}
-      {inWindow && <div data-dialog-drag="" aria-hidden="true" className="absolute inset-x-0 top-0 h-6" />}
-      {/* Menus opened in it are drawn above it (context-menu.tsx). */}
-      <InDialogContext.Provider value={true}>
-        {onSubmit ? (
-          <form onSubmit={onSubmit} className="flex flex-col min-h-0 flex-1">
-            {body}
-          </form>
-        ) : (
-          body
-        )}
-      </InDialogContext.Provider>
-      {showClose && (
-        // Last in the tab order, so the focus starts in the content.
-        <IconButton label={tCommon("close")} onClick={onClose} className="absolute top-3 end-3">
-          <X className="w-4 h-4" />
-        </IconButton>
-      )}
-    </div>
+      {children}
+    </DialogPanel>
   );
 
   // No backdrop: the window behind can't be used while this one is open.
@@ -231,7 +167,8 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 bg-(--xs-c-scrim) backdrop-blur-[1px] flex items-center justify-center z-[60] p-4 pt-[calc(1rem+var(--titlebar-row-height))] animate-in fade-in duration-150",
+        "xs-scrim",
+        "fixed inset-0 flex items-center justify-center z-[60] p-4 pt-[calc(1rem+var(--titlebar-row-height))]",
         size === "full-on-phone" && "max-sm:p-0 max-sm:pt-[var(--titlebar-row-height)]"
       )}
       onMouseDown={(e) => {
@@ -248,3 +185,152 @@ export function Dialog({
     parentSurface?.doc.body ?? document.body
   );
 }
+
+// Layout classes (a caller's className / bodyClassName can change them; see styles/overlays.css).
+const SIZES: Record<DialogSize, string> = {
+  sm: "max-w-sm",
+  md: "max-w-[420px]",
+  lg: "max-w-2xl",
+  "full-on-phone": "max-w-2xl max-sm:max-w-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
+};
+const PAD = "px-(--xs-pad-lg)";
+
+export interface DialogPanelProps {
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  role?: "dialog" | "alertdialog";
+  size?: DialogSize;
+  icon?: ReactNode;
+  showClose?: boolean;
+  /** The close X's name (Dialog passes the translated "Close"). */
+  closeLabel?: string;
+  onClose?: () => void;
+  onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
+  className?: string;
+  bodyClassName?: string;
+  testId?: string;
+  /** Ids the title and description get (Dialog ties aria-labelledby / -describedby to them). */
+  titleId?: string;
+  descriptionId?: string;
+  /** In a window of its own (desktop app): the strip above the title moves the window. */
+  inWindow?: boolean;
+  /** Modal (default): aria-modal. The gallery draws one in the page with modal={false}. */
+  modal?: boolean;
+  /** Drawn in place without the opening motion (the gallery, previews). */
+  static?: boolean;
+  /** The body scrolls: hairlines under the title and over the buttons. */
+  scrolling?: boolean;
+}
+
+/**
+ * The dialog card itself (styles/overlays.css .xs-dialog): the mock's .dlg, the dialog radius and
+ * shadow, --xs-pad-lg around, the title in the display face at --xs-fs + 4px, the buttons at the end.
+ * Dialog draws it over a scrim with the focus trapped; on its own it is the card drawn in place.
+ */
+export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function DialogPanel(
+  {
+    title,
+    description,
+    children,
+    footer,
+    role = "dialog",
+    size = "md",
+    icon,
+    showClose = true,
+    closeLabel = "Close",
+    onClose,
+    onSubmit,
+    className,
+    bodyClassName,
+    testId,
+    titleId: titleIdProp,
+    descriptionId: descriptionIdProp,
+    inWindow = false,
+    modal = true,
+    static: isStatic = false,
+    scrolling = false,
+  },
+  ref,
+) {
+  const ownId = useId();
+  const titleId = titleIdProp ?? `${ownId}-title`;
+  const descriptionId = descriptionIdProp ?? `${ownId}-description`;
+
+  // In a window of its own the header is where the window is moved from.
+  const heading = (
+    <div data-dialog-drag="">
+      <h2 id={titleId} className="xs-dialog-title">
+        {title}
+      </h2>
+      {description && (
+        <p id={descriptionId} className="xs-dialog-desc">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+
+  const footerRow = footer && <div className={cn("xs-dialog-foot", PAD, "pb-(--xs-pad-lg)")}>{footer}</div>;
+
+  // With an icon the title, text and body sit in one column beside it (a
+  // destructive confirm). Without one, the title stays put while a long
+  // body scrolls under it. The spacing is the same either way.
+  const body = icon ? (
+    <>
+      <div className={cn("xs-dialog-body", "p-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>
+        <div className="xs-dialog-iconrow">
+          {icon}
+          <div className="xs-dialog-col">
+            {heading}
+            {children}
+          </div>
+        </div>
+      </div>
+      {footerRow}
+    </>
+  ) : (
+    <>
+      <div className={cn("xs-dialog-head", PAD, "pt-(--xs-pad-lg)")}>{heading}</div>
+      <div className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
+      {footerRow}
+    </>
+  );
+
+  return (
+    <div
+      ref={ref}
+      role={role}
+      aria-modal={modal ? "true" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      data-testid={testId}
+      data-dialog-window={inWindow ? "" : undefined}
+      data-size={size}
+      data-has-close={showClose ? "" : undefined}
+      data-static={isStatic ? "" : undefined}
+      data-scroll={scrolling ? "" : undefined}
+      className={cn("xs-dialog", "w-full max-h-full", SIZES[size], className)}
+    >
+      {/* The strip above the title moves the window too. */}
+      {inWindow && <div data-dialog-drag="" aria-hidden="true" className="absolute inset-x-0 top-0 h-6" />}
+      {/* Menus opened in it are drawn above it (context-menu.tsx). */}
+      <InDialogContext.Provider value={true}>
+        {onSubmit ? (
+          <form onSubmit={onSubmit} className="flex flex-col min-h-0 flex-1">
+            {body}
+          </form>
+        ) : (
+          body
+        )}
+      </InDialogContext.Provider>
+      {showClose && (
+        // Last in the tab order, so the focus starts in the content.
+        <IconButton label={closeLabel} onClick={onClose} className="xs-dialog-close">
+          <X className="xs-ic" />
+        </IconButton>
+      )}
+    </div>
+  );
+});

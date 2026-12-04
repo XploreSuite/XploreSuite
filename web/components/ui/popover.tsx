@@ -4,8 +4,11 @@
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "@/lib/cn";
-import { POPOVER_MOTION, POPOVER_SURFACE } from "@/components/ui/control-styles";
 
+// XploreSuite Popover. Look: styles/overlays.css (.xs-popover): the menu's surface (soft control
+// border, card radius, pop shadow) with --xs-motion-menu on open and close (Radix data-state).
+// Width and padding stay layout classes, so a caller's class (w-80, p-0) still sets them.
+//
 // Radix: focus moves in on open and back to the trigger on close, Escape and an outside
 // click close it, the trigger carries aria-expanded / aria-controls. Collision-aware,
 // mirrored in RTL.
@@ -27,9 +30,8 @@ const PopoverContent = React.forwardRef<
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
       className={cn(
-        "z-50 w-72 max-w-[var(--radix-popover-content-available-width)] p-3 outline-none",
-        POPOVER_SURFACE,
-        POPOVER_MOTION,
+        "xs-popover",
+        "z-50 w-72 max-w-[var(--radix-popover-content-available-width)] p-3",
         className
       )}
       {...props}
@@ -38,4 +40,10 @@ const PopoverContent = React.forwardRef<
 ));
 PopoverContent.displayName = "PopoverContent";
 
-export { Popover, PopoverTrigger, PopoverAnchor, PopoverClose, PopoverContent };
+/** A popover card drawn open where it stands (the gallery, previews), without Radix. */
+const PopoverPanel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
+  <div ref={ref} role="dialog" className={cn("xs-popover", "w-72 p-3", className)} {...props} />
+));
+PopoverPanel.displayName = "PopoverPanel";
+
+export { Popover, PopoverTrigger, PopoverAnchor, PopoverClose, PopoverContent, PopoverPanel };

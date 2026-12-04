@@ -1,15 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+// XploreSuite Menu. Look: styles/overlays.css (.xs-menu, .xs-menu-item ...), the mock's .menu: 6px
+// padding, a soft control border, the card radius, the pop shadow, rows of 8px 10px that tint on hover.
+// Opens with --xs-motion-menu (Radix data-state="open|closed" drives enter and exit).
+//
+// Radix menu: role menu/menuitem(checkbox|radio), arrow keys and typeahead, Escape closes and
+// returns focus to the trigger, submenus open with ArrowRight (ArrowLeft in RTL).
+// For right-click menus in the mail views use ./context-menu instead.
+//
+//   <DropdownMenu>
+//     <DropdownMenuTrigger asChild><Button variant="ghost">More</Button></DropdownMenuTrigger>
+//     <DropdownMenuContent align="end">
+//       <DropdownMenuItem><IconReply />Forward<DropdownMenuShortcut>F</DropdownMenuShortcut></DropdownMenuItem>
+//       <DropdownMenuSeparator />
+//       <DropdownMenuItem variant="destructive"><IconTrash />Delete</DropdownMenuItem>
+//     </DropdownMenuContent>
+//   </DropdownMenu>
+//
+// MenuPanel and its parts draw the same menu open and in place (the gallery, a preview), without Radix.
+
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { MENU_ITEM, POPOVER_MOTION, POPOVER_SURFACE } from "@/components/ui/control-styles";
-
-// Radix menu: role menu/menuitem(checkbox|radio), arrow keys and typeahead, Escape closes and
-// returns focus to the trigger, submenus open with ArrowRight (ArrowLeft in RTL).
-// For right-click menus in the mail views use ./context-menu instead.
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
@@ -18,22 +32,20 @@ const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
 const DropdownMenuSub = DropdownMenuPrimitive.Sub;
 const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
+// Layout only (z-index, the room the window leaves, scrolling): a caller's class can change it.
+const CONTENT_LAYOUT = "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto overflow-x-hidden";
+
 const DropdownMenuContent = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, collisionPadding = 8, ...props }, ref) => (
+>(({ className, sideOffset = 6, collisionPadding = 8, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       data-slot="dropdown-menu-content"
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
-      className={cn(
-        "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-40 overflow-y-auto overflow-x-hidden p-1",
-        POPOVER_SURFACE,
-        POPOVER_MOTION,
-        className
-      )}
+      className={cn("xs-menu", CONTENT_LAYOUT, className)}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
@@ -49,13 +61,9 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     data-slot="dropdown-menu-item"
-    data-variant={variant}
-    className={cn(
-      MENU_ITEM,
-      inset && "ps-8",
-      variant === "destructive" && "text-(--xs-c-bad-fg) data-[highlighted]:bg-(--xs-c-bad-bg)",
-      className
-    )}
+    data-variant={variant === "destructive" ? "danger" : "default"}
+    data-inset={inset ? "" : undefined}
+    className={cn("xs-menu-item", className)}
     {...props}
   />
 ));
@@ -65,13 +73,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
 >(({ className, children, ...props }, ref) => (
-  <DropdownMenuPrimitive.CheckboxItem
-    ref={ref}
-    data-slot="dropdown-menu-checkbox-item"
-    className={cn(MENU_ITEM, "ps-8", className)}
-    {...props}
-  >
-    <span className="absolute start-2 flex size-4 items-center justify-center">
+  <DropdownMenuPrimitive.CheckboxItem ref={ref} data-slot="dropdown-menu-checkbox-item" className={cn("xs-menu-item", className)} {...props}>
+    <span className="xs-menu-ind" data-kind="check">
       <DropdownMenuPrimitive.ItemIndicator>
         <Check aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -85,15 +88,10 @@ const DropdownMenuRadioItem = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.RadioItem>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
 >(({ className, children, ...props }, ref) => (
-  <DropdownMenuPrimitive.RadioItem
-    ref={ref}
-    data-slot="dropdown-menu-radio-item"
-    className={cn(MENU_ITEM, "ps-8", className)}
-    {...props}
-  >
-    <span className="absolute start-2 flex size-4 items-center justify-center">
+  <DropdownMenuPrimitive.RadioItem ref={ref} data-slot="dropdown-menu-radio-item" className={cn("xs-menu-item", className)} {...props}>
+    <span className="xs-menu-ind" data-kind="radio">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Circle className="size-2 fill-current" aria-hidden="true" />
+        <Circle aria-hidden="true" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -108,7 +106,8 @@ const DropdownMenuLabel = React.forwardRef<
   <DropdownMenuPrimitive.Label
     ref={ref}
     data-slot="dropdown-menu-label"
-    className={cn("px-2 py-1.5 text-xs font-semibold text-(--xs-c-muted)", inset && "ps-8", className)}
+    data-inset={inset ? "" : undefined}
+    className={cn("xs-menu-label", className)}
     {...props}
   />
 ));
@@ -118,17 +117,12 @@ const DropdownMenuSeparator = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
 >(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Separator
-    ref={ref}
-    data-slot="dropdown-menu-separator"
-    className={cn("-mx-1 my-1 h-px bg-(--xs-c-border)", className)}
-    {...props}
-  />
+  <DropdownMenuPrimitive.Separator ref={ref} data-slot="dropdown-menu-separator" className={cn("xs-menu-sep", className)} {...props} />
 ));
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
 function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
-  return <span data-slot="dropdown-menu-shortcut" className={cn("ms-auto text-xs tracking-widest text-(--xs-c-muted)", className)} {...props} />;
+  return <span data-slot="dropdown-menu-shortcut" className={cn("xs-menu-kbd", className)} {...props} />;
 }
 
 const DropdownMenuSubTrigger = React.forwardRef<
@@ -138,11 +132,12 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     data-slot="dropdown-menu-sub-trigger"
-    className={cn(MENU_ITEM, "data-[state=open]:bg-(--xs-c-hover)", inset && "ps-8", className)}
+    data-inset={inset ? "" : undefined}
+    className={cn("xs-menu-item", className)}
     {...props}
   >
     {children}
-    <ChevronRight className="ms-auto rtl:rotate-180" aria-hidden="true" />
+    <ChevronRight className="xs-menu-chev" aria-hidden="true" />
   </DropdownMenuPrimitive.SubTrigger>
 ));
 DropdownMenuSubTrigger.displayName = "DropdownMenuSubTrigger";
@@ -150,17 +145,95 @@ DropdownMenuSubTrigger.displayName = "DropdownMenuSubTrigger";
 const DropdownMenuSubContent = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
+>(({ className, sideOffset = 4, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.SubContent
       ref={ref}
       data-slot="dropdown-menu-content"
-      className={cn("z-50 min-w-40 overflow-hidden p-1", POPOVER_SURFACE, POPOVER_MOTION, className)}
+      sideOffset={sideOffset}
+      className={cn("xs-menu", "z-50 overflow-hidden", className)}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
 ));
 DropdownMenuSubContent.displayName = "DropdownMenuSubContent";
+
+// ─── The menu drawn open, in place (no Radix, no portal) ─────────
+
+/** A menu panel drawn open where it stands: the gallery, previews, a host's own static menu. */
+const MenuPanel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { label?: string; animate?: boolean }>(
+  ({ className, label, animate = false, ...props }, ref) => (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={label}
+      aria-orientation="vertical"
+      data-state={animate ? "open" : undefined}
+      className={cn("xs-menu", className)}
+      {...props}
+    />
+  ),
+);
+MenuPanel.displayName = "MenuPanel";
+
+export interface MenuPanelItemProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+  /** A second line under the label (why it is disabled, where it goes). */
+  hint?: React.ReactNode;
+  shortcut?: React.ReactNode;
+  danger?: boolean;
+  /** Drawn as the row the keyboard or pointer is on. */
+  highlighted?: boolean;
+  /** A checkbox or radio row: its mark in the icon column. */
+  kind?: "checkbox" | "radio";
+  checked?: boolean;
+  /** Opens a submenu: a chevron at the end. */
+  submenu?: boolean;
+  /** Its submenu is open. */
+  open?: boolean;
+}
+
+/** One row of a MenuPanel. */
+function MenuPanelItem({ icon, children, hint, shortcut, danger, highlighted, kind, checked, submenu, open, disabled, className, ...props }: MenuPanelItemProps) {
+  const role = kind === "radio" ? "menuitemradio" : kind === "checkbox" ? "menuitemcheckbox" : "menuitem";
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={kind ? !!checked : undefined}
+      aria-haspopup={submenu ? "menu" : undefined}
+      aria-expanded={submenu ? !!open : undefined}
+      disabled={disabled}
+      data-variant={danger ? "danger" : undefined}
+      data-highlighted={highlighted ? "" : undefined}
+      className={cn("xs-menu-item", className)}
+      {...props}
+    >
+      {kind ? (
+        <span className="xs-menu-ind" data-kind={kind === "radio" ? "radio" : "check"} aria-hidden="true">
+          {checked ? kind === "radio" ? <Circle /> : <Check /> : null}
+        </span>
+      ) : (
+        icon
+      )}
+      <span className="xs-menu-text">
+        {children}
+        {hint ? <span className="xs-menu-hint">{hint}</span> : null}
+      </span>
+      {shortcut ? <kbd className="xs-menu-kbd">{shortcut}</kbd> : null}
+      {submenu ? <ChevronRight className="xs-menu-chev" aria-hidden="true" /> : null}
+    </button>
+  );
+}
+
+function MenuPanelLabel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("xs-menu-label", className)} {...props} />;
+}
+
+function MenuPanelSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div role="separator" className={cn("xs-menu-sep", className)} {...props} />;
+}
 
 export {
   DropdownMenu,
@@ -178,4 +251,8 @@ export {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
+  MenuPanel,
+  MenuPanelItem,
+  MenuPanelLabel,
+  MenuPanelSeparator,
 };

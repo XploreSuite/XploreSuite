@@ -104,21 +104,11 @@ const icons = {
   warning: AlertTriangle,
 };
 
-// Only errors and warnings carry colour; success and info stay neutral
-// (repos/branding/APP.md).
-const iconStyles = {
-  success: "text-muted-foreground",
-  error: "text-(--xs-c-bad-fg)", // XploreSuite: theme tokens
-  info: "text-muted-foreground",
-  warning: "text-(--xs-c-warn-fg)",
-};
-
-const progressBarStyles = {
-  success: "bg-muted-foreground",
-  error: "bg-destructive",
-  info: "bg-muted-foreground",
-  warning: "bg-warning",
-};
+// The look is styles/overlays.css .xs-toast: the mock's inverse card (dark in light mode, light
+// in dark mode: --xs-c-toast-bg / -fg / -link), entering and leaving with --xs-motion-toast
+// (data-state="open|closed"). Only errors and warnings carry a mark, in their status colours; a
+// success or an info toast is its text, as in the mock (repos/branding/APP.md).
+const MARKED: Record<ToastType, boolean> = { success: false, info: false, error: true, warning: true };
 
 // A sideways swipe this far (px) on a touch screen dismisses the toast.
 const SWIPE_DISMISS_DISTANCE = 72;
@@ -235,11 +225,7 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
           // Don't close toast on error so user can retry
         }
       }}
-      className={cn(
-        "text-[0.8125rem] font-semibold text-foreground px-1.5 py-0.5 rounded-md transition-colors",
-        TOUCH_HIT_AREA,
-        "underline underline-offset-[3px] hover:bg-foreground/5"
-      )}
+      className={cn("xs-toast-action", TOUCH_HIT_AREA)}
     >
       {action.label}
     </button>
@@ -256,9 +242,8 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
         dismissByUser();
       }}
       className={cn(
-        "flex-shrink-0 p-1 rounded-md transition-all",
+        "xs-toast-close",
         TOUCH_HIT_AREA,
-        "text-muted-foreground hover:text-foreground hover:bg-foreground/5",
         // Phones swipe a toast away instead; a body of its own may take the
         // swipe for itself, so that one keeps its button.
         toast.content === undefined && "max-sm:hidden",
@@ -267,22 +252,22 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
           : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
       )}
     >
-      <X className="w-3.5 h-3.5" />
+      <X aria-hidden="true" />
     </button>
   );
 
   return (
     <div
       className={cn(
-        "toast-item group relative flex w-[360px] max-w-[calc(100vw-2.5rem)] rounded-md",
-        "bg-popover text-popover-foreground border border-border",
-        "shadow-[0_6px_16px_rgb(0,0,0,0.1)] dark:shadow-[0_6px_16px_rgb(0,0,0,0.4)]",
-        toast.content !== undefined ? "flex-col overflow-hidden" : "items-start gap-2.5 overflow-hidden pt-3 pe-2.5 pb-3.5 ps-3.5",
+        "toast-item group xs-toast",
+        "w-[360px] max-w-[calc(100vw-2.5rem)]",
         // Phone: as wide as the screen allows (the container keeps 12px).
-        "max-sm:w-full max-sm:max-w-none touch-pan-y rtl:[--toast-slide:-1]",
-        exiting ? "toast-exit" : "toast-enter",
-        toast.onClick && !toast.action && "cursor-pointer"
+        "max-sm:w-full max-sm:max-w-none touch-pan-y"
       )}
+      data-type={toast.type}
+      data-state={exiting ? "closed" : "open"}
+      data-custom={toast.content !== undefined ? "" : undefined}
+      data-clickable={toast.onClick && !toast.action ? "" : undefined}
       style={
         flungTo !== null
           ? { transform: `translateX(${flungTo}px)`, opacity: 0, transition: "transform var(--xs-dur-base) var(--xs-ease-exit), opacity var(--xs-dur-base) var(--xs-ease-exit)" }
@@ -320,10 +305,10 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
     >
       {toast.content !== undefined ? (
         <>
-          <div data-toast-header="" className="flex items-center gap-1 border-b border-border ps-3 pe-1 py-0.5">
+          <div data-toast-header="" className="xs-toast-head">
             <p id={titleId} className="sr-only">{toast.title}</p>
-            <p className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground" data-toast-source="">
-              <Puzzle className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+            <p className="xs-toast-src min-w-0 flex-1" data-toast-source="">
+              <Puzzle aria-hidden="true" />
               <span className="min-w-0 truncate">{tPlugin("from_plugin", { name: toast.pluginName || toast.pluginId || "" })}</span>
             </p>
             {closeButton}
@@ -335,23 +320,23 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
       {toast.icon !== undefined ? (
         toast.icon
       ) : isProgress ? (
-        <Loader2 className="w-[18px] h-[18px] flex-shrink-0 mt-px text-muted-foreground animate-spin" />
-      ) : (
-        <Icon className={cn("w-[18px] h-[18px] flex-shrink-0 mt-px", iconStyles[toast.type])} />
-      )}
+        <span className="xs-toast-mark" data-busy="" aria-hidden="true"><Loader2 /></span>
+      ) : MARKED[toast.type] ? (
+        <span className="xs-toast-mark" aria-hidden="true"><Icon /></span>
+      ) : null}
 
       {/* Content, with the actions next to it while the text keeps a readable
           width. Longer labels (other languages) take the line below instead
           of squeezing the text to a word per line. */}
-      <div data-toast-body="" className="flex-1 min-w-0 flex flex-wrap items-start gap-x-4 gap-y-1.5">
+      <div data-toast-body="" className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <div className="flex-1 min-w-[6rem] pt-px">
-          <p id={titleId} className="text-[0.84375rem] font-medium text-foreground leading-snug wrap-anywhere">{toast.title}</p>
+          <p id={titleId} className="xs-toast-title wrap-anywhere">{toast.title}</p>
           {toast.message && (
-            <p className="text-[0.78125rem] mt-0.5 text-muted-foreground leading-snug wrap-anywhere">{toast.message}</p>
+            <p className="xs-toast-msg wrap-anywhere">{toast.message}</p>
           )}
           {toast.pluginId && (
-            <p className="mt-1 flex items-center gap-1 text-[0.6875rem] text-muted-foreground" data-toast-source="">
-              <Puzzle className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+            <p className="xs-toast-src" data-toast-source="">
+              <Puzzle aria-hidden="true" />
               <span className="min-w-0 truncate">{tPlugin("from_plugin", { name: toast.pluginName || toast.pluginId })}</span>
             </p>
           )}
@@ -381,14 +366,15 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
       {/* Progress line: the same line as the countdown, filled by the work done */}
       {isProgress && (
         <div
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-foreground/[0.06]"
+          className="xs-toast-track"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={toast.progress == null ? undefined : Math.round(toast.progress * 100)}
         >
           <div
-            className={cn("h-full opacity-60 transition-[width] duration-300", progressBarStyles[toast.type], toast.progress == null && "w-1/3 animate-pulse")}
+            className="xs-toast-fill"
+            data-indeterminate={toast.progress == null ? "" : undefined}
             style={toast.progress == null ? undefined : { width: `${Math.max(0, Math.min(1, toast.progress)) * 100}%` }}
           />
         </div>
@@ -396,11 +382,12 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
 
       {/* Countdown line */}
       {!isProgress && !!toast.duration && toast.duration > 0 && (
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-foreground/[0.06]">
+        <div className="xs-toast-track" aria-hidden="true">
           <div
-            className={cn("h-full opacity-60", progressBarStyles[toast.type])}
+            className="xs-toast-fill"
+            data-countdown=""
             style={{
-              animation: `toast-progress ${toast.duration}ms linear forwards`,
+              animationDuration: `${toast.duration}ms`,
               animationPlayState: waiting ? "paused" : "running",
             }}
           />
@@ -408,6 +395,16 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
       )}
     </div>
   );
+}
+
+const noop = () => {};
+
+/**
+ * A toast drawn in place with its countdown held: the gallery and previews. The same ToastItem
+ * the stack draws, so it looks and behaves the same (its actions still run).
+ */
+export function ToastView({ toast, onClose = noop }: { toast: Omit<Toast, "id"> & { id?: string }; onClose?: (id: string) => void }) {
+  return <ToastItem toast={{ ...toast, id: toast.id ?? "toast-view" }} onClose={onClose} held />;
 }
 
 /**

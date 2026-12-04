@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { firstStrongDirection } from "@/lib/bidi";
 
 interface PromptDialogProps {
@@ -132,7 +131,7 @@ export function PromptDialog({
     >
       {/* With a suffix, the row runs the way the name reads, so an extension
           follows a Latin name on its right even in an RTL interface. */}
-      <div className="mt-4 flex items-center gap-2" dir={suffix ? firstStrongDirection(value) ?? undefined : undefined} data-testid="prompt-row">
+      <div className={message ? "flex items-center gap-2" : "mt-3 flex items-center gap-2"} dir={suffix ? firstStrongDirection(value) ?? undefined : undefined} data-testid="prompt-row">
         <Input
           aria-label={title}
           ref={inputRef}
@@ -142,16 +141,16 @@ export function PromptDialog({
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={cn("min-w-0 flex-1", error && "border-destructive focus-visible:border-destructive")}
+          className="min-w-0 flex-1"
         />
         {suffix && (
-          <span className="max-w-[50%] shrink-0 truncate text-sm text-muted-foreground" dir="auto" data-testid="prompt-suffix">
+          <span className="xs-dialog-suffix" dir="auto" data-testid="prompt-suffix">
             {suffix}
           </span>
         )}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs text-destructive">
+        <p id={errorId} role="alert" className="xs-error mt-1.5">
           {error}
         </p>
       )}

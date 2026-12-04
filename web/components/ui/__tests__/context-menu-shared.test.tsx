@@ -16,10 +16,13 @@ describe('a destructive row', () => {
   it('has the colour on its icon, not on its words', () => {
     open(<ContextMenuItem icon={Icon} label="Delete" destructive onClick={vi.fn()} testId="del" />);
     const row = screen.getByTestId('del');
-    expect(row.querySelector('[data-testid="icon"]')!.getAttribute('class')).toContain('text-destructive');
+    // styles/overlays.css: .xs-menu-item[data-variant="danger"] colours the icon (> svg) and
+    // the words only :hover / [data-highlighted] / :focus-visible.
+    expect(row).toHaveAttribute('data-variant', 'danger');
+    expect(row.querySelector('[data-testid="icon"]')!.getAttribute('class')).toContain('xs-ic');
     // Only under the pointer or the focus.
     expect(row.className.split(/\s+/)).not.toContain('text-destructive');
-    expect(row.className).toContain('hover:text-destructive');
+    expect(row.className.split(/\s+/)).toContain('xs-menu-item');
   });
 });
 

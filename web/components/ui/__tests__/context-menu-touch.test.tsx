@@ -18,7 +18,7 @@ describe('ContextMenu rows on a touch screen', () => {
     const sub = screen.getByTestId('sub');
     for (const row of [item, sub]) {
       expect(row.className).toContain('pointer-coarse:min-h-11');
-      expect(row.className).toContain('py-1.5');
+      expect(row.className).toContain('xs-menu-item');
       expect(row.className).not.toMatch(/(^|\s)min-h-11/);
     }
   });

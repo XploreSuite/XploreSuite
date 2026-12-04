@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 // here with the reason.
 const ALLOWED: Record<string, string> = {
   'components/ui/context-menu.tsx': 'the shared menu itself',
+  'components/ui/dropdown-menu.tsx': "the library's Menu: MenuPanel draws the same .xs-menu open in place (gallery, previews)",
   'components/layout/window-menu-bar.tsx': "the desktop app's menu bar: the shell's menus, with a menu bar's keys; it draws its rows in the shared menu's look",
   'components/layout/account-switcher.tsx': 'account cards with avatars and storage, not a list of actions',
   'components/layout/mv-top-bar.tsx': "Mountain View's app launcher: a grid of apps, as Gmail has it",

@@ -337,7 +337,7 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-scrim p-4 pt-[12vh] max-sm:p-0 max-sm:pt-0"
+      className="xs-scrim fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh] max-sm:p-0 max-sm:pt-0"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -345,14 +345,11 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
         role="dialog"
         aria-modal="true"
         aria-label={t("title")}
-        className={cn(
-          "w-full max-w-xl overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-xl",
-          "max-sm:h-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[var(--app-top-inset)]",
-          "flex flex-col",
-        )}
+        // Look: styles/overlays.css .xs-cmd-palette (the dialog surface; full screen on a phone).
+        className={cn("xs-cmd-palette", "max-w-xl", "max-sm:h-full max-sm:max-w-none max-sm:pt-[var(--app-top-inset)]")}
       >
-        <div className="flex items-center gap-2 border-b border-border px-3">
-          <Search className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+        <div className="xs-cmd-inputrow">
+          <Search aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -368,9 +365,9 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
             placeholder={t("placeholder")}
             autoComplete="off"
             spellCheck={false}
-            className="h-12 flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-inset"
+            className="xs-cmd-input h-12 focus-inset"
           />
-          <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground">Esc</kbd>
+          <kbd className="xs-kbd max-sm:!hidden">Esc</kbd>
           {/* Full screen on a phone: no backdrop to tap and no Escape key (R4). */}
           <IconButton label={tCommon("close")} size="icon-lg" className="sm:hidden -me-2" onClick={onClose}>
             <X />
@@ -381,10 +378,10 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
           id={listId}
           role="listbox"
           aria-label={t("title")}
-          className="max-h-[60vh] max-sm:max-h-none max-sm:flex-1 overflow-y-auto py-1"
+          className="xs-cmd-list m-0 list-none max-h-[60vh] max-sm:max-h-none max-sm:flex-1"
         >
           {visible.length === 0 && (
-            <li role="presentation" className="px-4 py-6 text-center text-sm text-muted-foreground">{t("no_results")}</li>
+            <li role="presentation" className="xs-cmd-empty">{t("no_results")}</li>
           )}
           {visible.map((command, index) => {
             const Icon = command.icon;
@@ -392,7 +389,7 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
             return (
               <li key={command.id} role="presentation">
                 {showGroup && (
-                  <div aria-hidden="true" className="px-3 pt-2 pb-1 text-[0.6875rem] font-semibold text-muted-foreground">
+                  <div aria-hidden="true" className="xs-cmd-group-hd">
                     {command.group}
                   </div>
                 )}
@@ -405,21 +402,18 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
                   onMouseMove={() => { if (index !== activeIndex) setActive(index); }}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runCommand(command)}
-                  className={cn(
-                    "mx-1 flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm max-sm:min-h-[44px]",
-                    index === activeIndex ? "bg-muted text-foreground" : "text-foreground/90",
-                  )}
+                  className="xs-menu-item"
                 >
-                  <Icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                  <span className="flex-1 min-w-0 truncate">{command.label}</span>
+                  <Icon className="xs-ic" />
+                  <span className="xs-menu-text flex-1 truncate">{command.label}</span>
                   {command.source && (
-                    <span className="flex-shrink-0 truncate max-w-[40%] text-xs text-muted-foreground">{command.source}</span>
+                    <span className="xs-cmd-source">{command.source}</span>
                   )}
                   {command.shortcut && hintKeys(command.shortcut).length > 0 && (
                     // Key hints only where there is a keyboard (R8).
-                    <span className="flex-shrink-0 flex items-center gap-1 pointer-coarse:hidden" aria-hidden="true">
+                    <span className="flex flex-none items-center gap-1 pointer-coarse:hidden" aria-hidden="true">
                       {hintKeys(command.shortcut).map((key) => (
-                        <kbd key={key} className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground">{key}</kbd>
+                        <kbd key={key} className="xs-kbd">{key}</kbd>
                       ))}
                     </span>
                   )}

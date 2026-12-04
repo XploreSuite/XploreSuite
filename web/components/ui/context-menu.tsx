@@ -620,7 +620,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
           // left there. Clamped by that narrower width, it then grows and
           // jumps left (the ⋮ menu slid in).
           className={cn(
-            "fixed w-max min-w-[200px] outline-none",
+            "fixed w-max outline-none",
             zIndex === undefined && (aboveDialog ? "z-[70]" : "z-50"),
             CONTEXT_MENU_PANEL_CLASS
           )}
@@ -634,6 +634,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
           role="menu"
           aria-label={label}
           aria-orientation="vertical"
+          data-state="open"
           tabIndex={-1}
           data-pointer-unarmed={pointerArmed ? undefined : ""}
           onPointerDownCapture={(e) => {
@@ -664,13 +665,10 @@ ContextMenu.displayName = "ContextMenu";
  * (a check or radio item, a plugin's entry). 44px rows on a touch screen
  * (R7); the desktop keeps its density.
  */
-export const CONTEXT_MENU_ITEM_CLASS =
-  "w-full px-3 py-1.5 text-sm text-start flex items-center gap-2 pointer-coarse:min-h-11 " +
-  "transition-colors duration-150 focus:outline-none focus-visible:bg-muted hover:bg-muted cursor-pointer " +
-  "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent";
+export const CONTEXT_MENU_ITEM_CLASS = "xs-menu-item pointer-coarse:min-h-11";
 
 /** The menu's panel look, for a host that draws its own panel (a sheet on the phone). */
-export const CONTEXT_MENU_PANEL_CLASS = "bg-background rounded-md shadow-lg border border-border";
+export const CONTEXT_MENU_PANEL_CLASS = "xs-menu";
 
 interface ContextMenuItemProps {
   icon?: React.ComponentType<{ className?: string }>;
@@ -710,15 +708,10 @@ export function ContextMenuItem({
       data-testid={testId}
       disabled={disabled}
       title={title}
-      className={cn(
-        // 44px rows on a touch screen (R7); the desktop keeps its density.
-        "w-full px-3 py-1.5 text-sm text-start flex items-center gap-2 pointer-coarse:min-h-11",
-        "transition-colors duration-150",
-        "focus:outline-none focus-visible:bg-muted",
-        disabled && "opacity-50 cursor-not-allowed",
-        !disabled && "hover:bg-muted cursor-pointer",
-        destructive && !disabled && "hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
-      )}
+      // Look: styles/overlays.css .xs-menu-item; a destructive row is red (data-variant="danger").
+      // 44px rows on a touch screen (R7); the desktop keeps its density.
+      className={CONTEXT_MENU_ITEM_CLASS}
+      data-variant={destructive && !disabled ? "danger" : undefined}
       // Hovering another entry closes an open submenu of this level, after
       // a moment, so a diagonal move into the submenu doesn't.
       onMouseEnter={() => {
@@ -735,14 +728,14 @@ export function ContextMenuItem({
         onClick();
       }}
     >
-      {Icon && <Icon className={cn("w-4 h-4 flex-shrink-0", destructive && !disabled && "text-destructive")} />}
+      {Icon && <Icon className="xs-ic" />}
       {hint ? (
-        <span className="flex-1 min-w-0">
+        <span className="xs-menu-text">
           <span className="block" data-menu-label="">{label}</span>
-          <span className="block text-xs text-muted-foreground">{hint}</span>
+          <span className="xs-menu-hint">{hint}</span>
         </span>
       ) : (
-        <span className="flex-1 min-w-0 [overflow-wrap:anywhere]" data-menu-label="">{label}</span>
+        <span className="xs-menu-text" data-menu-label="">{label}</span>
       )}
       {shortcut && <MenuShortcut keys={shortcut} />}
       {badge && <MenuBadge text={badge} />}
@@ -779,7 +772,7 @@ export function ContextMenuCheckItem({ icon: Icon, label, checked, onClick, kind
       data-testid={testId}
       disabled={disabled}
       title={title}
-      className={cn(CONTEXT_MENU_ITEM_CLASS, !disabled && "hover:bg-muted")}
+      className={CONTEXT_MENU_ITEM_CLASS}
       onMouseEnter={() => {
         if (!hoverOpens()) return;
         if (level && level.openId !== null && !level.recentTouch()) level.request(null, HOVER_CLOSE_DELAY);
@@ -794,22 +787,26 @@ export function ContextMenuCheckItem({ icon: Icon, label, checked, onClick, kind
       }}
     >
       {Icon ? (
-        <Icon className="w-4 h-4 flex-shrink-0" />
+        <Icon className="xs-ic" />
       ) : (
-        <span className="w-4 h-4 shrink-0 flex items-center justify-center" aria-hidden="true">
-          {checked && <Check className="w-4 h-4" />}
+        <span className="xs-menu-ind" data-kind="check" aria-hidden="true">
+          {checked && <Check />}
         </span>
       )}
       {hint ? (
-        <span className="flex-1 min-w-0">
+        <span className="xs-menu-text">
           <span className="block" data-menu-label="">{label}</span>
-          <span className="block text-xs text-muted-foreground">{hint}</span>
+          <span className="xs-menu-hint">{hint}</span>
         </span>
       ) : (
-        <span className="flex-1 min-w-0 [overflow-wrap:anywhere]" data-menu-label="">{label}</span>
+        <span className="xs-menu-text" data-menu-label="">{label}</span>
       )}
       {shortcut && <MenuShortcut keys={shortcut} />}
-      {Icon && <Check className={cn("w-4 h-4 shrink-0", !checked && "invisible")} aria-hidden="true" />}
+      {Icon && (
+        <span className="xs-menu-ind" data-kind="check" aria-hidden="true" style={checked ? undefined : { visibility: "hidden" }}>
+          <Check />
+        </span>
+      )}
     </button>
   );
 }
@@ -824,10 +821,8 @@ export function MenuShortcut({ keys, className, ...rest }: { keys: string; class
     <kbd
       {...rest}
       data-menu-shortcut=""
-      className={cn(
-        "ms-auto shrink-0 rounded border border-border px-1.5 font-sans text-[0.6875rem] leading-4 text-muted-foreground pointer-coarse:hidden",
-        className
-      )}
+      data-keycap=""
+      className={cn("xs-menu-kbd", "pointer-coarse:hidden", className)}
     >
       {formatShortcutCombo(keys)}
     </kbd>
@@ -837,14 +832,14 @@ export function MenuShortcut({ keys, className, ...rest }: { keys: string; class
 /** A count at a row's end ("3" unread). Not a key: a native menu puts it after the label. */
 export function MenuBadge({ text }: { text: string }) {
   return (
-    <span data-menu-badge="" className="ms-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+    <span data-menu-badge="" className="xs-menu-badge">
       {text}
     </span>
   );
 }
 
 export function ContextMenuSeparator() {
-  return <div className="h-px bg-border my-1" role="separator" />;
+  return <div className="xs-menu-sep" role="separator" />;
 }
 
 interface ContextMenuSubMenuProps {
@@ -940,12 +935,8 @@ export function ContextMenuSubMenu({
       <div
         ref={triggerRef}
         data-submenu-trigger=""
-        className={cn(
-          "w-full px-3 py-1.5 text-sm flex items-center gap-2 outline-none pointer-coarse:min-h-11",
-          "transition-colors duration-150",
-          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-muted focus-visible:bg-muted",
-          isOpen && !disabled && "bg-muted"
-        )}
+        // Look: .xs-menu-item; aria-expanded tints it while its submenu is open.
+        className={CONTEXT_MENU_ITEM_CLASS}
         role="menuitem"
         tabIndex={-1}
         aria-haspopup="menu"
@@ -960,16 +951,16 @@ export function ContextMenuSubMenu({
           if (!disabled) setOpen(true);
         }}
       >
-        {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+        {Icon && <Icon className="xs-ic" />}
         {hint ? (
-          <span className="flex-1 min-w-0">
+          <span className="xs-menu-text">
             <span className="block" data-menu-label="">{label}</span>
-            <span className="block text-xs text-muted-foreground">{hint}</span>
+            <span className="xs-menu-hint">{hint}</span>
           </span>
         ) : (
-          <span className="flex-1" data-menu-label="">{label}</span>
+          <span className="xs-menu-text" data-menu-label="">{label}</span>
         )}
-        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        <ChevronRight className="xs-menu-chev" aria-hidden="true" />
       </div>
 
       {isOpen && !disabled && (
@@ -979,7 +970,7 @@ export function ContextMenuSubMenu({
             data-submenu-panel=""
             aria-label={label}
             onPlaced={onPanelPlaced}
-            className={cn("min-w-[180px]", CONTEXT_MENU_PANEL_CLASS)}
+            className={CONTEXT_MENU_PANEL_CLASS}
             style={{ maxWidth: MENU_MAX_WIDTH }}
             role="menu"
           >
@@ -1118,7 +1109,7 @@ interface ContextMenuHeaderProps {
 
 export function ContextMenuHeader({ children }: ContextMenuHeaderProps) {
   return (
-    <div data-context-menu-header="" className="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border">
+    <div data-context-menu-header="" className="xs-menu-head">
       {children}
     </div>
   );

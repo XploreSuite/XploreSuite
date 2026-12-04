@@ -23,8 +23,9 @@ describe('Dialog', () => {
     expect(dialog.closest('body > div.fixed')).not.toBeNull();
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleDescription('Pick a name');
-    expect(screen.getByRole('heading', { level: 2, name: 'Rename' })).toHaveClass('text-lg', 'font-semibold');
-    expect(backdropOf(dialog)).toHaveClass('z-[60]', 'bg-(--xs-c-scrim)');
+    // Look: styles/overlays.css (.xs-dialog-title in the display face, .xs-scrim in --xs-c-scrim).
+    expect(screen.getByRole('heading', { level: 2, name: 'Rename' })).toHaveClass('xs-dialog-title');
+    expect(backdropOf(dialog)).toHaveClass('z-[60]', 'xs-scrim');
   });
 
   it('has a named close button at the top end that closes it', () => {
@@ -117,7 +118,8 @@ describe('ConfirmDialog on the Dialog shell', () => {
     );
     const dialog = screen.getByRole('alertdialog', { name: 'Delete file?' });
     expect(dialog).toHaveAccessibleDescription('It is gone for good.');
-    expect(dialog).toHaveClass('max-w-md', 'rounded-lg', 'shadow-xl');
+    expect(dialog).toHaveClass('xs-dialog', 'max-w-[420px]');
+    expect(dialog).toHaveAttribute('data-size', 'md');
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['cancel', 'Delete']);
   });

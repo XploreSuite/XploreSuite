@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { X, Lightbulb, Settings, PlayCircle } from "@/components/icons";
+import { Lightbulb, Settings, PlayCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
+import { Banner } from "@/components/ui/banner";
 import { useRouter } from "@/i18n/navigation";
 import { useTour } from "@/components/tour/tour-provider";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -109,77 +109,60 @@ export function WelcomeBanner({ variant = "list" }: { variant?: "list" | "pane" 
 
   if (!visible) return null;
 
+  // A Callout (banner.tsx) in the tip colours: a strip above the list, a card in the empty pane.
+  const tips = (
+    <ul>
+      {/* The desktop app answers the keys Windows mail apps use, not single letters (desktop-p2-12). */}
+      <li>{isMobile ? t("tip_compose_touch") : isDesktopApp() ? tDesktop("tip_compose_keys", { keys: formatShortcutCombo("Mod + N") }) : t("tip_compose")}</li>
+      {!isMobile && isDesktopApp() && <li>{tDesktop("tip_palette_keys", { keys: formatShortcutCombo("Mod + K") })}</li>}
+      {!isMobile && <li>{t("tip_shortcuts")}</li>}
+      <li>{t(isMobile ? "tip_sidebar_apps_touch" : "tip_sidebar_apps", {
+        apps: sidebarTipApps(locale, {
+          calendar: calendarEnabled ? tSidebar("calendar") : undefined,
+          contacts: contactsEnabled ? tSidebar("contacts") : undefined,
+          settings: tSidebar("settings"),
+        }),
+      })}</li>
+      <li>{t("tip_settings")}</li>
+    </ul>
+  );
+
   return (
-    <div
+    <Banner
       role="complementary"
       aria-label={t("title")}
       data-welcome={variant}
-      className={`${variant === "pane" ? "mt-8 mx-auto max-w-md text-start rounded-lg border bg-background shadow-sm" : "border-b bg-accent/30"} border-border transition-all duration-300 ease-out ${
-        dismissed ? "opacity-0 scale-y-0 max-h-0 pointer-events-none" : "opacity-100 scale-y-100 max-h-[min(24rem,40dvh)] [@media(max-height:480px)]:max-h-[30dvh] overflow-y-auto"
-      }`}
+      variant="tip"
+      layout="callout"
+      title={t("title")}
+      icon={<Lightbulb />}
+      onDismiss={dismiss}
+      dismissLabel={t("dismiss")}
+      dismissed={dismissed}
+      className={
+        variant === "pane"
+          ? "mt-8 mx-auto max-w-md text-start max-h-[min(24rem,40dvh)] overflow-y-auto"
+          : "max-h-[min(24rem,40dvh)] [@media(max-height:480px)]:max-h-[30dvh] overflow-y-auto"
+      }
+      data-flush={variant === "list" ? "" : undefined}
       onTransitionEnd={() => {
         if (dismissed) setVisible(false);
       }}
-    >
-      <div className="px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 mt-0.5 p-1.5 rounded-md bg-primary/10">
-              <Lightbulb className="w-4 h-4 text-primary" />
-            </div>
-            <div className="space-y-1.5">
-              <h3 className="text-sm font-medium text-foreground">
-                {t("title")}
-              </h3>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                {/* The desktop app answers the keys Windows mail apps use, not single letters (desktop-p2-12). */}
-                <li>{isMobile ? t("tip_compose_touch") : isDesktopApp() ? tDesktop("tip_compose_keys", { keys: formatShortcutCombo("Mod + N") }) : t("tip_compose")}</li>
-                {!isMobile && isDesktopApp() && <li>{tDesktop("tip_palette_keys", { keys: formatShortcutCombo("Mod + K") })}</li>}
-                {!isMobile && <li>{t("tip_shortcuts")}</li>}
-                <li>{t(isMobile ? "tip_sidebar_apps_touch" : "tip_sidebar_apps", {
-                  apps: sidebarTipApps(locale, {
-                    calendar: calendarEnabled ? tSidebar("calendar") : undefined,
-                    contacts: contactsEnabled ? tSidebar("contacts") : undefined,
-                    settings: tSidebar("settings"),
-                  }),
-                })}</li>
-                <li>{t("tip_settings")}</li>
-              </ul>
-            </div>
-          </div>
-          <IconButton label={t("dismiss")} onClick={dismiss} className="flex-shrink-0 text-muted-foreground">
-            <X />
-          </IconButton>
-        </div>
-        <div className="mt-2.5 flex flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => { dismiss(); startTour(); }}
-            className="text-xs"
-          >
-            <PlayCircle className="w-3.5 h-3.5 me-1" />
+      actions={
+        <>
+          <Button variant="secondary" size="sm" leadingIcon={<PlayCircle className="xs-ic" />} onClick={() => { dismiss(); startTour(); }}>
             {t("start_tour")}
           </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => { dismiss(); router.push('/settings'); }}
-            className="text-xs"
-          >
-            <Settings className="w-3.5 h-3.5 me-1" />
+          <Button variant="secondary" size="sm" leadingIcon={<Settings className="xs-ic" />} onClick={() => { dismiss(); router.push('/settings'); }}>
             {t("settings")}
           </Button>
-          <Button
-            variant="default"
-            size="xs"
-            onClick={dismiss}
-            className="text-xs"
-          >
+          <Button variant="primary" size="sm" onClick={dismiss}>
             {t("got_it")}
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {tips}
+    </Banner>
   );
 }

@@ -1,2 +1,425 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite component library: overlays. See base.css for the conventions. */
+ * Overlays: Menu (dropdown, context menu, submenu), Popover, Tooltip, Dialog / Modal, Drawer / Sheet,
+ * Toast, Banner / Callout, Command palette. See base.css for the conventions.
+ * Source: brand/style-options page.css .menu / .toast / .dlg-layer / .dlg and the motion tokens
+ * (menus --xs-motion-menu, dialogs --xs-motion-dialog, toasts --xs-motion-toast; keyframes in base.css).
+ * Paper & Ink draws no shadows: --xs-shadow-pop / -dlg are transparent there, and its toast gets a
+ * border through --xs-ui-toast-border.
+ *
+ *   <div class="xs-menu" role="menu" data-state="open|closed">
+ *     <div class="xs-menu-item" role="menuitem" [data-variant="danger"] [data-highlighted] [data-disabled]
+ *          [data-inset]>  <svg class="xs-ic"> <span class="xs-menu-text"> <kbd class="xs-menu-kbd">
+ *     <div class="xs-menu-label">  <div class="xs-menu-sep" role="separator">
+ *   <div class="xs-popover" data-state="open|closed">     <div class="xs-tooltip" data-state="...">
+ *   <div class="xs-scrim"> <div class="xs-dialog" role="dialog" data-size="sm|md|lg|full-on-phone">
+ *   <div class="xs-scrim"> <div class="xs-drawer" role="dialog" data-size="sm|md|lg">
+ *   <div class="xs-toast" data-type="info|success|error|warning" data-state="open|closed">
+ *   <div class="xs-banner" data-variant="info|success|warning|danger|tip" data-layout="bar|callout">
+ *
+ * Layout values a caller may change with a class (width, padding, max-height) stay as layout-only
+ * Tailwind classes on the component: this sheet is not in a cascade layer, so a value set here would
+ * win over every caller's utility class. */
+
+/* ---------- Menu ---------- */
+.xs-menu {
+  box-sizing: border-box;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-ctrl-soft);
+  border-radius: var(--xs-r-card);
+  box-shadow: var(--xs-shadow-pop);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.35;
+  outline: none;
+  transform-origin: top left;
+}
+.xs-menu:dir(rtl) { transform-origin: top right; }
+.xs-menu[data-slot="dropdown-menu-content"] { transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+.xs-menu[data-state="open"], .xs-menu[data-open] { animation: xs-pop-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+.xs-menu[data-state="closed"] { animation: xs-pop-out var(--xs-dur-fast) var(--xs-ease-exit) both; }
+/* the scrolling list inside a context menu: the panel's padding is on it */
+.xs-menu > [data-menu-scroll] { margin: -6px; padding: 6px; }
+
+.xs-menu-item {
+  position: relative;
+  box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: max(0px, calc(var(--xs-r-control) - 2px));
+  background: transparent;
+  color: var(--xs-c-text);
+  font: inherit; text-align: start;
+  cursor: pointer; user-select: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-menu-item > svg { width: 18px; height: 18px; flex: none; stroke-width: var(--xs-stroke); }
+.xs-menu-item:hover:not(:disabled):not([data-disabled]:not([data-disabled="false"])):not([aria-disabled="true"]),
+.xs-menu-item[data-highlighted],
+.xs-menu-item[data-selected="true"],
+.xs-menu-item[aria-selected="true"],
+.xs-menu-item[data-state="open"],
+.xs-menu-item[aria-expanded="true"] { background: var(--xs-c-hover); }
+.xs-menu-item:focus-visible { background: var(--xs-c-hover); outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-menu-item[data-inset] { padding-inline-start: 38px; }
+.xs-menu-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.xs-menu-hint { display: block; margin-top: 1px; font-size: 12px; color: var(--xs-c-muted); }
+/* the column a check or radio mark sits in (the icon column of the rows around it) */
+.xs-menu-ind { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; color: var(--xs-c-primary); }
+.xs-menu-ind > svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.xs-menu-ind[data-kind="radio"] > svg { width: 8px; height: 8px; fill: currentColor; stroke: none; }
+.xs-menu-item[data-checked="false"] .xs-menu-ind,
+.xs-menu-item[aria-checked="false"] .xs-menu-ind[data-hide-off] { visibility: hidden; }
+.xs-menu-chev { margin-inline-start: auto; width: 16px !important; height: 16px !important; color: var(--xs-c-muted); }
+.xs-menu-chev:dir(rtl) { transform: scaleX(-1); }
+/* a destructive row: the red is on its icon; the whole row turns red only under the pointer or focus */
+.xs-menu-item[data-variant="danger"] > svg { color: var(--xs-c-bad-fg); }
+.xs-menu-item[data-variant="danger"]:hover:not(:disabled):not([data-disabled]:not([data-disabled="false"])),
+.xs-menu-item[data-variant="danger"][data-highlighted],
+.xs-menu-item[data-variant="danger"]:focus-visible { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+/* disabled: muted, not clickable */
+.xs-menu-item:disabled, .xs-menu-item[data-disabled]:not([data-disabled="false"]), .xs-menu-item[aria-disabled="true"] {
+  color: var(--xs-c-muted); opacity: .6; cursor: not-allowed;
+}
+.xs-menu-item[data-disabled]:not([data-disabled="false"]) { pointer-events: none; }
+/* the key that does the same: muted at the row's end (a keycap in the context menu) */
+.xs-menu-kbd {
+  margin-inline-start: auto; padding-inline-start: 16px; flex: none;
+  font: inherit; font-size: 12px; letter-spacing: .02em; color: var(--xs-c-muted);
+  font-variant-numeric: tabular-nums;
+}
+.xs-menu-kbd[data-keycap] {
+  padding: 0 5px; margin-inline-start: auto;
+  border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-check);
+  font-size: 11px; line-height: 16px; letter-spacing: 0;
+}
+.xs-menu-badge { margin-inline-start: auto; flex: none; font-size: 12px; color: var(--xs-c-muted); font-variant-numeric: tabular-nums; }
+.xs-menu-label {
+  padding: 6px 10px 4px;
+  font-size: 12px; font-weight: 600; color: var(--xs-c-muted);
+  letter-spacing: var(--xs-th-track); text-transform: var(--xs-th-case);
+}
+.xs-menu-label[data-inset] { padding-inline-start: 38px; }
+.xs-menu-head {
+  margin: -6px -6px 6px; padding: 8px 16px;
+  border-bottom: 1px solid var(--xs-c-border);
+  font-size: 12px; font-weight: 600; color: var(--xs-c-muted);
+}
+.xs-menu-sep { height: 1px; margin: 6px -6px; background: var(--xs-c-border); border: 0; }
+@media (pointer: coarse) { .xs-menu-item { min-height: 44px; } .xs-menu-kbd { display: none; } }
+
+/* ---------- Popover ---------- */
+.xs-popover {
+  box-sizing: border-box;
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-ctrl-soft);
+  border-radius: var(--xs-r-card);
+  box-shadow: var(--xs-shadow-pop);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.45;
+  outline: none;
+  transform-origin: var(--radix-popover-content-transform-origin, top left);
+}
+.xs-popover[data-state="open"] { animation: xs-pop-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+.xs-popover[data-state="closed"] { animation: xs-pop-out var(--xs-dur-fast) var(--xs-ease-exit) both; }
+.xs-popover-title { margin: 0 0 4px; font-family: var(--xs-font-display); font-weight: var(--xs-h-weight); font-size: calc(var(--xs-fs) + 1px); }
+
+/* ---------- Tooltip: an inverse chip in the toast colours ---------- */
+.xs-tooltip {
+  box-sizing: border-box;
+  padding: 5px 8px;
+  background: var(--xs-c-toast-bg);
+  color: var(--xs-c-toast-fg);
+  border: 1px solid var(--xs-ui-toast-border);
+  border-radius: max(2px, calc(var(--xs-r-control) - 2px));
+  font-family: var(--xs-font-ui);
+  font-size: 12px; font-weight: 500; line-height: 1.35;
+  transform-origin: var(--radix-tooltip-content-transform-origin, center);
+  --focus-ring-color: var(--xs-c-toast-link);
+}
+.xs-tooltip[data-state="delayed-open"], .xs-tooltip[data-state="instant-open"], .xs-tooltip[data-open] { animation: xs-fade-in var(--xs-dur-fast) var(--xs-ease-enter) both; }
+.xs-tooltip[data-state="closed"] { animation: xs-fade-out var(--xs-dur-fast) var(--xs-ease-exit) both; }
+.xs-tooltip kbd { margin-inline-start: 6px; font: inherit; opacity: .75; }
+
+/* ---------- Scrim (dialog, drawer, palette) ---------- */
+.xs-scrim { background: var(--xs-c-scrim); animation: xs-fade-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+.xs-scrim[data-state="closed"] { animation: xs-fade-out var(--xs-dur-base) var(--xs-ease-exit) both; }
+
+/* ---------- Dialog / Modal ---------- */
+.xs-dialog {
+  box-sizing: border-box;
+  position: relative;
+  display: flex; flex-direction: column;
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-ctrl-soft);
+  border-radius: var(--xs-r-dialog);
+  box-shadow: var(--xs-shadow-dlg);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.45;
+  outline: none;
+  animation: xs-dialog-in var(--xs-dur-slow) var(--xs-ease-enter) both;
+}
+.xs-dialog[data-state="closed"] { animation: xs-dialog-out var(--xs-dur-base) var(--xs-ease-exit) both; }
+.xs-dialog[data-static] { animation: none; }
+/* Sizes (sm 384, md 420 as the mock's .dlg, lg 672) and the paddings (--xs-pad-lg) are layout classes
+ * in dialog.tsx, so a caller's max-w-* or bodyClassName="px-0" still applies. */
+.xs-dialog-head { flex: none; }
+@media (max-width: 639px) { .xs-dialog[data-size="full-on-phone"] { border-radius: 0; border: 0; } }
+.xs-dialog[data-has-close] .xs-dialog-title { padding-inline-end: 32px; }
+.xs-dialog-title {
+  margin: 0 0 6px;
+  font-family: var(--xs-font-display); font-weight: var(--xs-h-weight);
+  font-size: calc(var(--xs-fs) + 4px); line-height: 1.25; letter-spacing: -.01em;
+  color: var(--xs-c-text);
+}
+.xs-dialog-desc { margin: 0 0 var(--xs-pad); color: var(--xs-c-text); }
+/* no body (a plain question): the text, then the buttons, one --xs-pad apart as in the mock */
+.xs-dialog-body:empty { display: none; }
+.xs-dialog-head:has(+ .xs-dialog-body:empty) .xs-dialog-title:last-child { margin-bottom: var(--xs-pad); }
+.xs-dialog-body { min-height: 0; overflow-y: auto; }
+/* with an icon: icon, then title, text and body in one column */
+.xs-dialog-iconrow { display: flex; align-items: flex-start; gap: var(--xs-pad); }
+.xs-dialog-iconrow > .xs-dialog-col { flex: 1; min-width: 0; }
+.xs-dialog-col > [data-dialog-drag]:last-child .xs-dialog-desc { margin-bottom: 0; }
+.xs-dialog-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* a body that scrolls: hairlines under the title and over the buttons */
+.xs-dialog[data-scroll] .xs-dialog-body { border-block: 1px solid var(--xs-c-border); padding-top: var(--xs-pad); margin-bottom: var(--xs-pad); }
+.xs-dialog-close { position: absolute; top: calc(var(--xs-pad-lg) - 8px); inset-inline-end: calc(var(--xs-pad-lg) - 10px); }
+/* the round tinted mark of a confirmation (danger: red) */
+.xs-dialog-mark {
+  display: inline-grid; place-items: center; flex: none;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--xs-c-sel); color: var(--xs-c-link);
+}
+.xs-dialog-mark > svg { width: 20px; height: 20px; }
+.xs-dialog-mark[data-tone="danger"] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-dialog-mark[data-tone="warning"] { background: var(--xs-c-warn-bg); color: var(--xs-c-warn-fg); }
+.xs-dialog-mark[data-tone="success"] { background: var(--xs-c-ok-bg); color: var(--xs-c-ok-fg); }
+/* an inline field row in a prompt dialog, and its error */
+.xs-dialog-suffix { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--xs-c-muted); }
+
+/* ---------- Drawer / Sheet: slides in from the inline-end edge ---------- */
+.xs-drawer {
+  --xs-drawer-from: 100%;
+  box-sizing: border-box;
+  position: relative;
+  display: flex; flex-direction: column;
+  width: 100%; height: 100%;
+  background: var(--xs-c-surface);
+  color: var(--xs-c-text);
+  border-inline-start: 1px solid var(--xs-c-ctrl-soft);
+  box-shadow: var(--xs-shadow-dlg);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.45;
+  outline: none;
+  animation: xs-drawer-in var(--xs-dur-slow) var(--xs-ease-enter) both;
+}
+.xs-drawer:dir(rtl) { --xs-drawer-from: -100%; }
+.xs-drawer[data-state="closed"] { animation: xs-drawer-out var(--xs-dur-base) var(--xs-ease-exit) both; }
+.xs-drawer[data-static] { animation: none; }
+.xs-drawer[data-size="sm"] { max-width: 360px; }
+.xs-drawer[data-size="md"] { max-width: 440px; }
+.xs-drawer[data-size="lg"] { max-width: 640px; }
+@keyframes xs-drawer-in { from { transform: translateX(var(--xs-drawer-from)); } to { transform: none; } }
+@keyframes xs-drawer-out { from { transform: none; } to { transform: translateX(var(--xs-drawer-from)); } }
+@media (prefers-reduced-motion: reduce) {
+  .xs-drawer, .xs-drawer[data-state="closed"] { animation-name: xs-fade-in; }
+  .xs-drawer[data-state="closed"] { animation-name: xs-fade-out; }
+}
+.xs-drawer-head {
+  flex: none; display: flex; align-items: flex-start; gap: 12px;
+  padding: var(--xs-pad) var(--xs-pad-lg);
+  border-bottom: 1px solid var(--xs-c-border);
+}
+.xs-drawer-head > div { flex: 1; min-width: 0; }
+.xs-drawer-title { margin: 0; font-family: var(--xs-font-display); font-weight: var(--xs-h-weight); font-size: calc(var(--xs-fs) + 3px); line-height: 1.3; }
+.xs-drawer-desc { margin: 2px 0 0; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); }
+.xs-drawer-body { flex: 1; min-height: 0; overflow-y: auto; } /* padding: a layout class (p-(--xs-pad-lg)) a caller can change */
+.xs-drawer-foot {
+  flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+  padding: var(--xs-pad) var(--xs-pad-lg);
+  border-top: 1px solid var(--xs-c-border);
+  background: var(--xs-c-surface2);
+}
+
+/* ---------- Toast: the mock's inverse card (dark in light mode, light in dark mode) ---------- */
+.xs-toast {
+  box-sizing: border-box;
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 14px;
+  padding-inline: 14px 10px;
+  overflow: hidden;
+  background: var(--xs-c-toast-bg);
+  color: var(--xs-c-toast-fg);
+  border: 1px solid var(--xs-ui-toast-border);
+  border-radius: var(--xs-r-card);
+  box-shadow: var(--xs-shadow-pop);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.4;
+  --focus-ring-color: var(--xs-c-toast-link);
+  animation: xs-toast-in var(--xs-dur-slow) var(--xs-ease-enter) both;
+}
+.xs-toast[data-state="closed"] { animation: xs-toast-out var(--xs-dur-base) var(--xs-ease-exit) both; }
+.xs-toast[data-static] { animation: none; }
+.xs-toast[data-custom] { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.xs-toast[data-clickable] { cursor: pointer; }
+.xs-toast :focus-visible { outline: 2px solid var(--xs-c-toast-link); outline-offset: 2px; }
+.xs-toast:focus-visible { outline: 2px solid var(--xs-c-toast-link); outline-offset: 2px; }
+.xs-toast-title { margin: 0; font-weight: 400; }
+.xs-toast-title:has(+ .xs-toast-msg) { font-weight: 600; }
+.xs-toast-head .xs-toast-src { margin: 0; }
+.xs-toast-msg { margin: 2px 0 0; font-size: calc(var(--xs-fs) - 1px); color: color-mix(in srgb, var(--xs-c-toast-fg) 78%, transparent); }
+.xs-toast-src { margin: 4px 0 0; display: flex; align-items: center; gap: 4px; font-size: 11px; color: color-mix(in srgb, var(--xs-c-toast-fg) 70%, transparent); }
+.xs-toast-src > svg { width: 12px; height: 12px; flex: none; }
+.xs-toast-head {
+  display: flex; align-items: center; gap: 4px;
+  padding: 2px 4px 2px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--xs-c-toast-fg) 18%, transparent);
+}
+/* a status mark: the semantic pair in a small round chip, legible on either toast ground */
+.xs-toast-mark {
+  display: inline-grid; place-items: center; flex: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: color-mix(in srgb, var(--xs-c-toast-fg) 14%, transparent);
+  color: var(--xs-c-toast-fg);
+}
+.xs-toast-mark > svg { width: 14px; height: 14px; stroke-width: 2.25; }
+.xs-toast[data-type="success"] .xs-toast-mark { background: var(--xs-c-ok-bg); color: var(--xs-c-ok-fg); }
+.xs-toast[data-type="error"] .xs-toast-mark { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-toast[data-type="warning"] .xs-toast-mark { background: var(--xs-c-warn-bg); color: var(--xs-c-warn-fg); }
+.xs-toast-mark[data-busy] > svg { animation: xs-spin 900ms linear infinite; }
+.xs-toast-action {
+  position: relative;
+  border: 0; background: transparent;
+  padding: 6px 8px; border-radius: var(--xs-r-control);
+  color: var(--xs-c-toast-link); font: inherit; font-weight: 700; line-height: 1.2;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-toast-action:hover { background: color-mix(in srgb, var(--xs-c-toast-fg) 10%, transparent); }
+.xs-toast-close {
+  position: relative; flex: none;
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--xs-r-control);
+  background: transparent;
+  color: color-mix(in srgb, var(--xs-c-toast-fg) 72%, transparent);
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard), opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-toast-close:hover { background: color-mix(in srgb, var(--xs-c-toast-fg) 10%, transparent); color: var(--xs-c-toast-fg); }
+.xs-toast-close > svg { width: 14px; height: 14px; }
+/* the bottom line: a countdown, or the work done */
+.xs-toast-track { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: color-mix(in srgb, var(--xs-c-toast-fg) 12%, transparent); overflow: hidden; }
+.xs-toast-fill { height: 100%; background: var(--xs-c-toast-link); transition: width var(--xs-dur-slow) var(--xs-ease-standard); }
+.xs-toast-fill[data-countdown] { animation-name: xs-toast-countdown; animation-timing-function: linear; animation-fill-mode: forwards; }
+.xs-toast-fill[data-indeterminate] { position: absolute; width: 40%; animation: xs-progress-indeterminate 1.2s var(--xs-ease-standard) infinite; }
+@keyframes xs-toast-countdown { from { width: 100%; } to { width: 0%; } }
+@media (prefers-reduced-motion: reduce) {
+  .xs-toast-fill[data-indeterminate], .xs-toast-mark[data-busy] > svg { animation: none; }
+  .xs-toast-fill[data-indeterminate] { width: 100%; opacity: .5; }
+}
+/* the stack (ToastContainer) */
+.xs-toast-stack { gap: 10px; }
+
+/* ---------- Banner / Callout ---------- */
+.xs-banner {
+  --xs-banner-bg: var(--xs-c-sel);
+  --xs-banner-fg: var(--xs-c-link);
+  box-sizing: border-box;
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--xs-banner-bg);
+  color: var(--xs-c-text);
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.45;
+}
+.xs-banner[data-variant="success"] { --xs-banner-bg: var(--xs-c-ok-bg); --xs-banner-fg: var(--xs-c-ok-fg); }
+.xs-banner[data-variant="warning"] { --xs-banner-bg: var(--xs-c-warn-bg); --xs-banner-fg: var(--xs-c-warn-fg); }
+.xs-banner[data-variant="danger"] { --xs-banner-bg: var(--xs-c-bad-bg); --xs-banner-fg: var(--xs-c-bad-fg); }
+.xs-banner[data-variant="tip"] { --xs-banner-bg: var(--xs-c-surface2); --xs-banner-fg: var(--xs-c-primary); }
+.xs-banner[data-variant="neutral"] { --xs-banner-bg: var(--xs-c-surface2); --xs-banner-fg: var(--xs-c-muted); }
+/* bar: a full-width strip in the page's flow (above a list) */
+.xs-banner[data-layout="bar"] { align-items: center; padding: 6px var(--xs-pad); border-bottom: 1px solid var(--xs-c-border); min-height: 40px; }
+/* callout: a card in the content */
+.xs-banner[data-layout="callout"] {
+  padding: 12px 12px 12px var(--xs-pad);
+  border: 1px solid color-mix(in srgb, var(--xs-banner-fg) 28%, transparent);
+  border-radius: var(--xs-r-card);
+}
+.xs-banner[data-layout="callout"][data-variant="tip"], .xs-banner[data-layout="callout"][data-variant="neutral"] { background: var(--xs-c-surface); border-color: var(--xs-c-border); box-shadow: var(--xs-shadow-pop); }
+/* a callout flush with the pane it heads (the welcome tips above the list): no card edges */
+.xs-banner[data-layout="callout"][data-flush] { border-radius: 0; border-width: 0 0 1px; border-color: var(--xs-c-border); box-shadow: none; }
+.xs-banner-ic { flex: none; display: inline-grid; place-items: center; color: var(--xs-banner-fg); margin-top: 1px; }
+.xs-banner-ic > svg { width: 18px; height: 18px; }
+.xs-banner[data-variant="tip"] .xs-banner-ic { width: 28px; height: 28px; margin-top: -2px; border-radius: var(--xs-r-control); background: var(--xs-c-sel); color: var(--xs-c-link); }
+.xs-banner[data-variant="tip"] .xs-banner-ic > svg { width: 16px; height: 16px; }
+.xs-banner-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.xs-banner[data-layout="bar"] .xs-banner-main { flex-direction: row; align-items: center; gap: 8px; }
+.xs-banner-title { margin: 0; font-weight: 600; font-size: var(--xs-fs); }
+.xs-banner-text { margin: 0; color: var(--xs-c-text); min-width: 0; }
+.xs-banner[data-layout="bar"] .xs-banner-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-banner-text ul { margin: 0; padding-inline-start: 18px; color: var(--xs-c-muted); display: flex; flex-direction: column; gap: 4px; }
+.xs-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.xs-banner[data-layout="callout"] .xs-banner-actions { margin-top: 8px; justify-content: flex-end; }
+.xs-banner-x { flex: none; margin-block: -4px; color: var(--xs-c-muted); }
+.xs-banner[data-layout="callout"] .xs-banner-x { margin-top: -6px; margin-inline-end: -4px; }
+.xs-banner[data-dismissed] { opacity: 0; max-height: 0 !important; overflow: hidden; padding-block: 0; border-width: 0; pointer-events: none; }
+.xs-banner { transition: opacity var(--xs-dur-base) var(--xs-ease-exit), max-height var(--xs-dur-slow) var(--xs-ease-standard), padding var(--xs-dur-slow) var(--xs-ease-standard); }
+
+/* ---------- Command (cmdk) and the command palette ---------- */
+.xs-cmd { display: flex; flex-direction: column; overflow: hidden; background: var(--xs-c-surface); color: var(--xs-c-text); font-family: var(--xs-font-ui); font-size: var(--xs-fs); border-radius: inherit; }
+.xs-cmd-palette {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; overflow: hidden;
+  width: 100%;
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-ctrl-soft);
+  border-radius: var(--xs-r-dialog);
+  box-shadow: var(--xs-shadow-dlg);
+  font-family: var(--xs-font-ui); font-size: var(--xs-fs);
+  animation: xs-dialog-in var(--xs-dur-slow) var(--xs-ease-enter) both;
+}
+.xs-cmd-palette[data-static] { animation: none; }
+@media (max-width: 639px) { .xs-cmd-palette { border-radius: 0; border: 0; } }
+.xs-cmd-inputrow { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--xs-c-border); }
+.xs-cmd-inputrow > svg { width: 18px; height: 18px; flex: none; color: var(--xs-c-muted); }
+.xs-cmd-input {
+  flex: 1; min-width: 0; width: 100%;
+  border: 0; background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: calc(var(--xs-fs) + 1px);
+  outline: none;
+}
+.xs-cmd-input::placeholder { color: var(--xs-c-muted); opacity: 1; }
+.xs-cmd-input:disabled { cursor: not-allowed; opacity: .6; }
+.xs-cmd-list { padding: 6px; overflow-y: auto; overflow-x: hidden; scroll-padding-block: 6px; }
+.xs-cmd-group-hd, [cmdk-group-heading] {
+  padding: 8px 10px 4px;
+  font-size: 11px; font-weight: 600; color: var(--xs-c-muted);
+  letter-spacing: var(--xs-th-track); text-transform: var(--xs-th-case);
+}
+.xs-cmd-empty { padding: 24px 16px; text-align: center; color: var(--xs-c-muted); }
+.xs-cmd-sep { height: 1px; margin: 6px -6px; background: var(--xs-c-border); }
+.xs-cmd-source { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--xs-c-muted); }
+.xs-cmd .xs-menu-item > svg, .xs-cmd-list .xs-menu-item > svg { color: var(--xs-c-muted); }
+/* a key as a keycap (palette hints, Esc) */
+.xs-kbd {
+  display: inline-flex; align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-check);
+  background: var(--xs-c-surface2); color: var(--xs-c-muted);
+  font-family: var(--xs-font-mono); font-size: 10px; line-height: 16px;
+}

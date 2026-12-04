@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useDialogSurfaceContext } from "@/components/ui/dialog-surface";
 import { AlertTriangle } from "@/components/icons";
-import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -140,9 +139,9 @@ export function ConfirmDialog({
       showClose={false}
       icon={
         variant === "destructive" ? (
-          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
-            <AlertTriangle className="w-5 h-5 text-destructive" />
-          </div>
+          <span className="xs-dialog-mark" data-tone="danger" aria-hidden="true">
+            <AlertTriangle className="xs-ic" />
+          </span>
         ) : undefined
       }
       footer={
@@ -159,9 +158,6 @@ export function ConfirmDialog({
                 onClose();
               }
             }}
-            className={cn(
-              variant === "destructive" && "shadow-sm"
-            )}
           >
             {resolvedConfirmText}
           </Button>
