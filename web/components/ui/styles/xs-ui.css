@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * The XploreSuite component library stylesheet: imported once by the root layout (app/(main)/layout.tsx)
+ * and inlined by the gallery's static export (web/scripts/ui-gallery-export.mjs). Each file holds one
+ * group of components; every value is a token (--xs-* from xs-tokens.css, --xs-ui-* from
+ * tokens.generated.css). Order: tokens, base, then groups (no group overrides another). */
+@import "./tokens.generated.css";
+@import "./base.css";
+@import "./actions.css";
+@import "./inputs.css";
+@import "./data.css";
+@import "./overlays.css";
+@import "./navigation.css";
+@import "./shell.css";
+@import "./office.css";
+@import "./brand.css";

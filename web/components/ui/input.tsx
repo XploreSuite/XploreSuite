@@ -1,41 +1,28 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// XploreSuite text input (styles/inputs.css .xs-input): the input background, the theme's control
+// border (an underline in Crisp Grid), its radius, the primary focus ring with halo, the error colour
+// when aria-invalid. Name it with Field or Label; never with a placeholder alone.
 import * as React from "react";
 import { cn } from "@/lib/cn";
-import { FIELD_SURFACE } from "@/components/ui/control-styles";
 
-export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
-  /** field: a form field (default). pill: a search field, drawn with the theme's search tokens. */
+export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
+  /** field: a form field (default). pill: an older name for a search field (use SearchField). */
   variant?: "field" | "pill";
+  size?: "sm" | "md" | "lg";
 }
 
-// XploreSuite: drawn with the field tokens (control-styles FIELD_SURFACE): input background,
-// control border, the theme's input radius, focus and invalid colours.
-const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, variant = "field", ...props }, ref) => {
-    return (
-      <input
-        type={type}
-        data-slot="input"
-        data-variant={variant}
-        className={cn(
-          "flex h-10 w-full px-3 py-2 text-sm",
-          variant === "field"
-            ? FIELD_SURFACE
-            : cn(
-                "rounded-(--xs-r-search) border border-transparent bg-(--xs-c-search-bg) text-(--xs-c-text) outline-none",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--xs-c-focus)",
-                "disabled:cursor-not-allowed disabled:opacity-50"
-              ),
-          "file:border-0 file:bg-transparent file:text-sm file:font-medium",
-          "placeholder:text-(--xs-c-muted)",
-          className
-        )}
-        ref={ref}
-        {...props}
-      />
-    );
-  }
-);
+const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, variant = "field", size, ...props }, ref) => (
+  <input
+    ref={ref}
+    type={type}
+    data-slot="input"
+    data-variant={variant}
+    data-size={size}
+    className={cn("xs-input", variant === "pill" && "xs-input-search", className)}
+    {...props}
+  />
+));
 Input.displayName = "Input";
 
 export { Input };

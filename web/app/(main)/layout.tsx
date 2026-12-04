@@ -35,6 +35,8 @@ import "../login.css";
 import "../xploresuite.css";
 // XploreSuite: the theme's layout flags on the app chrome (rail).
 import "../xs-layout.css";
+// XploreSuite: the component library (every screen's controls; web/components/ui/styles).
+import "@/components/ui/styles/xs-ui.css";
 import { XsHead } from "@/components/xploresuite/xs-head";
 import { XsThemeBridge } from "@/components/xploresuite/xs-theme-bridge";
 
@@ -356,6 +358,8 @@ export default async function RootLayout({
         {backdropCss && (
           <style id="login-backdrop" nonce={nonce} dangerouslySetInnerHTML={{ __html: backdropCss }} />
         )}
+        {/* XploreSuite: light/dark is on <html> before this, from xs-theme-boot.js (XsHead) and the
+            product's one preference 'xs-theme' (lib/xploresuite/color-mode); no second copy here. */}
         <script
           nonce={nonce}
           suppressHydrationWarning
@@ -365,17 +369,6 @@ export default async function RootLayout({
                 ${desktopBootScript()}
                 ${IS_LITE ? "" : appLockBootScript()}
                 ${IS_LITE ? "" : signedOutStartScript(process.env.NEXT_PUBLIC_BASE_PATH ?? "")}
-                try {
-                  const stored = localStorage.getItem('theme-storage');
-                  const theme = stored ? JSON.parse(stored).state.theme : 'system';
-                  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                  const resolved = theme === 'system' ? systemTheme : theme;
-                  document.documentElement.classList.remove('light', 'dark');
-                  document.documentElement.classList.add(resolved);
-                  document.documentElement.style.colorScheme = resolved;
-                } catch (e) {
-                  document.documentElement.classList.add('light');
-                }
                 ${accessibilityBootScript()}
                 ${bootSkeletonScript()}
               })();

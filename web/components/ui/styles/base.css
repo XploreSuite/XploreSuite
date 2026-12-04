@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: base layer. Every value is a theme token (--xs-*, contract in
+ * ../theme/themes.generated.ts) or a per-theme structural token (--xs-ui-*, ./tokens.generated.css).
+ * The design source is brand/style-options (page.css + build.mjs), ported element by element.
+ *
+ * Conventions for every component stylesheet in this folder:
+ *   - one root class per component, prefix xs- (.xs-btn, .xs-input, .xs-row ...);
+ *   - variants, sizes and states as data attributes (data-variant, data-size, data-state,
+ *     aria-* where ARIA already says it), never as extra colour classes;
+ *   - logical properties only (margin-inline, inset-inline-start ...), so RTL needs nothing;
+ *   - motion only through --xs-dur-* / --xs-ease-* / --xs-motion-* / --xs-press-scale / --xs-lift,
+ *     which the generated tokens already reduce under prefers-reduced-motion;
+ *   - a theme differs only through tokens, so a component renders every theme without a variant. */
+
+/* A theme scope: any element can carry a whole theme (gallery matrix, theme picker previews). */
+.xs-scope {
+  font-family: var(--xs-font-ui);
+  font-size: var(--xs-fs);
+  line-height: 1.45;
+  color: var(--xs-c-text);
+  background: var(--xs-c-bg);
+  color-scheme: light;
+}
+.xs-scope[data-xs-mode="dark"] { color-scheme: dark; }
+.xs-scope[data-xs-theme="crisp-grid"] { font-variant-numeric: tabular-nums; }
+
+/* The library's own text roles */
+.xs-root { font-family: var(--xs-font-ui); font-size: var(--xs-fs); line-height: 1.45; color: var(--xs-c-text); }
+.xs-heading { font-family: var(--xs-font-display); font-weight: var(--xs-h-weight); letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+.xs-heading[data-level="1"] { font-size: calc(var(--xs-fs) + 10px); }
+.xs-heading[data-level="2"] { font-size: calc(var(--xs-fs) + 6px); }
+.xs-heading[data-level="3"] { font-size: calc(var(--xs-fs) + 2px); }
+.xs-heading[data-level="4"] { font-size: calc(var(--xs-fs) + 1px); }
+.xs-text-muted { color: var(--xs-c-muted); }
+.xs-num { font-variant-numeric: tabular-nums; }
+.xs-prose { line-height: var(--xs-ui-prose-lh); max-width: 66ch; }
+.xs-prose p { margin: 0 0 calc(var(--xs-pad) - 2px); }
+.xs-link { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; border-radius: 2px; }
+.xs-link:hover { text-decoration-thickness: 2px; }
+.xs-link:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* Icons: one outline style; the stroke width is the theme's. */
+.xs-ic {
+  width: 18px; height: 18px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: var(--xs-stroke);
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.xs-ic[data-size="sm"] { width: 16px; height: 16px; }
+.xs-ic[data-size="xs"] { width: 14px; height: 14px; }
+.xs-ic[data-size="lg"] { width: 20px; height: 20px; }
+:dir(rtl) .xs-ic[data-flip-rtl] { transform: scaleX(-1); }
+
+/* Visually hidden, still read by screen readers */
+.xs-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+
+/* The keyboard focus ring shared by every interactive part (2px focus colour, 2px offset) */
+.xs-focus:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* Keyframes used by several components */
+@keyframes xs-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes xs-spin { to { transform: rotate(360deg); } }
+@keyframes xs-view-in { from { opacity: 0; transform: var(--xs-motion-view); } to { opacity: 1; transform: none; } }
+@keyframes xs-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes xs-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes xs-pop-in { from { opacity: 0; transform: var(--xs-motion-menu); } to { opacity: 1; transform: none; } }
+@keyframes xs-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: var(--xs-motion-menu); } }
+@keyframes xs-dialog-in { from { opacity: 0; transform: var(--xs-motion-dialog); } to { opacity: 1; transform: none; } }
+@keyframes xs-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: var(--xs-motion-dialog); } }
+@keyframes xs-toast-in { from { opacity: 0; transform: var(--xs-motion-toast); } to { opacity: 1; transform: none; } }
+@keyframes xs-toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: var(--xs-motion-toast); } }
+@keyframes xs-progress-indeterminate { from { inset-inline-start: -40%; } to { inset-inline-start: 100%; } }
+
+/* The view switch: a pane that appears after a selection fades in from the theme's offset */
+.xs-view-enter { animation: xs-view-in var(--xs-dur-slow) var(--xs-ease-enter) both; }
+
+/* Reduced motion: the tokens already shorten and flatten everything; loops stop too. */
+@media (prefers-reduced-motion: reduce) {
+  .xs-skel i, .xs-skel-line, .xs-spinner, .xs-progress[data-indeterminate] .xs-progress-bar { animation: none !important; }
+}

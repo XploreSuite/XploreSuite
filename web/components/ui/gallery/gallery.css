@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * The gallery page's own layout (not part of the library look). Tokens only. */
+.xs-gal { min-height: 100dvh; background: var(--xs-c-bg); color: var(--xs-c-text); font-family: var(--xs-font-ui); }
+.xs-gal-head {
+  position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 10px 20px; background: var(--xs-c-surface); border-bottom: 1px solid var(--xs-c-border);
+}
+.xs-gal-head h1 { font: 600 18px/1.2 var(--xs-font-display); margin: 0; margin-inline-end: auto; }
+.xs-gal-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.xs-gal-toc { position: sticky; top: 57px; align-self: start; max-height: calc(100dvh - 57px); overflow: auto; padding: 16px 12px; border-inline-end: 1px solid var(--xs-c-border); font-size: 13px; }
+.xs-gal-toc h2 { font: 600 11px/1.2 var(--xs-font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--xs-c-muted); margin: 14px 8px 4px; }
+.xs-gal-toc a { display: block; padding: 4px 8px; border-radius: var(--xs-r-control); color: var(--xs-c-text); text-decoration: none; }
+.xs-gal-toc a:hover { background: var(--xs-c-hover); }
+.xs-gal-toc a:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; }
+.xs-gal-main { padding: 20px; min-width: 0; }
+.xs-gal-section { margin-bottom: 40px; scroll-margin-top: 72px; }
+.xs-gal-section > header { margin-bottom: 10px; }
+.xs-gal-section > header h2 { font: 600 20px/1.2 var(--xs-font-display); margin: 0 0 2px; }
+.xs-gal-section > header p { margin: 0; color: var(--xs-c-muted); font-size: 13px; }
+.xs-gal-cells { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.xs-gal[data-view="matrix"] .xs-gal-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1700px) { .xs-gal[data-view="matrix"] .xs-gal-section:not([data-wide]) .xs-gal-cells { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.xs-gal-cell { border: 1px solid var(--xs-c-frame); border-radius: 10px; overflow: hidden; min-width: 0; }
+.xs-gal-cell > .xs-gal-cell-label { display: flex; justify-content: space-between; gap: 8px; padding: 4px 10px; font: 600 11px/1.6 var(--xs-font-ui); color: var(--xs-c-muted); background: var(--xs-c-surface2); border-bottom: 1px solid var(--xs-c-border); }
+.xs-gal-cell > .xs-scope { padding: 16px; }
+.xs-gal-specimens { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: flex-start; }
+.xs-gal-specimen { margin: 0; min-width: 0; }
+.xs-gal-specimen[data-wide] { flex-basis: 100%; }
+.xs-gal-specimen > figcaption { font: 500 11px/1.4 var(--xs-font-ui); color: var(--xs-c-muted); margin-bottom: 6px; }
+.xs-gal-pane { padding: 12px; border-radius: var(--xs-r-card); border: 1px solid var(--xs-c-border); }
+.xs-gal-pane[data-ground="surface"] { background: var(--xs-c-surface); }
+.xs-gal-pane[data-ground="surface2"] { background: var(--xs-c-surface2); }
+.xs-gal-pane[data-ground="bg"] { background: var(--xs-c-bg); }
+@media (max-width: 800px) { .xs-gal-body { grid-template-columns: minmax(0, 1fr); } .xs-gal-toc { display: none; } }
+/* a specimen drawn in its keyboard-focus state (the real ring rule, applied without focus) */
+.xs-gal-focus { outline: 2px solid var(--xs-c-focus) !important; outline-offset: 2px; }

@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Actions: Button, IconButton, ButtonGroup, SplitButton / menu button ("More ▾").
+ * Source: brand/style-options page.css .btn / .btn-p / .btn-s / .btn-g / .ib, design-system Button README.
+ *
+ *   <button class="xs-btn" data-variant="primary|secondary|ghost|quiet|danger|danger-ghost|link|field|inverse|inverse-danger"
+ *           data-size="sm|md|lg" [data-icon-only] [data-loading] [aria-expanded]>
+ *   <button class="xs-icon-btn" data-size="sm|md|lg" [aria-pressed] [data-surface="top"]>
+ *   <div class="xs-btn-group" role="group" [data-attached]>
+ *   <div class="xs-split"> <button class="xs-btn"> <button class="xs-btn" data-part="arrow"> </div>  */
+
+.xs-btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--xs-ui-btn-h);
+  padding: 0 var(--xs-btn-px);
+  border: 1px solid transparent;
+  border-radius: var(--xs-r-btn);
+  background: transparent;
+  color: var(--xs-c-text);
+  font: inherit; font-weight: var(--xs-btn-weight); line-height: 1.2;
+  white-space: nowrap; text-decoration: none;
+  cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--xs-dur-fast) var(--xs-ease-standard),
+    border-color var(--xs-dur-fast) var(--xs-ease-standard),
+    color var(--xs-dur-fast) var(--xs-ease-standard),
+    transform var(--xs-dur-fast) var(--xs-ease-standard),
+    box-shadow var(--xs-dur-fast) var(--xs-ease-standard),
+    opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-btn:hover:not(:disabled):not([aria-disabled="true"]) { transform: translateY(var(--xs-lift)); }
+.xs-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(var(--xs-press-scale));
+  transition-duration: calc(var(--xs-dur-fast) / 2);
+}
+.xs-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-btn .xs-ic { width: 16px; height: 16px; }
+.xs-btn > .xs-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* variants */
+.xs-btn[data-variant="primary"] { background: var(--xs-c-primary); color: var(--xs-c-on-primary); }
+.xs-btn[data-variant="primary"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-primary-hover); }
+
+.xs-btn[data-variant="secondary"] { background: var(--xs-c-sec-bg); color: var(--xs-c-sec-text); border-color: var(--xs-c-ctrl); }
+.xs-btn[data-variant="secondary"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-hover); border-color: var(--xs-c-text); }
+
+.xs-btn[data-variant="ghost"] { color: var(--xs-c-link); text-decoration: var(--xs-ui-ghost-deco); text-underline-offset: 3px; }
+.xs-btn[data-variant="ghost"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-hover); }
+
+/* quiet: a ghost in the text colour (toolbars, "Cancel" beside a primary in a bar) */
+.xs-btn[data-variant="quiet"] { color: var(--xs-c-text); }
+.xs-btn[data-variant="quiet"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-hover); }
+
+.xs-btn[data-variant="danger"] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg); }
+.xs-btn[data-variant="danger"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-bad-fg); color: var(--xs-c-bad-bg); }
+
+.xs-btn[data-variant="danger-ghost"] { color: var(--xs-c-muted); }
+.xs-btn[data-variant="danger-ghost"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+
+.xs-btn[data-variant="link"] {
+  min-height: 0; padding: 0; border: 0; border-radius: 2px;
+  color: var(--xs-c-link); font-weight: inherit;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.xs-btn[data-variant="link"]:hover:not(:disabled) { text-decoration-thickness: 2px; transform: none; }
+.xs-btn[data-variant="link"]:active { transform: none; }
+
+/* field: a button that looks like a field (opens a picker: date, choice) */
+.xs-btn[data-variant="field"] {
+  justify-content: space-between;
+  min-height: var(--xs-ui-input-h);
+  padding: 0 10px;
+  background: var(--xs-c-input-bg); color: var(--xs-c-text);
+  border-color: var(--xs-c-ctrl); border-width: var(--xs-ui-input-bw);
+  border-radius: var(--xs-r-input);
+  box-shadow: var(--xs-ui-input-inset);
+  font-weight: 400;
+}
+.xs-btn[data-variant="field"]:hover:not(:disabled) { border-color: var(--xs-c-text); transform: none; }
+.xs-btn[data-variant="field"]:active { transform: none; }
+.xs-btn[data-variant="field"][aria-expanded="true"],
+.xs-btn[data-variant="field"][data-state="open"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-btn[data-variant="field"][aria-invalid="true"] { border-color: var(--xs-c-bad-fg); }
+.xs-btn[data-variant="field"] .xs-ic { color: var(--xs-c-muted); }
+
+/* inverse: on the top-bar colours (a floating action bar, the bar itself) */
+.xs-btn[data-variant="inverse"] { color: var(--xs-c-top-fg); }
+.xs-btn[data-variant="inverse"]:hover:not(:disabled) { background: var(--xs-c-top-hover); }
+.xs-btn[data-variant="inverse"]:focus-visible { outline-color: var(--xs-c-focus-top); }
+.xs-btn[data-variant="inverse-danger"] { color: var(--xs-c-top-fg); }
+.xs-btn[data-variant="inverse-danger"]:hover:not(:disabled) { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+
+/* sizes */
+.xs-btn[data-size="sm"] { min-height: var(--xs-ui-btn-h-sm); padding: 0 calc(var(--xs-btn-px) - 4px); font-size: calc(var(--xs-fs) - 1px); gap: 4px; }
+.xs-btn[data-size="lg"] { min-height: var(--xs-ui-btn-h-lg); padding: 0 calc(var(--xs-btn-px) + 6px); font-size: calc(var(--xs-fs) + 1px); }
+.xs-btn[data-size="lg"] .xs-ic { width: 18px; height: 18px; }
+
+/* icon only: square, the icon in the text colour unless a variant colours it */
+.xs-btn[data-icon-only] { padding: 0; width: var(--xs-ui-btn-h); min-width: var(--xs-ui-btn-h); }
+.xs-btn[data-icon-only][data-size="sm"] { width: var(--xs-ui-btn-h-sm); min-width: var(--xs-ui-btn-h-sm); }
+.xs-btn[data-icon-only][data-size="lg"] { width: var(--xs-ui-btn-h-lg); min-width: var(--xs-ui-btn-h-lg); }
+.xs-btn[data-icon-only][data-variant="ghost"] { color: inherit; }
+
+/* disabled: sunken surface, muted text, no motion */
+.xs-btn:disabled, .xs-btn[aria-disabled="true"] { cursor: not-allowed; opacity: 1; }
+.xs-btn:is(:disabled, [aria-disabled="true"]):not([data-variant="link"], [data-variant="ghost"], [data-variant="quiet"], [data-variant="inverse"], [data-variant="danger-ghost"], [data-loading]) {
+  background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft);
+}
+.xs-btn:is(:disabled, [aria-disabled="true"]):is([data-variant="link"], [data-variant="ghost"], [data-variant="quiet"], [data-variant="inverse"], [data-variant="danger-ghost"]):not([data-loading]) { color: var(--xs-c-muted); }
+
+/* loading: the label stays (width does not jump), a spinner replaces the leading icon */
+.xs-btn[data-loading] { cursor: progress; }
+.xs-btn[data-loading] > .xs-btn-spinner {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  border: 2px solid currentColor; border-inline-end-color: transparent;
+  animation: xs-spin 700ms linear infinite;
+}
+
+/* the chevron of a menu button turns when its menu is open */
+.xs-btn .xs-chev { transition: transform var(--xs-dur-base) var(--xs-ease-standard); }
+.xs-btn[aria-expanded="true"] .xs-chev { transform: rotate(180deg); }
+
+/* On a touch screen and with Settings > Accessibility > Large targets, every button is at least 44px to hit. */
+@media (pointer: coarse) {
+  .xs-btn::after, .xs-icon-btn::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
+:root[data-large-targets="on"] :is(.xs-btn, .xs-icon-btn)::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+
+/* IconButton: the mock's .ib, a transparent square in the surrounding text colour */
+.xs-icon-btn {
+  position: relative;
+  display: inline-grid; place-items: center; flex: none;
+  width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: var(--xs-r-control);
+  background: transparent; color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-icon-btn[data-size="sm"] { width: 28px; height: 28px; }
+.xs-icon-btn[data-size="sm"] .xs-ic { width: 16px; height: 16px; }
+.xs-icon-btn[data-size="lg"] { width: 40px; height: 40px; }
+.xs-icon-btn:hover:not(:disabled) { background: var(--xs-c-hover); }
+.xs-icon-btn:active:not(:disabled) { transform: scale(var(--xs-press-scale)); }
+.xs-icon-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-icon-btn[aria-pressed="true"], .xs-icon-btn[data-state="on"] { background: var(--xs-c-sel); color: var(--xs-c-text); }
+.xs-icon-btn[data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-icon-btn[data-tone="danger"]:hover:not(:disabled) { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-icon-btn:disabled { color: var(--xs-c-muted); opacity: .55; cursor: not-allowed; }
+/* in the top bar: its own hover and focus colours */
+.xs-icon-btn[data-surface="top"]:hover:not(:disabled) { background: var(--xs-c-top-hover); }
+.xs-icon-btn[data-surface="top"]:focus-visible { outline-color: var(--xs-c-focus-top); }
+.xs-icon-btn[data-surface="rail"]:hover:not(:disabled) { background: var(--xs-c-rail-hover); }
+.xs-icon-btn[data-surface="rail"]:focus-visible { outline-color: var(--xs-c-rail-focus); }
+
+/* ButtonGroup: spaced (default) or attached (one outline, shared edges) */
+.xs-btn-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.xs-btn-group[data-attached] { flex-wrap: nowrap; gap: 0; }
+.xs-btn-group[data-attached] > .xs-btn:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; }
+.xs-btn-group[data-attached] > .xs-btn:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.xs-btn-group[data-attached] > .xs-btn:focus-visible { z-index: 1; }
+.xs-btn-group[data-align="end"] { justify-content: flex-end; }
+
+/* SplitButton: the main action and an arrow that opens more */
+.xs-split { display: inline-flex; align-items: stretch; }
+.xs-split > .xs-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.xs-split > .xs-btn[data-part="arrow"] {
+  border-start-start-radius: 0; border-end-start-radius: 0;
+  padding: 0 8px; min-width: 0;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+.xs-split > .xs-btn[data-variant="secondary"][data-part="arrow"] { margin-inline-start: -1px; border-inline-start-color: var(--xs-c-ctrl); }

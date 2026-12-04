@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 type ControlProps = {
   id?: string;
@@ -19,6 +20,8 @@ export interface FieldProps {
   error?: React.ReactNode;
   /** Draws the asterisk and sets aria-required on the control. */
   required?: boolean;
+  /** A word after the label for an optional field, e.g. t("optional"). */
+  optional?: React.ReactNode;
   /** Keep the label for screen readers only (a field whose look already says what it is). */
   hideLabel?: boolean;
   className?: string;
@@ -39,7 +42,7 @@ export interface FieldProps {
  * </Field>
  * ```
  */
-export function Field({ label, hint, error, required = false, hideLabel = false, className, labelClassName, children }: FieldProps) {
+export function Field({ label, hint, error, required = false, optional, hideLabel = false, className, labelClassName, children }: FieldProps) {
   const autoId = React.useId();
   const controlId = children.props.id ?? `${autoId}-control`;
   const noteId = `${autoId}-note`;
@@ -51,19 +54,17 @@ export function Field({ label, hint, error, required = false, hideLabel = false,
     ...(required ? { "aria-required": true } : {}),
   });
   return (
-    <div className={className}>
-      <label
-        htmlFor={controlId}
-        className={cn(hideLabel ? "sr-only" : "block text-sm font-medium text-foreground mb-1.5", labelClassName)}
-      >
+    <div className={cn("xs-field", className)} data-invalid={error ? "" : undefined}>
+      <label htmlFor={controlId} className={cn(hideLabel ? "xs-sr" : "xs-label", labelClassName)}>
         {label}
-        {required && <span className="text-destructive" aria-hidden="true"> *</span>}
+        {required && <span className="xs-label-req" aria-hidden="true">*</span>}
+        {optional && !required && <span className="xs-label-opt">{optional}</span>}
       </label>
       {control}
       {error ? (
-        <p id={noteId} role="alert" className="mt-1 text-sm text-destructive">{error}</p>
+        <p id={noteId} role="alert" className="xs-error">{error}</p>
       ) : hint ? (
-        <p id={noteId} className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        <p id={noteId} className="xs-hint">{hint}</p>
       ) : null}
     </div>
   );
