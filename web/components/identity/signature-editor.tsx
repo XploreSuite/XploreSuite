@@ -7,7 +7,11 @@ import { sanitizeSignatureHtml, sanitizeSignatureHtmlForDisplay } from '@/lib/em
 import { htmlToPlainText } from '@/lib/html-to-text';
 import { textToParagraphHtml } from '@/lib/text-to-paragraph-html';
 import { useSettingsStore } from '@/stores/settings-store';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
+import { EditorFrame } from '@/components/ui/compose-forms';
 
 /** Stalwart's JMAP Identity/set caps each signature field at 2047 UTF-8 bytes. */
 export const SIGNATURE_MAX_BYTES = 2047;
@@ -80,25 +84,26 @@ export function SignatureEditor({ html, text, plainOnly, disabled, onChange, not
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span id={labelId} className="block text-sm font-medium">
+        <span id={labelId} className="xs-label">
           {plainOnly ? t('signature_plain_label') : t('signature_label')}
         </span>
         {!plainOnly && (showAdvanced || source) && (
-          <button
+          <Button
             type="button"
-            className="text-xs text-primary hover:underline"
+            variant="link"
+            size="sm"
             onClick={() => setSource((on) => !on)}
             aria-pressed={source}
             disabled={disabled}
           >
             {source ? t('edit_formatted') : t('edit_as_html')}
-          </button>
+          </Button>
         )}
       </div>
 
       {plainOnly ? (
         <>
-          <textarea
+          <Textarea
             value={text}
             onChange={(e) => onChange({ textSignature: e.target.value })}
             rows={4}
@@ -106,16 +111,13 @@ export function SignatureEditor({ html, text, plainOnly, disabled, onChange, not
             aria-labelledby={labelId}
             aria-describedby={sizeShown ? sizeId : undefined}
             aria-invalid={tooLong}
-            className={cn(
-              'flex w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground transition-all duration-200 hover:border-muted-foreground focus-visible:outline-hidden focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50',
-              tooLong ? 'border-destructive' : 'border-input',
-            )}
+            className="w-full"
           />
-          <p className="text-xs text-muted-foreground mt-1">{t('signature_plain_description')}</p>
+          <Text as="p" size="xs" tone="muted" className="mt-1">{t('signature_plain_description')}</Text>
         </>
       ) : source ? (
         <>
-          <textarea
+          <Textarea
             id={sourceId}
             value={html}
             onChange={(e) => editHtml(e.target.value)}
@@ -124,21 +126,20 @@ export function SignatureEditor({ html, text, plainOnly, disabled, onChange, not
             aria-label={t('html_source_label')}
             aria-describedby={sizeShown ? sizeId : undefined}
             aria-invalid={tooLong}
-            className={cn(
-              'flex w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground font-mono transition-all duration-200 hover:border-muted-foreground focus-visible:outline-hidden focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50',
-              tooLong ? 'border-destructive' : 'border-input',
-            )}
+            className="xs-text-mono w-full"
           />
           {html.trim() && (
-            <div
-              className="mt-2 p-2 border rounded bg-muted text-sm break-words min-w-0"
+            <Card
+              ground="sunken"
+              className="xs-text mt-2 p-2 break-words min-w-0"
+              data-size="sm"
               data-testid="signature-source-preview"
               dangerouslySetInnerHTML={{ __html: sanitizeSignatureHtmlForDisplay(html) }}
             />
           )}
         </>
       ) : (
-        <div className={cn('rounded-md border overflow-hidden', tooLong ? 'border-destructive' : 'border-input')}>
+        <EditorFrame invalid={tooLong} disabled={disabled}>
           <RichTextEditor
             content={html || textToParagraphHtml(text)}
             onChange={editHtml}
@@ -149,21 +150,25 @@ export function SignatureEditor({ html, text, plainOnly, disabled, onChange, not
             ariaInvalid={tooLong}
             ariaDescribedBy={sizeShown ? sizeId : undefined}
           />
-        </div>
+        </EditorFrame>
       )}
 
       {sizeShown && (
-        <p
+        <Text
+          as="p"
           id={sizeId}
           data-testid="signature-size"
           role="status"
           aria-live="polite"
-          className={cn('text-xs mt-1 tabular-nums', tooLong ? 'text-destructive' : 'text-warning')}
+          size="xs"
+          numeric
+          tone={tooLong ? 'bad' : 'warn'}
+          className="mt-1"
         >
           {tooLong
             ? t('signature_too_long', { bytes, max: SIGNATURE_MAX_BYTES })
             : t('signature_size', { bytes, max: SIGNATURE_MAX_BYTES })}
-        </p>
+        </Text>
       )}
       {note}
     </div>
