@@ -49,14 +49,15 @@ function usePrewarm(enabled: boolean): void {
     };
     type IdleWindow = Window & { requestIdleCallback?(cb: () => void, o?: { timeout: number }): number; cancelIdleCallback?(id: number): void };
     const w = window as IdleWindow;
-    const idle = w.requestIdleCallback ? w.requestIdleCallback(warm, { timeout: 4000 }) : window.setTimeout(warm, 1500);
+    const viaIdle = typeof w.requestIdleCallback === "function";
+    const idle = viaIdle ? w.requestIdleCallback(warm, { timeout: 4000 }) : window.setTimeout(warm, 1500);
     const onIntent = (e: Event) => {
       if (!done && aboutToOpen(e.target as Element | null)) warm();
     };
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     return () => {
-      if (typeof w.requestIdleCallback === "function" && typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idle);
+      if (viaIdle) w.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("focusin", onIntent);
