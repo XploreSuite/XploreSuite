@@ -82,7 +82,7 @@ const flush = async () => { await act(async () => {}); };
 const advance = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
 function row(id = 'e1') {
   return screen.queryAllByRole('button', { name: new RegExp(`Sender ${id}`) })
-    .find(el => el.tagName === 'DIV' && el.hasAttribute('tabindex')) ?? null;
+    .find(el => el.hasAttribute('data-xs-row')) ?? null;
 }
 const body = (id = 'e1') => screen.queryByText(`Body ${id}`);
 const data: ProFolderTabData = { accountId: null, mailboxId: 'inbox', title: 'Inbox' };

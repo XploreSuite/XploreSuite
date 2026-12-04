@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Folder, Loader2, Paperclip, RefreshCw, Star } from "@/components/icons";
+import { Paperclip, RefreshCw, Star } from "@/components/icons";
 import { TeamRowBadges } from "@/components/team-mailboxes/team-row-badges";
 import { cn, cleanPreview, formatDate } from "@/lib/utils";
 import { emailListDate } from "@/lib/email-date";
@@ -29,6 +29,11 @@ import { allowEmailMove, emitEmailMove } from "@/lib/plugin-mail-hooks";
 import { confirmMailRemoval } from "@/lib/mail-removal-confirm";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { IconButton } from "@/components/ui/icon-button";
+import { ListHeader, ListRow, ListRows } from "@/components/ui/list-row";
+import { PaneSpinner, Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 
 interface RowReadIntent {
   email: Email;
@@ -506,10 +511,10 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
   // nothing of its folder.
   if (!client) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-background p-6">
-        <p className="text-center text-sm text-muted-foreground" data-tab-without-login={clientLogin ? undefined : ''}>
+      <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full items-center justify-center p-6">
+        <Text as="p" size="sm" tone="muted" className="text-center" data-tab-without-login={clientLogin ? undefined : ''}>
           {clientLogin ? tNotifications('not_connected') : tRouting('tab_names_no_account')}
-        </p>
+        </Text>
       </div>
     );
   }
@@ -518,95 +523,62 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
   const showRecipient = mailbox?.role === 'sent' || mailbox?.role === 'drafts';
 
   const list = (
-    <div className={cn("flex h-full flex-col bg-background", isMobile ? "w-full" : "w-96 flex-shrink-0 border-e border-border")}>
-      <div className="flex h-10 flex-shrink-0 items-center gap-2 border-b border-border px-3">
-        <Folder className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-        <span className="min-w-0 truncate text-sm font-medium">{folderLabel}</span>
-        {total > 0 && (
-          <span className="text-xs tabular-nums text-muted-foreground">{total}</span>
-        )}
-        <button
-          onClick={() => void loadPage(0)}
-          className="ms-auto flex h-7 w-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          title={t('common.refresh')}
-          aria-label={t('common.refresh')}
-        >
-          <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin [animation-direction:reverse]")} />
-        </button>
-      </div>
+    <div
+      data-surface="surface"
+      data-edge={isMobile ? undefined : "end"}
+      className={cn("xs-mailapp-pane flex h-full flex-col", isMobile ? "w-full" : "w-96 flex-shrink-0")}
+    >
+      <ListHeader
+        title={folderLabel}
+        count={total > 0 ? total : undefined}
+        actions={
+          <IconButton label={t('common.refresh')} size="icon" tone="muted" onClick={() => void loadPage(0)}>
+            {isLoading ? <Spinner size="sm" tone="current" /> : <RefreshCw className="xs-ic" aria-hidden="true" />}
+          </IconButton>
+        }
+      />
       <RetentionNotice role={mailboxRole} accountId={clientLogin ?? null} />
 
       <div className="flex-1 overflow-y-auto" onScroll={handleScroll}>
         {isLoading && emails.length === 0 ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          </div>
+          <PaneSpinner className="py-10" />
         ) : emails.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            {tList('no_emails')}
-          </div>
+          <EmptyState compact title={tList('no_emails')} />
         ) : (
           <>
-            {emails.map((email) => {
-              const isUnread = !email.keywords?.$seen;
-              const isStarred = email.keywords?.$flagged === true;
-              const counterpart = showRecipient ? (email.to?.[0] ?? email.from?.[0]) : email.from?.[0];
-              const who = counterpart?.name || counterpart?.email || '';
-              return (
-                <div
-                  key={email.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleRowClick(email)}
-                  onDoubleClick={() => openAsEmailTab(email, false)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleRowClick(email);
+            <ListRows label={folderLabel}>
+              {emails.map((email) => {
+                const isUnread = !email.keywords?.$seen;
+                const isStarred = email.keywords?.$flagged === true;
+                const counterpart = showRecipient ? (email.to?.[0] ?? email.from?.[0]) : email.from?.[0];
+                const who = counterpart?.name || counterpart?.email || '';
+                const preview = cleanPreview(email.preview);
+                return (
+                  <ListRow
+                    key={email.id}
+                    from={who}
+                    subject={email.subject || '—'}
+                    snippet={preview || undefined}
+                    time={formatDate(emailListDate(email))}
+                    unread={isUnread}
+                    selected={email.id === selectedEmailId}
+                    onSelect={() => handleRowClick(email)}
+                    onDoubleClick={() => openAsEmailTab(email, false)}
+                    meta={
+                      <>
+                        {jmapAccountId && <TeamRowBadges email={{ ...email, sourceClientAccountId: clientLogin ?? undefined, sourceAccountId: jmapAccountId }} />}
+                        {email.hasAttachment && <Paperclip className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />}
+                        {isStarred && <Star className="xs-ic" data-size="xs" data-tone="warn" data-fill="" aria-hidden="true" />}
+                      </>
                     }
-                  }}
-                  className={cn(
-                    "cursor-pointer border-b border-border/50 px-3 py-2 transition-colors",
-                    email.id === selectedEmailId
-                      ? "bg-accent text-accent-foreground"
-                      : "hover:bg-muted/50",
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    {isUnread && (
-                      <span className="h-2 w-2 flex-shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                    )}
-                    <span className={cn("min-w-0 flex-1 truncate text-sm", isUnread ? "font-semibold" : "text-foreground/90")}>
-                      {who}
-                    </span>
-                    <span className="flex-shrink-0 text-xs text-muted-foreground">
-                      {formatDate(emailListDate(email))}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className={cn("min-w-0 flex-1 truncate text-sm", isUnread ? "font-medium" : "text-muted-foreground")}>
-                      {email.subject || '—'}
-                    </span>
-                    {jmapAccountId && <TeamRowBadges email={{ ...email, sourceClientAccountId: clientLogin ?? undefined, sourceAccountId: jmapAccountId }} />}
-                    {email.hasAttachment && (
-                      <Paperclip className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
-                    )}
-                    {isStarred && (
-                      <Star className="h-3.5 w-3.5 flex-shrink-0 fill-warning text-warning" aria-hidden="true" />
-                    )}
-                  </div>
-                  {cleanPreview(email.preview) && (
-                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {cleanPreview(email.preview)}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                  />
+                );
+              })}
+            </ListRows>
             {isLoadingMore && (
-              <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {tList('loading_more')}
+              <div className="flex items-center justify-center gap-2 py-3">
+                <Spinner size="sm" />
+                <Text size="xs" tone="muted">{tList('loading_more')}</Text>
               </div>
             )}
           </>
@@ -620,7 +592,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
   }
 
   return (
-    <div className="flex h-full w-full bg-background">
+    <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full">
       {list}
       <ConfirmDialog {...dialogProps} />
       {selectedEmailId ? (

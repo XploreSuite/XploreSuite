@@ -79,7 +79,7 @@ const flush = async () => { await act(async () => {}); };
 const advance = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
 function row(id = 'e1') {
   return screen.queryAllByRole('button', { name: new RegExp(`Sender ${id}`) })
-    .find(el => el.tagName === 'DIV' && el.hasAttribute('tabindex')) ?? null;
+    .find(el => el.hasAttribute('data-xs-row')) ?? null;
 }
 const body = (id = 'e1') => screen.queryByText(`Body ${id}`);
 const data: ProFolderTabData = { accountId: null, mailboxId: 'inbox', title: 'Inbox' };
@@ -143,7 +143,7 @@ it('keeps refreshed row fields and the original read deadline when Archive rejec
   expect(undoHistory()).toHaveLength(0); expect(archived).not.toHaveBeenCalled();
   await advance(1999); expect(client.markAsRead).not.toHaveBeenCalled(); await advance(1);
   expect(client.markAsRead).toHaveBeenCalledExactlyOnceWith('e1', true, undefined);
-  await act(async () => read.resolve()); expect(row()!.querySelector('.bg-primary')).toBeNull();
+  await act(async () => read.resolve()); expect(row()!).not.toHaveAttribute('data-unread');
   expect(screen.getByText('Refreshed subject')).toBeInTheDocument();
 });
 it.each(['cancel', 'confirm'])('respects actual Archive confirmation: %s', async answer => {

@@ -101,18 +101,18 @@ async function show() {
   return view;
 }
 function row(id = 'e1') {
-  const result = screen.getAllByRole('button', { name: new RegExp(`Sender ${id}`) }).find(el => el.tagName === 'DIV' && el.hasAttribute('tabindex'));
+  const result = screen.getAllByRole('button', { name: new RegExp(`Sender ${id}`) }).find(el => el.hasAttribute('data-xs-row'));
   expect(result).toBeDefined();
   return result!;
 }
 function rowRead(id = 'e1') {
   const target = row(id);
-  expect(target.querySelector('[aria-hidden="true"].bg-primary')).toBeNull();
-  expect(within(target).getByText(`Sender ${id}`)).not.toHaveClass('font-semibold');
+  expect(target).not.toHaveAttribute('data-unread');
+  expect(within(target).getByText(`Sender ${id}`)).toBeInTheDocument();
 }
 function rowUnread(id = 'e1') {
-  expect(row(id).querySelector('[aria-hidden="true"].bg-primary')).not.toBeNull();
-  expect(within(row(id)).getByText(`Sender ${id}`)).toHaveClass('font-semibold');
+  expect(row(id)).toHaveAttribute('data-unread');
+  expect(within(row(id)).getByText(`Sender ${id}`)).toBeInTheDocument();
 }
 async function open(id = 'e1') { fireEvent.click(row(id)); await flush(); }
 async function fail() { await act(async () => { request.reject(new Error('audit refused')); }); }
@@ -185,7 +185,7 @@ it.each(['failure', 'success'])('settles %s on the owned replacement row after s
   else await act(async () => { request.resolve(); });
   if (outcome === 'failure') rowUnread(); else rowRead();
   expect(within(row()).getByText('Refreshed subject')).toBeInTheDocument();
-  expect(row().querySelector('.fill-yellow-400')).toBeNull();
+  expect(row().querySelector('.xs-ic[data-fill]')).toBeNull();
   await open(); rowRead(); expect(client.markAsRead).toHaveBeenCalledTimes(outcome === 'failure' ? 2 : 1);
 });
 
@@ -292,7 +292,7 @@ it.each(['before', 'after'])('preserves the original delayed-read deadline when 
   rowRead();
   expect(within(row()).getByText('Refreshed subject')).toBeInTheDocument();
   expect(within(row()).getByText('Fresh preview')).toBeInTheDocument();
-  expect(row().querySelector('.fill-yellow-400')).toBeNull();
+  expect(row().querySelector('.xs-ic[data-fill]')).toBeNull();
   await advance(60_000); expect(client.markAsRead).toHaveBeenCalledTimes(1);
   expectUnchangedGlobal();
 });
