@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** field: a form field (default). pill: an older name for a search field (use SearchField). */
   variant?: "field" | "pill";
-  size?: "sm" | "md" | "lg";
+  /** The field height ("sm" | "md" | "lg"); a number is the native size attribute (characters). */
+  size?: "sm" | "md" | "lg" | number;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, variant = "field", size, ...props }, ref) => (
@@ -18,7 +19,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type,
     type={type}
     data-slot="input"
     data-variant={variant}
-    data-size={size}
+    data-size={typeof size === "string" ? size : undefined}
+    size={typeof size === "number" ? size : undefined}
     className={cn("xs-input", variant === "pill" && "xs-input-search", className)}
     {...props}
   />
