@@ -26,6 +26,8 @@ import { panelShortcutOf } from "@/components/plugins/app-side-panel";
 import { onPanelRequest, type PanelRequest } from "@/lib/plugin-sandbox/panel-requests";
 import { ResizeHandle } from "@/components/layout/resize-handle";
 import { cn } from "@/lib/utils";
+import { AppSurface } from "@/components/ui/app-surface";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** Width of an open panel until the user drags it. */
 export const COMPOSER_SIDEBAR_WIDTH = 260;
@@ -267,19 +269,22 @@ export function ComposerPanelButton({ side, open, name, shortcut = null, onToggl
   const tip = shortcut ? `${label} (${shortcut})` : label;
   const Icon = side === "left" ? (open ? PanelLeftClose : PanelLeftOpen) : (open ? PanelRightClose : PanelRightOpen);
   return (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      className={cn("hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground", className)}
-      title={tip}
-      aria-label={label}
-      aria-keyshortcuts={shortcut ?? undefined}
-      aria-expanded={open}
-      data-composer-panel-toggle={side}
-      data-composer-panel-hide={open ? side : undefined}
-    >
-      <Icon className="h-4 w-4 rtl:-scale-x-100" />
-    </button>
+    // The wrapper hides it below md: a display utility never wins over the IconButton's own.
+    <span className={cn("hidden md:inline-grid shrink-0", className)}>
+      <IconButton
+        label={label}
+        title={tip}
+        tone="muted"
+        size="icon"
+        onClick={(e) => { e.stopPropagation(); onToggle(); }}
+        aria-keyshortcuts={shortcut ?? undefined}
+        aria-expanded={open}
+        data-composer-panel-toggle={side}
+        data-composer-panel-hide={open ? side : undefined}
+      >
+        <Icon className="xs-ic" data-size="sm" data-flip-rtl="" />
+      </IconButton>
+    </span>
   );
 }
 
@@ -343,7 +348,7 @@ export function ComposerPanelHead({
       className={cn(
         // Below md, where panels aren't shown, only what it holds besides Hide
         // shows, at the end of the row (one laid over a composer that got narrower).
-        "contents md:flex shrink-0 items-center self-stretch border-border",
+        "contents md:flex shrink-0 items-center self-stretch",
         side === "left" ? "border-e" : "border-s",
         className,
       )}
@@ -465,8 +470,6 @@ export function ComposerPluginSidebar({
   const panelRef = useRef<HTMLDivElement>(null);
   const placement = useOverlayPlacement(mode === "overlay", panelRef, side, width);
   if (!mode) return null;
-  const border = side === "left" ? "border-e" : "border-s";
-
   // Folded: nothing on screen (the header button brings it back).
   if (mode === "folded") {
     return <div hidden data-composer-sidebar={side} data-composer-sidebar-mode="folded" />;
@@ -491,16 +494,19 @@ export function ComposerPluginSidebar({
   return (
     <>
     {side === "right" && handle}
-    <div
+    <AppSurface
       ref={panelRef}
+      surface="surface"
+      edge={placement?.kind === "beside" && mode === "overlay" ? undefined : side === "left" ? "end" : "start"}
+      // Floating over the composer: raised (a card when it sits beside the window).
+      raised={mode === "overlay" ? (placement?.kind === "beside" ? "card" : true) : undefined}
       className={cn(
-        "hidden md:flex flex-col shrink-0 border-border bg-background overflow-hidden",
-        border,
+        "hidden md:flex flex-col shrink-0 overflow-hidden",
         mode !== "overlay"
           ? "h-full"
           : placement?.kind === "beside"
-            ? "fixed z-40 shadow-xl rounded-md border"
-            : cn("absolute z-30 shadow-xl", side === "left" ? "start-0" : "end-0"),
+            ? "fixed z-40"
+            : cn("absolute z-30", side === "left" ? "start-0" : "end-0"),
       )}
       style={mode !== "overlay"
         ? { width }
@@ -516,7 +522,7 @@ export function ComposerPluginSidebar({
           ? <PluginSlot name="composer-sidebar" className="flex flex-col" extraProps={extraProps} />
           : <PluginSlot name="composer-sidebar-right" className="flex flex-col" extraProps={extraProps} />}
       </div>
-    </div>
+    </AppSurface>
     {side === "left" && handle}
     </>
   );

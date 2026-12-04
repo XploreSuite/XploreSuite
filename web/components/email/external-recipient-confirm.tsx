@@ -8,6 +8,9 @@ import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { registerExternalRecipientCheck } from '@/lib/outgoing/external-recipients';
 import { useExternalRecipientConfirmStore } from '@/stores/external-recipient-confirm-store';
 import { ModalWindow } from '@/components/ui/dialog-surface';
+import { DialogPanel } from '@/components/ui/dialog';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
 
 /**
  * "Send outside your organisation?", asked once per send with every
@@ -52,52 +55,52 @@ export function ExternalRecipientConfirmHost() {
   return (
     <ModalWindow title={t('confirm_title')} onClose={() => answer(false)}>
       <div
-        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-center justify-center bg-scrim p-4 backdrop-blur-[1px] animate-in fade-in duration-150"
+        data-modal-backdrop=""
+        data-external-recipient-confirm=""
+        className="xs-scrim fixed inset-0 z-[100000] flex items-center justify-center p-4"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) answer(false);
         }}
         onKeyDown={onKeyDown}
       >
-        <div
+        <DialogPanel
           ref={dialogRef}
           role="alertdialog"
-          aria-modal="true"
-          aria-labelledby={`${id}-title`}
-          aria-describedby={`${id}-message`}
-          data-external-recipient-confirm=""
-          className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-xl animate-in zoom-in-95 duration-200"
+          size="md"
+          showClose={false}
+          title={t('confirm_title')}
+          description={t('confirm_message', { count: recipients.length })}
+          titleId={`${id}-title`}
+          descriptionId={`${id}-message`}
+          className="max-h-[90vh]"
+          icon={
+            <span className="xs-dialog-mark" data-tone="warning">
+              <Building className="xs-ic" aria-hidden="true" />
+            </span>
+          }
+          footer={
+            <>
+              {/* Back comes first, so the focus trap puts the focus on it: sending outside takes a deliberate click. */}
+              <Button variant="secondary" onClick={() => answer(false)} data-external-recipient-back="">
+                {t('back')}
+              </Button>
+              <Button onClick={() => answer(true)} data-external-recipient-send="">
+                {t('send_anyway')}
+              </Button>
+            </>
+          }
         >
-          <div className="flex min-h-0 flex-1 flex-col px-5 pt-5 sm:px-6 sm:pt-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
-                <Building className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">{t('confirm_title')}</h2>
-                <p id={`${id}-message`} className="mt-1 text-sm text-muted-foreground">
-                  {t('confirm_message', { count: recipients.length })}
-                </p>
-              </div>
-            </div>
-            <ul className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/30 p-2 text-sm" data-external-recipients="">
+          <Card ground="sunken" className="mt-3 min-h-0 overflow-y-auto p-2">
+            <ul className="space-y-1" data-external-recipients="">
               {recipients.map((recipient) => (
                 <li key={recipient.address} className="flex items-baseline gap-2">
-                  <span className="w-8 flex-shrink-0 text-xs text-muted-foreground">{field[recipient.field]}</span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{recipient.address}</span>
+                  <Text size="xs" tone="muted" className="w-8 flex-shrink-0">{field[recipient.field]}</Text>
+                  <Text size="sm" className="min-w-0 [overflow-wrap:anywhere]">{recipient.address}</Text>
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 sm:px-6">
-            {/* Back comes first, so the focus trap puts the focus on it: sending outside takes a deliberate click. */}
-            <Button variant="outline" onClick={() => answer(false)} data-external-recipient-back="">
-              {t('back')}
-            </Button>
-            <Button onClick={() => answer(true)} data-external-recipient-send="">
-              {t('send_anyway')}
-            </Button>
-          </div>
-        </div>
+          </Card>
+        </DialogPanel>
       </div>
     </ModalWindow>
   );

@@ -6,7 +6,9 @@ import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Suggestion, exitSuggestion, type SuggestionMount, type SuggestionOptions } from "@tiptap/suggestion";
 import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { OptionList, OptionRow } from "@/components/ui/option-list";
+import { Text } from "@/components/ui/text";
 import type { MentionCandidate } from "@/lib/recipient-mentions";
 import { MentionChip } from "@/components/email/mention-chip";
 
@@ -191,12 +193,13 @@ export const RecipientMentionList = forwardRef<RecipientMentionListHandle, Recip
     }), [items, selected, command]);
 
     return (
-      <div
+      // The Select's dropdown surface (.xs-listbox) around the library's option list. The focus stays
+      // in the editor: the row the arrows are on is the selected one.
+      <OptionList
         ref={listRef}
         id={listId}
-        role="listbox"
-        aria-label={t("mention_recipients")}
-        className="z-50 w-72 max-w-[calc(100vw-16px)] max-h-48 overflow-y-auto bg-background border border-border rounded-md shadow-lg"
+        label={t("mention_recipients")}
+        className="xs-listbox z-50 w-72 max-w-[calc(100vw-16px)] max-h-48 overflow-y-auto"
         // A press anywhere on the list - its scrollbar too - keeps the focus
         // in the editor, which would otherwise close the list on blur.
         onMouseDown={(e) => e.preventDefault()}
@@ -208,39 +211,35 @@ export const RecipientMentionList = forwardRef<RecipientMentionListHandle, Recip
         }}
       >
         {items.map((item, i) => (
-          <button
+          <OptionRow
             key={item.email}
             id={`${listId}-${i}`}
-            type="button"
-            role="option"
-            aria-selected={i === selected}
-            className={cn(
-              "w-full px-3 py-2 text-start text-sm flex items-center gap-2",
-              i === selected ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-            )}
+            selected={i === selected}
+            icon={<Avatar name={item.name} email={item.email} size="xs" className="shrink-0" />}
             onMouseDown={(e) => {
               // Keep the editor focused and the typed "@..." in place.
               e.preventDefault();
               command(item);
             }}
           >
-            <Avatar name={item.name} email={item.email} size="sm" className="shrink-0 w-6 h-6 text-[0.625rem]" />
-            {/* What will be inserted comes first: for "Nagy János" that may be
-                the surname, which the full name alone would not show. */}
-            <span className="font-medium shrink-0">@{item.label}</span>
-            <span className="text-muted-foreground truncate">
-              {item.name && item.name !== item.label ? `${item.name} · ${item.email}` : item.email}
+            <span className="flex items-center gap-2 min-w-0">
+              {/* What will be inserted comes first: for "Nagy János" that may be
+                  the surname, which the full name alone would not show. */}
+              <Text weight="medium" className="shrink-0">@{item.label}</Text>
+              <Text tone="muted" truncate>
+                {item.name && item.name !== item.label ? `${item.name} · ${item.email}` : item.email}
+              </Text>
+              {/* Picking a contact also adds them as a recipient; say so
+                  before it happens. */}
+              {item.addsTo && (
+                <Badge variant="secondary" className="ms-auto shrink-0">
+                  + {t(item.addsTo)}
+                </Badge>
+              )}
             </span>
-            {/* Picking a contact also adds them as a recipient; say so
-                before it happens. */}
-            {item.addsTo && (
-              <span className="ms-auto shrink-0 rounded px-1.5 py-0.5 text-[0.6875rem] bg-muted text-muted-foreground">
-                + {t(item.addsTo)}
-              </span>
-            )}
-          </button>
+          </OptionRow>
         ))}
-      </div>
+      </OptionList>
     );
   }
 );
