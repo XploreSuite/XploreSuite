@@ -208,7 +208,7 @@ function RadioDemo() {
 }
 
 /** An open list drawn in place (the same classes as the live Select / SearchableSelect list). */
-function StaticList({ items, selected, active, search, width = 240, heading }: { items: { v: string; l: string; hint?: string; disabled?: boolean }[]; selected: string; active?: string; search?: string; width?: number; heading?: string }) {
+function StaticList({ items, selected, active, search, width = 240, heading, id }: { items: { v: string; l: string; hint?: string; disabled?: boolean }[]; selected: string; active?: string; search?: string; width?: number; heading?: string; id?: string }) {
   return (
     <div className="xs-listbox" data-search={search !== undefined ? "" : undefined} style={{ width, position: "static" }}>
       {search !== undefined ? (
@@ -217,7 +217,7 @@ function StaticList({ items, selected, active, search, width = 240, heading }: {
           <input aria-label="Search" placeholder="Search…" defaultValue={search} readOnly />
         </div>
       ) : null}
-      <ul role="listbox" aria-label="Options" className="xs-listbox-viewport" style={{ margin: 0, padding: search !== undefined ? 6 : 0, listStyle: "none" }}>
+      <ul id={id} role="listbox" aria-label="Options" className="xs-listbox-viewport" style={{ margin: 0, padding: search !== undefined ? 6 : 0, listStyle: "none" }}>
         {heading ? <li role="presentation" className="xs-listbox-label">{heading}</li> : null}
         {items.map((it) => (
           <li
@@ -246,6 +246,7 @@ const WAREHOUSES = [
 ];
 
 function SelectDemo() {
+  const listId = React.useId();
   return (
     <Specimens>
       <Specimen label="Rest · placeholder">
@@ -277,12 +278,15 @@ function SelectDemo() {
       </Specimen>
       <Specimen label="Open (keyboard on Vizhinjam)">
         <div style={{ width: 240 }}>
-          <button type="button" className="xs-input xs-select-trigger" data-state="open" aria-expanded="true" aria-label="Deliver to">
-            <span className="xs-select-value"><span>Kovalam warehouse</span></span>
-            <ChevronDown {...ic} />
-          </button>
+          {/* as SelectTrigger renders open: a combobox named by its Field's label, showing the value */}
+          <Field label="Deliver to">
+            <button type="button" role="combobox" aria-haspopup="listbox" aria-controls={listId} className="xs-input xs-select-trigger" data-state="open" aria-expanded="true">
+              <span className="xs-select-value"><span>Kovalam warehouse</span></span>
+              <ChevronDown {...ic} />
+            </button>
+          </Field>
           <div style={{ marginTop: 4 }}>
-            <StaticList items={WAREHOUSES} selected="k" active="v" width={240} />
+            <StaticList id={listId} items={WAREHOUSES} selected="k" active="v" width={240} />
           </div>
         </div>
       </Specimen>
@@ -435,10 +439,13 @@ function DateTimeDemo() {
       </Specimen>
       <Specimen label="Date picker open (popover with calendar)">
         <div style={{ width: 300 }}>
-          <button type="button" className="xs-input xs-select-trigger" aria-expanded="true" aria-label="Delivery date">
-            <span className="xs-select-value"><span>12 Dec 2026</span></span>
-            <CalendarEvent {...ic} />
-          </button>
+          {/* as DatePicker renders open: a button named by its Field's label, showing the date */}
+          <Field label="Delivery date">
+            <button type="button" aria-haspopup="dialog" className="xs-input xs-select-trigger" data-state="open" aria-expanded="true">
+              <span className="xs-select-value"><span>12 Dec 2026</span></span>
+              <CalendarEvent {...ic} />
+            </button>
+          </Field>
           <div className="xs-listbox" style={{ marginTop: 4, padding: 0, width: "fit-content" }}>
             <Calendar mode="single" today={TODAY} defaultMonth={DECEMBER} selected={new Date(2026, 11, 12)} weekStartsOn={1} />
           </div>
