@@ -44,6 +44,7 @@ import {
   isReservedStalwartSegment,
   LITE_REMOVED_PATHS,
   listZipEntries,
+  readZipFiles,
   makeBuildId,
   normalizeBasePath,
   parseBool,
@@ -908,6 +909,29 @@ describe('Stalwart target: zip and emulator', () => {
     // Identical input, identical bytes.
     expect(buildZip(entries).equals(zip)).toBe(true);
     expect(() => listZipEntries(Buffer.from('nope'))).toThrow(/not a zip/);
+  });
+
+  it('reads a bundle without its directory entries, so a deep link gets the app, not an empty download', () => {
+    const entry = buildStalwartEntry({ locales: ['en'], shells: ['', 'admin'], buildId: 'b' });
+    const zip = buildZip([
+      { name: 'index.html', data: Buffer.from(entry) },
+      { name: 'en/', data: Buffer.alloc(0) },
+      { name: 'en/admin/', data: Buffer.alloc(0) },
+      { name: 'en/admin/index.html', data: Buffer.from('<html>console</html>') },
+    ]);
+    const files = readZipFiles(zip);
+    expect([...files.keys()]).toEqual(['index.html', 'en/admin/index.html']);
+    expect(files.get('en/admin/index.html')!.toString()).toBe('<html>console</html>');
+
+    const serve = (entries: Map<string, Buffer>) =>
+      emulateStalwartRequest({ pathname: '/webmail/en/admin/', entries, prefixes: ['/webmail'], oauthClientId: 'cid' });
+    const app = serve(files);
+    expect(app.status).toBe(200);
+    expect(app.headers['content-type']).toBe('text/html');
+    expect(app.body.toString()).toContain('<base href="/webmail/" />');
+    // what every entry would give (the bug): the folder's empty entry instead of the app
+    const raw = new Map(listZipEntries(zip).map((e) => [e.name, readZipEntry(zip, e)]));
+    expect(serve(raw).body.length).toBe(0);
   });
 
   it('flags zip layouts Stalwart would serve wrongly', () => {

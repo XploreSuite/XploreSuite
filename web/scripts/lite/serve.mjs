@@ -24,7 +24,7 @@ import { createServer, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
-import { LITE_SURFACES, collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, listZipEntries, readZipEntry } from "./lib.mjs";
+import { LITE_SURFACES, collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, readZipFiles } from "./lib.mjs";
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith("--"));
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -99,10 +99,7 @@ export function resolveRequest(pathname) {
 
 /** Zip entries (or the files of an unpacked out/) by entry name. */
 function loadEntries(source) {
-  if (source.endsWith(".zip")) {
-    const buffer = readFileSync(source);
-    return new Map(listZipEntries(buffer).map((entry) => [entry.name, readZipEntry(buffer, entry)]));
-  }
+  if (source.endsWith(".zip")) return readZipFiles(readFileSync(source));
   return new Map(collectZipEntries(source).map(({ name, data }) => [name, data]));
 }
 

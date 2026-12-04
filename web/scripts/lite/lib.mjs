@@ -1991,6 +1991,19 @@ export function readZipEntry(buffer, entry) {
   throw new Error(`unsupported compression method ${entry.method} for ${entry.name}`);
 }
 
+/**
+ * The files of a zip by entry name, as Stalwart serves an Application bundle: directory entries
+ * ("en/admin/") are left out (the server skips them, application.rs `is_dir`). Served, they would
+ * answer a deep link with an empty download instead of the app.
+ */
+export function readZipFiles(buffer) {
+  return new Map(
+    listZipEntries(buffer)
+      .filter((entry) => !entry.name.endsWith("/"))
+      .map((entry) => [entry.name, readZipEntry(buffer, entry)]),
+  );
+}
+
 /** Every file below `dir` as a zip entry, `/`-separated and sorted. */
 export function collectZipEntries(dir) {
   const out = [];

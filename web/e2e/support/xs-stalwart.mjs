@@ -52,7 +52,7 @@ import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, listZipEntries, readZipEntry } from "../../scripts/lite/lib.mjs";
+import { collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, readZipFiles } from "../../scripts/lite/lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOST = "127.0.0.1";
@@ -69,14 +69,7 @@ function argValue(argv, name) {
 function loadEntries(source) {
   const stat = statSync(source);
   if (stat.isFile()) {
-    const buffer = readFileSync(source);
-    // Directory entries ("en/admin/") are skipped, as the server does (application.rs `is_dir`);
-    // served, they would answer a deep link with an empty download instead of the app.
-    return new Map(
-      listZipEntries(buffer)
-        .filter((entry) => !entry.name.endsWith("/"))
-        .map((entry) => [entry.name, readZipEntry(buffer, entry)]),
-    );
+    return readZipFiles(readFileSync(source)); // directory entries left out, as the server does
   }
   return new Map(collectZipEntries(source).map(({ name, data }) => [name, data]));
 }
