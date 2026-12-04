@@ -70,13 +70,13 @@ describe("ListAttachmentChips", () => {
     const attachments = [att({ name: "invoice.pdf" })];
     const { rerender } = render(<ListAttachmentChips email={row({ attachments })} onOpen={vi.fn()} variant="mountain-view" />);
     const chip = screen.getByTitle("invoice.pdf");
-    expect(chip.className).toContain("rounded-full");
-    // The PDF badge is filled with the theme's destructive (red) token.
-    expect(chip.querySelector(".bg-destructive svg")).toBeTruthy();
+    expect(chip).toHaveClass("xs-att-chip", "xs-att-chip-pill");
+    // The PDF badge is filled with the library's PDF file-type colour (the theme's bad token).
+    expect(chip.querySelector(".xs-att-chip-badge.xs-ftype-pdf svg")).toBeTruthy();
 
     rerender(<ListAttachmentChips email={row({ attachments })} onOpen={vi.fn()} />);
-    expect(screen.getByTitle("invoice.pdf").className).not.toContain("rounded-full");
-    expect(screen.getByTitle("invoice.pdf").querySelector(".bg-destructive")).toBeNull();
+    expect(screen.getByTitle("invoice.pdf")).not.toHaveClass("xs-att-chip-pill");
+    expect(screen.getByTitle("invoice.pdf").querySelector(".xs-att-chip-badge")).toBeNull();
   });
 
   it("does not load for a row without a paperclip", () => {
@@ -200,19 +200,19 @@ describe("useListHasAttachment", () => {
 describe("attachmentIcon", () => {
   // Archive, PDF and document icons take the theme's warning, destructive and info tokens.
   it("takes the type from the MIME type", () => {
-    expect(attachmentIcon("application/tlsrpt+gzip", "report.json.gz").className).toBe("text-warning");
-    expect(attachmentIcon("application/pdf", "scan").className).toBe("text-destructive");
+    expect(attachmentIcon("application/tlsrpt+gzip", "report.json.gz").className).toBe("xs-ftype-archive");
+    expect(attachmentIcon("application/pdf", "scan").className).toBe("xs-ftype-pdf");
   });
 
   it("falls back to the extension for octet-stream parts", () => {
-    expect(attachmentIcon("application/octet-stream", "invoice.PDF").className).toBe("text-destructive");
-    expect(attachmentIcon(undefined, "photos.zip").className).toBe("text-warning");
+    expect(attachmentIcon("application/octet-stream", "invoice.PDF").className).toBe("xs-ftype-pdf");
+    expect(attachmentIcon(undefined, "photos.zip").className).toBe("xs-ftype-archive");
   });
 
   it("matches the extension only, not words inside the name", () => {
     // "startup" contains "tar" and "pdf-notes" contains "pdf".
-    expect(attachmentIcon("application/octet-stream", "startup.docx").className).toBe("text-info");
-    expect(attachmentIcon("", "pdf-notes.bin").className).toBe("text-muted-foreground");
+    expect(attachmentIcon("application/octet-stream", "startup.docx").className).toBe("xs-ftype-doc");
+    expect(attachmentIcon("", "pdf-notes.bin").className).toBe("xs-ftype-other");
   });
 });
 

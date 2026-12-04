@@ -168,12 +168,12 @@ async function openViewer(route: Route = 'secondary-stamped', parts = attachment
   function click() {
     fireEvent.click(button);
     expect(button).toBeDisabled();
-    expect(button.querySelector('.animate-spin')).not.toBeNull();
+    expect(button.querySelector('[data-slot="spinner"]')).not.toBeNull();
   }
   async function finish() {
     await waitFor(() => expect(button).toBeEnabled(), { timeout: 5000 });
     for (const control of screen.getAllByTitle('Download all')) expect(control).toBeEnabled();
-    expect(button.querySelector('.animate-spin')).toBeNull();
+    expect(button.querySelector('[data-slot="spinner"]')).toBeNull();
   }
   async function assertZip(names: string[], contents: Uint8Array[]) {
     // Browser-download initiation only; this does not verify native file creation.

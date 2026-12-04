@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FileText, FileSpreadsheet, FileImage, FileVideo, FileAudio, FileArchive, File as FileIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { AttachmentChipButton } from "@/components/ui/reader";
 import { stripBidiControls } from "@/lib/bidi";
 import { isReportPart } from "@/lib/attachment-visibility";
 import type { Attachment, Email } from "@/lib/jmap/types";
@@ -23,21 +24,22 @@ export function realAttachments(attachments?: Attachment[]): Attachment[] {
   );
 }
 
-// `badge` fills the square Mountain View draws behind a white glyph, as Gmail does.
+// `className` colours the type's icon and `badge` fills the square Mountain View draws behind a
+// light glyph, as Gmail does: both are the library's file-type colours (styles/reader.css .xs-ftype-*).
 // The MIME type decides first; the extension catches parts sent as
 // application/octet-stream. Only the extension is matched, so a name like
 // "startup.docx" is not taken for a tar archive.
 const ICON_BY_TYPE: { mime: RegExp; ext: string[]; icon: typeof FileIcon; className: string; badge: string }[] = [
-  { mime: /^image\//, ext: ["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif"], icon: FileImage, className: "text-violet-600 dark:text-violet-400", badge: "bg-destructive" },
-  { mime: /^video\//, ext: ["mp4", "avi", "mov", "wmv", "mkv", "webm"], icon: FileVideo, className: "text-pink-600 dark:text-pink-400", badge: "bg-destructive" },
-  { mime: /^audio\//, ext: ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"], icon: FileAudio, className: "text-purple-600 dark:text-purple-400", badge: "bg-destructive" },
-  { mime: /pdf/, ext: ["pdf"], icon: FileText, className: "text-destructive", badge: "bg-destructive" },
-  { mime: /sheet|excel|csv/, ext: ["xls", "xlsx", "ods", "csv", "tsv", "numbers"], icon: FileSpreadsheet, className: "text-success", badge: "bg-success" },
-  { mime: /zip|compress|x-tar|rar|7z|bzip|xz|zstd/, ext: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"], icon: FileArchive, className: "text-warning", badge: "bg-muted-foreground" },
-  { mime: /word|presentation|powerpoint|opendocument|rtf|^text\//, ext: ["doc", "docx", "odt", "rtf", "ppt", "pptx", "odp", "txt", "md"], icon: FileText, className: "text-info", badge: "bg-info" },
+  { mime: /^image\//, ext: ["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif"], icon: FileImage, className: "xs-ftype-image", badge: "xs-ftype-pdf" },
+  { mime: /^video\//, ext: ["mp4", "avi", "mov", "wmv", "mkv", "webm"], icon: FileVideo, className: "xs-ftype-video", badge: "xs-ftype-pdf" },
+  { mime: /^audio\//, ext: ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"], icon: FileAudio, className: "xs-ftype-audio", badge: "xs-ftype-pdf" },
+  { mime: /pdf/, ext: ["pdf"], icon: FileText, className: "xs-ftype-pdf", badge: "xs-ftype-pdf" },
+  { mime: /sheet|excel|csv/, ext: ["xls", "xlsx", "ods", "csv", "tsv", "numbers"], icon: FileSpreadsheet, className: "xs-ftype-sheet", badge: "xs-ftype-sheet" },
+  { mime: /zip|compress|x-tar|rar|7z|bzip|xz|zstd/, ext: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"], icon: FileArchive, className: "xs-ftype-archive", badge: "xs-ftype-other" },
+  { mime: /word|presentation|powerpoint|opendocument|rtf|^text\//, ext: ["doc", "docx", "odt", "rtf", "ppt", "pptx", "odp", "txt", "md"], icon: FileText, className: "xs-ftype-doc", badge: "xs-ftype-doc" },
 ];
 
-const OTHER_ICON = { icon: FileIcon, className: "text-muted-foreground", badge: "bg-muted-foreground" };
+const OTHER_ICON = { icon: FileIcon, className: "xs-ftype-other", badge: "xs-ftype-other" };
 
 /** The icon and its colours for an attachment, shared by the list chips and the reader. */
 export function attachmentIcon(type?: string | null, name?: string | null): { icon: typeof FileIcon; className: string; badge: string } {
@@ -60,13 +62,14 @@ function shortName(name: string, max = 18): string {
 
 // Shared by the chips, the space a loading row holds for them and the
 // verification-code chip, so all of them are the same height.
-export const CHIP_BOX_CLASS = "inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs";
-export const CHIP_ICON_CLASS = "h-3.5 w-3.5 flex-shrink-0";
+// The library's attachment chip (styles/reader.css .xs-att-chip): the look is all there.
+export const CHIP_BOX_CLASS = "xs-att-chip";
+export const CHIP_ICON_CLASS = "flex-shrink-0";
 
 // Mountain View's chips are Gmail's: a pill with a filled square in front.
-export const MV_CHIP_BOX_CLASS = "inline-flex h-8 items-center gap-2 rounded-full border border-border ps-3 pe-4 text-sm";
-export const MV_CHIP_BADGE_CLASS = "inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-[3px] text-background";
-export const MV_CHIP_BADGE_ICON_CLASS = "h-3 w-3";
+export const MV_CHIP_BOX_CLASS = "xs-att-chip xs-att-chip-pill";
+export const MV_CHIP_BADGE_CLASS = "xs-att-chip-badge";
+export const MV_CHIP_BADGE_ICON_CLASS = "flex-shrink-0";
 
 export type ChipVariant = "default" | "mountain-view";
 
@@ -96,16 +99,14 @@ export function AttachmentChips({ attachments, onOpen, max = 2, leading, variant
       {shown.map((a) => {
         const { icon: Icon, className: iconClass, badge } = attachmentIcon(a.type, a.name);
         return (
-          <button
+          <AttachmentChipButton
             key={a.blobId + a.partId}
-            type="button"
+            pill={mv}
             // The row itself opens the message; a chip must not do both.
             onClick={(e) => { e.stopPropagation(); onOpen(a); }}
             onDoubleClick={(e) => e.stopPropagation()}
             title={stripBidiControls(a.name ?? "")}
-            className={mv
-              ? cn(MV_CHIP_BOX_CLASS, "max-w-[14rem] bg-transparent text-foreground hover:bg-muted")
-              : cn(CHIP_BOX_CLASS, "max-w-[12rem] bg-background/60 text-foreground hover:bg-muted hover:text-foreground")}
+            className={mv ? "max-w-[14rem]" : "max-w-[12rem]"}
           >
             {mv ? (
               <span className={cn(MV_CHIP_BADGE_CLASS, badge)}>
@@ -115,14 +116,11 @@ export function AttachmentChips({ attachments, onOpen, max = 2, leading, variant
               <Icon className={cn(CHIP_ICON_CLASS, iconClass)} />
             )}
             <span className="truncate">{shortName(stripBidiControls(a.name ?? ""))}</span>
-          </button>
+          </AttachmentChipButton>
         );
       })}
       {overflow > 0 && (
-        <span className={cn(
-          "border border-border text-muted-foreground tabular-nums",
-          mv ? "inline-flex h-8 items-center rounded-full px-3 text-sm" : "rounded-md px-1.5 py-0.5 text-xs",
-        )}>
+        <span className={mv ? MV_CHIP_BOX_CLASS : CHIP_BOX_CLASS} data-count="">
           +{overflow}
         </span>
       )}

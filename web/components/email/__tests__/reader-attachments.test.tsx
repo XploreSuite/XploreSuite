@@ -112,10 +112,8 @@ describe('ReaderAttachments bar', () => {
     renderBar([file('a', 'google.com!teelicht.pro!1795132800!1795219199!001.json.gz')], { onSaveToFiles: vi.fn(), onRename: vi.fn() });
     const more = screen.getByTestId('attachment-more-actions');
     // Until hover or focus they must not take space from the name.
-    expect(more.className.split(' ')).toEqual(expect.arrayContaining(['max-w-0', 'overflow-hidden']));
-    expect(more.className).toContain('group-hover:max-w-none');
-    expect(more.className).toContain('group-focus-within:max-w-none');
-    expect(more.className).toContain('pointer-coarse:max-w-none');
+    // The library's .xs-att-more collapses them, and opens them on hover, focus and coarse pointers.
+    expect(more).toHaveClass('xs-att-more');
     // Collapsed, not removed: Tab and screen readers still find them.
     expect(within(more).getAllByRole('button')).toHaveLength(2);
     expect(more.className).not.toMatch(/(^|\s)hidden(\s|$)/);

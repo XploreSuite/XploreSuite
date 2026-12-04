@@ -2,8 +2,11 @@
 
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp, CloudUpload, Copy, Download, FolderInput, Loader2, Paperclip, Eye, Pencil } from "@/components/icons";
+import { ChevronDown, ChevronUp, CloudUpload, Copy, Download, FolderInput, Paperclip, Eye, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { AttachmentOpen, AttachmentTileButton } from "@/components/ui/reader";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { isDesktopApp } from "@/lib/desktop/bridge";
@@ -42,13 +45,6 @@ export function splitFileName(name: string): [stem: string, ext: string] {
   if (dot <= 0 || name.length - dot > 8) return [name, ""];
   return [name.slice(0, dot), name.slice(dot)];
 }
-
-const HOVER_ACTIONS = cn(
-  "flex max-w-0 items-center overflow-hidden opacity-0 transition-opacity",
-  "group-hover:max-w-none group-hover:overflow-visible group-hover:opacity-100",
-  "group-focus-within:max-w-none group-focus-within:overflow-visible group-focus-within:opacity-100",
-  "pointer-coarse:max-w-none pointer-coarse:overflow-visible pointer-coarse:opacity-100",
-);
 
 interface ReaderAttachmentsProps<T extends ReaderAttachmentItem> {
   attachments: T[];
@@ -169,38 +165,36 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
         onPointerEnter={drag.onPointerEnter}
         onDragStart={drag.onDragStart}
         onDragEnd={drag.onDragEnd}
-        className="group relative flex h-14 min-w-0 items-center gap-2.5 rounded-lg border border-border bg-card ps-2 pe-1 transition-colors hover:bg-muted/50"
+        className="xs-att"
       >
         <AttachmentThumb attachment={attachment} url={thumbUrls[attachment.id]} label={kind} />
         {/* The button covers the whole tile, so a click on the preview opens the file too. */}
-        <button
-          type="button"
-          onClick={() => { if (!locked(attachment)) onOpen(attachment); }}
-          aria-disabled={locked(attachment) || undefined}
+        <AttachmentOpen
+          onClick={() => onOpen(attachment)}
+          locked={locked(attachment)}
           aria-label={openLabel(attachment, name)}
-          className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch text-start outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
-          <span className="flex min-w-0 text-sm text-foreground" dir="auto">
+          <span className="xs-att-name" dir="auto">
             <span className="truncate">{stem}</span>
             {ext && <span className="shrink-0">{ext}</span>}
           </span>
           {/* The type is on the preview already. */}
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="xs-att-meta truncate">
             <bdi>{formatFileSize(attachment.size)}</bdi>
           </span>
-        </button>
-        <div className="relative z-10 flex shrink-0 items-center">
+        </AttachmentOpen>
+        <div className="xs-att-actions">
           {/* The less common actions wait for hover or focus, so a tile reads as one file with one download button.
               Until then they take no width, so the name gets the whole tile; they stay in the tab order and for screen readers. */}
-          <div data-testid="attachment-more-actions" className={HOVER_ACTIONS}>
+          <div data-testid="attachment-more-actions" className="xs-att-more">
             {onSaveToFiles && attachment.blobId && (
-              <IconButton label={t("save_to_files.title")} className="text-muted-foreground hover:text-foreground" onClick={() => onSaveToFiles(attachment)}>
-                <CloudUpload className="h-4 w-4" />
+              <IconButton label={t("save_to_files.title")} onClick={() => onSaveToFiles(attachment)}>
+                <CloudUpload className="xs-ic" />
               </IconButton>
             )}
             {!downloadsOff && onRename && (
-              <IconButton label={tRename("rename_named", { name })} title={tRename("rename")} className="text-muted-foreground hover:text-foreground" onClick={() => onRename(attachment)}>
-                <Pencil className="h-4 w-4" />
+              <IconButton label={tRename("rename_named", { name })} title={tRename("rename")} onClick={() => onRename(attachment)}>
+                <Pencil className="xs-ic" />
               </IconButton>
             )}
             {pluginMenu?.(attachment)}
@@ -210,10 +204,10 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
             <IconButton
               label={t("download_named", { name })}
               title={t("download")}
-              className="text-muted-foreground hover:text-foreground"
+             
               onClick={() => onDownload(attachment)}
             >
-              <Download className="h-4 w-4" />
+              <Download className="xs-ic" />
             </IconButton>
           )}
         </div>
@@ -224,16 +218,16 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
   return (
     <section aria-label={t("attachments")} className={cn("@container flex flex-col gap-3", className)} data-testid="reader-attachments" {...noMediaSavingProps(downloadsOff)}>
       <div className="flex min-h-8 items-center gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
-          <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="xs-att-head flex-1">
+          <Paperclip className="xs-ic" data-size="sm" aria-hidden="true" />
           <span className="truncate">
-            <span className="font-medium text-foreground">{t("attachments_count", { count: attachments.length })}</span>
+            <b>{t("attachments_count", { count: attachments.length })}</b>
             {" · "}
             <bdi>{formatFileSize(totalSize)}</bdi>
           </span>
         </div>
         {downloadsOff && (
-          <span className="text-xs text-muted-foreground" data-testid="attachments-downloads-off">{tDevice("downloads_off")}</span>
+          <Text size="xs" tone="muted" data-testid="attachments-downloads-off">{tDevice("downloads_off")}</Text>
         )}
         {attachments.length > 1 && !downloadsOff && (
           <div className="flex shrink-0 items-center gap-1">
@@ -246,7 +240,7 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
             aria-label={t("download_all")}
             className="shrink-0 gap-1.5 whitespace-nowrap disabled:cursor-wait"
           >
-            {downloadingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {downloadingAll ? <Spinner size="sm" tone="current" /> : <Download className="xs-ic" />}
             {/* Just the icon in a narrow pane, so the row stays one row. */}
             <span className={onSaveAllToFolder ? "hidden @md:inline" : undefined}>{t("download_all")}</span>
           </Button>
@@ -261,7 +255,7 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
             className="shrink-0 gap-1.5 whitespace-nowrap disabled:cursor-wait"
             data-testid="attachments-save-to-folder"
           >
-            <FolderInput className="h-4 w-4" />
+            <FolderInput className="xs-ic" />
             <span className="hidden @md:inline">{tWindows("save_all_to_folder")}</span>
           </Button>
           )}
@@ -278,30 +272,24 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
           </div>
         ))}
         {hidden.length > 0 && (
-          <button
-            type="button"
+          <AttachmentTileButton
             {...{ [ROW_MORE_ATTR]: "" }}
             onClick={() => setExpandedFor(listKey)}
-            className="flex h-14 min-w-0 items-center justify-between gap-3 rounded-lg border border-border px-4 text-start transition-colors hover:bg-muted/50"
           >
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm text-foreground">{t("attachments_show_more", { count: hidden.length })}</span>
-              <span className="truncate text-xs text-muted-foreground" dir="auto">
+              <span className="xs-att-name">{t("attachments_show_more", { count: hidden.length })}</span>
+              <span className="xs-att-meta truncate" dir="auto">
                 {hidden.map((a) => getAttachmentDisplayName(a.name, a.type)).join(", ")}
               </span>
             </span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
+            <ChevronDown className="xs-ic" data-size="sm" aria-hidden="true" />
+          </AttachmentTileButton>
         )}
         {expanded && (
-          <button
-            type="button"
-            onClick={() => setExpandedFor(null)}
-            className="flex h-14 min-w-0 items-center justify-between gap-3 rounded-lg border border-border px-4 text-start text-sm text-foreground transition-colors hover:bg-muted/50"
-          >
-            {t("attachments_show_fewer")}
-            <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
+          <AttachmentTileButton onClick={() => setExpandedFor(null)}>
+            <span className="xs-att-name">{t("attachments_show_fewer")}</span>
+            <ChevronUp className="xs-ic" data-size="sm" aria-hidden="true" />
+          </AttachmentTileButton>
         )}
       </div>
       {desktopMenu && menuTarget && (
@@ -337,7 +325,7 @@ function CopyAsFileButton({ copy }: { copy: () => Promise<boolean> }) {
   return (
     <IconButton
       label={t("copy_as_file")}
-      className="text-muted-foreground hover:text-foreground"
+     
       onClick={() => {
         void copy().then((ok) => {
           if (ok) toast.success(t("copied"));
@@ -345,21 +333,21 @@ function CopyAsFileButton({ copy }: { copy: () => Promise<boolean> }) {
         }, () => toast.error(t("copy_failed")));
       }}
     >
-      <Copy className="h-4 w-4" />
+      <Copy className="xs-ic" />
     </IconButton>
   );
 }
 
 function AttachmentThumb({ attachment, url, label }: { attachment: ReaderAttachmentItem; url?: string; label: string }) {
   if (url) {
-    return <img src={url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md bg-muted object-cover" />;
+    return <img src={url} alt="" loading="lazy" className="xs-att-thumb" />;
   }
   const { icon: Icon, className } = attachmentIcon(attachment.type, attachment.name);
   return (
-    <div aria-hidden="true" className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md bg-muted">
-      <Icon className={cn("h-4 w-4", className)} />
+    <div aria-hidden="true" className={cn("xs-att-thumb", className)}>
+      <Icon />
       {label && label.length <= 5 && (
-        <span className={cn("text-[0.5625rem] font-semibold leading-none", className)}>{label}</span>
+        <span className="xs-att-kind">{label}</span>
       )}
     </div>
   );

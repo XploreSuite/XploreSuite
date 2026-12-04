@@ -60,10 +60,10 @@ describe('attachment icons in the reader', () => {
     const chips = container.querySelectorAll(`[data-testid="attachment"][data-attachment-name="${name}"]`);
     expect(chips.length).toBeGreaterThan(0);
     for (const chip of chips) {
-      const icon = chip.querySelector('svg')!;
-      // An archive takes the theme's warning colour (attachmentIcon).
-      expect(icon.getAttribute('class')).toMatch(/(^|\s)text-warning(\s|$)/);
-      expect(icon.getAttribute('class')).not.toContain('text-muted-foreground');
+      const thumb = chip.querySelector('.xs-att-thumb')!;
+      // An archive takes the library's archive colour (attachmentIcon -> .xs-ftype-archive, the theme's warning token).
+      expect(thumb).toHaveClass('xs-ftype-archive');
+      expect(thumb).not.toHaveClass('xs-ftype-other');
     }
   });
 });
