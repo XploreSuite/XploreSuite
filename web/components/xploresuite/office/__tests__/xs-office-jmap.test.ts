@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
-import { CREATE_KEY_NAMESPACE, OfficeFileError, createOfficeFile, creationIdOf, renameOfficeFile, resetCreateKeysForTest, toBase64 } from '../xs-office-jmap';
+import { CREATE_KEY_NAMESPACE, OfficeFileError, createOfficeFile, creationIdOf, renameOfficeFile, resetCreateKeysForTest, settleTargetKey, targetKey, toBase64 } from '../xs-office-jmap';
 
 type Call = [string, Record<string, unknown>, string];
 type Reply = [string, Record<string, unknown>, string];
@@ -189,9 +189,9 @@ describe('createOfficeFile: one JMAP request', () => {
  * `drop(n)`: request n is applied but its answer is lost (a fetch error); `fail(n)`: request n
  * never reaches the server.
  */
-function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: boolean; existing?: string[] } = {}) {
-  const nodes: { id: string; name: string; parentId: string | null; meta: Record<string, unknown> }[] =
-    (opts.existing ?? []).map((name, i) => ({ id: `E${i}`, name, parentId: 'P1', meta: {} }));
+function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: boolean; existing?: string[]; changeBeforeSave?: boolean } = {}) {
+  const nodes: { id: string; name: string; parentId: string | null; meta: Record<string, unknown>; blobId: string }[] =
+    (opts.existing ?? []).map((name, i) => ({ id: `E${i}`, name, parentId: 'P1', meta: {}, blobId: 'Bold' }));
   let seq = 0;
   const replies = (calls: Call[], n: number): Reply[] => {
     if (opts.fail?.includes(n)) throw new TypeError('Failed to fetch');
@@ -202,15 +202,21 @@ function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: bo
       if (method === 'Blob/upload') out.push([method, { created: { b: { id: 'Bnew' } } }, tag]);
       else if (method === 'FileNode/set') {
         const done: Record<string, { id: string }> = {};
-        for (const [cid, props] of Object.entries(args.create as Record<string, Record<string, unknown>>)) {
+        for (const [cid, props] of Object.entries((args.create ?? {}) as Record<string, Record<string, unknown>>)) {
           let name = props.name as string;
           for (let k = 2; nodes.some((x) => x.name === name); k++) name = (props.name as string).replace(/\.docx$/, ` (${k}).docx`);
           const id = `N${++seq}`;
-          nodes.push({ id, name, parentId: (props.parentId as string) ?? null, meta: (props.privateMetadata ?? props.metadata ?? {}) as Record<string, unknown> });
+          nodes.push({ id, name, parentId: (props.parentId as string) ?? null, meta: (props.privateMetadata ?? props.metadata ?? {}) as Record<string, unknown>, blobId: `B${id}` });
           done[cid] = { id };
           created[cid] = id;
         }
-        out.push([method, { created: done }, tag]);
+        const updated: Record<string, null> = {};
+        for (const [id, patch] of Object.entries((args.update ?? {}) as Record<string, { blobId?: string }>)) {
+          const node = nodes.find((x) => x.id === id)!;
+          if (patch.blobId) node.blobId = `${patch.blobId}@${id}`;
+          updated[id] = null;
+        }
+        out.push([method, { created: done, updated }, tag]);
       } else if (method === 'FileNode/query') {
         if (opts.queryError) { out.push(['error', { type: 'unsupportedFilter', description: 'no metadata here' }, tag]); continue; }
         const f = args.filter as Record<string, { path: string; value: string }>;
@@ -220,8 +226,10 @@ function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: bo
         out.push([method, { ids: queried }, tag]);
       } else if (method === 'FileNode/get') {
         const ids = args['#ids'] ? queried : (args.ids as string[]).map((id) => (id.startsWith('#') ? created[id.slice(1)] : id));
-        const list = nodes.filter((x) => ids.includes(x.id)).map((x) => ({ id: x.id, name: x.name, blobId: 'Bstored', size: 3, parentId: x.parentId, modified: '2026-12-05T10:00:00Z' }));
-        out.push([method, { list }, tag]);
+        // Someone else saves the copy between the lookup and our save (the save reads it with state).
+        if (opts.changeBeforeSave && tag === 'g0' && nodes[0]) nodes[0].blobId = 'Bsomeone';
+        const list = nodes.filter((x) => ids.includes(x.id)).map((x) => ({ id: x.id, name: x.name, blobId: x.blobId, size: 3, parentId: x.parentId, modified: '2026-12-05T10:00:00Z' }));
+        out.push([method, { list, state: 's1' }, tag]);
       }
     }
     if (opts.drop?.includes(n)) throw new TypeError('Failed to fetch');
@@ -327,6 +335,52 @@ describe('createOfficeFile: a creation key per click (idempotent retry)', () => 
     expect(server.nodes).toHaveLength(1);
     expect(raw.uploadBlob).toHaveBeenCalledTimes(1);
     expect(requests[1].calls.map((c) => c[0])).toEqual(['FileNode/query', 'FileNode/get']);
+  });
+
+  it('copy / Save-as: a lost answer, then the retry finds the copy and writes the newer bytes into it, exactly one copy', async () => {
+    const server = keepingServer({ drop: [1] });
+    const { client, raw } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    const slot = 'saveAs:P1:Report copy.docx';
+    const key = () => targetKey(slot, () => KEY);
+    const first = createOfficeFile(client, 'P1', 'Report copy.docx', DOCX, new Uint8Array([1]).buffer, { key: key(), ifFound: 'overwrite' });
+    await expect(first).rejects.toMatchObject({ reason: 'network' });
+    settleTargetKey(slot, await first.catch((e) => e));
+    expect(server.nodes).toHaveLength(1);
+    const madeBlob = server.nodes[0].blobId;
+    // the user typed more; the retry of the same Save-as sends newer bytes with the same key
+    const info = await createOfficeFile(client, 'P1', 'Report copy.docx', DOCX, new Uint8Array([1, 2]).buffer, { key: key(), ifFound: 'overwrite' });
+    settleTargetKey(slot);
+    expect(server.nodes).toHaveLength(1);
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(raw.uploadBlob).toHaveBeenCalledTimes(1);
+    expect(server.nodes[0].blobId).not.toBe(madeBlob);
+    expect(info.blobId).toBe(server.nodes[0].blobId);
+    expect(info.size).toBe(2);
+    // done: the next Save-as to the same name is a new copy with a new key
+    expect(targetKey(slot, () => 'another')).toBe('another');
+  });
+
+  it('copy / Save-as: the copy found was changed by someone else meanwhile: a conflict, no second copy', async () => {
+    const server = keepingServer({ drop: [1], changeBeforeSave: true });
+    const { client } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    const slot = 'copy:A:N0:copy';
+    await expect(createOfficeFile(client, 'P1', 'Report (copy).docx', DOCX, new ArrayBuffer(3), { key: targetKey(slot, () => KEY), ifFound: 'overwrite' })).rejects.toMatchObject({ reason: 'network' });
+    const retry = createOfficeFile(client, 'P1', 'Report (copy).docx', DOCX, new ArrayBuffer(5), { key: targetKey(slot, () => 'unused'), ifFound: 'overwrite' });
+    const err = await retry.catch((e) => e);
+    expect(err).toMatchObject({ reason: 'conflict' });
+    expect(server.nodes).toHaveLength(1);
+    expect(server.nodes[0].blobId).toBe('Bsomeone');
+    // the conflict was shown: the key is let go, a further try is a new copy (never silent)
+    settleTargetKey(slot, err);
+    expect(targetKey(slot, () => 'fresh')).toBe('fresh');
+  });
+
+  it('a key stays for the retry after a lost connection and goes after a refusal', () => {
+    expect(targetKey('t', () => 'k1')).toBe('k1');
+    settleTargetKey('t', new TypeError('Failed to fetch'));
+    expect(targetKey('t', () => 'k2')).toBe('k1');
+    settleTargetKey('t', new OfficeFileError('noPermission', 'no'));
+    expect(targetKey('t', () => 'k3')).toBe('k3');
   });
 
   it('shared metadata when the server keeps no private metadata', async () => {

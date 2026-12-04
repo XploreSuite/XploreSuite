@@ -465,6 +465,38 @@ export interface CreateOptions {
    * Default: whether this page already sent `key` once.
    */
   retry?: boolean;
+  /**
+   * What a retry does with the file an earlier try made: "open" it as it is (a new blank file), or
+   * "overwrite" it with `bytes` (a copy / Save-as: the user may have changed the document between
+   * the tries), based on the version found, so a change by someone else meanwhile is a conflict.
+   */
+  ifFound?: "open" | "overwrite";
+}
+
+const targetKeys = new Map<string, string>();
+
+/**
+ * The creation key of a copy / Save-as to `target` (e.g. "saveAs:<folder>:<name>"): the same for
+ * every try until one ends (settleTargetKey), so a retry after a lost answer finds the copy the
+ * first try made.
+ */
+export function targetKey(target: string, make: () => string): string {
+  let key = targetKeys.get(target);
+  if (!key) {
+    key = make();
+    targetKeys.set(target, key);
+  }
+  return key;
+}
+
+/**
+ * A try of `target` ended. Done, or refused for good (no permission, too large, a conflict shown
+ * to the user...): the next try is a new copy with a new key. A lost connection or an unknown
+ * outcome ("network", "other", "unauthorized"): the key stays for the retry.
+ */
+export function settleTargetKey(target: string, error?: unknown): void {
+  const reason = error === undefined ? null : classify(error).reason;
+  if (reason === null || !["network", "other", "unauthorized"].includes(reason)) targetKeys.delete(target);
 }
 
 /** Creation keys this page has sent: their next try checks for the file first. */
@@ -473,6 +505,7 @@ const sentKeys = new Set<string>();
 /** Tests: forget the keys sent. */
 export function resetCreateKeysForTest(): void {
   sentKeys.clear();
+  targetKeys.clear();
 }
 
 export async function createOfficeFile(
@@ -495,6 +528,10 @@ export async function createOfficeFile(
     // (the caller shows the error and Try again), never creates blind.
     if (key && (options.retry ?? sentKeys.has(key.value))) {
       const found = await findByCreateKey(client, parent.accountId, key.root, key.value);
+      if (found && options.ifFound === "overwrite") {
+        const version = await saveOfficeBytes(client, found.storeId, bytes, found.blobId, found.name, found.type);
+        return { ...found, blobId: version, size: bytes.byteLength };
+      }
       if (found) return found;
     }
     if (key) sentKeys.add(key.value);

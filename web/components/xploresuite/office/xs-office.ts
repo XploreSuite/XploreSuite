@@ -113,7 +113,7 @@ let requestSeq = 0;
  * (see createOfficeFile), so "Try again" after a lost answer finds the file instead of making a
  * second one. Every click gets a new key.
  */
-function nextRequestId(): string {
+export function nextRequestId(): string {
   const c = globalThis.crypto as Crypto | undefined;
   if (typeof c?.randomUUID === "function") return c.randomUUID();
   requestSeq += 1;

@@ -28,11 +28,11 @@ import type { FileNodeRights } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import {
-  KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, checkOfficeName, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, useXsOfficeStore, xsShell,
+  KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, checkOfficeName, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, nextRequestId, useXsOfficeStore, xsShell,
   type OfficeExt, type OfficeTarget,
 } from "./xs-office";
 import {
-  OfficeFileError, classify, createOfficeFile, downloadOfficeBytes, getOfficeNode, getOfficeShareWith, renameOfficeFile, saveOfficeBytes,
+  OfficeFileError, classify, createOfficeFile, downloadOfficeBytes, getOfficeNode, getOfficeShareWith, renameOfficeFile, saveOfficeBytes, settleTargetKey, targetKey,
   type OfficeFailureReason, type OfficeNodeInfo,
 } from "./xs-office-jmap";
 import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-drafts";
@@ -314,13 +314,18 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
         return saveBytes(req.bytes);
       },
       saveFileAs: async (req) => {
+        const parent = infoRef.current?.parentStoreId ?? (target.mode === "new" ? target.parentStoreId : null);
+        // One key per Save-as / export target: trying the same one again after a lost answer
+        // finds the copy made and writes the current document into it.
+        const slot = `${req.kind}:${parent ?? ""}:${req.name}`;
         try {
-          const parent = infoRef.current?.parentStoreId ?? (target.mode === "new" ? target.parentStoreId : null);
-          const made = await createOfficeFile(client, parent, req.name, mimeOf(req.name), req.bytes);
+          const made = await createOfficeFile(client, parent, req.name, mimeOf(req.name), req.bytes, { key: targetKey(slot, nextRequestId), ifFound: "overwrite" });
+          settleTargetKey(slot);
           onChanged();
           if (req.kind === "saveAs" && isEditableName(made.name)) bind(made);
           return { ok: true, file: { id: made.storeId, name: made.name }, version: made.blobId };
         } catch (e) {
+          settleTargetKey(slot, e);
           const err = classify(e);
           return { ok: false, reason: err.reason, message: err.message };
         }
@@ -547,8 +552,11 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
     const current = infoRef.current;
     if (!current) return;
     setBusy(true);
+    // One key per copy of this file (the dialog's button, however often it is tried).
+    const slot = `copy:${current.storeId}:${suffix}`;
     try {
-      const made = await createOfficeFile(client, current.parentStoreId, copyName(current.name, suffix), current.type || mimeOf(current.name), bytes.slice(0));
+      const made = await createOfficeFile(client, current.parentStoreId, copyName(current.name, suffix), current.type || mimeOf(current.name), bytes.slice(0), { key: targetKey(slot, nextRequestId), ifFound: "overwrite" });
+      settleTargetKey(slot);
       void deleteDraft(current.storeId);
       bind(made);
       readOnlyRef.current = false;
@@ -560,7 +568,12 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
       onChanged();
       setAsk(null);
     } catch (e) {
-      setSave({ kind: "error", message: `The copy was not saved: ${classify(e).message}` });
+      settleTargetKey(slot, e);
+      const err = classify(e);
+      // The copy an earlier try made was changed by someone else since: shown as a conflict; the
+      // next try makes a new copy (the key was let go), never silently.
+      if (err.reason === "conflict") setSave({ kind: "conflict", message: "The copy was not saved: someone else changed it meanwhile. Try again for a new copy." });
+      else setSave({ kind: "error", message: `The copy was not saved: ${err.message}` });
     } finally {
       setBusy(false);
     }
