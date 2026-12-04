@@ -263,6 +263,10 @@ button.xs-step-main:hover .xs-step-title { text-decoration: underline; text-unde
 /* narrow: a horizontal stepper keeps only the current step's title */
 @container (max-width: 520px) {
   .xs-stepper[data-orientation="horizontal"] > .xs-step:not([data-state="current"]) .xs-step-text { display: none; }
+  /* the current step sizes to its title (the connectors share what is left); no description line */
+  .xs-stepper[data-orientation="horizontal"] > .xs-step[data-state="current"] { flex: 0 1 auto; }
+  .xs-stepper[data-orientation="horizontal"] > .xs-step[data-state="current"] .xs-step-text { min-width: 4em; }
+  .xs-stepper[data-orientation="horizontal"] .xs-step-desc { display: none; }
 }
 
 /* ---------------------------------------------------------------- Header-row toolbar (toolbar.tsx) */
