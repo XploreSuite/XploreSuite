@@ -40,7 +40,7 @@
 .xs-input:focus, .xs-input[data-focus] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
 .xs-input[aria-invalid="true"], .xs-field[data-invalid] .xs-input { border-color: var(--xs-c-bad-fg); }
 .xs-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--xs-c-bad-fg), 0 0 0 4px var(--xs-c-bad-bg); }
-.xs-input:disabled { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); cursor: not-allowed; }
+.xs-input:disabled, .xs-input[data-disabled] { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); cursor: not-allowed; }
 .xs-input[readonly] { background: var(--xs-c-surface2); }
 .xs-input[data-size="sm"] { font-size: calc(var(--xs-fs) - 1px); padding: 0 8px; }
 .xs-input[data-size="lg"] { font-size: calc(var(--xs-fs) + 1px); padding: 0 12px; }
@@ -84,7 +84,8 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-input.xs-select-trigger[data-state="open"], .xs-input.xs-select-trigger[aria-expanded="true"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
 .xs-select-trigger[data-state="open"] > .xs-ic, .xs-select-trigger[aria-expanded="true"] > .xs-ic[data-chevron] { transform: rotate(180deg); }
 .xs-input.xs-select-trigger:focus-visible { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
-.xs-select-trigger:disabled { cursor: not-allowed; }
+.xs-select-trigger:disabled, .xs-select-trigger[data-disabled] { cursor: not-allowed; }
+.xs-select-trigger:disabled > .xs-ic, .xs-select-trigger[data-disabled] > .xs-ic { opacity: .6; }
 /* The compact trigger on a toolbar or a list header (Select variant="pill"): a secondary button's look */
 .xs-select-trigger[data-variant="pill"] {
   width: auto; height: var(--xs-ui-btn-h-sm); padding: 0 8px 0 10px;
@@ -212,7 +213,7 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-filedrop strong { color: var(--xs-c-text); font-weight: 600; }
 .xs-filedrop .xs-ic { width: 24px; height: 24px; }
 .xs-filedrop:hover { border-color: var(--xs-c-text); }
-.xs-filedrop:focus-visible, .xs-filedrop:focus-within { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-filedrop:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 .xs-filedrop[data-dragging] { background: var(--xs-c-sel); border-color: var(--xs-c-primary); border-style: solid; color: var(--xs-c-text); }
 .xs-filedrop[data-invalid] { border-color: var(--xs-c-bad-fg); }
 .xs-filedrop[data-disabled] { cursor: not-allowed; opacity: .6; }
