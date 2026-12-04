@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useCallback, useLayoutEffect, useState, useRef } from "react";
-import { popoverFitHeight, popoverShift } from "@/lib/popover-shift";
 import { createPortal } from "react-dom";
 import { useEditor, useEditorState, EditorContent, type Editor } from "@tiptap/react";
 import type { SuggestionProps } from "@tiptap/suggestion";
@@ -37,6 +36,17 @@ import { RecipientMention, RecipientMentionList, type RecipientMentionListHandle
 import { MentionChipCard, setMentionRecipients } from "@/components/email/mention-chip";
 import { mentionSuggestions, type MentionCandidate, type MentionContact } from "@/lib/recipient-mentions";
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
+import { ToolbarSeparator } from "@/components/ui/office-toolbar";
+import { MenuPanelItem, MenuPanelSeparator } from "@/components/ui/dropdown-menu";
+import {
+  ColorSwatch,
+  FontSizeGlyph,
+  GridSizePicker,
+  SwatchGrid,
+  ToolbarColorMark,
+  ToolbarPopover,
+} from "@/components/ui/editor-toolbar";
 import { getMarkRange } from "@tiptap/core";
 import { LinkDialog } from "@/components/email/link-dialog";
 import { ImageUrlDialog } from "@/components/email/image-url-dialog";
@@ -78,7 +88,6 @@ import {
   Rows3,
   Columns3,
   Palette,
-  ChevronRight,
   ImageIcon,
   Ellipsis,
 } from "@/components/icons";
@@ -126,8 +135,13 @@ function measureFormattingToolbar(toolbar: HTMLElement, directionButton: boolean
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const style = getComputedStyle(toolbar);
   const width = toolbar.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
-  const button = toolbar.querySelector<HTMLElement>(":scope > [data-toolbar-item], :scope > div > [data-toolbar-item]")?.offsetWidth || 1.75 * rem;
-  return formattingFoldCount(width, { button, gap: 0.125 * rem, separator: 1 + 0.25 * rem, directionButton });
+  const button = toolbar.querySelector<HTMLElement>(":scope > [data-toolbar-item], :scope > div > [data-toolbar-item]")?.offsetWidth || 1.875 * rem;
+  // The office toolbar's gap and separator (styles/office.css .xs-otb, .xs-otb-sep): 2px, 1px + 6px each side.
+  const gap = parseFloat(style.columnGap) || 2;
+  const sep = toolbar.querySelector<HTMLElement>(":scope > .xs-otb-sep");
+  const sepStyle = sep ? getComputedStyle(sep) : null;
+  const separator = sep && sepStyle ? sep.offsetWidth + (parseFloat(sepStyle.marginLeft) || 0) + (parseFloat(sepStyle.marginRight) || 0) || 13 : 13;
+  return formattingFoldCount(width, { button, gap, separator, directionButton });
 }
 
 export interface InlineImageUpload {
@@ -221,7 +235,10 @@ interface RichTextEditorProps {
 export function editorA11yAttributes({ ariaLabel, ariaInvalid, ariaDescribedBy, defaultTextStyle, spellcheck = true, lang }: Pick<RichTextEditorProps, 'ariaLabel' | 'ariaInvalid' | 'ariaDescribedBy' | 'defaultTextStyle' | 'spellcheck' | 'lang'>): Record<string, string> {
   const style = defaultTextStyle ? composeTextStyleCss(defaultTextStyle) : "";
   return {
-    class: "tiptap focus-inset min-h-[100px] px-4 py-3 text-sm text-foreground",
+    // The theme's body text (styles/base.css .xs-text): the text the person writes in.
+    class: "tiptap focus-inset min-h-[100px] px-4 py-3 xs-text",
+    "data-size": "md",
+    "data-tone": "default",
     ...(style ? { style } : {}),
     role: "textbox",
     "aria-multiline": "true",
@@ -251,29 +268,22 @@ const ToolbarButton = React.forwardRef<HTMLButtonElement, {
   title: string;
   disabled?: boolean;
 }>(function ToolbarButton({ item, active, pressed, popup, expanded, onClick, onMouseDown, children, title, disabled }, ref) {
+  // The office toolbar's button (styles/office.css .xs-otb .xs-icon-btn): pressed and set ("active") states.
   return (
-    <button
+    <IconButton
       ref={ref}
-      type="button"
+      label={title}
       data-toolbar-item={item}
       onClick={onClick}
       onMouseDown={onMouseDown}
       disabled={disabled}
-      title={title}
-      aria-label={title}
-      aria-pressed={pressed === undefined ? undefined : pressed}
+      pressed={pressed}
       data-active={active || undefined}
       aria-haspopup={popup}
       aria-expanded={popup ? !!expanded : undefined}
-      className={cn(
-        // Bigger on a phone, where 28px was hard to hit with a finger.
-        "p-1.5 max-md:p-2 rounded hover:bg-accent transition-colors",
-        (active || pressed) && "bg-accent text-accent-foreground",
-        disabled && "opacity-40 cursor-not-allowed"
-      )}
     >
       {children}
-    </button>
+    </IconButton>
   );
 });
 
@@ -298,138 +308,6 @@ type PaintedFormat = {
  *  double click keeps it armed after each use. */
 type PainterState = { format: PaintedFormat; from: number; to: number; sticky: boolean };
 
-/**
- * A toolbar popover (font size, colours, table) that works from the
- * keyboard: it takes the focus when it opens (the checked entry, else the
- * first), the arrows move inside it (in a grid with `columns`), and Escape
- * or Tab close it and put the focus back on its button.
- */
-function ToolbarPopover({
-  label,
-  role,
-  columns,
-  onClose,
-  triggerRef,
-  className,
-  children,
-}: {
-  label: string;
-  role: "menu" | "dialog";
-  /** Arrange the leading `[data-grid-item]` entries in rows of this many. */
-  columns?: number;
-  onClose: () => void;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const items = () =>
-    Array.from(ref.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
-
-  useEffect(() => {
-    const list = items();
-    const checked = list.find((el) => el.getAttribute("aria-checked") === "true");
-    (checked ?? list[0])?.focus();
-  }, []);
-
-  // Anchored to its button, it would run off a narrow composer's edge.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const toolbar = el?.closest('[role="toolbar"]');
-    if (!el || !toolbar) return;
-    const box = toolbar.getBoundingClientRect();
-    const shift = popoverShift(el.getBoundingClientRect(), {
-      left: Math.max(box.left, 0),
-      right: Math.min(box.right, window.innerWidth),
-    });
-    if (shift !== 0) el.style.transform = `translateX(${shift}px)`;
-    // Too tall for the room under its button (a short window, 150 % zoom): above
-    // it when there's more room there, and scrolling inside either way.
-    const trigger = triggerRef.current?.getBoundingClientRect();
-    const rect = el.getBoundingClientRect();
-    const fit = trigger ? popoverFitHeight({ top: rect.top, height: rect.height }, trigger, window.innerHeight) : null;
-    if (fit) {
-      if (fit.above) {
-        el.style.top = "auto";
-        el.style.bottom = "100%";
-        el.style.marginTop = "0";
-        el.style.marginBottom = "0.25rem";
-      }
-      el.style.maxHeight = `${fit.maxHeight}px`;
-      el.style.overflowY = "auto";
-    }
-    // triggerRef is a ref: it doesn't change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const close = (returnFocus: boolean) => {
-    onClose();
-    if (returnFocus) triggerRef.current?.focus();
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const list = items();
-    const i = list.indexOf(document.activeElement as HTMLElement);
-    const rtl = ref.current ? getComputedStyle(ref.current).direction === "rtl" : false;
-    const gridCount = columns ? list.filter((el) => el.hasAttribute("data-grid-item")).length : 0;
-    const inGrid = columns && i >= 0 && i < gridCount;
-    let next = -1;
-    switch (e.key) {
-      case "Escape":
-      case "Tab":
-        e.preventDefault();
-        e.stopPropagation();
-        close(true);
-        return;
-      case "ArrowDown":
-        next = inGrid ? (i + columns! < gridCount ? i + columns! : gridCount < list.length ? gridCount : i) : Math.min(i + 1, list.length - 1);
-        break;
-      case "ArrowUp":
-        next = inGrid ? (i - columns! >= 0 ? i - columns! : i) : i === gridCount && gridCount > 0 ? gridCount - 1 : Math.max(i - 1, 0);
-        break;
-      case "ArrowRight":
-      case "ArrowLeft": {
-        if (!columns) return;
-        const forward = (e.key === "ArrowRight") !== rtl;
-        next = forward ? Math.min(i + 1, list.length - 1) : Math.max(i - 1, 0);
-        break;
-      }
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = list.length - 1;
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    list[next]?.focus();
-  };
-
-  return (
-    <div
-      ref={ref}
-      role={role}
-      aria-label={label}
-      onKeyDown={onKeyDown}
-      // Focus moving out (a click elsewhere, a screen reader jump) closes it.
-      onBlur={(e) => {
-        const to = e.relatedTarget as Node | null;
-        if (to && !ref.current?.contains(to) && !triggerRef.current?.contains(to)) close(false);
-      }}
-      className={cn("absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md", className)}
-    >
-      {children}
-    </div>
-  );
-}
-
-function ToolbarSeparator() {
-  return <div className="w-px h-5 bg-border mx-0.5" />;
-}
-
 const TABLE_PICKER_ROWS = 6;
 const TABLE_PICKER_COLS = 8;
 
@@ -451,39 +329,14 @@ const TEXT_COLOR_NAMES: Record<string, string> = {
 
 function TableSizePicker({ onPick }: { onPick: (rows: number, cols: number) => void }) {
   const t = useTranslations("email_composer.toolbar");
-  const [hover, setHover] = useState<{ r: number; c: number } | null>(null);
   return (
-    <div>
-      <div
-        className="grid gap-0.5"
-        style={{ gridTemplateColumns: `repeat(${TABLE_PICKER_COLS}, 1fr)` }}
-        onMouseLeave={() => setHover(null)}
-      >
-        {Array.from({ length: TABLE_PICKER_ROWS * TABLE_PICKER_COLS }).map((_, i) => {
-          const r = Math.floor(i / TABLE_PICKER_COLS);
-          const c = i % TABLE_PICKER_COLS;
-          const active = hover && r <= hover.r && c <= hover.c;
-          return (
-            <button
-              key={i}
-              type="button"
-              data-grid-item=""
-              aria-label={t("table_size", { rows: r + 1, cols: c + 1 })}
-              onMouseEnter={() => setHover({ r, c })}
-              onFocus={() => setHover({ r, c })}
-              onClick={() => onPick(r + 1, c + 1)}
-              className={cn(
-                "w-4 h-4 border border-border/60 rounded-[2px] transition-colors",
-                active ? "bg-primary border-primary" : "bg-background hover:bg-accent"
-              )}
-            />
-          );
-        })}
-      </div>
-      <div className="text-xs text-muted-foreground mt-1.5 text-center" aria-hidden>
-        {hover ? `${hover.r + 1} × ${hover.c + 1}` : t("pick_size")}
-      </div>
-    </div>
+    <GridSizePicker
+      rows={TABLE_PICKER_ROWS}
+      columns={TABLE_PICKER_COLS}
+      cellLabel={(rows, cols) => t("table_size", { rows, cols })}
+      hint={t("pick_size")}
+      onPick={onPick}
+    />
   );
 }
 
@@ -1004,7 +857,8 @@ export function RichTextEditor({
   });
   focusToolbarRef.current = () => {
     const toolbar = toolbarRef.current;
-    if (!toolbar || getComputedStyle(toolbar).display === "none") return false;
+    const wrap = toolbar?.closest<HTMLElement>("[data-editor-toolbar-wrap]");
+    if (!toolbar || getComputedStyle(toolbar).display === "none" || (wrap && getComputedStyle(wrap).display === "none")) return false;
     syncToolbarTabStops();
     const stop = toolbar.querySelector<HTMLButtonElement>('[data-toolbar-item][tabindex="0"]');
     stop?.focus();
@@ -1156,62 +1010,46 @@ export function RichTextEditor({
 
   const renderPalette = (current: string | null, apply: (color: string) => void, removeLabel: string, remove: () => void) => (
     <>
-      <div className="grid gap-0.5" style={{ gridTemplateColumns: "repeat(8, 1fr)" }}>
-        {TEXT_COLORS.map((color) => {
-          const name = tToolbar(`colors.${TEXT_COLOR_NAMES[color]}`);
-          return (
-            <button
-              key={color}
-              type="button"
-              role="menuitemradio"
-              aria-checked={current === color}
-              aria-label={name}
-              title={name}
-              data-grid-item=""
-              onClick={() => apply(color)}
-              className={cn(
-                "w-4 h-4 border border-border/60 rounded-[2px] transition-transform hover:scale-110 focus-visible:scale-110",
-                current === color && "ring-1 ring-ring ring-offset-1"
-              )}
-              style={{ backgroundColor: color }}
-            />
-          );
-        })}
-      </div>
-      <div className="h-px bg-border my-1.5" role="separator" />
-      <button
-        type="button"
-        role="menuitem"
-        className="flex items-center gap-2 px-2 py-1 text-sm rounded hover:bg-accent focus-visible:bg-accent text-start w-full"
-        onClick={remove}
-      >
-        <RemoveFormatting className="w-4 h-4" aria-hidden /> {removeLabel}
-      </button>
+      <SwatchGrid columns={8}>
+        {TEXT_COLORS.map((color) => (
+          <ColorSwatch
+            key={color}
+            color={color}
+            label={tToolbar(`colors.${TEXT_COLOR_NAMES[color]}`)}
+            checked={current === color}
+            onClick={() => apply(color)}
+          />
+        ))}
+      </SwatchGrid>
+      <MenuPanelSeparator />
+      <MenuPanelItem icon={<RemoveFormatting className="xs-ic" aria-hidden />} onClick={remove}>
+        {removeLabel}
+      </MenuPanelItem>
     </>
   );
 
   const tableMenuItem = (icon: React.ReactNode, label: string, run: () => void, destructive = false) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={cn(
-        "flex items-center gap-2 px-2 py-1.5 text-sm rounded hover:bg-accent focus-visible:bg-accent text-start",
-        destructive && "text-destructive"
-      )}
-      onClick={() => { run(); setTableMenuOpen(false); }}
-    >
-      {icon} {label}
-    </button>
+    <MenuPanelItem icon={icon} danger={destructive} onClick={() => { run(); setTableMenuOpen(false); }}>
+      {label}
+    </MenuPanelItem>
   );
 
   return (
-    <div className={cn("flex flex-col", hasError && "ring-2 ring-destructive rounded", className)}>
-      {/* Toolbar - sticky within the composer's scroll container so it stays
-          visible while editing long bodies. Its background is the colour
-          bg-muted/30 gives over the page, made opaque: the same at rest, and
-          body text scrolling underneath stays hidden instead of showing
-          through, which a backdrop blur alone did not guarantee (browsers
-          that skip backdrop-filter drew the text sharp under the buttons). */}
+    <div className={cn("xs-editor flex flex-col", className)} data-invalid={hasError ? "" : undefined}>
+      {/* Toolbar - the office toolbar (styles/office.css .xs-otb), sticky
+          within the composer's scroll container so it stays visible while
+          editing long bodies; its surface is opaque, so body text scrolling
+          underneath stays hidden. The wrapper places and hides it (a display
+          utility never wins over a library component's own display). */}
+      <div
+        data-editor-toolbar-wrap=""
+        className={cn(
+          "sticky z-20",
+          toolbarPlacement === 'bottom' ? "order-last bottom-0 mx-2 mb-1" : "top-0",
+          toolbarPlacement === 'hidden' && "hidden",
+          collapseToolbarOnMobile && "max-md:hidden"
+        )}
+      >
       <div
         ref={toolbarRef}
         data-testid="rich-text-toolbar"
@@ -1220,14 +1058,8 @@ export function RichTextEditor({
         aria-label={tComposer("formatting")}
         onKeyDown={onToolbarKeyDown}
         onFocus={onToolbarFocus}
-        className={cn(
-          "sticky z-20 flex flex-wrap items-center gap-0.5 px-3 py-1.5 bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-background))]",
-          toolbarPlacement === 'bottom'
-            ? "order-last bottom-0 mx-2 mb-1 rounded-lg border border-border/60 shadow-sm"
-            : "top-0 border-b border-border/50",
-          toolbarPlacement === 'hidden' && "hidden",
-          collapseToolbarOnMobile && "max-md:hidden"
-        )}
+        data-float={toolbarPlacement === 'bottom' ? "" : undefined}
+        className="xs-otb"
       >
         {/* Font size - two baseline-aligned A's read as "size" at a glance;
             once a size is chosen the button shows that number instead. */}
@@ -1242,16 +1074,7 @@ export function RichTextEditor({
             onClick={() => setFontSizeMenuOpen((v) => !v)}
             title={currentFontSize ? `${tToolbar("font_size")}: ${currentFontSize}` : tToolbar("font_size")}
           >
-            {currentFontSize ? (
-              <span className="text-xs font-semibold min-w-6 text-center leading-4 tabular-nums">
-                {currentFontSize.replace("px", "")}
-              </span>
-            ) : (
-              <span className="flex items-baseline justify-center leading-none" aria-hidden>
-                <span className="text-sm font-semibold">A</span>
-                <span className="text-[0.5625rem] font-semibold">A</span>
-              </span>
-            )}
+            <FontSizeGlyph size={currentFontSize ? currentFontSize.replace("px", "") : null} />
           </ToolbarButton>
           {fontSizeMenuOpen && (
             <ToolbarPopover
@@ -1259,39 +1082,32 @@ export function RichTextEditor({
               role="menu"
               triggerRef={fontSizeButtonRef}
               onClose={() => setFontSizeMenuOpen(false)}
-              className="p-1 min-w-[64px]"
+              className="min-w-[96px]"
             >
               {FONT_SIZES.map((size) => (
-                <button
+                <MenuPanelItem
                   key={size}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={currentFontSize === size}
+                  kind="radio"
+                  checked={currentFontSize === size}
                   onClick={() => {
                     editor.chain().focus().setFontSize(size).run();
                     setFontSizeMenuOpen(false);
                   }}
-                  className={cn(
-                    "block w-full text-start px-2 py-1 rounded hover:bg-accent focus-visible:bg-accent transition-colors",
-                    currentFontSize === size && "bg-accent text-accent-foreground"
-                  )}
                   style={{ fontSize: size, lineHeight: 1.4 }}
                 >
                   {size}
-                </button>
+                </MenuPanelItem>
               ))}
-              <div className="h-px bg-border my-1" role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                className="flex items-center gap-2 px-2 py-1 text-sm rounded hover:bg-accent focus-visible:bg-accent text-start w-full"
+              <MenuPanelSeparator />
+              <MenuPanelItem
+                icon={<RemoveFormatting className="xs-ic" aria-hidden />}
                 onClick={() => {
                   editor.chain().focus().unsetFontSize().run();
                   setFontSizeMenuOpen(false);
                 }}
               >
-                <RemoveFormatting className="w-4 h-4" aria-hidden /> {tToolbar("font_size_default")}
-              </button>
+                {tToolbar("font_size_default")}
+              </MenuPanelItem>
             </ToolbarPopover>
           )}
         </div>
@@ -1305,7 +1121,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleBold().run()}
           title={tToolbar("bold")}
         >
-          <Bold className="w-4 h-4" />
+          <Bold className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="italic"
@@ -1313,7 +1129,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleItalic().run()}
           title={tToolbar("italic")}
         >
-          <Italic className="w-4 h-4" />
+          <Italic className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="underline"
@@ -1321,7 +1137,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           title={tToolbar("underline")}
         >
-          <UnderlineIcon className="w-4 h-4" />
+          <UnderlineIcon className="xs-ic" />
         </ToolbarButton>
         {!short && <>
         <ToolbarButton
@@ -1330,12 +1146,12 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleStrike().run()}
           title={tToolbar("strikethrough")}
         >
-          <Strikethrough className="w-4 h-4" />
+          <Strikethrough className="xs-ic" />
         </ToolbarButton>
         <div ref={colorWrapperRef} className="relative">
           <ToolbarButton
             ref={colorButtonRef}
-            item="text-color"
+            item="colour"
             active={!!currentColor}
             popup="menu"
             expanded={colorMenuOpen}
@@ -1343,7 +1159,9 @@ export function RichTextEditor({
             title={tToolbar("text_color")}
           >
             {/* The icon itself previews the active colour - no layout shift. */}
-            <Baseline className="w-4 h-4" style={{ color: currentColor || undefined }} />
+            <ToolbarColorMark kind="text" color={currentColor}>
+              <Baseline className="xs-ic" />
+            </ToolbarColorMark>
           </ToolbarButton>
           {colorMenuOpen && (
             <ToolbarPopover
@@ -1384,14 +1202,9 @@ export function RichTextEditor({
             onClick={() => setBgColorMenuOpen((v) => !v)}
             title={tToolbar("background_color")}
           >
-            <span className="relative inline-flex items-center justify-center">
-              <Highlighter className="w-4 h-4" />
-              <span
-                aria-hidden
-                className="absolute -bottom-[3px] left-1/2 h-[3px] w-3 -translate-x-1/2 rounded-[1px] border border-border/40"
-                style={{ backgroundColor: currentBgColor || undefined }}
-              />
-            </span>
+            <ToolbarColorMark kind="bar" color={currentBgColor}>
+              <Highlighter className="xs-ic" />
+            </ToolbarColorMark>
           </ToolbarButton>
           {bgColorMenuOpen && (
             <ToolbarPopover
@@ -1428,7 +1241,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           title={tToolbar("heading_1")}
         >
-          <Heading1 className="w-4 h-4" />
+          <Heading1 className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="heading-2"
@@ -1436,7 +1249,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           title={tToolbar("heading_2")}
         >
-          <Heading2 className="w-4 h-4" />
+          <Heading2 className="xs-ic" />
         </ToolbarButton>
 
         <ToolbarSeparator />
@@ -1448,7 +1261,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           title={tToolbar("bullet_list")}
         >
-          <List className="w-4 h-4" />
+          <List className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="ordered-list"
@@ -1456,7 +1269,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           title={tToolbar("ordered_list")}
         >
-          <ListOrdered className="w-4 h-4" />
+          <ListOrdered className="xs-ic" />
         </ToolbarButton>
         {place("blocks", <>
         <ToolbarButton
@@ -1465,7 +1278,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           title={tToolbar("quote")}
         >
-          <Quote className="w-4 h-4" />
+          <Quote className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="code-block"
@@ -1473,7 +1286,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           title={tToolbar("code_block")}
         >
-          <Code className="w-4 h-4" />
+          <Code className="xs-ic" />
         </ToolbarButton>
         </>)}
 
@@ -1486,7 +1299,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().setTextAlign("left").run()}
           title={tToolbar("align_left")}
         >
-          <AlignLeft className="w-4 h-4" />
+          <AlignLeft className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="align-center"
@@ -1494,7 +1307,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().setTextAlign("center").run()}
           title={tToolbar("align_center")}
         >
-          <AlignCenter className="w-4 h-4" />
+          <AlignCenter className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="align-right"
@@ -1502,12 +1315,12 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().setTextAlign("right").run()}
           title={tToolbar("align_right")}
         >
-          <AlignRight className="w-4 h-4" />
+          <AlignRight className="xs-ic" />
         </ToolbarButton>
 
         {rtlEditingSupport && (
           <ToolbarButton
-            item="text-direction"
+            item="direction"
             pressed={
               (editor.getAttributes("paragraph").dir || editor.getAttributes("heading").dir) === "rtl"
             }
@@ -1518,7 +1331,7 @@ export function RichTextEditor({
             }}
             title={tToolbar("text_direction")}
           >
-            <ArrowLeftRight className="w-4 h-4" />
+            <ArrowLeftRight className="xs-ic" />
           </ToolbarButton>
         )}
 
@@ -1533,7 +1346,7 @@ export function RichTextEditor({
           onClick={addLink}
           title={tToolbar("link")}
         >
-          <LinkIcon className="w-4 h-4" />
+          <LinkIcon className="xs-ic" />
         </ToolbarButton>
 
         {pictureFromWeb && (
@@ -1544,7 +1357,7 @@ export function RichTextEditor({
             onClick={() => setPictureDialog(true)}
             title={tPicture("button")}
           >
-            <ImageIcon className="w-4 h-4" />
+            <ImageIcon className="xs-ic" />
           </ToolbarButton>
         )}
 
@@ -1556,7 +1369,7 @@ export function RichTextEditor({
             onClick={() => setAltQueue((queue) => [...queue, { pos: editor.state.selection.from }])}
             title={tComposer("image_alt.edit")}
           >
-            <ImageIcon className="w-4 h-4" />
+            <ImageIcon className="xs-ic" />
           </ToolbarButton>
         )}
 
@@ -1570,7 +1383,7 @@ export function RichTextEditor({
             onClick={() => setTableMenuOpen((v) => !v)}
             title={tToolbar("table")}
           >
-            <TableIcon className="w-4 h-4" />
+            <TableIcon className="xs-ic" />
           </ToolbarButton>
           {tableMenuOpen && (
             editor.isActive("table") ? (
@@ -1582,27 +1395,23 @@ export function RichTextEditor({
                 className="p-2 min-w-[200px]"
               >
                 <div className="flex flex-col gap-0.5">
-                  {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("add_row_above"), () => editor.chain().focus().addRowBefore().run())}
-                  {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("add_row_below"), () => editor.chain().focus().addRowAfter().run())}
-                  {tableMenuItem(<Columns3 className="w-4 h-4" aria-hidden />, tToolbar("add_column_before"), () => editor.chain().focus().addColumnBefore().run())}
-                  {tableMenuItem(<Columns3 className="w-4 h-4" aria-hidden />, tToolbar("add_column_after"), () => editor.chain().focus().addColumnAfter().run())}
+                  {tableMenuItem(<Rows3 className="xs-ic" aria-hidden />, tToolbar("add_row_above"), () => editor.chain().focus().addRowBefore().run())}
+                  {tableMenuItem(<Rows3 className="xs-ic" aria-hidden />, tToolbar("add_row_below"), () => editor.chain().focus().addRowAfter().run())}
+                  {tableMenuItem(<Columns3 className="xs-ic" aria-hidden />, tToolbar("add_column_before"), () => editor.chain().focus().addColumnBefore().run())}
+                  {tableMenuItem(<Columns3 className="xs-ic" aria-hidden />, tToolbar("add_column_after"), () => editor.chain().focus().addColumnAfter().run())}
                   {/* Cell background colour - its own submenu so the
                       palette does not crowd the insert/delete items. The
                       nested popover renders inside this menu's DOM, so
                       clicking a swatch never reads as an outside click. */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-haspopup="menu"
-                      aria-expanded={cellBgMenuOpen}
-                      ref={cellBgButtonRef}
-                      className="flex items-center gap-2 px-2 py-1.5 text-sm rounded hover:bg-accent focus-visible:bg-accent text-start w-full"
+                  <div className="relative" ref={(el) => { cellBgButtonRef.current = el?.querySelector("button") ?? null; }}>
+                    <MenuPanelItem
+                      submenu
+                      open={cellBgMenuOpen}
+                      icon={<Palette className="xs-ic" aria-hidden />}
                       onClick={() => setCellBgMenuOpen((v) => !v)}
                     >
-                      <Palette className="w-4 h-4" aria-hidden /> {tToolbar("cell_background")}
-                      <ChevronRight className="w-3 h-3 ms-auto opacity-60" aria-hidden />
-                    </button>
+                      {tToolbar("cell_background")}
+                    </MenuPanelItem>
                     {cellBgMenuOpen && (
                       <ToolbarPopover
                         label={tToolbar("cell_background")}
@@ -1629,12 +1438,12 @@ export function RichTextEditor({
                       </ToolbarPopover>
                     )}
                   </div>
-                  <div className="h-px bg-border my-1" role="separator" />
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_row"), () => editor.chain().focus().deleteRow().run())}
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_column"), () => editor.chain().focus().deleteColumn().run())}
-                  {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("toggle_header_row"), () => editor.chain().focus().toggleHeaderRowStyled().run())}
-                  <div className="h-px bg-border my-1" role="separator" />
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_table"), () => editor.chain().focus().deleteTable().run(), true)}
+                  <MenuPanelSeparator />
+                  {tableMenuItem(<Trash2 className="xs-ic" aria-hidden />, tToolbar("delete_row"), () => editor.chain().focus().deleteRow().run())}
+                  {tableMenuItem(<Trash2 className="xs-ic" aria-hidden />, tToolbar("delete_column"), () => editor.chain().focus().deleteColumn().run())}
+                  {tableMenuItem(<Rows3 className="xs-ic" aria-hidden />, tToolbar("toggle_header_row"), () => editor.chain().focus().toggleHeaderRowStyled().run())}
+                  <MenuPanelSeparator />
+                  {tableMenuItem(<Trash2 className="xs-ic" aria-hidden />, tToolbar("delete_table"), () => editor.chain().focus().deleteTable().run(), true)}
                 </div>
               </ToolbarPopover>
             ) : (
@@ -1667,7 +1476,7 @@ export function RichTextEditor({
           onMouseDown={(event) => event.preventDefault()}
           title={tToolbar("format_painter")}
         >
-          <FormatPainter className="w-4 h-4" />
+          <FormatPainter className="xs-ic" />
         </ToolbarButton>
 
         <ToolbarButton
@@ -1675,7 +1484,7 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
           title={tToolbar("clear_formatting")}
         >
-          <RemoveFormatting className="w-4 h-4" />
+          <RemoveFormatting className="xs-ic" />
         </ToolbarButton>
 
         <ToolbarSeparator />
@@ -1686,7 +1495,7 @@ export function RichTextEditor({
           disabled={!editor.can().undo()}
           title={tToolbar("undo")}
         >
-          <Undo className="w-4 h-4" />
+          <Undo className="xs-ic" />
         </ToolbarButton>
         <ToolbarButton
           item="redo"
@@ -1694,7 +1503,7 @@ export function RichTextEditor({
           disabled={!editor.can().redo()}
           title={tToolbar("redo")}
         >
-          <Redo className="w-4 h-4" />
+          <Redo className="xs-ic" />
         </ToolbarButton>
         </>)}
 
@@ -1712,7 +1521,7 @@ export function RichTextEditor({
               onClick={() => setMoreOpen((v) => !v)}
               title={tWindows("more_formatting")}
             >
-              <Ellipsis className="w-4 h-4" />
+              <Ellipsis className="xs-ic" />
             </ToolbarButton>
             {moreOpen && (
               <ToolbarPopover
@@ -1729,6 +1538,7 @@ export function RichTextEditor({
             )}
           </div>
         )}
+      </div>
       </div>
 
       {/* Editor */}

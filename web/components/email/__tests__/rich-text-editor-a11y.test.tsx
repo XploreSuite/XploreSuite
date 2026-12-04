@@ -117,7 +117,7 @@ describe('RichTextEditor formatting toolbar (SR-08)', () => {
 
   it('names the colour swatches and moves through them as a grid', async () => {
     await setup();
-    fireEvent.click(item('text-color'));
+    fireEvent.click(item('colour'));
     const menu = screen.getByRole('menu', { name: 'text_color' });
     const swatches = within(menu).getAllByRole('menuitemradio');
     expect(swatches[0]).toHaveAccessibleName('colors.black');

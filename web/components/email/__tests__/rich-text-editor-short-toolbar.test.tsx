@@ -23,6 +23,6 @@ describe('the short formatting toolbar', () => {
 
   it('leaves the full toolbar as it was', async () => {
     const items = await setup();
-    for (const name of ['font-size', 'heading-1', 'code-block', 'table', 'text-color', 'undo']) expect(items).toContain(name);
+    for (const name of ['font-size', 'heading-1', 'code-block', 'table', 'colour', 'undo']) expect(items).toContain(name);
   });
 });
