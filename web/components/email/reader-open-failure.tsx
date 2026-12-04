@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { CloudOff, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useConnectionState } from "@/hooks/use-connection-state";
+import { Text } from "@/components/ui/text";
 
 /** Two signals for one return (the browser's online event and the app's state): one retry. */
 const RETRY_GAP_MS = 1000;
@@ -53,10 +54,10 @@ export function ReaderOpenFailure({ offline, onRetry }: { offline: boolean; onRe
 
   return (
     <div role="status" data-reader-open-failure={offline ? "offline" : "failed"} className="m-auto flex max-w-sm flex-col items-center gap-4 p-8 text-center">
-      <CloudOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <p className="text-sm text-foreground">{t(offline ? "reader_offline" : "reader_failed")}</p>
+      <CloudOff className="xs-ic size-8" data-tone="muted" aria-hidden="true" />
+      <Text as="p">{t(offline ? "reader_offline" : "reader_failed")}</Text>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw className="me-2 h-4 w-4" aria-hidden="true" />
+        <RefreshCw className="xs-ic" data-size="sm" aria-hidden="true" />
         {t("retry")}
       </Button>
     </div>

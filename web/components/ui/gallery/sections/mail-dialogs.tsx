@@ -5,7 +5,9 @@
 
 import * as React from "react";
 import { IconArrowDown, IconBuilding, IconKey, IconTag } from "@tabler/icons-react";
-import { Badge } from "../../badge";
+import { AvatarCheck } from "../../avatar-check";
+import { AvatarFace } from "../../avatar";
+import { Badge, BadgeButton } from "../../badge";
 import { Chip } from "../../chip";
 import { StatusPill, Tag } from "../../status-pill";
 import { Text } from "../../text";
@@ -48,6 +50,7 @@ function ReaderChipsDemo() {
           <Badge variant="destructive"><span aria-hidden="true">!</span>High importance</Badge>
           <Badge variant="secondary"><IconArrowDown {...ic} />Low importance</Badge>
           <Badge variant="warning"><IconBuilding {...ic} />External</Badge>
+          <BadgeButton variant="warning" aria-expanded="true"><IconBuilding {...ic} />External</BadgeButton>
           <StatusPill tone="ok">Done</StatusPill>
           <Tag>Priya Menon</Tag>
         </div>
@@ -69,7 +72,37 @@ function ReaderChipsDemo() {
   );
 }
 
+function MailSurfacesDemo() {
+  return (
+    <Specimens>
+      <Specimen label="Avatar as a selection checkbox: off · on">
+        <div style={row}>
+          <AvatarCheck checked={false} label="Select Rajesh Pillai"><AvatarFace size="md" initials="RP" /></AvatarCheck>
+          <AvatarCheck checked label="Select Anil Kumar"><AvatarFace size="md" initials="AK" /></AvatarCheck>
+        </div>
+      </Specimen>
+      <Specimen label="Quote fold in the composer">
+        <div style={row}>
+          <span className="xs-quote-toggle" role="presentation">•••</span>
+        </div>
+      </Specimen>
+      <Specimen label="Docked window · inline reply card">
+        <div style={{ display: "grid", gap: 12 }}>
+          <div className="xs-dock-window" data-placement="docked" style={{ padding: 12, width: 280 }}>
+            <Text weight="semibold">New message</Text>
+            <Text as="p" size="sm" tone="muted" style={{ margin: "4px 0 0" }}>To Sea Breeze Resort Kitchen</Text>
+          </div>
+          <div className="xs-dock-window" data-placement="inline" style={{ padding: 12, width: 280 }}>
+            <Text size="sm">Re: Order: 25 kg cardamom, 10 kg pepper</Text>
+          </div>
+        </div>
+      </Specimen>
+    </Specimens>
+  );
+}
+
 export const sections: GallerySection[] = [
   { id: "tag-colours", title: "Tag in a user's colour", group: "Data", description: "Classification labels in the admin's colour, mail tags in the user's palette: removable, truncated, the one-letter dot.", variants: 7, Demo: TagColoursDemo },
-  { id: "mail-chips", title: "Mail chips and badges", group: "Data", description: "Importance, external sender, done and assignee on the library's Badge, StatusPill and Tag; the verification code chip; an internal note.", variants: 7, Demo: ReaderChipsDemo },
+  { id: "mail-surfaces", title: "Mail surfaces", group: "Data", description: "AvatarCheck (an avatar that selects), the composer's quote fold, the docked compose window and the inline reply card.", variants: 5, Demo: MailSurfacesDemo },
+  { id: "mail-chips", title: "Mail chips and badges", group: "Data", description: "Importance, external sender, done and assignee on the library's Badge, StatusPill and Tag; the verification code chip; an internal note.", variants: 8, Demo: ReaderChipsDemo },
 ];

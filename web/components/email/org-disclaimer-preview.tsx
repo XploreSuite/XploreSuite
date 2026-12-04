@@ -7,6 +7,7 @@ import { sanitizeSignatureHtmlForDisplay } from "@/lib/email-sanitization";
 import { getPlainTextSignature } from "@/lib/signature-utils";
 import { htmlCarriesDisclaimer, textCarriesDisclaimer } from "@/lib/org/body-match";
 import { useOrgDisclaimer } from "@/hooks/use-org-signature";
+import { Text } from "@/components/ui/text";
 
 /**
  * The admin's disclaimer under the composer's editor, read-only, with
@@ -36,16 +37,19 @@ export function OrgDisclaimerPreview({ sending, accountId, plainText, body = "" 
   if (!disclaimer || carried) return null;
   const html = !plainText && disclaimer.html ? sanitizeSignatureHtmlForDisplay(disclaimer.html) : "";
   return (
-    <div
-      className="mx-4 mb-3 border-t border-border pt-2 text-xs text-muted-foreground break-words"
+    <Text
+      as="div"
+      size="xs"
+      tone="muted"
+      className="mx-4 mb-3 border-t pt-2 break-words"
       data-testid="org-disclaimer-preview"
     >
-      <p className="mb-1 font-medium">{t("disclaimer_added_on_send")}</p>
+      <Text as="p" weight="semibold" className="mb-1">{t("disclaimer_added_on_send")}</Text>
       {html ? (
-        <div className="[&_a]:underline min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="xs-prose max-w-none min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <div className="whitespace-pre-wrap min-w-0">{getPlainTextSignature({ textSignature: disclaimer.text, htmlSignature: disclaimer.html })}</div>
       )}
-    </div>
+    </Text>
   );
 }

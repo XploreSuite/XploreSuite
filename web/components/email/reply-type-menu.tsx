@@ -5,7 +5,7 @@ import { ChevronDown, Forward, Reply, ReplyAll } from "@/components/icons";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { ComposerToolbarMenuRadioItem } from "@/components/email/composer-toolbar-menu";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export type ReplyKind = "reply" | "replyAll" | "forward";
 
@@ -33,8 +33,8 @@ export function ReplyTypeMenu({ kind, kinds, onSwitch }: {
 
   if (!onSwitch || kinds.length < 2) {
     return (
-      <span className="grid h-7 w-7 shrink-0 place-items-center text-muted-foreground" title={names[kind]} data-reply-type={kind}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
+      <span className="grid h-7 w-7 shrink-0 place-items-center" title={names[kind]} data-reply-type={kind}>
+        <Icon className="xs-ic" data-tone="muted" data-size="sm" aria-hidden="true" />
         <span className="sr-only">{names[kind]}</span>
       </span>
     );
@@ -42,17 +42,15 @@ export function ReplyTypeMenu({ kind, kinds, onSwitch }: {
 
   return (
     <div className="relative shrink-0">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onMouseDown={(e) => { if (open) e.stopPropagation(); }}
         onClick={(e) => {
           if (open) close();
           else menu.openContextMenuFrom(e.currentTarget, null, "start");
         }}
-        className={cn(
-          "-ms-1.5 flex h-7 items-center gap-0.5 rounded-md px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground",
-          open && "bg-muted text-foreground",
-        )}
+        className="-ms-1.5 h-7 gap-0.5 px-1.5"
         // The kind first, as the title row said it, then what the button does.
         aria-label={tDock("reply_type", { kind: names[kind] })}
         title={tDock("reply_type", { kind: names[kind] })}
@@ -61,9 +59,9 @@ export function ReplyTypeMenu({ kind, kinds, onSwitch }: {
         data-testid="composer-reply-type"
         data-reply-type={kind}
       >
-        <Icon className="h-4 w-4" aria-hidden="true" />
-        <ChevronDown className="h-3 w-3" aria-hidden="true" />
-      </button>
+        <Icon className="xs-ic" data-size="sm" aria-hidden="true" />
+        <ChevronDown className="xs-ic xs-chev" data-size="xs" aria-hidden="true" />
+      </Button>
       <ContextMenu ref={menu.menuRef} isOpen={open} position={menu.contextMenu.position} onClose={close}>
         <div className="min-w-44">
           {kinds.map((k) => (

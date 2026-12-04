@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { parseSearchSnippet } from '@/lib/search-snippet';
+import { Mark } from "@/components/ui/mark";
 
 interface SearchSnippetTextProps {
   /** Server snippet with `<mark>` around the matched terms (RFC 8621 §5). */
@@ -17,12 +18,9 @@ export function SearchSnippetText({ snippet }: SearchSnippetTextProps) {
     <>
       {segments.map((segment, i) =>
         segment.marked ? (
-          <mark
-            key={i}
-            className="rounded-sm bg-warning-soft px-0.5 text-inherit"
-          >
+          <Mark key={i} className="px-0.5">
             {segment.text}
-          </mark>
+          </Mark>
         ) : (
           <React.Fragment key={i}>{segment.text}</React.Fragment>
         ),

@@ -23,3 +23,25 @@
 .xs-dock-window[data-placement="docked"] { border-end-start-radius: 0; border-end-end-radius: 0; }
 /* In the page under a conversation: a card, the popover's lighter shadow */
 .xs-dock-window[data-placement="inline"] { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); box-shadow: var(--xs-shadow-pop); }
+
+/* ---------- An avatar that is a selection checkbox (AvatarCheck) ----------
+ *   <button class="xs-avatar-check" role="checkbox" aria-checked> <span class="xs-avatar"> <span class="xs-avatar-check-mark"> */
+.xs-avatar-check { position: relative; display: inline-grid; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.xs-avatar-check:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-avatar-check-mark {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: 50%; background: var(--xs-c-primary); color: var(--xs-c-on-primary);
+  opacity: 0; transition: opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-avatar-check-mark .xs-ic { width: 16px; height: 16px; }
+.xs-avatar-check:hover > .xs-avatar-check-mark, .xs-avatar-check[aria-checked="true"] > .xs-avatar-check-mark { opacity: 1; }
+
+/* ---------- The "•••" that folds a quote in the composer (a DOM button the editor draws) ---------- */
+.xs-quote-toggle {
+  display: inline-block; margin-block: 4px; padding: 3px 12px;
+  border: 0; border-radius: var(--xs-r-badge); background: var(--xs-c-surface2); color: var(--xs-c-muted);
+  font: inherit; font-size: 11px; line-height: 1; letter-spacing: 2px; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-quote-toggle:hover { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-quote-toggle:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 /**
  * A conversation message's sender: the name, then the address in angle
@@ -36,9 +37,9 @@ export function SenderNameLine({ name, address, nameNode, addressNode, badge, cl
         {badge}
       </span>
       {showAddress && (
-        <span className="text-xs font-normal text-muted-foreground whitespace-nowrap leading-5" data-sender-address="">
+        <Text size="xs" tone="muted" weight="regular" className="whitespace-nowrap leading-5" data-sender-address="">
           &lt;{addressNode ?? address}&gt;
-        </span>
+        </Text>
       )}
     </span>
   );

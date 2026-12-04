@@ -6,6 +6,7 @@ import { useAccountPolicy } from "@/hooks/use-account-policy";
 import { useEmailStore } from "@/stores/email-store";
 import type { Mailbox } from "@/lib/jmap/types";
 import { TrashRecoveryLink } from "./trash-recovery-link";
+import { Text } from "@/components/ui/text";
 
 /**
  * Days the admin says the server keeps mail in this folder (Organisation >
@@ -30,10 +31,10 @@ export function RetentionNotice({ role, accountId }: { role: string | null | und
   const days = useRetentionDays(role, accountId);
   if (days <= 0) return null;
   return (
-    <div className="flex items-center gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground" data-testid="retention-notice">
-      <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 border-b px-4 py-1.5" data-testid="retention-notice">
+      <Clock className="xs-ic" data-size="xs" aria-hidden="true" />
       <span className="min-w-0">{t("line", { count: days })}</span>
-    </div>
+    </Text>
   );
 }
 

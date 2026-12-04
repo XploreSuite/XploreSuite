@@ -13,6 +13,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { resolveEmailBlobContext, useEmailStore, type EmailBlobContext } from "@/stores/email-store";
 import { ViewSourceDialog } from "./view-source-dialog";
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
 
 interface ConversationMessageMenuProps {
   email: Email;
@@ -58,21 +59,18 @@ export function ConversationMessageMenu({ email, blobSource, onPrint, className,
   if (!onPrint && !canViewSource && !hasExtra) return null;
   return (
     <>
-      <button
-        type="button"
+      <IconButton
+        variant="ghost"
+        size="icon"
         onClick={(e) => { e.stopPropagation(); menu.openContextMenuFrom(e.currentTarget, null, "end"); }}
-        title={t("more_actions")}
-        aria-label={t("more_actions")}
+        label={t("more_actions")}
         aria-haspopup="menu"
         aria-expanded={menu.contextMenu.isOpen}
         data-conversation-message-menu=""
-        className={cn(
-          "grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
-          className,
-        )}
+        className={cn("w-10 h-10", className)}
       >
-        <MoreVertical className={cn("w-5 h-5", iconClassName)} />
-      </button>
+        <MoreVertical className={cn("xs-ic", iconClassName)} data-tone="muted" data-size="lg" />
+      </IconButton>
       <ContextMenu ref={menu.menuRef} isOpen={menu.contextMenu.isOpen} position={menu.contextMenu.position} onClose={menu.closeContextMenu}>
         {onPrint && (
           <ContextMenuItem

@@ -1,9 +1,8 @@
 "use client";
 
 import type { ComponentProps, MouseEvent } from "react";
-import { Check } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { AvatarCheck } from "@/components/ui/avatar-check";
 
 type SelectableAvatarProps = ComponentProps<typeof Avatar> & {
   /** Whether the underlying message/thread is currently selected. */
@@ -31,32 +30,16 @@ export function SelectableAvatar({
   ...avatarProps
 }: SelectableAvatarProps) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={selectLabel}
+    <AvatarCheck
+      checked={checked}
+      label={selectLabel}
       onClick={(e) => {
         e.stopPropagation();
         onToggle(e);
       }}
-      className={cn(
-        "group/select relative shrink-0 rounded-full outline-none",
-        "",
-        className,
-      )}
+      className={className}
     >
       <Avatar {...avatarProps} />
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-0 flex items-center justify-center rounded-full",
-          "bg-primary text-primary-foreground transition-opacity duration-150",
-          checked ? "opacity-100" : "opacity-0 group-hover/select:opacity-100",
-        )}
-      >
-        <Check className="h-4 w-4" />
-      </span>
-    </button>
+    </AvatarCheck>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Email } from "@/lib/jmap/types";
 import type { EmailListBadge } from "@/lib/plugin-types";
 import { renderHooks } from "@/lib/plugin-hooks";
@@ -12,7 +12,8 @@ import { mailboxesInView, resolveUnstampedEmailAccountId, useEmailStore } from "
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/utils";
 import { iconForName } from "@/components/icons";
-import { TAG_GROUP_CLASS, TAG_LOZENGE_CLASS } from "./tag-badge";
+import { TAG_GROUP_CLASS } from "./tag-badge";
+import { Tag } from "@/components/ui/status-pill";
 
 // Badges plugins add to a message-list row through onEmailListItemRender.
 //
@@ -181,27 +182,22 @@ export function PluginRowBadges({ email, className }: { email: Email; className?
         // An icon-only badge is read out by its title.
         const iconOnly = !badge.label && !!Icon;
         return (
-          <span
+          <Tag
             key={badge.key}
             title={badge.title}
             role={iconOnly ? "img" : undefined}
             aria-label={iconOnly ? badge.title || badge.key : undefined}
             data-plugin-row-badge={badge.key}
-            className={cn(
-              TAG_LOZENGE_CLASS,
-              "max-w-[8rem] truncate border",
-              Icon && "gap-0.5",
-              !badge.color && "border-border bg-muted text-muted-foreground",
-            )}
-            style={badge.color ? {
-              color: badge.color,
-              borderColor: badge.color,
-              backgroundColor: `color-mix(in srgb, ${badge.color} 12%, transparent)`,
-            } : undefined}
+            // The plugin's colour is its data: a 12% tint behind text and outline in that colour.
+            tone={badge.color ? "swatch" : undefined}
+            swatch={badge.color ? `color-mix(in srgb, ${badge.color} 12%, transparent)` : undefined}
+            swatchText={badge.color}
+            style={badge.color ? ({ "--xs-swatch-border": badge.color } as CSSProperties) : undefined}
+            className="max-w-[8rem] truncate"
+            icon={Icon ? <Icon className="xs-ic" aria-hidden data-badge-icon={badge.icon} /> : undefined}
           >
-            {Icon && <Icon className="w-3 h-3 flex-shrink-0" aria-hidden data-badge-icon={badge.icon} />}
             {Icon ? (badge.label ? <span className="truncate">{badge.label}</span> : null) : badge.label}
-          </span>
+          </Tag>
         );
       })}
     </span>

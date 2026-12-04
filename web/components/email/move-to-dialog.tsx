@@ -76,7 +76,9 @@ export function MoveToDialog({ emails, mailboxes, selectedMailbox, heading, onCl
   });
   return (
     <Dialog isOpen={emails.length > 0} onClose={onClose} title={t("move_to_dialog")} bodyClassName="px-2" size="sm">
-      <div role="menu" aria-label={t("move_to_dialog")} className="max-h-[60vh] overflow-y-auto" data-testid="move-dialog">
+      {/* The scroll box is layout; the list is the shared menu's rows (MoveFolderList, ContextMenuItem). */}
+      <div className="max-h-[60vh] overflow-y-auto">
+      <div role="menu" aria-label={t("move_to_dialog")} data-testid="move-dialog">
         <MoveFolderList
           variant="dialog"
           alwaysFilter
@@ -86,6 +88,7 @@ export function MoveToDialog({ emails, mailboxes, selectedMailbox, heading, onCl
             onMove(mailboxId);
           }}
         />
+      </div>
       </div>
     </Dialog>
   );

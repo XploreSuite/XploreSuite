@@ -83,7 +83,10 @@ describe('plugin badges in message-list rows', () => {
 
     const badge = await screen.findByText('Encrypted');
     expect(badge).toHaveAttribute('title', 'Signed and encrypted');
-    expect(badge.style.borderColor).not.toBe('');
+    // The plugin's colour reaches the library Tag as data (custom properties), not as a look of the row's own.
+    const tag = badge.closest('[data-plugin-row-badge]') as HTMLElement;
+    expect(tag).toHaveAttribute('data-tone', 'swatch');
+    expect(tag.style.getPropertyValue('--xs-swatch-fg')).toBe('#2563eb');
     expect(handler).toHaveBeenCalledTimes(1);
     const [initial, ctx] = handler.mock.calls[0] as unknown as [unknown, { email: Record<string, unknown> }];
     expect(initial).toEqual([]);
