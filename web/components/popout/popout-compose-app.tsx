@@ -28,6 +28,7 @@ import { closePopoutWindow } from "@/lib/popout/window-role";
 import { hasDesktopWindows } from "@/lib/popout/support";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { composeOptionsFor, runBeforeCompose } from "@/lib/plugin-compose-gate";
 import { composerDataFromDraft, isRestorableDraft } from "@/lib/draft-composer-data";
 import { noteOpenDraft } from "@/lib/desktop/window-restore";
@@ -74,8 +75,8 @@ interface ReopenTarget {
 function SendStatus({ text, seconds, children }: { text: string; seconds?: number; children?: React.ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 text-center" data-testid="popout-sending" data-seconds={seconds}>
-      <Send className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-      <p role="status" className="text-sm text-foreground">{text}</p>
+      <Send className="xs-ic" data-size="lg" data-tone="muted" aria-hidden="true" />
+      <Text as="p" role="status" size="sm">{text}</Text>
       {children}
     </div>
   );

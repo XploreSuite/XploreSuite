@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Banner } from "@/components/ui/banner";
 import { ProEmailView } from "@/components/pro/pro-email-tab-body";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useDesktopWindowName } from "@/lib/desktop/window-name";
@@ -257,11 +258,11 @@ function PopoutMessage({ emailId, accountId, ownerAccountId, fromLink }: { email
   return (
     <>
       {moved && (
-        <div role="status" data-popout-moved="" data-window-top-row="" className="flex shrink-0 items-center border-b border-border bg-muted px-4 py-2 text-sm text-foreground">
+        <Banner variant="neutral" role="status" data-popout-moved="" data-window-top-row="" className="shrink-0">
           {movedTo
             ? t("message_moved_to", { folder: localizeMailboxName(movedTo.role, movedTo.name, (key) => tSidebar(`mailboxes.${key}`)) })
             : t("message_moved")}
-        </div>
+        </Banner>
       )}
       <ProEmailView
         emailId={emailId}

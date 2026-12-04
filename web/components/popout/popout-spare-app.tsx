@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AppSurface } from "@/components/ui/app-surface";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { withBasePath } from "@/lib/browser-navigation";
 import { PopoutComposeApp } from "./popout-compose-app";
@@ -39,7 +40,7 @@ export function PopoutSpareApp() {
     return stop;
   }, []);
 
-  if (!target) return <div data-popout-spare="" className="h-dvh bg-background" />;
+  if (!target) return <AppSurface surface="bg" data-popout-spare="" className="h-dvh" />;
   if (/\/popout\/compose\/?$/.test(target.pathname)) return <PopoutComposeApp />;
   return <PopoutMessageApp id={messageIdOf(target.pathname)} />;
 }

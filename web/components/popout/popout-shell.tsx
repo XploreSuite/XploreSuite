@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/text";
 import { useConfig } from "@/hooks/use-config";
 import { useAuthStore, SHARED_SESSION_ENDED_EVENT } from "@/stores/auth-store";
 import { withBasePath } from "@/lib/browser-navigation";
@@ -79,42 +83,50 @@ export function PopoutShell({ kind, accountId, children }: {
   );
 
   return (
-    <div data-popout-window={kind} data-popout-status={status} className="flex h-dvh flex-col overflow-hidden bg-background pt-[var(--app-top-inset)]">
+    <AppSurface data-popout-window={kind} data-popout-status={status} className="flex h-dvh flex-col overflow-hidden pt-[var(--app-top-inset)]">
       {status === "loading" && <PopoutSkeleton label={t("opening")} />}
       {status === "no-session" && kind === "message" && (
         <PopoutNotice title={t("session_ended_title")} body={t("session_ended_body")}>{actions}</PopoutNotice>
       )}
       {status === "no-session" && kind === "compose" && (
         // The window's top row: room for the window's controls, and no second close beside its own.
-        <div role="alert" data-popout-session-ended="" data-window-top-row="" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm text-foreground">
-          <span className="min-w-0 flex-1">{t("session_ended_title")}. {t("session_ended_body")}</span>
-          <Button onClick={() => window.location.replace(withBasePath("/"))}>{t("open_app")}</Button>
-          <Button variant="ghost" onClick={closePopoutWindow} data-own-window-close="">{t("close_window")}</Button>
-        </div>
+        <Banner
+          variant="neutral"
+          role="alert"
+          data-popout-session-ended=""
+          data-window-top-row=""
+          className="shrink-0 flex-wrap"
+          actions={<>
+            <Button size="sm" onClick={() => window.location.replace(withBasePath("/"))}>{t("open_app")}</Button>
+            <Button size="sm" variant="ghost" onClick={closePopoutWindow} data-own-window-close="">{t("close_window")}</Button>
+          </>}
+        >
+          {t("session_ended_title")}. {t("session_ended_body")}
+        </Banner>
       )}
       {/* One place in the tree, so a composer stays mounted, text and all, when the session ends. */}
       {(status === "ready" || (status === "no-session" && kind === "compose")) && children}
-    </div>
+    </AppSurface>
   );
 }
 
 export function PopoutSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="flex flex-1 flex-col gap-4 p-6" data-popout-skeleton="">
-      <div className="h-6 w-2/3 rounded bg-muted" />
-      <div className="h-4 w-1/3 rounded bg-muted" />
-      <div className="mt-4 h-4 w-full rounded bg-muted" />
-      <div className="h-4 w-5/6 rounded bg-muted" />
-      <div className="h-4 w-4/6 rounded bg-muted" />
-    </div>
+    <SkeletonGroup label={label} className="flex-1 p-6" data-popout-skeleton="">
+      <Skeleton shape="title" />
+      <Skeleton style={{ width: "33%" }} />
+      <Skeleton className="mt-4" />
+      <Skeleton style={{ width: "83%" }} />
+      <Skeleton style={{ width: "67%" }} />
+    </SkeletonGroup>
   );
 }
 
 export function PopoutNotice({ title, body, children }: { title: string; body?: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" data-popout-notice="">
-      <h1 className="text-lg font-semibold text-foreground">{title}</h1>
-      {body && <p className="max-w-md text-sm text-muted-foreground">{body}</p>}
+      <h1 className="xs-heading" data-level="3">{title}</h1>
+      {body && <Text as="p" size="sm" tone="muted" className="max-w-md">{body}</Text>}
       {children && <div className="mt-2 flex items-center gap-2">{children}</div>}
     </div>
   );

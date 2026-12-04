@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { AppSurface } from "@/components/ui/app-surface";
 import { EmailViewer } from "@/components/email/email-viewer";
 import { ErrorBoundary, EmailViewerErrorFallback } from "@/components/error";
 import { buildReplyContext } from "@/components/pro/pro-email-tab-body";
@@ -175,7 +176,7 @@ export function PopoutSavedMessage({ blobId, name, accountId, openCompose, onImp
   if (!email) return <PopoutSkeleton label={tWindows("opening")} />;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col bg-background" data-popout-saved-message="">
+    <AppSurface className="flex h-full min-h-0 w-full flex-1 flex-col" data-popout-saved-message="">
       <ErrorBoundary fallback={EmailViewerErrorFallback}>
         <EmailViewer
           email={email}
@@ -199,6 +200,6 @@ export function PopoutSavedMessage({ blobId, name, accountId, openCompose, onImp
           withListSelection={false}
         />
       </ErrorBoundary>
-    </div>
+    </AppSurface>
   );
 }
