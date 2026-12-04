@@ -91,7 +91,9 @@ function Group({ group, current, onSelect, Link }: { group: SidebarNavGroup; cur
           {group.items.map((it) => {
             const isCurrent = it.id === current;
             const n = it.count ?? 0;
-            const said = n > 0 ? (it.countLabel ?? (it.countTone === "unread" ? `${it.label}, ${n} unread` : `${it.label}, ${n}`)) : undefined;
+            // The name starts with the visible label and count, written as shown (WCAG 2.5.3): "Inbox, 12 unread".
+            const shown = n > 9999 ? "9999+" : n.toLocaleString("en-IN");
+            const said = n > 0 ? (it.countLabel ?? (it.countTone === "unread" ? `${it.label}, ${shown} unread` : `${it.label}, ${shown}`)) : undefined;
             const props = {
               className: "xs-sidenav-item",
               "data-id": it.id,
@@ -115,9 +117,13 @@ function Group({ group, current, onSelect, Link }: { group: SidebarNavGroup; cur
                 {it.swatch ? <span className="xs-sidenav-swatch" style={{ "--xs-swatch": it.swatch } as React.CSSProperties} aria-hidden="true" /> : it.icon}
                 <span className="xs-sidenav-lbl">{it.label}</span>
                 {n > 0 ? (
-                  <span className="xs-sidenav-count" data-tone={it.countTone === "unread" ? "unread" : undefined} aria-hidden="true">
-                    {n > 9999 ? "9999+" : n.toLocaleString("en-IN")}
-                  </span>
+                  <>
+                    {/* a word break between label and count, so the visible text reads "Inbox 12", not "Inbox12" */}
+                    {" "}
+                    <span className="xs-sidenav-count" data-tone={it.countTone === "unread" ? "unread" : undefined} aria-hidden="true">
+                      {shown}
+                    </span>
+                  </>
                 ) : null}
               </>
             );
