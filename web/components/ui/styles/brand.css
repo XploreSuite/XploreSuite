@@ -102,7 +102,7 @@ a.xs-logo[data-surface="top"]:focus-visible { outline-color: var(--xs-c-focus-to
 }
 .xs-tname > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xs-tname > .xs-ic { width: 16px; height: 16px; margin-inline-start: auto; color: var(--xs-c-on); stroke-width: 2.4; }
-.xs-tfont { font-size: 12px; color: var(--xs-c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xs-tfont { font-size: 12px; color: var(--xs-c-muted); overflow-wrap: anywhere; }
 .xs-tpick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .xs-tpick-label { font-size: calc(var(--xs-fs) - 1px); font-weight: 600; }
 .xs-tpick-lock {
