@@ -71,7 +71,7 @@ describe('the Done mark', () => {
     expect(mark.querySelector('span[aria-hidden="true"]')?.textContent).toBe('done');
     expect(mark).toHaveAttribute('title', 'marked_done');
     expect(screen.getByText('marked_done')).toHaveClass('sr-only');
-    expect(mark.className).toMatch(/(^|\s)text-success(\s|$)/);
+    expect(mark).toHaveAttribute('data-tone', 'ok');
   });
 
   it('shows nothing on an open message', () => {

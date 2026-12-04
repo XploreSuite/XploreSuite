@@ -6,12 +6,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/avatar";
-import { Check } from "@/components/icons";
+import { Text } from "@/components/ui/text";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { TeamRef } from "@/lib/team-mailboxes/team";
 import { MIN_DIRECTORY_SEARCH, searchDirectory, type TeamPerson } from "@/lib/team-mailboxes/names";
 import { useTeamPeople } from "@/hooks/use-team-people";
-import { cn } from "@/lib/utils";
 
 /** Typing pauses this long before the directory is searched. */
 export const DIRECTORY_SEARCH_DELAY_MS = 400;
@@ -199,7 +198,7 @@ export function AssignDialog({ isOpen, onClose, onSave, assigned, team, client }
         </>
       }
     >
-      <label htmlFor={searchId} className="block text-sm font-medium text-foreground mb-1.5">
+      <label htmlFor={searchId} className="xs-label mb-1.5 block">
         {t("search_label")}
       </label>
       <Input
@@ -220,13 +219,13 @@ export function AssignDialog({ isOpen, onClose, onSave, assigned, team, client }
         onKeyDown={onKeyDown}
       />
       {listed.length > 0 ? (
+        <div className="mt-3 max-h-[50vh] overflow-y-auto -mx-2">
         <ul
           ref={listRef}
           id={listId}
           role="listbox"
           aria-multiselectable="true"
           aria-label={t("people")}
-          className="mt-3 max-h-[50vh] overflow-y-auto -mx-2"
         >
           {listed.map((person, index) => {
             const me = person.id === people.selfId;
@@ -245,38 +244,28 @@ export function AssignDialog({ isOpen, onClose, onSave, assigned, team, client }
                 }}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => toggle(person)}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-2 py-2 min-h-11 cursor-pointer select-none",
-                  index === current ? "bg-muted" : ""
-                )}
+                className="xs-option min-h-11 gap-3 cursor-pointer select-none"
               >
                 <span aria-hidden="true" className="shrink-0"><Avatar name={label} email={person.email} size="sm" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="truncate text-sm font-medium text-foreground">{label}</span>
-                    {me && <span className="shrink-0 text-xs text-muted-foreground">({t("you")})</span>}
+                    <Text weight="medium" truncate>{label}</Text>
+                    {me && <Text size="xs" tone="muted" className="shrink-0">({t("you")})</Text>}
                   </span>
                   {person.email && person.email !== person.name && (
-                    <span className="block truncate text-xs text-muted-foreground">{person.email}</span>
+                    <Text size="xs" tone="muted" truncate className="block">{person.email}</Text>
                   )}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid h-5 w-5 shrink-0 place-items-center rounded border",
-                    on ? "border-primary bg-primary text-primary-foreground" : "border-border"
-                  )}
-                >
-                  {on && <Check className="h-3.5 w-3.5" />}
-                </span>
+                <span aria-hidden="true" className="xs-checkbox shrink-0" data-state={on ? "checked" : "unchecked"} />
               </li>
             );
           })}
         </ul>
+        </div>
       ) : (
-        <p role="status" className="mt-3 min-h-5 text-sm text-muted-foreground">
+        <Text as="p" role="status" tone="muted" className="mt-3 min-h-5">
           {searching ? null : t("no_one_found")}
-        </p>
+        </Text>
       )}
     </Dialog>
   );

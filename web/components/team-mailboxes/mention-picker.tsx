@@ -3,7 +3,6 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
 import { insertMention, mentionCandidates, mentionQueryAt, type MentionCandidate, type PickedMention } from '@/lib/team-mailboxes/mentions';
 
 /** People the @ list shows at most. */
@@ -90,32 +89,34 @@ export function useMentionPicker({ people, more = [], selfId, text, setText }: {
   };
 
   const list = open ? (
-    <ul
-      id={listId}
-      role="listbox"
-      aria-label={t('mention_list')}
-      className="absolute inset-x-2 bottom-full z-20 mb-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg"
-      data-team-mention-list=""
-    >
-      {candidates.map((person, i) => (
-        <li
-          key={person.id}
-          id={optionId(i)}
-          role="option"
-          aria-selected={i === current}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => pick(person)}
-          onMouseMove={() => { if (i !== current) setActive(i); }}
-          className={cn('flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5', i === current && 'bg-muted')}
-        >
-          <span aria-hidden="true" className="shrink-0"><Avatar name={person.name} email={person.email} size="sm" disableFavicon /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{person.name || person.email}</span>
-            {person.name && <span className="block truncate text-xs text-muted-foreground">{person.email}</span>}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="xs-listbox absolute inset-x-2 bottom-full z-20 mb-1 max-h-60 overflow-y-auto">
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={t('mention_list')}
+        data-team-mention-list=""
+      >
+        {candidates.map((person, i) => (
+          <li
+            key={person.id}
+            id={optionId(i)}
+            role="option"
+            aria-selected={i === current}
+            data-active={i === current ? '' : undefined}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => pick(person)}
+            onMouseMove={() => { if (i !== current) setActive(i); }}
+            className="xs-option min-h-11 cursor-pointer gap-3"
+          >
+            <span aria-hidden="true" className="shrink-0"><Avatar name={person.name} email={person.email} size="sm" disableFavicon /></span>
+            <span className="xs-option-text">
+              <span>{person.name || person.email}</span>
+              {person.name && <span className="xs-option-hint">{person.email}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   ) : null;
 
   /** After the note was saved: start over. */

@@ -43,16 +43,22 @@ function TeamRowBadgesInner({ email, context, className }: {
       <DoneMark keywords={email.keywords} className="ms-1.5 shrink-0 align-middle" />
       {info.count > 0 && (
         <span
-          className={cn('ms-1.5 inline-flex shrink-0 items-center gap-0.5 align-middle text-xs text-muted-foreground', className)}
+          className={cn('xs-text ms-1.5 inline-flex shrink-0 items-center gap-0.5 align-middle', className)}
+          data-size="xs"
+          data-tone="muted"
           title={label}
           aria-label={label}
           role="img"
           data-team-row-notes={info.count}
           data-team-row-unseen={info.unseen ? '' : undefined}
         >
-          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+          <MessageSquare className="xs-ic" data-size="xs" aria-hidden="true" />
           <span aria-hidden="true">{info.count}</span>
-          {info.unseen && <span className="ms-0.5 h-2 w-2 rounded-full bg-unread" aria-hidden="true" />}
+          {info.unseen && (
+            <svg className="xs-ic ms-0.5" data-tone="unread" viewBox="0 0 8 8" style={{ width: 8, height: 8 }} aria-hidden="true">
+              <circle cx="4" cy="4" r="4" fill="currentColor" stroke="none" />
+            </svg>
+          )}
         </span>
       )}
     </>

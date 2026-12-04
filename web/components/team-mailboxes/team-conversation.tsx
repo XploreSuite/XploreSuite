@@ -16,6 +16,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useTranslations } from 'next-intl';
 import type { Email } from '@/lib/jmap/types';
 import { StickyNote, RotateCcw } from '@/components/icons';
+import { AvatarFace } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { toast } from '@/stores/toast-store';
 import { toastWithUndo } from '@/lib/email-action-toast';
 import { noteKeyFor, type NoteEntry } from '@/lib/team-mailboxes/note-format';
@@ -301,16 +304,17 @@ export function NotesSummaryLine({ className }: { className?: string }) {
     el?.focus({ preventScroll: true });
   };
   return (
-    <button
-      type="button"
+    <Button
+      variant="quiet"
+      size="sm"
       onClick={onClick}
-      className={className ?? 'flex w-full min-w-0 items-center gap-1.5 px-4 py-1.5 text-start text-xs text-muted-foreground hover:text-foreground desk:px-6'}
+      className={className ?? 'w-full min-w-0 justify-start px-4 desk:px-6'}
+      leadingIcon={<StickyNote className="xs-ic" data-size="xs" aria-hidden="true" />}
       data-team-notes-summary=""
     >
-      <StickyNote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span className="shrink-0 font-medium">{t('summary_count', { count: written.length })}</span>
-      {latest.text ? <span className="min-w-0 truncate" dir="auto">· {t('summary_latest', { name: displayName(latest.author), text: latest.text })}</span> : null}
-    </button>
+      <Text size="xs" weight="medium" className="shrink-0">{t('summary_count', { count: written.length })}</Text>
+      {latest.text ? <Text size="xs" tone="muted" truncate dir="auto">· {t('summary_latest', { name: displayName(latest.author), text: latest.text })}</Text> : null}
+    </Button>
   );
 }
 
@@ -403,28 +407,25 @@ export function TeamNoteArea({ className, messages, docked = false }: { classNam
     <div ref={areaRef} className={className ?? (docked ? 'pb-2' : 'px-4 pb-4 pt-2 desk:px-6')} data-team-note-area="" data-docked={docked ? '' : undefined}>
       <span className="sr-only" role="status" aria-live="polite">{value.announcement}</span>
       {loadFailed && (
-        <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="alert">
+        <Text as="p" tone="muted" className="mb-2 flex flex-wrap items-center gap-2" role="alert">
           {t('load_failed')}
-          <button type="button" className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-2 hover:underline" onClick={() => {
+          <Button variant="link" size="sm" leadingIcon={<RotateCcw className="xs-ic" data-size="xs" />} onClick={() => {
             if (team.status === 'error') void reloadTeam(key);
             else void retryConversation(key, messages, conversationKeys(messages, value.context.ref.accountId).keys);
           }}>
-            <RotateCcw className="h-3.5 w-3.5" />
             {t('retry')}
-          </button>
-        </p>
+          </Button>
+        </Text>
       )}
       {readOnly ? (
         // Reading only: no note line anywhere; one sentence where notes are.
-        hasWritten ? <p className="text-sm text-muted-foreground" role="status">{t('read_only_member')}</p> : null
+        hasWritten ? <Text as="p" tone="muted" role="status">{t('read_only_member')}</Text> : null
       ) : offline ? (
-        <p className="text-sm text-muted-foreground" role="status">{t('offline')}</p>
+        <Text as="p" tone="muted" role="status">{t('offline')}</Text>
       ) : (
         <div className="flex items-start" style={{ gap: 'var(--density-item-gap, 0.75rem)' }}>
           {/* Where the reply box has the user's picture: the note's mark. */}
-          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-note-border bg-note text-note-foreground">
-            <StickyNote className="h-4 w-4" />
-          </span>
+          <AvatarFace aria-hidden="true" size="md" className="shrink-0" glyph={<StickyNote className="xs-ic" data-size="sm" />} />
           <div className="min-w-0 flex-1">
             <NoteField
               ref={field}

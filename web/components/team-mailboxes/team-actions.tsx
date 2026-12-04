@@ -14,8 +14,10 @@ import { useTranslations } from 'next-intl';
 import { create } from 'zustand';
 import type { Email } from '@/lib/jmap/types';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
-import { Check, CheckCircle, RotateCcw, UserCheck, UserMinus, UserPlus, X } from '@/components/icons';
+import { Check, CheckCircle, RotateCcw, UserCheck, UserMinus, UserPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { useTeamPeople } from '@/hooks/use-team-people';
 import { shortName } from '@/lib/team-mailboxes/names';
 import { cn } from '@/lib/utils';
@@ -244,57 +246,53 @@ export function TeamAssigneeLine({ email, className }: { email: ActionEmail | nu
         const short = id === selfId ? t('chip_me') : person && (person.name || person.email) ? shortName(person) : t('chip_assigned');
         const removeLabel = id === selfId ? t('unassign_me') : t('remove_assignee', { name: full });
         return (
-          <span
-            key={id}
-            className="inline-flex max-w-[12rem] items-center gap-1.5 rounded-full border border-border bg-muted/60 py-0.5 ps-0.5 pe-1 text-xs text-foreground"
-            title={full}
-            data-team-assignee={id}
-          >
-            <span aria-hidden="true" className="shrink-0"><Avatar name={person?.name || person?.email || id} email={person?.email ?? ''} size="sm" className="h-5 w-5 text-[0.55rem]" disableFavicon /></span>
-            <span className="truncate">{short}</span>
-            {writable && (
-              <button
-                type="button"
-                className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                aria-label={removeLabel}
-                title={removeLabel}
-                onClick={() => go(() => unassignPerson(context.ref.key, target, id))}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </span>
+          writable ? (
+            <Chip
+              key={id}
+              className="max-w-[12rem]"
+              title={full}
+              data-team-assignee={id}
+              icon={<span aria-hidden="true" className="shrink-0"><Avatar name={person?.name || person?.email || id} email={person?.email ?? ''} size="xs" disableFavicon /></span>}
+              onRemove={() => go(() => unassignPerson(context.ref.key, target, id))}
+              removeLabel={removeLabel}
+            >
+              <span className="truncate">{short}</span>
+            </Chip>
+          ) : (
+            <Chip
+              key={id}
+              className="max-w-[12rem]"
+              title={full}
+              data-team-assignee={id}
+              icon={<span aria-hidden="true" className="shrink-0"><Avatar name={person?.name || person?.email || id} email={person?.email ?? ''} size="xs" disableFavicon /></span>}
+            >
+              <span className="truncate">{short}</span>
+            </Chip>
+          )
         );
       })}
       {writable && (
-        <button
-          type="button"
-          className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-xs text-muted-foreground hover:border-solid hover:text-foreground"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => useAssignRequest.setState({ request: { context, email } })}
           data-testid="team-line-assign"
+          leadingIcon={<UserPlus className="xs-ic" />}
         >
-          <UserPlus className="h-3.5 w-3.5" />
           {t('add_assignee')}
-        </button>
+        </Button>
       )}
       {(writable || done) && (
-        <button
-          type="button"
-          aria-pressed={done}
+        <Chip
+          selected={done}
           disabled={!writable}
           title={done ? t('reopen') : t('mark_done')}
-          className={cn(
-            'inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs disabled:cursor-default',
-            done
-              ? 'border-success/40 bg-success/10 text-success'
-              : 'border-border text-muted-foreground hover:text-foreground',
-          )}
+          icon={<Check className="xs-ic" />}
           onClick={() => go(() => (done ? reopen(context.ref.key, target) : markDone(context.ref.key, target)))}
           data-testid="team-line-done"
         >
-          <Check className="h-3.5 w-3.5" />
           {t('done')}
-        </button>
+        </Chip>
       )}
     </div>
   );

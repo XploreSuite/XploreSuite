@@ -3,6 +3,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Avatar } from '@/components/ui/avatar';
 import { LinkifiedText } from '@/components/ui/linkified-text';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
 import { Lock, RotateCcw, Trash2 } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { NoteEntry } from '@/lib/team-mailboxes/note-format';
@@ -46,10 +50,8 @@ export function NoteCard({ note, onDelete, highlighted }: NoteCardProps) {
   const time = noteTime(note.at, locale);
   return (
     <li
-      className={cn(
-        'flex gap-3 rounded-lg border border-note-border bg-note text-note-foreground px-3 py-2.5',
-        highlighted && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
-      )}
+      className="xs-note flex gap-3 px-3 py-2.5"
+      data-highlighted={highlighted ? '' : undefined}
       aria-label={t('note_from', { name, time })}
       data-team-note={note.id}
       tabIndex={-1}
@@ -57,25 +59,19 @@ export function NoteCard({ note, onDelete, highlighted }: NoteCardProps) {
       <Avatar name={name} email={note.author.email} size="sm" disableFavicon className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          <span className="truncate text-sm font-semibold">{name}</span>
-          <time className="shrink-0 text-xs opacity-75" dateTime={new Date(note.at).toISOString()} title={fullTime(note.at, locale)}>{time}</time>
+          <Text weight="semibold" truncate>{name}</Text>
+          <Text size="xs" tone="muted" className="shrink-0"><time dateTime={new Date(note.at).toISOString()} title={fullTime(note.at, locale)}>{time}</time></Text>
         </div>
-        <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words text-sm">
+        <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words">
           {note.text === undefined
-            ? <span className="inline-block h-3 w-40 max-w-full animate-pulse rounded bg-note-foreground/15 align-middle" aria-hidden="true" />
+            ? <Skeleton className="inline-block h-3 w-40 max-w-full align-middle" />
             : <LinkifiedText text={note.text} />}
         </p>
       </div>
       {onDelete && (
-        <button
-          type="button"
-          onClick={onDelete}
-          className="-me-1 -mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md opacity-70 hover:bg-note-foreground/10 hover:opacity-100 focus-visible:opacity-100"
-          aria-label={t('delete')}
-          title={t('delete')}
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <IconButton label={t('delete')} onClick={onDelete} className="-me-1 -mt-0.5 shrink-0">
+          <Trash2 className="xs-ic" />
+        </IconButton>
       )}
     </li>
   );
@@ -95,30 +91,30 @@ export function PendingNoteCard({ pending, author, onRetry, onEdit }: {
   const failed = pending.status === 'error';
   return (
     <li
-      className={cn('flex gap-3 rounded-lg border bg-note text-note-foreground px-3 py-2.5', failed ? 'border-destructive' : 'border-note-border opacity-80')}
+      className={cn('xs-note flex gap-3 px-3 py-2.5', !failed && 'opacity-80')}
+      data-state={failed ? 'error' : undefined}
       aria-label={t('note_from', { name, time: failed ? t('save_failed') : t('sending') })}
       data-team-note-pending={pending.localId}
     >
       <Avatar name={name} email={author.email} size="sm" disableFavicon className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          <span className="truncate text-sm font-semibold">{name}</span>
-          <span className="shrink-0 text-xs opacity-75">{failed ? null : t('sending')}</span>
+          <Text weight="semibold" truncate>{name}</Text>
+          <Text size="xs" tone="muted" className="shrink-0">{failed ? null : t('sending')}</Text>
         </div>
-        <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words text-sm">{pending.text}</p>
+        <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words">{pending.text}</p>
         {failed && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" role="alert">
-            <span className="text-destructive">{pending.error === 'overQuota' ? t('full') : pending.error === 'forbidden' ? t('read_only') : pending.error === 'offline' ? t('offline') : t('save_failed')}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-2" role="alert">
+            <Text tone="bad">{pending.error === 'overQuota' ? t('full') : pending.error === 'forbidden' ? t('read_only') : pending.error === 'offline' ? t('offline') : t('save_failed')}</Text>
             {pending.error !== 'forbidden' && pending.error !== 'overQuota' && (
-              <button type="button" onClick={onRetry} className="inline-flex items-center gap-1 rounded-md border border-note-border px-2 py-1 font-medium hover:bg-note-foreground/10">
-                <RotateCcw className="h-3.5 w-3.5" />
+              <Button variant="secondary" size="sm" onClick={onRetry} leadingIcon={<RotateCcw className="xs-ic" />}>
                 {t('retry')}
-              </button>
+              </Button>
             )}
             {onEdit && (
-              <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 rounded-md border border-note-border px-2 py-1 font-medium hover:bg-note-foreground/10">
+              <Button variant="secondary" size="sm" onClick={onEdit}>
                 {tCommon('edit')}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -145,10 +141,10 @@ export function TimelineLine({ note, nameOf }: { note: NoteEntry; nameOf: (princ
       : note.kind === 'done' ? t('timeline_done', { name })
         : t('timeline_reopened', { name });
   return (
-    <li className="flex items-center justify-center gap-2 px-2 py-1 text-center text-xs text-muted-foreground" data-team-timeline={note.id}>
+    <Text as="li" size="xs" tone="muted" className="flex items-center justify-center gap-2 px-2 py-1 text-center" data-team-timeline={note.id}>
       <span>{text}</span>
       <time className="opacity-75" dateTime={new Date(note.at).toISOString()} title={fullTime(note.at, locale)}>· {noteTime(note.at, locale)}</time>
-    </li>
+    </Text>
   );
 }
 
@@ -156,9 +152,9 @@ export function TimelineLine({ note, nameOf }: { note: NoteEntry; nameOf: (princ
 export function TeamOnlyLine() {
   const t = useTranslations('team_mailboxes');
   return (
-    <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" data-team-only="">
-      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <Text as="p" size="xs" tone="muted" className="flex items-center gap-1.5 px-1" data-team-only="">
+      <Lock className="xs-ic" data-size="xs" aria-hidden="true" />
       {t('team_only')}
-    </p>
+    </Text>
   );
 }

@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Check, User } from "@/components/icons";
-import { TAG_LOZENGE_CLASS } from "@/components/email/tag-badge";
+import { Badge } from "@/components/ui/badge";
+import { Tag } from "@/components/ui/status-pill";
 import { assigneesOf, isDone, type Keywords } from "@/lib/team-mailboxes/keywords";
 import { shortName, type TeamPeople } from "@/lib/team-mailboxes/names";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ export interface AssigneeChipProps {
   className?: string;
 }
 
-const CHIP_CLASS = cn(TAG_LOZENGE_CLASS, "max-w-[8rem] gap-0.5 border");
+const CHIP_CLASS = "max-w-[8rem] min-w-0";
 
 /**
  * Who a team message is assigned to, on its row: "Me", the assignee's first
@@ -61,15 +62,15 @@ export function AssigneeChip({ keywords, people, className }: AssigneeChipProps)
   }
 
   return (
-    <span
+    <Tag
       title={title}
       data-testid="team-assignee-chip"
-      className={cn(CHIP_CLASS, "border-border bg-muted text-muted-foreground", className)}
+      className={cn(CHIP_CLASS, className)}
+      icon={<User className="xs-ic" aria-hidden />}
     >
-      <User className="w-3 h-3 flex-shrink-0" aria-hidden />
       <span className="truncate" aria-hidden="true">{label}</span>
       <span className="sr-only">{title}</span>
-    </span>
+    </Tag>
   );
 }
 
@@ -79,15 +80,15 @@ export function DoneMark({ keywords, className }: { keywords: Keywords; classNam
   if (!isDone(keywords)) return null;
   const title = t("marked_done");
   return (
-    <span
+    <Badge
+      variant="success"
       title={title}
       data-testid="team-done-mark"
-      // XploreSuite: text-success is the theme's status text shade (--xs-c-ok-fg), readable as small text in both modes.
-      className={cn(CHIP_CLASS, "border-success/40 bg-success/10 text-success", className)}
+      className={cn(CHIP_CLASS, className)}
     >
-      <Check className="w-3 h-3 flex-shrink-0" aria-hidden />
+      <Check className="xs-ic" aria-hidden />
       <span className="truncate" aria-hidden="true">{t("done")}</span>
       <span className="sr-only">{title}</span>
-    </span>
+    </Badge>
   );
 }
