@@ -39,6 +39,9 @@
 
 /* Floating action button: an extended primary button over a list's end corner that folds to its icon. */
 .xs-btn.xs-mailapp-fab {
+  /* Floats over the end corner of the pane it is placed in (.xs-btn's position: relative would win over a
+   * screen's utility, so the place is here); z 30 keeps it under a drawer's scrim (40). */
+  position: absolute; inset-block-end: 16px; inset-inline-end: 16px; z-index: 30;
   height: 48px; min-height: 48px; min-width: 48px;
   padding-block: 0; padding-inline: 16px 20px;
   gap: 8px;
@@ -53,8 +56,8 @@
 .xs-btn.xs-mailapp-fab[data-size="lg"] { height: 56px; min-height: 56px; min-width: 56px; padding-inline: 20px; gap: 12px; }
 .xs-btn.xs-mailapp-fab[data-folded] { padding-inline: 0; gap: 0; width: 48px; }
 .xs-btn.xs-mailapp-fab[data-size="lg"][data-folded] { width: 56px; }
-.xs-mailapp-fab > .xs-ic { width: 20px; height: 20px; }
-.xs-mailapp-fab[data-size="lg"] > .xs-ic { width: 24px; height: 24px; }
+.xs-btn.xs-mailapp-fab > .xs-ic { width: 20px; height: 20px; }
+.xs-btn.xs-mailapp-fab[data-size="lg"] > .xs-ic { width: 24px; height: 24px; }
 
 /* Skip link: off screen until it has the keyboard focus, then a small card at the window's start corner. */
 .xs-mailapp-skip {
