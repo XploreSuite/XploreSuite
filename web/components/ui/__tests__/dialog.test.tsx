@@ -111,6 +111,53 @@ describe('Dialog', () => {
   });
 });
 
+describe('Dialog body that scrolls', () => {
+  // jsdom has no layout: give dialog bodies a height and a content height
+  function stubBodySize(scrollHeight: number, clientHeight: number) {
+    const sh = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('xs-dialog-body') ? scrollHeight : 0;
+    });
+    const ch = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('xs-dialog-body') ? clientHeight : 0;
+    });
+    return () => {
+      sh.mockRestore();
+      ch.mockRestore();
+    };
+  }
+
+  it('is a Tab stop named by the title while its text overflows (keyboard scrolling)', () => {
+    const restore = stubBodySize(400, 160);
+    try {
+      render(
+        <Dialog isOpen onClose={() => {}} title="Purchase order PO-0412">
+          <p>Cardamom, 8 mm bold · 500 kg · ₹10,50,000</p>
+        </Dialog>,
+      );
+      const body = screen.getByRole('region', { name: 'Purchase order PO-0412' });
+      expect(body).toHaveClass('xs-dialog-body');
+      expect(body.tabIndex).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('stays out of the Tab order when its content fits', () => {
+    const restore = stubBodySize(120, 160);
+    try {
+      render(
+        <Dialog isOpen onClose={() => {}} title="Rename">
+          <p>Short</p>
+        </Dialog>,
+      );
+      expect(screen.queryByRole('region')).toBeNull();
+      expect(document.querySelector('.xs-dialog-body')).not.toHaveAttribute('tabindex');
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe('ConfirmDialog on the Dialog shell', () => {
   it('keeps its alertdialog markup and has no close X', () => {
     render(

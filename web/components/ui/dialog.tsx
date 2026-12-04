@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useId, useRef, type ReactNode, type RefObject, type FormEvent } from "react";
+import { forwardRef, useEffect, useId, useRef, useState, type ReactNode, type RefObject, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
@@ -229,6 +229,46 @@ export interface DialogPanelProps {
  * shadow, --xs-pad-lg around, the title in the display face at --xs-fs + 4px, the buttons at the end.
  * Dialog draws it over a scrim with the focus trapped; on its own it is the card drawn in place.
  */
+/**
+ * A body that scrolls must be reachable by keyboard (WCAG 2.1.1; axe scrollable-region-focusable), or
+ * text below the fold can't be read without a mouse when nothing in it takes focus. While its content
+ * overflows, the body is a Tab stop, a region named by the dialog's title, so the arrow keys and Page
+ * Up/Down scroll it; a body that fits stays out of the Tab order. Re-measured when the body or any of
+ * its children changes size, and when its content changes.
+ */
+function useScrollableBody(titleId: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    const watchChildren = () => {
+      if (!ro) return;
+      ro.disconnect();
+      ro.observe(el);
+      for (const child of Array.from(el.children)) ro.observe(child);
+    };
+    const mo =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            watchChildren();
+            check();
+          })
+        : null;
+    watchChildren();
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    check();
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+    };
+  }, []);
+  const scrollStop = overflows ? ({ tabIndex: 0, role: "region", "aria-labelledby": titleId } as const) : null;
+  return { ref, scrollStop };
+}
+
 export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function DialogPanel(
   {
     title,
@@ -257,6 +297,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   const ownId = useId();
   const titleId = titleIdProp ?? `${ownId}-title`;
   const descriptionId = descriptionIdProp ?? `${ownId}-description`;
+  const { ref: bodyRef, scrollStop } = useScrollableBody(titleId);
 
   // In a window of its own the header is where the window is moved from.
   const heading = (
@@ -279,7 +320,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   // body scrolls under it. The spacing is the same either way.
   const body = icon ? (
     <>
-      <div className={cn("xs-dialog-body", "p-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>
+      <div ref={bodyRef} {...scrollStop} className={cn("xs-dialog-body", "p-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>
         <div className="xs-dialog-iconrow">
           {icon}
           <div className="xs-dialog-col">
@@ -293,7 +334,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   ) : (
     <>
       <div className={cn("xs-dialog-head", PAD, "pt-(--xs-pad-lg)")}>{heading}</div>
-      <div className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
+      <div ref={bodyRef} {...scrollStop} className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
       {footerRow}
     </>
   );
