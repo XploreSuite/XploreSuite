@@ -404,10 +404,14 @@ describe('composer-options-menu and composer-toolbar-actions', () => {
     render(<EmailComposer initialData={DRAFT} onClose={vi.fn()} />);
     const button = screen.getByRole('button', { name: 'Assistant' });
     expect(button).toHaveAttribute('title', 'Assistant (Alt+A)');
-    expect(button.className).toContain('h-9');
-    // In the bar only when it is wide enough next to the app's own buttons...
-    expect(button.className).toMatch(/(^|\s)hidden(\s|$)/);
-    expect(button.className).toContain('@[44rem]/composer-bar:inline-flex');
+    // The library button at the bar's size, as Attach is.
+    expect(button).toHaveClass('xs-btn');
+    expect(button).toHaveAttribute('data-size', 'md');
+    // In the bar only when it is wide enough next to the app's own buttons (its wrapper hides it:
+    // a display utility never wins over the library button's own)...
+    const slot = button.parentElement!;
+    expect(slot.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(slot.className).toContain('@[44rem]/composer-bar:inline-flex');
     let bar: HTMLElement | null = button;
     while (bar && !bar.classList.contains('@container/composer-bar')) bar = bar.parentElement;
     expect(bar).not.toBeNull();
