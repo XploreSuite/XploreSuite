@@ -147,6 +147,14 @@ button.xs-chip:active:not(:disabled) { transform: scale(var(--xs-press-scale)); 
 .xs-row[data-leading] .xs-row-end { grid-column: 4; }
 .xs-row[data-leading] :is(.xs-row-subj, .xs-row-snip) { grid-column: 3 / 5; }
 .xs-row[data-unread] :is(.xs-row-from, .xs-row-subj) { font-weight: 700; }
+/* A row whose parts the screen lays out itself (a message of an unfolded conversation, a column row):
+ * the row's look (fill, hover, selection, focus ring, unread weight, press) without the three-line grid.
+ * The dot, from, time and snippet parts keep their look; data-pressed (long press) and data-dragging. */
+.xs-row[data-layout="free"] { display: block; }
+.xs-row[data-layout="free"] .xs-row-dot { display: inline-block; flex: none; vertical-align: middle; }
+.xs-row[data-layout="free"] :is(.xs-row-from, .xs-row-snip, .xs-row-subj) { display: block; }
+.xs-row[data-layout="free"][data-pressed] { background: var(--xs-c-hover); transform: scale(var(--xs-press-row)); }
+.xs-row[data-layout="free"][data-dragging] { opacity: 0.5; }
 
 /* ---------------------------------------------------------------- table (.tw table th td .num) */
 .xs-table-wrap {

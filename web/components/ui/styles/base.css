@@ -48,6 +48,14 @@
 .xs-ic[data-size="sm"] { width: 16px; height: 16px; }
 .xs-ic[data-size="xs"] { width: 14px; height: 14px; }
 .xs-ic[data-size="lg"] { width: 20px; height: 20px; }
+/* Icon tones: a status glyph in a row or a header (starred, scheduled, replied). data-fill fills the glyph (a set star). */
+.xs-ic[data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-ic[data-tone="primary"] { color: var(--xs-c-link); }
+.xs-ic[data-tone="warn"] { color: var(--xs-c-warn-fg); }
+.xs-ic[data-tone="ok"] { color: var(--xs-c-ok-fg); }
+.xs-ic[data-tone="bad"] { color: var(--xs-c-bad-fg); }
+.xs-ic[data-tone="unread"] { color: var(--xs-c-unread); }
+.xs-ic[data-fill] { fill: currentColor; }
 :dir(rtl) .xs-ic[data-flip-rtl] { transform: scaleX(-1); }
 
 /* Visually hidden, still read by screen readers */
