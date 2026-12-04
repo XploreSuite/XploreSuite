@@ -1,3 +1,238 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * XploreSuite component library: the message reader (the mock's .read pane: subject, sender line, notices,
- * attachment tiles and chips, the phone's bottom bar and More panel). See base.css for the conventions. */
+ * attachment tiles and chips, the phone's bottom bar and More panel). See base.css for the conventions.
+ *
+ *   <div class="xs-reader">                                   the pane: surface, text colour
+ *   <div class="xs-reader-band" data-edge="bottom|top|both">  a row of the pane (toolbar, subject, sender, strips)
+ *   <h2 class="xs-reader-subject" [data-style="plain"]>       the mock's .h2
+ *   <div class="xs-reader-scroll" [data-ground="sunken"]>      the scrolling content
+ *   <div class="xs-reader-card">                               the reading card (Settings > Reading)
+ *   <div class="xs-reader-body" data-canvas="app|light|none">  where the mail body is drawn
+ *   <aside class="xs-reader-side" [data-overlay]>              contact and plugin side panels
+ *   <div class="xs-reader-empty">                               no message open
+ *   <div class="xs-reader-notices"> <div class="xs-reader-notice" data-tone="info|warn|bad|ok">
+ *   <nav class="xs-reader-dock"> <button class="xs-reader-dock-btn" [data-tone="primary"]>
+ *   <div class="xs-reader-more" role="menu" data-open="true|false" [data-animate]>
+ *   <button class="xs-reader-avatar-btn">  <button class="xs-reader-fold">  <svg class="xs-reader-star" [data-on]>
+ *   <div class="xs-att"> <button class="xs-att-open"> <span class="xs-att-thumb">   <button class="xs-att" data-more>
+ *   <span class="xs-att-chip [xs-att-chip-pill]"> <span class="xs-att-chip-badge">   <svg class="xs-ftype-pdf"> */
+
+/* ---------------------------------------------------------------- pane and its bands */
+.xs-reader { background: var(--xs-c-surface); color: var(--xs-c-text); }
+.xs-reader-band { background: var(--xs-c-surface); }
+.xs-reader-band[data-edge="bottom"] { border-bottom: 1px solid var(--xs-c-border); }
+.xs-reader-band[data-edge="top"] { border-top: 1px solid var(--xs-c-border); }
+.xs-reader-band[data-edge="both"] { border-top: 1px solid var(--xs-c-border); border-bottom: 1px solid var(--xs-c-border); }
+/* a message of a conversation is focusable by a click (print knows which one); a click draws no ring */
+.xs-reader-band[tabindex="-1"]:focus { outline: none; }
+
+/* the mock's .h2: the display font, the theme's heading weight, body + 6px */
+.xs-reader-subject {
+  margin: 0;
+  font-family: var(--xs-font-display); font-weight: var(--xs-h-weight);
+  font-size: calc(var(--xs-fs) + 6px); line-height: 1.25; letter-spacing: -0.01em;
+  color: var(--xs-c-text); overflow-wrap: anywhere;
+}
+/* plain: the conversation layout's lighter subject (body font, regular weight) */
+.xs-reader-subject[data-style="plain"] { font-family: var(--xs-font-ui); font-weight: 400; font-size: calc(var(--xs-fs) + 8px); line-height: 1.27; letter-spacing: 0; }
+
+.xs-reader-scroll { background: var(--xs-c-surface); }
+.xs-reader-scroll[data-ground="sunken"] { background: var(--xs-c-surface2); }
+
+.xs-reader-card {
+  background: var(--xs-c-surface);
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card);
+  /* the app's older page colour inside the card is the card's, so a dark mail's canvas matches it */
+  --color-background: var(--xs-c-surface);
+}
+
+/* the mail body's ground: the app surface; light: a light mail kept light in a dark theme (the
+ * host's .email-content-light sets the light colours, re-read here); none: the mail paints itself */
+.xs-reader-body { background: var(--xs-c-surface); }
+.xs-reader-body[data-canvas="light"] {
+  --xs-c-surface: var(--color-background);
+  --xs-c-text: var(--color-foreground);
+  --xs-c-muted: var(--color-muted-foreground);
+  --xs-c-border: var(--color-border);
+  background: var(--color-background); color: var(--color-foreground);
+}
+.xs-reader-body[data-canvas="none"] { background: transparent; }
+
+/* side panels (contact, plugins): the surface, a hairline on the inline-start edge */
+.xs-reader-side { background: var(--xs-c-surface); color: var(--xs-c-text); border-inline-start: 1px solid var(--xs-c-border); }
+.xs-reader-side[data-overlay] { box-shadow: var(--xs-shadow-pop); }
+.xs-reader-side[data-enter] { animation: xs-view-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+
+/* no message open: the second surface */
+.xs-reader-empty { background: var(--xs-c-surface2); }
+
+/* ---------------------------------------------------------------- notices (remote content, sender check, receipts) */
+.xs-reader-notices { background: var(--xs-c-surface2); border-bottom: 1px solid var(--xs-c-border); }
+.xs-reader-notice { display: flex; align-items: flex-start; gap: 12px; padding-block: 4px; min-width: 0; }
+.xs-reader-notice-ic {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--xs-c-sel); color: var(--xs-c-link);
+}
+.xs-reader-notice-ic > svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+.xs-reader-notice[data-tone="warn"] .xs-reader-notice-ic { background: var(--xs-c-warn-bg); color: var(--xs-c-warn-fg); }
+.xs-reader-notice[data-tone="bad"] .xs-reader-notice-ic { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-reader-notice[data-tone="ok"] .xs-reader-notice-ic { background: var(--xs-c-ok-bg); color: var(--xs-c-ok-fg); }
+.xs-reader-notice-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.xs-reader-notice-label { font-size: 12px; font-weight: 600; color: var(--xs-c-muted); letter-spacing: var(--xs-th-track); text-transform: var(--xs-th-case); }
+.xs-reader-notice-title { font-size: calc(var(--xs-fs) - 1px); font-weight: 500; color: var(--xs-c-text); overflow-wrap: anywhere; }
+.xs-reader-notice-desc { font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-muted); overflow-wrap: anywhere; }
+.xs-reader-notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- sender line parts */
+/* the sender's picture opens the contact panel: a ring on hover, the focus ring on keyboard */
+.xs-reader-avatar-btn {
+  position: relative; display: inline-flex; flex: none; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer;
+  transition: box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-reader-avatar-btn:hover { box-shadow: 0 0 0 2px var(--xs-c-sel); }
+.xs-reader-avatar-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* the star: muted when off, the warning colour filled when on */
+.xs-reader-star { color: var(--xs-c-muted); fill: none; transition: color var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-reader-star[data-on] { color: var(--xs-c-warn-fg); fill: currentColor; }
+
+/* a toolbar button's label: under the icon in small type on a phone, the button's size from 640px */
+.xs-reader-tb-label { font-size: calc(var(--xs-fs) - 3px); line-height: 1.2; }
+@media (min-width: 640px) { .xs-reader-tb-label { font-size: inherit; line-height: inherit; } }
+
+/* a folded message of a conversation: the whole row opens it */
+.xs-reader-fold {
+  display: flex; width: 100%; padding: 0; margin: 0; border: 0; border-top: 1px solid var(--xs-c-border);
+  background: var(--xs-c-surface); color: var(--xs-c-text); font: inherit; text-align: start; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-reader-fold:hover { background: var(--xs-c-hover); }
+.xs-reader-fold:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+
+/* ---------------------------------------------------------------- the phone's bottom bar */
+.xs-reader-dock { background: var(--xs-c-surface); border-top: 1px solid var(--xs-c-border); }
+.xs-reader-dock-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 44px; min-width: 0; padding: 8px 4px; border: 0; background: transparent;
+  color: var(--xs-c-muted); font: inherit; font-size: calc(var(--xs-fs) - 3px); font-weight: 500; line-height: 1.2;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-reader-dock-btn > svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+.xs-reader-dock-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-reader-dock-btn:active:not(:disabled) { color: var(--xs-c-text); }
+.xs-reader-dock-btn[data-tone="primary"] { color: var(--xs-c-link); }
+.xs-reader-dock-btn:disabled { opacity: .35; cursor: not-allowed; }
+.xs-reader-dock-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+
+/* ---------------------------------------------------------------- the phone's More panel */
+.xs-reader-more {
+  display: flex; flex-direction: column;
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  border-inline-start: 1px solid var(--xs-c-border); box-shadow: var(--xs-shadow-pop);
+  transform: translateX(100%);
+}
+.xs-reader-more:dir(rtl) { transform: translateX(-100%); }
+.xs-reader-more[data-open="true"] { transform: none; }
+.xs-reader-more[data-animate] { transition: transform var(--xs-dur-slow) var(--xs-ease-standard); }
+.xs-reader-more-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--xs-c-border); }
+.xs-reader-more-title { font-weight: 600; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }
+.xs-reader-more .xs-menu-item { min-height: 44px; border-radius: 0; padding-inline: 16px; }
+.xs-reader-more .xs-menu-sep { margin-inline: 0; }
+.xs-reader-more .xs-menu-label { padding-inline: 16px; }
+
+/* ---------------------------------------------------------------- attachment tiles (the reader's strip) */
+.xs-att {
+  position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 56px;
+  padding-inline: 8px 4px; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card);
+  background: var(--xs-c-surface); color: var(--xs-c-text); font: inherit; text-align: start;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), border-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-att:hover { background: var(--xs-c-hover); }
+/* the "N more" and "Show fewer" tiles are buttons themselves */
+button.xs-att { justify-content: space-between; gap: 12px; padding-inline: 16px; cursor: pointer; }
+button.xs-att:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-att > .xs-ic, button.xs-att > svg { color: var(--xs-c-muted); }
+/* the open button covers the tile, so a click anywhere opens the file; its ring is the tile's outline */
+.xs-att-open {
+  display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; align-self: stretch;
+  padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; outline: none;
+}
+.xs-att-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.xs-att:has(.xs-att-open:focus-visible) { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-att-open[aria-disabled="true"] { cursor: not-allowed; }
+.xs-att-name { display: flex; min-width: 0; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }
+.xs-att-meta { font-size: 12px; color: var(--xs-c-muted); }
+.xs-att-actions { position: relative; z-index: 1; display: flex; flex: none; align-items: center; color: var(--xs-c-muted); }
+.xs-att-actions .xs-icon-btn:hover:not(:disabled) { color: var(--xs-c-text); }
+/* the less common actions wait for hover or focus (they take no width until then) */
+.xs-att-more { display: flex; align-items: center; max-width: 0; overflow: hidden; opacity: 0; transition: opacity var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-att:hover .xs-att-more, .xs-att:focus-within .xs-att-more { max-width: none; overflow: visible; opacity: 1; }
+@media (pointer: coarse) { .xs-att-more { max-width: none; overflow: visible; opacity: 1; } }
+.xs-att-thumb {
+  display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 40px; height: 40px; border-radius: var(--xs-r-control); background: var(--xs-c-surface2); object-fit: cover;
+}
+.xs-att-thumb > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+.xs-att-kind { font-size: 9px; font-weight: 600; line-height: 1; }
+.xs-att-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-muted); }
+.xs-att-head b { font-weight: 500; color: var(--xs-c-text); }
+
+/* ---------------------------------------------------------------- small chips (list attachments, codes) */
+.xs-att-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 2px 8px; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control);
+  background: var(--xs-c-surface); color: var(--xs-c-text); font: inherit; font-size: 12px; line-height: 1.4;
+}
+button.xs-att-chip { cursor: pointer; transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
+button.xs-att-chip:hover { background: var(--xs-c-hover); }
+button.xs-att-chip:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-att-chip > svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+.xs-att-chip[data-count] { color: var(--xs-c-muted); font-variant-numeric: tabular-nums; }
+/* pill: the conversation layout's chip (a filled square in front) */
+.xs-att-chip-pill { gap: 8px; height: 32px; padding-block: 0; padding-inline: 12px 16px; border-radius: 999px; font-size: calc(var(--xs-fs) - 1px); background: transparent; }
+.xs-att-chip-pill[data-count] { padding-inline: 12px; }
+.xs-att-chip-badge {
+  display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px;
+  border-radius: var(--xs-r-check); color: var(--xs-c-surface);
+}
+.xs-att-chip-badge > svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+/* the badge takes the file type's colour as its fill */
+.xs-att-chip-badge[class*="xs-ftype-"] { background: currentColor; }
+.xs-att-chip-badge[class*="xs-ftype-"] > svg { stroke: var(--xs-c-surface); }
+
+/* ---------------------------------------------------------------- file type colours (icons, chip badges) */
+.xs-ftype-image { color: var(--xs-c-app-indigo); }
+.xs-ftype-video { color: var(--xs-c-app-red); }
+.xs-ftype-audio { color: var(--xs-c-app-saffron); }
+.xs-ftype-pdf { color: var(--xs-c-bad-fg); }
+.xs-ftype-sheet { color: var(--xs-c-ok-fg); }
+.xs-ftype-archive { color: var(--xs-c-warn-fg); }
+.xs-ftype-doc { color: var(--xs-c-link); }
+.xs-ftype-other { color: var(--xs-c-muted); }
+
+/* the tag colours of a More panel row (up to three overlapping dots; the dot colour is the tag's) */
+.xs-reader-tagdots { display: inline-flex; margin-inline-start: 8px; vertical-align: middle; }
+.xs-reader-tagdots > span { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--xs-c-surface); }
+.xs-reader-tagdots > span + span { margin-inline-start: -4px; }
+
+/* a rule between toolbar groups */
+.xs-reader-vsep { display: inline-block; flex: none; width: 1px; height: 20px; background: var(--xs-c-border); }
+
+/* a person's name that opens their card (sender, recipients) */
+.xs-reader-name {
+  display: inline; padding: 0; margin: 0; border: 0; background: transparent;
+  color: var(--xs-c-text); font: inherit; cursor: pointer; border-radius: var(--xs-ui-mark-r);
+  transition: color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-reader-name:hover { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; }
+.xs-reader-name:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-reader-name[data-size="xs"] { font-size: 12px; }
+.xs-reader-name[data-size="sm"] { font-size: calc(var(--xs-fs) - 1px); }
+.xs-reader-name[data-size="md"] { font-size: var(--xs-fs); }
+.xs-reader-name[data-size="lg"] { font-size: calc(var(--xs-fs) + 3px); }
+.xs-reader-name[data-weight="regular"] { font-weight: 400; }
+.xs-reader-name[data-weight="medium"] { font-weight: 500; }
+.xs-reader-name[data-weight="semibold"] { font-weight: 600; }
+.xs-reader-name[data-weight="bold"] { font-weight: 700; }
