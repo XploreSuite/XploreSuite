@@ -93,6 +93,12 @@ class OwnLook(unittest.TestCase):
                      "effect(backdrop-blur)"):
             self.assertIn(part, detail)
 
+    def test_identifier_values_are_not_class_lists(self):
+        self.assertEqual(rules("web/components/mail/a.tsx", '<Dialog testId="placeholder-fill" />\n'), [])
+        self.assertEqual(rules("web/components/mail/a.tsx", '<b data-toolbar-item="text-color" />\n'), [])
+        self.assertEqual(rules("web/components/mail/a.tsx", 'const o = { id: "bg-red-500", key: "text-blue-600" };\n'), [])
+        self.assertIn("own-look", rules("web/components/mail/a.tsx", '<div className="placeholder-red-500" />\n'))
+
     def test_layout_utilities_are_allowed(self):
         code = ('<div className="flex grid items-center justify-between gap-2 p-4 px-2 mt-1 w-full h-8 size-4 min-w-0 '
                 'max-w-md absolute inset-0 z-10 overflow-hidden truncate text-left text-center text-ellipsis text-wrap '

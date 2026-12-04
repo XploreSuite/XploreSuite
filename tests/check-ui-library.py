@@ -555,6 +555,10 @@ class Lines:
 
 
 # ---------------------------------------------------------------------------------- scanners
+# The value of an attribute or key that is an identifier, never a class list ("placeholder-fill" as a
+# test id, "text-color" as a data-* value).
+NOT_CLASS_BEFORE = re.compile(r"(?<![\w-])(?:testId|data-testid|data-[a-z][\w-]*|dataTestId|id|name|key|htmlFor|aria-[a-z]+)"
+                              r"\s*[=:]\s*\{?\s*$")
 CLASS_CTX_BEFORE = re.compile(r"(?:\b(?:class|className|[A-Za-z]*ClassName|[A-Za-z]*Class)\s*[=:]\s*\{?\s*|"
                               r"\b(?:cn|clsx|cx|cva|twMerge|twJoin|classNames)\s*\(\s*)$")
 RAW_TAGS = ("button", "input", "select", "textarea", "dialog")
@@ -877,6 +881,8 @@ def scan_ts(path, text):
         if imp_mask[s]:
             continue
         before = code[max(0, s - 60):s]
+        if NOT_CLASS_BEFORE.search(before):
+            continue  # a test id, data-* value, id, name or key: an identifier, never a class list
         ctx = bool(CLASS_CTX_BEFORE.search(before))
         if not ctx:
             # an argument further along a cn(...)/clsx(...) call on the same statement
