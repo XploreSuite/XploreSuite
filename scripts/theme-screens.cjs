@@ -163,19 +163,11 @@ async function step(name, fn) {
     if (want('admin')) {
       await step(`admin ${mode}`, async () => {
         const { ctx, page } = await context(browser, theme, mode);
+        // one web app: sign in through it, then open the console (as web/e2e/admin.spec.ts does)
+        await toSignIn(page);
+        await signIn(page, C.ADMIN_EMAIL, C.ADMIN_PASSWORD);
         await page.goto(`${A}/admin/`, { waitUntil: 'load' });
-        await page.waitForSelector('#username, #password', { timeout: 30000 });
-        if (await page.locator('#username').isVisible() && !(await page.locator('#password').isVisible())) {
-          await page.locator('#username').fill(C.ADMIN_EMAIL);
-          await page.keyboard.press('Enter');
-          await page.waitForSelector('#password', { state: 'visible', timeout: 30000 });
-        }
-        const u = page.locator('#username');
-        if (await u.isVisible() && !(await u.inputValue())) await u.fill(C.ADMIN_EMAIL);
-        await page.locator('#password').fill(C.ADMIN_PASSWORD);
-        await page.locator('#submit-btn').click();
-        try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
-        await page.waitForURL((x) => x.pathname.startsWith('/admin') && !x.pathname.includes('oauth') && !x.pathname.includes('login'), { timeout: 30000 });
+        await page.waitForURL((x) => x.pathname.startsWith('/admin'), { timeout: 30000 });
         await page.waitForTimeout(4000);
         await shot(page, `admin-home-${mode}`);
         await page.getByRole('link', { name: 'Dashboard' }).first().click({ timeout: 15000 });
