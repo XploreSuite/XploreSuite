@@ -8,14 +8,20 @@
 // components/ui/theme/themes.generated.ts) is a classic blocking script so the chosen
 // theme and mode are on <html> before the first paint; a same-origin file rather than
 // inline, so it runs under the server build's nonce-based CSP too.
+// The three URLs carry the build id: servers before 2026-12-04 sent these unhashed files as
+// immutable for a year, and a browser holding such a copy never asks again (Clear-Site-Data, sent
+// once by the server, only reaches HTTPS and localhost pages). A stale xs-shell.js there toggles
+// .dark without data-xs-mode, so the tokens keyed on [data-xs-mode] showed the other mode.
 import { withBasePath } from "@/lib/browser-navigation";
+
+const REV = process.env.NEXT_PUBLIC_BUILD_ID ? `?v=${encodeURIComponent(process.env.NEXT_PUBLIC_BUILD_ID)}` : "";
 
 export function XsHead() {
   return (
     <>
-      <script src={withBasePath("/branding/xploresuite/xs-theme-boot.js")} />
-      <link rel="stylesheet" href={withBasePath("/branding/xploresuite/xs-tokens.css")} data-xs-tokens="" />
-      <script src={withBasePath("/branding/xploresuite/xs-shell.js")} defer />
+      <script src={withBasePath(`/branding/xploresuite/xs-theme-boot.js${REV}`)} />
+      <link rel="stylesheet" href={withBasePath(`/branding/xploresuite/xs-tokens.css${REV}`)} data-xs-tokens="" />
+      <script src={withBasePath(`/branding/xploresuite/xs-shell.js${REV}`)} defer />
     </>
   );
 }

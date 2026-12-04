@@ -188,6 +188,50 @@ test.describe("the light/dark preference", () => {
     await expectAccountMode(mock, "system");
   });
 
+  test("the bar's toggle switches attribute, class and tokens together, without a reload", async ({ page }) => {
+    // A browser that cached the unhashed shell files as immutable (servers before 2026-12-04) ran an
+    // old xs-shell.js that toggled .dark but left data-xs-mode, so [data-xs-mode] tokens showed the
+    // other mode until a reload. The pages now ask for these files with the build id.
+    const unversioned: string[] = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (/\/branding\/xploresuite\/xs-(shell\.js|tokens\.css|theme-boot\.js)$/.test(u.pathname) && !u.searchParams.get("v")) unversioned.push(u.pathname);
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(page);
+    await expectMailReady(page);
+    const token = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--xs-c-bg").trim());
+    // a reload would start a new window object, without this mark
+    await page.evaluate(() => { (window as unknown as { xsNoReload?: boolean }).xsNoReload = true; });
+
+    const seen: Record<string, string> = {};
+    const step = async (pref: Pref, shown: "light" | "dark") => {
+      await pickOnBar(page, pref);
+      await expectShown(page, shown);
+      await expect.poll(() => storedPref(page)).toBe(pref);
+      const t = await token();
+      expect(t, `--xs-c-bg in ${shown}`).not.toBe("");
+      if (seen[shown]) expect(t, `--xs-c-bg in ${shown} is the same each time`).toBe(seen[shown]);
+      seen[shown] = t;
+    };
+    await step("light", "light");
+    await step("dark", "dark");
+    expect(seen.light).not.toBe(seen.dark);
+    await step("system", "light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expectShown(page, "dark");
+    expect(await token()).toBe(seen.dark);
+    await step("light", "light");
+    await step("dark", "dark");
+    await step("system", "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expectShown(page, "light");
+    expect(await token()).toBe(seen.light);
+
+    expect(await page.evaluate(() => (window as unknown as { xsNoReload?: boolean }).xsNoReload), "no reload in between").toBe(true);
+    expect(unversioned, "the shell files are asked for with the build id").toEqual([]);
+  });
+
   test("the bar and Settings > Appearance agree, both ways", async ({ page, mock }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await signIn(page);
