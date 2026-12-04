@@ -40,4 +40,34 @@ function Badge({ className, variant = "default", dot, ...props }: BadgeProps) {
   );
 }
 
-export { Badge };
+export interface BadgeButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: BadgeVariant;
+  dot?: boolean;
+}
+
+/**
+ * A badge that does something on a press: a tap names the detail behind it ("External": the sender's
+ * domain; "Verified": who verified the brand). The same pill as Badge, with the theme's hover, press
+ * and focus ring (styles/mail-dialogs.css .xs-badge[data-interactive]). Give it aria-expanded when it
+ * opens a detail.
+ */
+const BadgeButton = React.forwardRef<HTMLButtonElement, BadgeButtonProps>(function BadgeButton(
+  { className, variant = "default", dot, type = "button", ...props },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      data-slot="badge"
+      data-variant={variant}
+      data-tone={TONE[variant]}
+      data-dot={dot ? "" : undefined}
+      data-interactive=""
+      className={cn("xs-badge", className)}
+      {...props}
+    />
+  );
+});
+
+export { Badge, BadgeButton };
