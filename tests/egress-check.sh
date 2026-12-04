@@ -153,8 +153,9 @@ for path in EMBEDDED_DATA:
 
 def scan_binary(path, label):
     """Strings of a binary run together (Rust strings have no terminator), so a host can carry the
-    next string's first letters ("api.example.comhttps"). Such a host counts as its longest prefix
-    that is a listed host; hosts that come only from EMBEDDED_DATA are skipped."""
+    next string's first letters ("api.example.comhttps"), or be cut short ("www.w3.or"). Such a
+    host counts as its longest prefix that is a listed host (or the IP address it starts with), a
+    cut-short one as the listed host it begins; hosts that come only from EMBEDDED_DATA are skipped."""
     text = strings_of(path)
     exact = sorted((p for p, _ in allow if "*" not in p), key=len, reverse=True)
     for m in URL.finditer(text):
@@ -163,8 +164,17 @@ def scan_binary(path, label):
             continue
         if not allowed(host):
             prefix = next((p for p in exact if host.startswith(p) and host[len(p):len(p) + 1].isalpha()), None)
+            # an IP address run into the next string ("127.0.0.1updatedproperties") is that address
+            ip = re.match(r"\d{1,3}(?:\.\d{1,3}){3}(?=[a-z])", host)
             if prefix:
                 host = prefix
+            elif ip:
+                host = ip.group(0)
+            elif re.fullmatch(r"[\d.]+", host) and "127.0.0.1".startswith(host):
+                host = "127.0.0.1"  # a loopback address cut short at a string boundary ("127.0.0")
+            else:
+                # a listed host cut short at a string boundary ("www.w3.or", "ns.adobe")
+                host = next((p for p in exact if p.startswith(host) and len(host) >= 6), host)
         note(host, label)
     for needle, why in DENY:
         if needle in text:

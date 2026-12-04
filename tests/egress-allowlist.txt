@@ -144,6 +144,7 @@ www.googleapis.com             opt-in     Google Cloud DNS OAuth token endpoint
 dyn.dns.he.net                 opt-in     DNS provider API (Hurricane Electric)
 freemyip.com                   opt-in     DNS provider API
 iam.api.cloud.yandex.net       opt-in     DNS provider API
+dns.api.cloud.yandex.net       opt-in     DNS provider API (Yandex Cloud, dns-update crate providers/yandexcloud.rs)
 ipv64.net                      opt-in     DNS provider API
 login.microsoftonline.us       opt-in     Azure DNS (US gov) OAuth
 management.azure.com           opt-in     DNS provider API (Azure)
@@ -165,6 +166,10 @@ www.quovadisglobal.com         opt-in     CA repository in a bundled root certif
 wwww.certigna.fr               opt-in     CA repository in a bundled root certificate (sic)
 
 # ---- library: help/licence strings and namespaces of bundled libraries ---------------------------
+redux.js.org                   library    Redux minified-error help link (web bundle)
+redux-toolkit.js.org           library    Redux Toolkit minified-error help link (web bundle)
+bit.ly                         library    Immer minified-error help link (web bundle); never fetched
+www.ibm.com                    library    vendor URL in the name table of the embedded IBM Plex Sans font
 docs.rs                        library    Rust crate docs links in error strings
 nextjs.org                     library    Next.js error links
 react.dev                      library    React error links
