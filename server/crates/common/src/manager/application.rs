@@ -128,6 +128,47 @@ pub struct AppResource {
     pub etag: Arc<str>,
     /// The bundle's content hash (the same for every file of one bundle).
     pub bundle: Arc<str>,
+    /// XploreSuite: the `Content-Encoding` of `resource.contents` when a precompressed copy of the
+    /// file (`<path>.br` / `<path>.gz`, made by tools/bundle-finish.mjs) was chosen for the client.
+    pub encoding: Option<&'static str>,
+    /// The file has precompressed copies, so the response depends on `Accept-Encoding` (`Vary`).
+    pub negotiated: bool,
+}
+
+/// XploreSuite: the content codings a client accepts (`Accept-Encoding`), of those a bundle ships.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AcceptEncoding {
+    pub br: bool,
+    pub gzip: bool,
+}
+
+impl AcceptEncoding {
+    /// Parses an `Accept-Encoding` header value: a coding is accepted unless its `q` is 0; `*`
+    /// accepts the codings not named.
+    pub fn parse(header: &str) -> Self {
+        let (mut br, mut gzip, mut star) = (None, None, None);
+        for item in header.split(',') {
+            let mut parts = item.split(';');
+            let coding = parts.next().unwrap_or_default().trim().to_ascii_lowercase();
+            let q = parts
+                .filter_map(|p| p.trim().strip_prefix("q=").or_else(|| p.trim().strip_prefix("Q=")))
+                .filter_map(|q| q.trim().parse::<f32>().ok())
+                .next()
+                .unwrap_or(1.0);
+            let ok = q > 0.0;
+            match coding.as_str() {
+                "br" => br = Some(ok),
+                "gzip" | "x-gzip" => gzip = Some(ok),
+                "*" => star = Some(ok),
+                _ => {}
+            }
+        }
+        let star = star.unwrap_or(false);
+        AcceptEncoding {
+            br: br.unwrap_or(star),
+            gzip: gzip.unwrap_or(star),
+        }
+    }
 }
 
 /// XploreSuite: how long a browser may keep an application file.
@@ -143,9 +184,24 @@ pub enum AppCache {
 }
 
 /// Content-addressed paths of the shipped bundles: Next.js's chunks (`_next/static/`, hashed or
-/// under the build id) and the Lite build's hashed chunks (`_next/lite/<hex>.<ext>`; its loader
-/// `_next/lite/boot.js` is not hashed). Everything else keeps its URL across releases.
+/// under the build id), the Lite build's hashed chunks (`_next/lite/<hex>.<ext>`; its loader
+/// `_next/lite/boot.js` is not hashed) and the office bundle's scripts, styles and WebAssembly,
+/// named `<name>.<16 hex>.<js|mjs|css|wasm>` by tools/bundle-finish.mjs (the SHA-256 of the content).
+/// Everything else keeps its URL across releases.
 pub fn app_cache_policy(path: &str) -> AppCache {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    let hashed_name = file
+        .rsplit_once('.')
+        .filter(|(_, ext)| matches!(*ext, "js" | "mjs" | "css" | "wasm"))
+        .and_then(|(stem, _)| stem.rsplit_once('.'))
+        .is_some_and(|(name, hash)| {
+            !name.is_empty()
+                && hash.len() == 16
+                && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        });
+    if hashed_name {
+        return AppCache::Immutable;
+    }
     let hashed_lite = path
         .strip_prefix("_next/lite/")
         .and_then(|name| name.split_once('.'))
@@ -278,7 +334,12 @@ impl WebApplications {
         }
     }
 
-    pub async fn serve(&self, prefix: &str, path: &str) -> trc::Result<Option<AppResource>> {
+    pub async fn serve(
+        &self,
+        prefix: &str,
+        path: &str,
+        accept: AcceptEncoding,
+    ) -> trc::Result<Option<AppResource>> {
         if let Some(routes) = self.routes.load().get(prefix)
             && let Some((is_index, resource)) = routes
                 .resources
@@ -297,10 +358,39 @@ impl WebApplications {
                     // can change without the bundle changing: its own content is the validator.
                     etag: format!("\"{}\"", BlobHash::generate(page).to_hex()).into(),
                     bundle: routes.etag.clone(),
+                    encoding: None,
+                    negotiated: false,
                 }));
             }
 
-            tokio::fs::read(&resource.contents)
+            // XploreSuite: a precompressed copy for a client that accepts it (brotli first). The
+            // index page fallback of an unknown path is never negotiated.
+            let variant = |ext: &str| {
+                if is_index {
+                    None
+                } else {
+                    routes.resources.get(&format!("{path}.{ext}"))
+                }
+            };
+            let (br, gz) = (variant("br"), variant("gz"));
+            let negotiated = br.is_some() || gz.is_some();
+            let (file, encoding) = match (br, gz) {
+                (Some(br), _) if accept.br => (&br.contents, Some("br")),
+                (_, Some(gz)) if accept.gzip => (&gz.contents, Some("gzip")),
+                _ => (&resource.contents, None),
+            };
+            // A strong validator names one representation: each coding has its own.
+            let etag: Arc<str> = match encoding {
+                Some(coding) => format!(
+                    "\"{}-{}\"",
+                    routes.etag.trim_matches('"'),
+                    if coding == "br" { "br" } else { "gz" }
+                )
+                .into(),
+                None => routes.etag.clone(),
+            };
+
+            tokio::fs::read(file)
                 .await
                 .map(|contents| {
                     Some(AppResource {
@@ -313,8 +403,10 @@ impl WebApplications {
                         } else {
                             app_cache_policy(path)
                         },
-                        etag: routes.etag.clone(),
+                        etag,
                         bundle: routes.etag.clone(),
+                        encoding,
+                        negotiated,
                     })
                 })
                 .map_err(|err| {
@@ -976,8 +1068,39 @@ mod cache_policy_tests {
             "_next/staticx.js",
             "_next/lite/boot.js",
             "_next/lite/sub/00422fd05c940e10209e.js",
+            // office bundle names that are not content hashes
+            "office-host.js",
+            "pkg/ibis_office_app.js",
+            "assets/icons/undo.svg",
+            "main.d50464a53e6fd44.js",
+            "main.D50464A53E6FD446.js",
+            "main.d50464a53e6fd446.svg",
+            ".d50464a53e6fd446.js",
         ] {
             assert_eq!(app_cache_policy(path), AppCache::Revalidate, "{path}");
         }
+        for path in [
+            "main.d50464a53e6fd446.js",
+            "pkg/ibis_office_app_bg.7f67002f489433ee.wasm",
+            "pkg/snippets/ibis-office-shell-b8f7d18ec9f7ae07/js/web_scripts.0123456789abcdef.js",
+            "xploresuite/xs-tokens.0123456789abcdef.css",
+        ] {
+            assert_eq!(app_cache_policy(path), AppCache::Immutable, "{path}");
+        }
+    }
+
+    #[test]
+    fn accept_encoding() {
+        use super::AcceptEncoding;
+        let both = AcceptEncoding { br: true, gzip: true };
+        assert_eq!(AcceptEncoding::parse("gzip, deflate, br, zstd"), both);
+        assert_eq!(AcceptEncoding::parse("br;q=1.0, gzip;q=0.8, *;q=0.1"), both);
+        assert_eq!(AcceptEncoding::parse("gzip"), AcceptEncoding { br: false, gzip: true });
+        assert_eq!(AcceptEncoding::parse("br;q=0, gzip"), AcceptEncoding { br: false, gzip: true });
+        assert_eq!(AcceptEncoding::parse("identity"), AcceptEncoding::default());
+        assert_eq!(AcceptEncoding::parse(""), AcceptEncoding::default());
+        assert_eq!(AcceptEncoding::parse("*"), both);
+        assert_eq!(AcceptEncoding::parse("*, br;q=0"), AcceptEncoding { br: false, gzip: true });
+        assert_eq!(AcceptEncoding::parse("BR, GZIP"), both);
     }
 }

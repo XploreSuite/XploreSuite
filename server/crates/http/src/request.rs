@@ -31,7 +31,7 @@ use common::{
     ipc::PushEvent,
     manager::{
         app_client::APP_CLIENT_DOCUMENT,
-        application::{AppCache, AppClientDocument, Resource},
+        application::{AcceptEncoding, AppCache, AppClientDocument, Resource},
     },
     network::{
         SessionData, SessionManager, SessionStream, forwarded::ClientIp, memory::MemoryClass,
@@ -917,6 +917,12 @@ impl ParseHttp for Server {
                             .path()
                             .get(external.len() + 2..)
                             .unwrap_or_default(),
+                        // XploreSuite: precompressed copies for a client that accepts them.
+                        req.headers()
+                            .get(hyper::header::ACCEPT_ENCODING)
+                            .and_then(|value| value.to_str().ok())
+                            .map(AcceptEncoding::parse)
+                            .unwrap_or_default(),
                     )
                     .await?
                 {
@@ -939,6 +945,14 @@ impl ParseHttp for Server {
                         resource.resource.into_http_response()
                     }
                     .with_header(hyper::header::ETAG, &*resource.etag);
+                    if let Some(coding) = resource.encoding
+                        && !etag_matches
+                    {
+                        response = response.with_header(CONTENT_ENCODING, coding);
+                    }
+                    if resource.negotiated {
+                        response = response.with_header(hyper::header::VARY, "Accept-Encoding");
+                    }
                     // Releases before this one sent every file as immutable for a year, so a
                     // browser can still hold a previous bundle's tokens, shell or WASM under the
                     // same URL. The first page of a new bundle in a browser clears its HTTP
