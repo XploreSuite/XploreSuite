@@ -40,7 +40,7 @@ function MenuDemo() {
       <Specimen label="Menu (More ▾), as in the mock">
         <MenuPanel label="More actions">
           <MenuPanelItem icon={<IconReply {...ic} />}>Forward</MenuPanelItem>
-          <MenuPanelItem icon={<IconTable {...ic} />} highlighted>Add rates to Sheets</MenuPanelItem>
+          <MenuPanelItem icon={<IconTable {...ic} />}>Add rates to Sheets</MenuPanelItem>
           <MenuPanelItem icon={<IconMail {...ic} />}>Mark as unread</MenuPanelItem>
           <MenuPanelItem icon={<IconArchive {...ic} />}>Archive</MenuPanelItem>
         </MenuPanel>
