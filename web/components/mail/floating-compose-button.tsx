@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PenSquare } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Fab } from "@/components/ui/app-surface";
 
 export type FloatingComposeKind = "phone" | "mv-phone" | "pane" | "desktop";
 
@@ -46,26 +45,20 @@ export function FloatingComposeButton({ kind, onCompose }: { kind: FloatingCompo
   }, [kind]);
 
   const labelled = kind === "mv-phone" || (kind === "desktop" && !folded);
+  const large = kind === "phone" || kind === "mv-phone";
   return (
-    <Button
+    <Fab
       ref={ref}
       onClick={onCompose}
-      className={cn(
-        // Under the drawer's backdrop (z-40), which comes earlier in the page.
-        "absolute z-30 shadow-lg bottom-4 end-4",
-        kind === "mv-phone" && "h-14 gap-3 rounded-2xl px-5",
-        kind === "phone" && "h-14 w-14 rounded-full",
-        kind === "pane" && "h-12 w-12 rounded-full",
-        kind === "desktop" && "h-12 rounded-full transition-[padding,gap] duration-200",
-        kind === "desktop" && (folded ? "w-12 px-0 gap-0" : "gap-2 ps-4 pe-5"),
-      )}
+      // Over the pane's end corner, under the drawer's backdrop (z-40), which
+      // comes earlier in the page (styles/mail-app.css .xs-mailapp-fab).
+      size={large ? "lg" : "md"}
+      icon={<PenSquare className="xs-ic" />}
+      label={labelled ? t("sidebar.compose") : undefined}
       aria-label={t("sidebar.compose")}
       title={t("sidebar.compose_hint")}
       data-tour="compose-button"
       data-floating-compose={kind}
-    >
-      <PenSquare className={kind === "phone" || kind === "mv-phone" ? "h-6 w-6" : "h-5 w-5"} />
-      {labelled && <span className="text-sm font-medium">{t("sidebar.compose")}</span>}
-    </Button>
+    />
   );
 }
