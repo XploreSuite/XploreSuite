@@ -167,9 +167,8 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(stalwart_tests)'] }
 [workspace.lints.clippy]
 result_unit_err = "allow"
 
-# Profiles: the server's (Stalwart) profiles. The office WASM build overrides the release
-# profile through CARGO_PROFILE_RELEASE_* in scripts/build-office-web.sh to upstream
-# ibisOffice's distribution settings (no LTO, 16 codegen units).
+# Profiles: the server's (Stalwart) profiles, and the office WebAssembly's own (office-web,
+# office-web-fast below; tools/build-office-wasm.sh).
 [profile.dev]
 opt-level = 0
 debug = 1
@@ -206,6 +205,54 @@ strip = true
 # whole-program LTO. Not for distribution: release stays as it is.
 [profile.fast]
 inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
+# The office editor's WebAssembly as shipped (tools/build-office-wasm.sh --release; output
+# build/target/wasm32-unknown-unknown/office-web/). Every browser downloads and compiles this module,
+# so it is built for size: opt-level "s", whole-program LTO and one codegen unit (cross-crate dead code
+# and duplicate generics go), no unwinding (wasm32 aborts on panic anyway), then wasm-opt -Oz. The
+# code that runs per frame or per character (rendering, layout, text shaping, the calculation engine,
+# image and zip decoding) keeps opt-level 3 below, so editing stays as fast as before.
+[profile.office-web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+incremental = false
+strip = "none"
+debug = false
+
+[profile.office-web.package.ibis-office-render]
+opt-level = 3
+[profile.office-web.package.ibis-calc]
+opt-level = 3
+[profile.office-web.package.taffy]
+opt-level = 3
+[profile.office-web.package.harfrust]
+opt-level = 3
+[profile.office-web.package.rustybuzz]
+opt-level = 3
+[profile.office-web.package.ttf-parser]
+opt-level = 3
+[profile.office-web.package.skrifa]
+opt-level = 3
+[profile.office-web.package.tiny-skia]
+opt-level = 3
+[profile.office-web.package.zune-jpeg]
+opt-level = 3
+[profile.office-web.package.miniz_oxide]
+opt-level = 3
+[profile.office-web.package.quick-xml]
+opt-level = 3
+
+# Day-to-day office WebAssembly builds (tools/build-office-wasm.sh --fast): the shipped settings
+# without whole-program LTO, with 16 codegen units and incremental compilation, so a change to one
+# crate rebuilds in minutes. Not for distribution (larger and a little slower).
+[profile.office-web-fast]
+inherits = "office-web"
 lto = false
 codegen-units = 16
 incremental = true
