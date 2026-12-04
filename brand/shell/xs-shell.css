@@ -75,71 +75,85 @@
 .iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--xs-bar-hover); color: var(--xs-bar-fg); }
 .iconbtn svg { width: 20px; height: 20px; }
 
+/* The app grid: the component library's AppSwitcher (web/components/ui/styles/shell.css .xs-switcher),
+   drawn from the same tokens and glyphs (web/components/ui/app-icons.tsx). Popover surface:
+   --xs-c-surface, --xs-c-ctrl-soft border, --xs-r-card, --xs-shadow-pop. Tiles per theme through
+   tokens only: themes with colour tiles (Friendly Rounded) define --xs-c-app-<family> (+ -tint,
+   --xs-c-app-on), the others do not, so the fallbacks draw a plain outline icon in the muted colour
+   and the current app on the selection fill. */
 .menu {
   position: fixed;
   top: calc(var(--xs-bar-h) + 6px);
   right: 10px;
-  width: 316px;
+  box-sizing: border-box;
+  width: 400px;
   max-width: calc(100vw - 20px);
   padding: 10px;
-  border-radius: var(--xs-r-frame);
+  border-radius: var(--xs-r-card);
   background: var(--xs-c-surface);
   color: var(--xs-c-text);
-  border: 1px solid var(--xs-c-border);
+  border: 1px solid var(--xs-c-ctrl-soft);
   box-shadow: var(--xs-shadow-pop);
+  font-size: var(--xs-fs, 14px);
   animation: xs-menu-in var(--xs-dur-base) var(--xs-ease-enter);
 }
 @keyframes xs-menu-in { from { opacity: 0; transform: var(--xs-motion-menu); } }
 .menu :focus-visible, .dialog :focus-visible { outline-color: var(--xs-c-focus); }
 .menu[hidden], .dialog[hidden], .scrim[hidden] { display: none; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; }
 .app {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 12px 4px 10px;
-  border-radius: var(--xs-r-card);
-  color: inherit;
+  padding: 10px 4px 8px;
+  border-radius: var(--xs-r-control);
+  color: var(--xs-c-text);
   text-decoration: none;
-  font-size: 13px;
+  font-size: calc(var(--xs-fs, 14px) - 1px);
   font-weight: 500;
+  line-height: 1.2;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
 }
 .app:hover { background: var(--xs-c-hover); }
-.app[aria-current="page"] { background: var(--xs-c-sel); color: var(--xs-c-link); font-weight: 600; }
+.app:active { transform: scale(var(--xs-press-scale)); }
+.app[aria-current="page"] { background: var(--xs-c-sel); font-weight: 600; }
+.app[data-family="saffron"] { --app-c: var(--xs-c-app-saffron); --app-t: var(--xs-c-app-saffron-tint); }
+.app[data-family="green"] { --app-c: var(--xs-c-app-green); --app-t: var(--xs-c-app-green-tint); }
+.app[data-family="indigo"] { --app-c: var(--xs-c-app-indigo); --app-t: var(--xs-c-app-indigo-tint); }
+.app[data-family="red"] { --app-c: var(--xs-c-app-red); --app-t: var(--xs-c-app-red-tint); }
+.app[data-family="admin"] { --app-c: var(--xs-c-app-admin); --app-t: var(--xs-c-app-admin-tint); }
 .tile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--xs-r-card);
-  background: var(--tile-bg, var(--xs-c-primary));
-  color: var(--tile-fg, var(--xs-c-on-primary));
+  border-radius: var(--xs-r-row);
+  background: var(--app-t, transparent);
+  color: var(--app-c, var(--xs-c-muted));
+  transition: background-color var(--xs-dur-base) var(--xs-ease-standard), color var(--xs-dur-base) var(--xs-ease-standard);
 }
-/* themes with colour tiles (Friendly Rounded): each app family in the theme's own colour */
-:host([data-tiles="colour"]) .tile { border-radius: var(--xs-r-row); }
-:host([data-tiles="colour"]) .app[data-app="mail"] .tile { background: var(--xs-c-app-saffron-tint); color: var(--xs-c-app-saffron); }
-:host([data-tiles="colour"]) .app:is([data-app="calendar"], [data-app="contacts"]) .tile { background: var(--xs-c-app-green-tint); color: var(--xs-c-app-green); }
-:host([data-tiles="colour"]) .app:is([data-app="files"], [data-app="docs"]) .tile { background: var(--xs-c-app-indigo-tint); color: var(--xs-c-app-indigo); }
-:host([data-tiles="colour"]) .app:is([data-app="sheets"], [data-app="slides"]) .tile { background: var(--xs-c-app-red-tint); color: var(--xs-c-app-red); }
-:host([data-tiles="colour"]) .app:is([data-app="account"], [data-app="admin"]) .tile { background: var(--xs-c-app-admin-tint); color: var(--xs-c-app-admin); }
-:host([data-tiles="colour"]) .app[aria-current="page"] .tile { background: currentColor; }
-:host([data-tiles="colour"]) .app[aria-current="page"] .tile svg { color: var(--xs-c-app-on); }
+.app[aria-current="page"] .tile { background: var(--app-c, transparent); color: var(--xs-c-app-on, var(--xs-c-text)); }
 .tile svg { width: 22px; height: 22px; }
 .menu-foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-top: 8px;
   padding: 8px 6px 0;
   border-top: 1px solid var(--xs-c-border);
   font-size: 12px;
   color: var(--xs-c-muted);
 }
+.menu-foot .wm { font-family: var(--xs-font-wordmark); font-size: 13px; color: var(--xs-c-text); }
+.menu-foot .wm b { font-weight: var(--xs-wordmark-w1); }
 .link {
   all: unset;
   cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 2px;
   color: var(--xs-c-link);
   font-weight: 600;
   font-size: 12px;

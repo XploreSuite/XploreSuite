@@ -45,17 +45,19 @@
   var fixedApp = opt('app', '');
   var fixedSection = opt('section', '');
 
+  // App glyphs: THE app icon set (web/components/ui/app-icons.tsx APP_GLYPHS; keep the two in step).
   var ICONS = {
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    contacts: '<circle cx="12" cy="9" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+    contacts: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     docs: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     sheets: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
-    slides: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 17v4M8 21h8"/>',
+    slides: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
+    admin: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     account: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.4c1.2-2 3.1-3 5.4-3s4.2 1 5.4 3"/>',
-    admin: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
-    grid: '<circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
+    settings: '<path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/>',
+    grid: '<circle cx="5" cy="5" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="19" cy="5" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="12" cy="19" r="1.5"/><circle cx="19" cy="19" r="1.5"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -122,14 +124,12 @@
   function icon(name, filled) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (filled ? 'currentColor' : 'none') +
       '" stroke="' + (filled ? 'none' : 'currentColor') +
-      '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+      '" stroke-width="1.75" style="stroke-width:var(--xs-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
   }
-  // Tile colours: the brand accent of the app (tokens.apps[].accent); themes with colour tiles
-  // (data-xs-app-tiles="colour") use their own app colours instead (xs-shell.css, :host([data-tiles])).
-  function tileStyle(a) {
-    var acc = a.accent && T.accents && T.accents[a.accent];
-    return acc ? ' style="--tile-bg:' + esc(acc.color) + ';--tile-fg:' + esc(acc.fg) + '"' : '';
-  }
+  // Tile colour family of each app (web/components/ui/app-icons.tsx APP_FAMILY, from the style
+  // page): only themes with colour tiles define --xs-c-app-<family>; the others draw plain icons.
+  var FAMILY = { mail: 'saffron', calendar: 'green', contacts: 'green', tasks: 'green', files: 'indigo', docs: 'indigo',
+    sheets: 'red', slides: 'red', admin: 'admin', account: 'admin', settings: 'admin' };
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -205,8 +205,8 @@
     var root = this._root = this.attachShadow({ mode: 'open' });
     var cur = currentApp();
     var apps = T.apps.map(function (a) {
-      return '<a class="app" role="menuitem" data-app="' + esc(a.id) + '" href="' + esc(a.href) + '"' +
-        (cur && cur.id === a.id ? ' aria-current="page"' : '') + '><span class="tile"' + tileStyle(a) + '>' + icon(a.icon) +
+      return '<a class="app" role="menuitem" data-app="' + esc(a.id) + '" data-family="' + esc(FAMILY[a.id] || 'admin') + '" href="' + esc(a.href) + '"' +
+        (cur && cur.id === a.id ? ' aria-current="page"' : '') + '><span class="tile">' + icon(a.icon) +
         '</span>' + esc(a.label) + '</a>';
     }).join('');
     var credits = T.credits.map(function (c) {
@@ -225,7 +225,7 @@
       (minimal ? '' : '<button class="iconbtn" type="button" data-act="apps" title="Apps" aria-label="Apps" aria-haspopup="menu" aria-expanded="false">' + icon('grid', true) + '</button>') +
       '</div>' +
       (minimal ? '' : '<div class="menu" role="menu" hidden><div class="grid">' + apps + '</div>' +
-        '<div class="menu-foot"><span>' + esc(T.name) + '</span><button class="link" type="button" data-act="about">About &amp; licences</button></div></div>') +
+        '<div class="menu-foot"><span class="wm"><b>' + esc(T.wordmark.split[0]) + '</b>' + esc(T.wordmark.split[1]) + '</span><button class="link" type="button" data-act="about">About &amp; licences</button></div></div>') +
       '<div class="scrim" hidden></div>' +
       '<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="xs-about-title" tabindex="-1" hidden>' +
       '<h2 id="xs-about-title">' + MARK + esc(T.name) + '</h2>' +
