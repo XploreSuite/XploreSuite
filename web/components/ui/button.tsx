@@ -72,6 +72,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loading?: boolean;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
+  /** muted: a quiet way out in the muted text colour (quiet variant); danger: a destructive verb among
+   *  secondary buttons, red on hover (secondary variant). Same names as IconButton's tone. */
+  tone?: "muted" | "danger";
 }
 
 /** The data attributes that give an element the button look (for Radix parts and links). */
@@ -91,13 +94,14 @@ export function buttonClasses(_variant: ButtonVariant = "primary", _size: Button
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant = "primary", size = "md", asChild = false, loading = false, leadingIcon, trailingIcon, children, disabled, onClick, type, ...props },
+    { className, variant = "primary", size = "md", tone, asChild = false, loading = false, leadingIcon, trailingIcon, children, disabled, onClick, type, ...props },
     ref,
   ) => {
     const attrs = buttonAttrs(variant, size);
     const common = {
       "data-slot": "button",
       ...attrs,
+      ...(tone ? { "data-tone": tone } : {}),
       ...(loading ? { "data-loading": "", "aria-busy": true } : {}),
       className: cn("xs-btn", className),
     };

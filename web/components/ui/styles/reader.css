@@ -236,3 +236,36 @@ button.xs-att-chip:focus-visible { outline: 2px solid var(--xs-c-focus); outline
 .xs-reader-name[data-weight="medium"] { font-weight: 500; }
 .xs-reader-name[data-weight="semibold"] { font-weight: 600; }
 .xs-reader-name[data-weight="bold"] { font-weight: 700; }
+
+/* ---------------------------------------------------------------- message details */
+/* an authentication or spam result (SPF pass, DKIM fail ...): the word carries it, the tone tints it */
+.xs-reader-auth {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+  padding: 4px 8px; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control);
+  background: var(--xs-c-surface2); color: var(--xs-c-text); font-size: 12px; line-height: 1.35;
+}
+.xs-reader-auth[title] { cursor: help; }
+.xs-reader-auth[data-size="sm"] { gap: 4px; padding: 2px 6px; }
+.xs-reader-auth > svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--xs-stroke); }
+.xs-reader-auth[data-size="sm"] > svg { width: 12px; height: 12px; }
+.xs-reader-auth[data-tone="ok"] { background: var(--xs-c-ok-bg); }
+.xs-reader-auth[data-tone="warn"] { background: var(--xs-c-warn-bg); }
+.xs-reader-auth[data-tone="bad"] { background: var(--xs-c-bad-bg); }
+.xs-reader-auth[data-tone="ok"] > svg, .xs-reader-auth[data-tone="ok"] .xs-reader-auth-result { color: var(--xs-c-ok-fg); }
+.xs-reader-auth[data-tone="warn"] > svg, .xs-reader-auth[data-tone="warn"] .xs-reader-auth-result { color: var(--xs-c-warn-fg); }
+.xs-reader-auth[data-tone="bad"] > svg, .xs-reader-auth[data-tone="bad"] .xs-reader-auth-result { color: var(--xs-c-bad-fg); }
+.xs-reader-auth-name { font-weight: 500; white-space: nowrap; }
+.xs-reader-auth-result { font-size: 11px; white-space: nowrap; }
+.xs-reader-auth[data-size="sm"] .xs-reader-auth-result { font-size: 12px; }
+.xs-reader-auth-extra { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--xs-c-muted); }
+/* a disclosure line (References): muted, the chevron turns when open */
+.xs-reader-summary { display: flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); border-radius: var(--xs-ui-mark-r); }
+.xs-reader-summary::-webkit-details-marker { display: none; }
+.xs-reader-summary:hover { color: var(--xs-c-text); }
+.xs-reader-summary:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-reader-summary > svg { width: 12px; height: 12px; transition: transform var(--xs-dur-base) var(--xs-ease-standard); }
+details[open] > .xs-reader-summary > svg { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- an image in the message editor */
+.xs-reader-img[data-selected] { outline: 2px solid var(--xs-c-primary); border-radius: var(--xs-ui-mark-r); }
+.xs-reader-img-handle { background: var(--xs-c-primary); border-radius: var(--xs-ui-mark-r); }

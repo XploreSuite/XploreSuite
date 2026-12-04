@@ -79,7 +79,7 @@ const TabsTrigger = React.forwardRef<
 >(({ className, ...props }, ref) => {
   const registry = React.useContext(PanelRegistryContext);
   // No panel for this tab: no aria-controls (Radix would point it at a panel id that is never rendered).
-  const noPanel = registry !== null && !registry.values.has(props.value) ? { "aria-controls": undefined } : null;
+  const noPanel = registry !== null && !registry.values.has(props.value) && props["aria-controls"] === undefined ? { "aria-controls": undefined } : null;
   return <TabsPrimitive.Trigger ref={ref} data-slot="tabs-trigger" className={cn("xs-tab", className)} {...props} {...noPanel} />;
 });
 TabsTrigger.displayName = "TabsTrigger";

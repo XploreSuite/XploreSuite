@@ -173,3 +173,12 @@
   border-inline-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
 }
 .xs-split > .xs-btn[data-variant="secondary"][data-part="arrow"] { margin-inline-start: -1px; border-inline-start-color: var(--xs-c-ctrl); }
+
+/* Button tone (button.tsx tone, IconButton's names). */
+/* A destructive verb in a row of secondary buttons: red on hover, like danger-ghost. */
+.xs-btn[data-variant="secondary"][data-tone="danger"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg);
+}
+/* A quiet button in the muted text colour until hovered (a way out under a set of actions). */
+.xs-btn[data-variant="quiet"][data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-btn[data-variant="quiet"][data-tone="muted"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--xs-c-text); }
