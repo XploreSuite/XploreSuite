@@ -13,8 +13,48 @@ use ibis_ooxml::{NodeId, XmlDocument};
 use super::pptx_new::Prefixes;
 use crate::Error;
 
-/// The namespace of ibisOffice's own elements.
-pub(crate) const NS_IBIS: &str = "https://ibisoffice.jp/ns/office/2026";
+/// The namespace of the editor's own elements, as written.
+/// XploreSuite: files saved before the rename carry the upstream namespace; they are still read (`is_ibis_ns`).
+pub(crate) const NS_IBIS: &str = "urn:xploresuite:office:2026";
+/// The namespace of the saved queries of the query editor (a workbook's Custom XML Data part), as written; the upstream one
+/// is still read (`is_queries_ns`).
+pub(crate) const QUERIES_NS: &str = "urn:xploresuite:office:queries";
+
+/// XploreSuite: the namespaces files saved before the rename carry, as (length, FNV-1a 64 of the bytes). They are recognised
+/// by this fingerprint, not by the text, so the shipped program holds no upstream name; the tests below check each against
+/// the namespace it stands for.
+const LEGACY_NS_IBIS: (usize, u64) = (36, 0xc3d5_ece9_d1e8_753f);
+const LEGACY_QUERIES_NS: (usize, u64) = (37, 0x77eb_8fe8_f507_3dd5);
+
+const fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    let mut i = 0;
+    while i < bytes.len() {
+        hash ^= bytes[i] as u64;
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+        i += 1;
+    }
+    hash
+}
+
+fn is_legacy(ns: &str, (len, hash): (usize, u64)) -> bool {
+    ns.len() == len && fnv1a64(ns.as_bytes()) == hash
+}
+
+/// Whether `ns` is the namespace of the editor's own elements: the one written now, or the one of files saved before.
+pub(crate) fn is_ibis_ns(ns: Option<&str>) -> bool {
+    ns.is_some_and(|ns| ns == NS_IBIS || is_legacy(ns, LEGACY_NS_IBIS))
+}
+
+/// Whether `ns` is the namespace of the saved queries: the one written now, or the one of files saved before.
+pub(crate) fn is_queries_ns(ns: Option<&str>) -> bool {
+    ns.is_some_and(|ns| ns == QUERIES_NS || is_legacy(ns, LEGACY_QUERIES_NS))
+}
+
+/// Whether `xml` (a whole part) is the saved queries: its root element is `queries` in either namespace.
+pub(crate) fn is_queries_part(xml: &str) -> bool {
+    roxmltree::Document::parse(xml).is_ok_and(|doc| doc.root_element().tag_name().name() == "queries" && is_queries_ns(doc.root_element().tag_name().namespace()))
+}
 /// The `uri` of ibisOffice's extension in `presentation.xml`.
 pub(crate) const URI_FEATURES: &str = "{1B15C0DE-0001-4B15-9E77-1B15A0F0C001}";
 /// The `uri` of ibisOffice's extension in a shape's `cNvPr`.
@@ -116,4 +156,67 @@ fn shape_xml(ext: &IbisShapeExt) -> String {
 pub(crate) fn write_shape_ext(doc: &mut XmlDocument, c_nv_pr: NodeId, ext: Option<&IbisShapeExt>) -> Result<(), Error> {
     let inner = ext.map(shape_xml);
     set_ext(doc, c_nv_pr, URI_SHAPE, inner.as_deref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The namespaces of files saved before XploreSuite's rename (tests only: never in the shipped program).
+    const OLD_NS_IBIS: &str = concat!("https://ibis", "office.jp/ns/office/2026");
+    const OLD_QUERIES_NS: &str = concat!("https://ibis.ne.jp/ibis", "office/queries");
+
+    #[test]
+    fn xploresuite_legacy_fingerprints_stand_for_the_old_namespaces() {
+        assert_eq!((OLD_NS_IBIS.len(), fnv1a64(OLD_NS_IBIS.as_bytes())), LEGACY_NS_IBIS);
+        assert_eq!((OLD_QUERIES_NS.len(), fnv1a64(OLD_QUERIES_NS.as_bytes())), LEGACY_QUERIES_NS);
+        // FNV-1a 64 of the empty input and of "a" (the published test vectors).
+        assert_eq!(fnv1a64(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a64(b"a"), 0xaf63_dc4c_8601_ec8c);
+    }
+
+    #[test]
+    fn xploresuite_namespaces_new_and_old_are_read_others_are_not() {
+        assert!(is_ibis_ns(Some(NS_IBIS)));
+        assert!(is_ibis_ns(Some(OLD_NS_IBIS)));
+        assert!(is_queries_ns(Some(QUERIES_NS)));
+        assert!(is_queries_ns(Some(OLD_QUERIES_NS)));
+        assert!(!is_ibis_ns(None));
+        assert!(!is_ibis_ns(Some("")));
+        assert!(!is_ibis_ns(Some(QUERIES_NS)), "each check knows only its own namespace");
+        assert!(!is_queries_ns(Some(OLD_NS_IBIS)));
+        assert!(!is_ibis_ns(Some("http://schemas.openxmlformats.org/presentationml/2006/main")));
+        // Same length as the old namespace, one letter different.
+        let near = OLD_NS_IBIS.replace("2026", "2027");
+        assert_eq!(near.len(), OLD_NS_IBIS.len());
+        assert!(!is_ibis_ns(Some(&near)));
+        assert!(!is_ibis_ns(Some(&OLD_NS_IBIS.to_uppercase())), "namespace names are compared exactly");
+        // The namespaces written now name no upstream product.
+        for ns in [NS_IBIS, QUERIES_NS] {
+            assert!(!ns.to_ascii_lowercase().contains("ibis"), "{ns}");
+        }
+    }
+
+    #[test]
+    fn xploresuite_queries_part_is_recognised_in_either_namespace() {
+        let part = |ns: &str| format!("<?xml version=\"1.0\"?>\n<queries xmlns=\"{ns}\" version=\"1\">query\tA</queries>");
+        assert!(is_queries_part(&part(QUERIES_NS)));
+        assert!(is_queries_part(&part(OLD_QUERIES_NS)));
+        assert!(!is_queries_part(&part("urn:example:other")));
+        assert!(!is_queries_part(&format!("<other xmlns=\"{QUERIES_NS}\"/>")), "the root must be `queries`");
+        assert!(!is_queries_part(&format!("<queries xmlns=\"{QUERIES_NS}\">")), "not well-formed");
+        assert!(!is_queries_part(""));
+    }
+
+    #[test]
+    fn xploresuite_features_and_shape_ext_are_written_in_the_new_namespace() {
+        let mut doc = XmlDocument::parse(b"<p:presentation xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"/>").unwrap();
+        let root = doc.root_element().unwrap();
+        write_features(&mut doc, root, true).unwrap();
+        let xml = String::from_utf8(doc.to_bytes()).unwrap();
+        assert!(xml.contains(&format!("xmlns:ibis=\"{NS_IBIS}\"")), "{xml}");
+        assert!(!xml.contains(OLD_NS_IBIS), "{xml}");
+        let shape = shape_xml(&IbisShapeExt::default());
+        assert!(shape.contains(NS_IBIS) && !shape.contains(OLD_NS_IBIS), "{shape}");
+    }
 }

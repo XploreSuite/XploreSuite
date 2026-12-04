@@ -427,7 +427,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     if let Some(ext_lst) = namespace_child(root, P, "extLst") {
         for ext in elements(ext_lst).filter(|n| n.has_tag_name((P, "ext"))) {
             for child_node in elements(ext) {
-                if child_node.tag_name().name() == "features" && child_node.tag_name().namespace() == Some(crate::save::pptx_ibis::NS_IBIS) {
+                if child_node.tag_name().name() == "features" && crate::save::pptx_ibis::is_ibis_ns(child_node.tag_name().namespace()) {
                     reader.presentation.ibis_extensions = true;
                 }
                 if child_node.tag_name().name() == "readonlyRecommended" {
@@ -1713,7 +1713,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         if is_decorative {
             self.slide_decorative.insert(shape.id);
         }
-        if let Some(ext) = c_nv_pr.and_then(|n| child(n, "extLst")).and_then(|l| elements(l).find(|e| e.tag_name().name() == "ext" && attr(*e, "uri") == Some(crate::save::pptx_ibis::URI_SHAPE))).and_then(|e| elements(e).find(|n| n.tag_name().name() == "shape" && n.tag_name().namespace() == Some(crate::save::pptx_ibis::NS_IBIS))) {
+        if let Some(ext) = c_nv_pr.and_then(|n| child(n, "extLst")).and_then(|l| elements(l).find(|e| e.tag_name().name() == "ext" && attr(*e, "uri") == Some(crate::save::pptx_ibis::URI_SHAPE))).and_then(|e| elements(e).find(|n| n.tag_name().name() == "shape" && crate::save::pptx_ibis::is_ibis_ns(n.tag_name().namespace()))) {
             self.slide_ibis.push((shape.id, crate::save::pptx_ibis::shape_ext_from(|name| attr(ext, name))));
         }
         let ext_zoom = c_nv_pr.and_then(|n| child(n, "extLst")).and_then(|ext_lst| {
@@ -3275,10 +3275,12 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         .filter(|r| !r.external && r.kind.ends_with("/customXml"))
         .filter_map(|r| package.read(&r.target).ok())
         .filter_map(|bytes| String::from_utf8(bytes).ok())
-        .find(|text| text.contains("https://ibis.ne.jp/ibisoffice/queries"))
-        .and_then(|text| {
+        .find_map(|text| {
             let doc = roxmltree::Document::parse(&text).ok()?;
-            Some(ibis_doc_model::query::decode_queries(doc.root_element().text().unwrap_or("")))
+            let root = doc.root_element();
+            // (The namespace of files saved before XploreSuite's rename is read too: `is_queries_ns`.)
+            (root.tag_name().name() == "queries" && crate::save::pptx_ibis::is_queries_ns(root.tag_name().namespace()))
+                .then(|| ibis_doc_model::query::decode_queries(root.text().unwrap_or("")))
         })
         .unwrap_or_default();
     let book_names: Vec<String> = external_books.iter().map(|b| b.name.clone()).collect();
@@ -4054,7 +4056,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
     if root.has_tag_name((MAIN, "workbook"))
         && lists.iter().copied().flat_map(elements).any(|e| {
             e.has_tag_name((MAIN, "ext")) && xlsx::unqualified_attr(e, "uri") == Some(crate::save::pptx_ibis::URI_FEATURES)
-                && elements(e).any(|f| f.has_tag_name((crate::save::pptx_ibis::NS_IBIS, "features")))
+                && elements(e).any(|f| f.tag_name().name() == "features" && crate::save::pptx_ibis::is_ibis_ns(f.tag_name().namespace()))
         })
     {
         presentation.ibis_extensions = true;

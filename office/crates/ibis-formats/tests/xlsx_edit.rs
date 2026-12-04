@@ -9048,7 +9048,7 @@ fn queries_and_their_result_sheet_are_saved_and_read_back() {
     let package = ibis_ooxml::Package::open(saved.clone()).unwrap();
     // A Custom XML Data part with its properties, related from the workbook and listed in the content types.
     let text = String::from_utf8(package.read("customXml/item1.xml").unwrap()).unwrap();
-    assert!(text.contains("https://ibis.ne.jp/ibisoffice/queries") && text.contains("query\t集計\t集計"), "{text}");
+    assert!(text.contains("urn:xploresuite:office:queries") && text.contains("query\t集計\t集計"), "{text}");
     let props = String::from_utf8(package.read("customXml/itemProps1.xml").unwrap()).unwrap();
     assert!(props.contains("ds:itemID") && props.contains("schemaRef"), "{props}");
     assert!(String::from_utf8(package.read("customXml/_rels/item1.xml.rels").unwrap()).unwrap().contains("customXmlProps"));

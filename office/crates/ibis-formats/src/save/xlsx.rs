@@ -759,7 +759,7 @@ fn resolve_target(dir: &str, target: &str) -> String {
     parts.join("/")
 }
 
-const QUERIES_NS: &str = "https://ibis.ne.jp/ibisoffice/queries";
+use super::pptx_ibis::QUERIES_NS;
 const REL_CUSTOM_XML: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml";
 const REL_CUSTOM_XML_PROPS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps";
 
@@ -770,8 +770,35 @@ fn queries_part(package: &Package, workbook: &str) -> Option<String> {
     package.relationships(workbook).ok()?.into_iter().filter(|r| !r.external && r.kind == REL_CUSTOM_XML).find_map(|r| {
         let part = resolve_target(&dir, &r.target);
         let text = String::from_utf8(package.read(&part).ok()?).ok()?;
-        text.contains(QUERIES_NS).then_some(part)
+        super::pptx_ibis::is_queries_part(&text).then_some(part)
     })
+}
+
+/// The properties part (`itemPropsN.xml`) of the queries' Custom XML Data part, item `id`, naming `QUERIES_NS` as its schema.
+fn queries_props_xml(id: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<ds:datastoreItem ds:itemID=\"{id}\" xmlns:ds=\"http://schemas.openxmlformats.org/officeDocument/2006/customXml\"><ds:schemaRefs><ds:schemaRef ds:uri=\"{QUERIES_NS}\"/></ds:schemaRefs></ds:datastoreItem>"
+    )
+}
+
+/// XploreSuite: the properties of an existing queries part made to name the namespace written now, when they name the one of
+/// files saved before the rename (the part itself is rewritten in the new namespace). The item's id is kept.
+fn update_queries_props(package: &mut Package, part: &str) {
+    const DS_NS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
+    let dir = part.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
+    let Ok(rels) = package.relationships(part) else { return };
+    for rel in rels.into_iter().filter(|r| !r.external && r.kind == REL_CUSTOM_XML_PROPS) {
+        let props = resolve_target(&dir, &rel.target);
+        let Some(text) = package.read(&props).ok().and_then(|b| String::from_utf8(b).ok()) else { continue };
+        let Ok(doc) = roxmltree::Document::parse(&text) else { continue };
+        let root = doc.root_element();
+        let refs: Vec<_> = root.descendants().filter(|n| n.has_tag_name((DS_NS, "schemaRef"))).filter_map(|n| n.attribute((DS_NS, "uri"))).collect();
+        if !refs.iter().any(|uri| *uri != QUERIES_NS && super::pptx_ibis::is_queries_ns(Some(uri))) {
+            continue;
+        }
+        let Some(id) = root.attribute((DS_NS, "itemID")).map(str::to_string) else { continue };
+        package.set_bytes(&props, queries_props_xml(&id).into_bytes());
+    }
 }
 
 /// The queries of the クエリ エディター in a Custom XML Data part (`customXml/itemN.xml` with its
@@ -782,6 +809,7 @@ fn write_queries(package: &mut Package, workbook: &str, (queries, parameters): &
     let xml = format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<queries xmlns=\"{QUERIES_NS}\" version=\"1\">{escaped}</queries>");
     if let Some(part) = queries_part(package, workbook) {
         package.set_bytes(&part, xml.into_bytes());
+        update_queries_props(package, &part);
         return Ok(());
     }
     if queries.is_empty() && parameters.is_empty() {
@@ -791,9 +819,7 @@ fn write_queries(package: &mut Package, workbook: &str, (queries, parameters): &
     let (part, props) = (format!("customXml/item{n}.xml"), format!("customXml/itemProps{n}.xml"));
     package.set_bytes(&part, xml.into_bytes());
     let id = format!("{{{:08X}-{:04X}-4{:03X}-8{:03X}-{:012X}}}", 0x1B15_0000u32 + n as u32, 0x0A5E, 0x123, 0xABC, 0x1B15_0000_0000u64 + n as u64);
-    let item_props = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<ds:datastoreItem ds:itemID=\"{id}\" xmlns:ds=\"http://schemas.openxmlformats.org/officeDocument/2006/customXml\"><ds:schemaRefs><ds:schemaRef ds:uri=\"{QUERIES_NS}\"/></ds:schemaRefs></ds:datastoreItem>"
-    );
+    let item_props = queries_props_xml(&id);
     package.set_bytes(&props, item_props.into_bytes());
     package.set_override(&props, "application/vnd.openxmlformats-officedocument.customXmlProperties+xml")?;
     package.add_relationship(&part, REL_CUSTOM_XML_PROPS, &format!("itemProps{n}.xml"), false)?;
@@ -6525,3 +6551,73 @@ fn write_custom_cell_styles(package: &mut Package, styles_part: Option<&str>, st
     Ok(())
 }
 
+
+#[cfg(test)]
+mod xploresuite_queries_tests {
+    use super::*;
+    use ibis_doc_model::query::{Query, Source, Step};
+
+    // The namespace of files saved before XploreSuite's rename (tests only: never in the shipped program).
+    const OLD_NS: &str = concat!("https://ibis.ne.jp/ibis", "office/queries");
+    const WORKBOOK: &str = "xl/workbook.xml";
+
+    fn query(steps: Vec<Step>) -> (Vec<Query>, Vec<ibis_doc_model::query::Parameter>) {
+        let mut q = Query::new("Q", Source::Range { sheet: "Sheet1".into(), range: "A1:B2".into() });
+        q.steps = steps;
+        (vec![q], Vec::new())
+    }
+
+    fn text(package: &Package, part: &str) -> String {
+        String::from_utf8(package.read(part).unwrap()).unwrap()
+    }
+
+    /// A blank workbook whose queries part and its properties are as an earlier build wrote them.
+    fn old_workbook() -> Package {
+        let mut package = Package::open(crate::blank::blank_file(crate::Kind::Workbook).unwrap()).unwrap();
+        write_queries(&mut package, WORKBOOK, &query(vec![Step::PromoteHeaders])).unwrap();
+        for part in ["customXml/item1.xml", "customXml/itemProps1.xml"] {
+            let new = text(&package, part);
+            assert!(new.contains(QUERIES_NS), "{part}: {new}");
+            package.set_bytes(part, new.replace(QUERIES_NS, OLD_NS).into_bytes());
+        }
+        package
+    }
+
+    #[test]
+    fn xploresuite_queries_of_a_file_saved_before_the_rename_are_read() {
+        let package = old_workbook();
+        let bytes = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+        let read = crate::read(&bytes).unwrap();
+        let queries = &read.workbook.as_ref().unwrap().queries;
+        assert_eq!(queries.len(), 1);
+        assert_eq!(queries[0].steps, vec![Step::PromoteHeaders]);
+    }
+
+    #[test]
+    fn xploresuite_queries_saved_again_replace_the_old_part_in_the_new_namespace() {
+        let mut package = old_workbook();
+        let old_props = text(&package, "customXml/itemProps1.xml");
+        assert_eq!(queries_part(&package, WORKBOOK).as_deref(), Some("customXml/item1.xml"), "the old part is found");
+        write_queries(&mut package, WORKBOOK, &query(vec![Step::PromoteHeaders, Step::PromoteHeaders])).unwrap();
+        assert!(!package.contains("customXml/item2.xml"), "no second queries part");
+        let item = text(&package, "customXml/item1.xml");
+        let props = text(&package, "customXml/itemProps1.xml");
+        assert!(item.contains(QUERIES_NS) && !item.contains(OLD_NS), "{item}");
+        assert!(props.contains(QUERIES_NS) && !props.contains(OLD_NS), "{props}");
+        let id = |xml: &str| xml.split("ds:itemID=\"").nth(1).and_then(|r| r.split('"').next()).map(str::to_string);
+        assert!(id(&props).is_some());
+        assert_eq!(id(&props), id(&old_props), "the item id is kept");
+        let bytes = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+        assert_eq!(crate::read(&bytes).unwrap().workbook.as_ref().unwrap().queries[0].steps.len(), 2);
+    }
+
+    #[test]
+    fn xploresuite_properties_of_another_schema_are_left_alone() {
+        let mut package = Package::open(crate::blank::blank_file(crate::Kind::Workbook).unwrap()).unwrap();
+        write_queries(&mut package, WORKBOOK, &query(Vec::new())).unwrap();
+        let other = "<?xml version=\"1.0\"?><ds:datastoreItem ds:itemID=\"{X}\" xmlns:ds=\"http://schemas.openxmlformats.org/officeDocument/2006/customXml\"><ds:schemaRefs><ds:schemaRef ds:uri=\"urn:example:other\"/></ds:schemaRefs></ds:datastoreItem>";
+        package.set_bytes("customXml/itemProps1.xml", other.as_bytes().to_vec());
+        update_queries_props(&mut package, "customXml/item1.xml");
+        assert_eq!(text(&package, "customXml/itemProps1.xml"), other);
+    }
+}
