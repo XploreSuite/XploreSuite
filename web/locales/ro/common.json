@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superutilizatorii acestui server pot deschide panoul de administrare",
     "help": "Superutilizatorii acestui server se conectează la panoul de administrare fără parola de administrator, la fel ca cei ai serverului JMAP principal. Activați această opțiune doar pentru un server pe care îl administrați dumneavoastră."
+  },
+  "xs_ui": {
+    "select_placeholder": "Alegeți…",
+    "search_placeholder": "Căutare…",
+    "no_matches": "Nicio potrivire.",
+    "none": "Niciunul",
+    "pick_date": "Alegeți o dată",
+    "clear_date": "Ștergeți data"
+  },
+  "xs_appearance": {
+    "picker_label": "Temă",
+    "picker_description": "Cum arată întreaga suită: culori, fonturi, forme și aspect. Se schimbă imediat și vă urmează pe celelalte dispozitive.",
+    "locked_note": "Organizația dvs. a setat tema {theme} pentru toată lumea, deci nu poate fi schimbată aici.",
+    "use_org_default": "Folosiți tema organizației dvs. ({theme})",
+    "synced_hint": "Salvată în contul dvs.: și celelalte dispozitive se schimbă."
   }
 }

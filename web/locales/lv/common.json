@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Šī servera superlietotāji var atvērt administrēšanas paneli",
     "help": "Šī servera superlietotāji piesakās administrēšanas panelī bez administratora paroles, tāpat kā galvenā JMAP servera superlietotāji. Ieslēdziet to tikai serverim, ko uzturat paši."
+  },
+  "xs_ui": {
+    "select_placeholder": "Izvēlieties…",
+    "search_placeholder": "Meklēt…",
+    "no_matches": "Nekas neatbilst.",
+    "none": "Nav",
+    "pick_date": "Izvēlieties datumu",
+    "clear_date": "Notīrīt datumu"
+  },
+  "xs_appearance": {
+    "picker_label": "Motīvs",
+    "picker_description": "Kā izskatās viss komplekts: krāsas, burti, formas un izkārtojums. Mainās uzreiz un seko jums uz citām ierīcēm.",
+    "locked_note": "Jūsu organizācija visiem ir iestatījusi motīvu {theme}, tāpēc to šeit nevar mainīt.",
+    "use_org_default": "Izmantot jūsu organizācijas motīvu ({theme})",
+    "synced_hint": "Saglabāts jūsu kontā: pārslēdzas arī jūsu citas ierīces."
   }
 }

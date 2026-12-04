@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Los superusuarios de este servidor pueden abrir el panel de administración",
     "help": "Los superusuarios de este servidor inician sesión en el panel de administración sin la contraseña de administrador, como los del servidor JMAP principal. Actívalo solo para un servidor que administres tú mismo."
+  },
+  "xs_ui": {
+    "select_placeholder": "Elige…",
+    "search_placeholder": "Buscar…",
+    "no_matches": "No hay coincidencias.",
+    "none": "Ninguno",
+    "pick_date": "Elige una fecha",
+    "clear_date": "Borrar la fecha"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "El aspecto de toda la suite: colores, tipografía, formas y diseño. Cambia al instante y te acompaña en tus otros dispositivos.",
+    "locked_note": "Tu organización ha fijado el tema {theme} para todos, así que no se puede cambiar aquí.",
+    "use_org_default": "Usar el tema de tu organización ({theme})",
+    "synced_hint": "Se guarda con tu cuenta: tus otros dispositivos también cambian."
   }
 }

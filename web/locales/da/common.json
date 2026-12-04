@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superbrugere på denne server må åbne administrationspanelet",
     "help": "Superbrugere på denne server logger ind på administrationspanelet uden administratoradgangskoden, ligesom dem på JMAP-hovedserveren. Slå det kun til for en server, du selv driver."
+  },
+  "xs_ui": {
+    "select_placeholder": "Vælg…",
+    "search_placeholder": "Søg…",
+    "no_matches": "Intet matcher.",
+    "none": "Ingen",
+    "pick_date": "Vælg en dato",
+    "clear_date": "Ryd datoen"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "Sådan ser hele pakken ud: farver, skrift, former og layout. Skifter med det samme og følger dig til dine andre enheder.",
+    "locked_note": "Din organisation har valgt temaet {theme} for alle, så det kan ikke ændres her.",
+    "use_org_default": "Brug din organisations tema ({theme})",
+    "synced_hint": "Gemt med din konto: dine andre enheder skifter også."
   }
 }

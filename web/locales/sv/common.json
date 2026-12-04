@@ -8735,5 +8735,20 @@
   "admin_access": {
     "label": "Den här serverns superanvändare kan öppna adminpanelen",
     "help": "Superanvändare på den här servern loggar in på adminpanelen utan adminlösenordet, precis som på huvud-JMAP-servern. Slå bara på detta för en server som du själv kör."
+  },
+  "xs_ui": {
+    "select_placeholder": "Välj…",
+    "search_placeholder": "Sök…",
+    "no_matches": "Inget matchar.",
+    "none": "Ingen",
+    "pick_date": "Välj ett datum",
+    "clear_date": "Rensa datumet"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "Hur hela sviten ser ut: färger, typsnitt, former och layout. Ändras direkt och följer med dig till dina andra enheter.",
+    "locked_note": "Din organisation har valt temat {theme} för alla, så det går inte att ändra här.",
+    "use_org_default": "Använd din organisations tema ({theme})",
+    "synced_hint": "Sparas med ditt konto: dina andra enheter byter också."
   }
 }

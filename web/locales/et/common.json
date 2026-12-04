@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Selle serveri superkasutajad võivad avada halduspaneeli",
     "help": "Selle serveri superkasutajad logivad halduspaneeli sisse ilma administraatori paroolita, nagu peamise JMAP-serveri superkasutajad. Lülita see sisse ainult serveri puhul, mida haldad ise."
+  },
+  "xs_ui": {
+    "select_placeholder": "Vali…",
+    "search_placeholder": "Otsi…",
+    "no_matches": "Midagi ei leitud.",
+    "none": "Puudub",
+    "pick_date": "Vali kuupäev",
+    "clear_date": "Tühjenda kuupäev"
+  },
+  "xs_appearance": {
+    "picker_label": "Teema",
+    "picker_description": "Kuidas kogu komplekt välja näeb: värvid, kiri, kujundid ja paigutus. Muutub kohe ja järgneb sulle teistesse seadmetesse.",
+    "locked_note": "Sinu organisatsioon on määranud kõigile teema {theme}, seega ei saa seda siin muuta.",
+    "use_org_default": "Kasuta oma organisatsiooni teemat ({theme})",
+    "synced_hint": "Salvestatakse sinu kontoga: ka sinu teised seadmed vahetavad."
   }
 }

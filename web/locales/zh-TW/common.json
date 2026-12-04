@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "此伺服器的超級使用者可以開啟管理儀表板",
     "help": "此伺服器的超級使用者無需管理員密碼即可登入管理儀表板，與主要 JMAP 伺服器的超級使用者相同。僅對你自己營運的伺服器開啟。"
+  },
+  "xs_ui": {
+    "select_placeholder": "請選擇…",
+    "search_placeholder": "搜尋…",
+    "no_matches": "沒有相符項目。",
+    "none": "無",
+    "pick_date": "選擇日期",
+    "clear_date": "清除日期"
+  },
+  "xs_appearance": {
+    "picker_label": "主題",
+    "picker_description": "整個套件的外觀：顏色、字型、形狀和版面配置。立即生效，並同步到你的其他裝置。",
+    "locked_note": "你的組織已為所有人設定主題 {theme}，因此無法在此變更。",
+    "use_org_default": "使用你所屬組織的主題 ({theme})",
+    "synced_hint": "隨你的帳戶儲存：你的其他裝置也會一起切換。"
   }
 }

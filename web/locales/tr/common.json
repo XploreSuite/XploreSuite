@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Bu sunucunun süper kullanıcıları yönetim panelini açabilir",
     "help": "Bu sunucunun süper kullanıcıları, ana JMAP sunucusundakiler gibi yönetici parolası olmadan yönetim paneline giriş yapar. Bunu yalnızca kendi işlettiğiniz bir sunucu için açın."
+  },
+  "xs_ui": {
+    "select_placeholder": "Seçin…",
+    "search_placeholder": "Ara…",
+    "no_matches": "Eşleşen bir şey yok.",
+    "none": "Yok",
+    "pick_date": "Bir tarih seçin",
+    "clear_date": "Tarihi temizle"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "Tüm paketin görünümü: renkler, yazı tipleri, şekiller ve düzen. Hemen değişir ve diğer cihazlarınızda da sizi izler.",
+    "locked_note": "Kuruluşunuz herkes için {theme} temasını belirledi, bu yüzden burada değiştirilemez.",
+    "use_org_default": "Kuruluşunuzun temasını kullan ({theme})",
+    "synced_hint": "Hesabınızla kaydedilir: diğer cihazlarınız da değişir."
   }
 }

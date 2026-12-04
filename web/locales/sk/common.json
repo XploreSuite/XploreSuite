@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superpoužívatelia tohto servera môžu otvoriť administráciu",
     "help": "Superpoužívatelia tohto servera sa prihlasujú do administrácie bez hesla správcu, rovnako ako tí z hlavného servera JMAP. Zapnite to len pre server, ktorý sami prevádzkujete."
+  },
+  "xs_ui": {
+    "select_placeholder": "Vyberte…",
+    "search_placeholder": "Hľadať…",
+    "no_matches": "Nič nezodpovedá.",
+    "none": "Žiadne",
+    "pick_date": "Vyberte dátum",
+    "clear_date": "Vymazať dátum"
+  },
+  "xs_appearance": {
+    "picker_label": "Motív",
+    "picker_description": "Ako vyzerá celý balík: farby, písmo, tvary a rozloženie. Zmení sa hneď a prenesie sa aj do vašich ďalších zariadení.",
+    "locked_note": "Vaša organizácia nastavila motív {theme} pre všetkých, preto ho tu nemožno zmeniť.",
+    "use_org_default": "Použiť motív vašej organizácie ({theme})",
+    "synced_hint": "Uložené s vaším účtom: prepnú sa aj vaše ďalšie zariadenia."
   }
 }

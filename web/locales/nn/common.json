@@ -8728,5 +8728,20 @@
   "admin_access": {
     "label": "Superbrukarar på denne tenaren kan opne administrasjonspanelet",
     "help": "Superbrukarar på denne tenaren loggar inn på administrasjonspanelet utan administratorpassordet, slik som dei på hovud-JMAP-tenaren. Slå det berre på for ein tenar du driv sjølv."
+  },
+  "xs_ui": {
+    "select_placeholder": "Vel…",
+    "search_placeholder": "Søk…",
+    "no_matches": "Ingen treff.",
+    "none": "Ingen",
+    "pick_date": "Vel ein dato",
+    "clear_date": "Fjern datoen"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "Slik ser heile pakken ut: fargar, skrift, former og oppsett. Endrar seg med ein gong og følgjer deg til dei andre einingane dine.",
+    "locked_note": "Organisasjonen din har valt temaet {theme} for alle, så det kan ikkje endrast her.",
+    "use_org_default": "Bruk temaet til organisasjonen ({theme})",
+    "synced_hint": "Lagra med kontoen din: dei andre einingane dine byter òg."
   }
 }

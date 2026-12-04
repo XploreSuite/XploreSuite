@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superuživatelé tohoto serveru mohou otevřít administraci",
     "help": "Superuživatelé tohoto serveru se přihlašují do administrace bez hesla správce, stejně jako ti z hlavního serveru JMAP. Zapněte to jen u serveru, který sami provozujete."
+  },
+  "xs_ui": {
+    "select_placeholder": "Vyberte…",
+    "search_placeholder": "Hledat…",
+    "no_matches": "Nic neodpovídá.",
+    "none": "Žádné",
+    "pick_date": "Vyberte datum",
+    "clear_date": "Vymazat datum"
+  },
+  "xs_appearance": {
+    "picker_label": "Motiv",
+    "picker_description": "Jak vypadá celá sada: barvy, písmo, tvary a rozvržení. Změní se ihned a přenese se i do vašich dalších zařízení.",
+    "locked_note": "Vaše organizace nastavila motiv {theme} pro všechny, takže ho zde nelze změnit.",
+    "use_org_default": "Použít motiv vaší organizace ({theme})",
+    "synced_hint": "Uloženo s vaším účtem: přepnou se i vaše další zařízení."
   }
 }

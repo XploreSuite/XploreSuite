@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "此服务器的超级用户可以打开管理面板",
     "help": "此服务器的超级用户无需管理员密码即可登录管理面板，与主 JMAP 服务器的超级用户相同。仅对你自己运营的服务器开启。"
+  },
+  "xs_ui": {
+    "select_placeholder": "请选择…",
+    "search_placeholder": "搜索…",
+    "no_matches": "没有匹配项。",
+    "none": "无",
+    "pick_date": "选择日期",
+    "clear_date": "清除日期"
+  },
+  "xs_appearance": {
+    "picker_label": "主题",
+    "picker_description": "整个套件的外观：颜色、字体、形状和布局。立即生效，并同步到你的其他设备。",
+    "locked_note": "你的组织已为所有人设置了主题 {theme}，因此无法在此更改。",
+    "use_org_default": "使用你所在组织的主题 ({theme})",
+    "synced_hint": "随你的账户保存：你的其他设备也会一起切换。"
   }
 }

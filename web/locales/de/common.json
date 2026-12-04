@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superuser dieses Servers dürfen das Admin-Dashboard öffnen",
     "help": "Superuser dieses Servers melden sich ohne das Admin-Passwort im Admin-Dashboard an, wie die des Haupt-JMAP-Servers. Schalten Sie dies nur für einen Server ein, den Sie selbst betreiben."
+  },
+  "xs_ui": {
+    "select_placeholder": "Auswählen…",
+    "search_placeholder": "Suchen…",
+    "no_matches": "Keine Treffer.",
+    "none": "Keine",
+    "pick_date": "Datum auswählen",
+    "clear_date": "Datum löschen"
+  },
+  "xs_appearance": {
+    "picker_label": "Design",
+    "picker_description": "So sieht die ganze Suite aus: Farben, Schrift, Formen und Layout. Ändert sich sofort und folgt Ihnen auf Ihre anderen Geräte.",
+    "locked_note": "Ihre Organisation hat das Design {theme} für alle festgelegt, daher kann es hier nicht geändert werden.",
+    "use_org_default": "Design Ihrer Organisation verwenden ({theme})",
+    "synced_hint": "Mit Ihrem Konto gespeichert: Ihre anderen Geräte wechseln ebenfalls."
   }
 }

@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "I superutenti di questo server possono aprire la dashboard di amministrazione",
     "help": "I superutenti di questo server accedono alla dashboard di amministrazione senza la password di amministratore, come quelli del server JMAP principale. Attivalo solo per un server che gestisci tu."
+  },
+  "xs_ui": {
+    "select_placeholder": "Scegli…",
+    "search_placeholder": "Cerca…",
+    "no_matches": "Nessuna corrispondenza.",
+    "none": "Nessuno",
+    "pick_date": "Scegli una data",
+    "clear_date": "Cancella la data"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "L'aspetto di tutta la suite: colori, caratteri, forme e layout. Cambia subito e ti segue sugli altri dispositivi.",
+    "locked_note": "La tua organizzazione ha impostato il tema {theme} per tutti, quindi non può essere cambiato qui.",
+    "use_org_default": "Usa il tema della tua organizzazione ({theme})",
+    "synced_hint": "Salvato con il tuo account: cambiano anche gli altri dispositivi."
   }
 }

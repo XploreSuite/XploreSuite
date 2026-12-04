@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "A kiszolgáló szuperfelhasználói megnyithatják az adminisztrációs felületet",
     "help": "A kiszolgáló szuperfelhasználói az adminisztrátori jelszó nélkül jelentkeznek be az adminisztrációs felületre, ahogy a fő JMAP-kiszolgáló szuperfelhasználói is. Csak olyan kiszolgálónál kapcsolja be, amelyet Ön üzemeltet."
+  },
+  "xs_ui": {
+    "select_placeholder": "Válasszon…",
+    "search_placeholder": "Keresés…",
+    "no_matches": "Nincs találat.",
+    "none": "Nincs",
+    "pick_date": "Válasszon dátumot",
+    "clear_date": "Dátum törlése"
+  },
+  "xs_appearance": {
+    "picker_label": "Téma",
+    "picker_description": "Így néz ki az egész csomag: színek, betűk, formák és elrendezés. Azonnal változik, és a többi eszközére is követi.",
+    "locked_note": "A szervezete mindenkinek a(z) {theme} témát állította be, ezért itt nem módosítható.",
+    "use_org_default": "A szervezete témájának használata ({theme})",
+    "synced_hint": "A fiókjával együtt mentve: a többi eszköze is átvált."
   }
 }

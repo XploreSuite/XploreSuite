@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Els superusuaris d’aquest servidor poden obrir el tauler d’administració",
     "help": "Els superusuaris d’aquest servidor inicien la sessió al tauler d’administració sense la contrasenya d’administrador, com els del servidor JMAP principal. Activa-ho només per a un servidor que gestionis tu mateix."
+  },
+  "xs_ui": {
+    "select_placeholder": "Tria…",
+    "search_placeholder": "Cerca…",
+    "no_matches": "No hi ha cap coincidència.",
+    "none": "Cap",
+    "pick_date": "Tria una data",
+    "clear_date": "Esborra la data"
+  },
+  "xs_appearance": {
+    "picker_label": "Tema",
+    "picker_description": "Com es veu tota la suite: colors, tipografia, formes i disposició. Canvia a l'instant i et segueix als altres dispositius.",
+    "locked_note": "La teva organització ha establert el tema {theme} per a tothom, així que no es pot canviar aquí.",
+    "use_org_default": "Fes servir el tema de la teva organització ({theme})",
+    "synced_hint": "Desat amb el teu compte: els altres dispositius també canvien."
   }
 }

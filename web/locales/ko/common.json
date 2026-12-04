@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "이 서버의 슈퍼유저가 관리 대시보드를 열 수 있음",
     "help": "이 서버의 슈퍼유저는 기본 JMAP 서버의 슈퍼유저처럼 관리자 비밀번호 없이 관리 대시보드에 로그인합니다. 직접 운영하는 서버에만 켜세요."
+  },
+  "xs_ui": {
+    "select_placeholder": "선택…",
+    "search_placeholder": "검색…",
+    "no_matches": "일치하는 항목이 없습니다.",
+    "none": "없음",
+    "pick_date": "날짜 선택",
+    "clear_date": "날짜 지우기"
+  },
+  "xs_appearance": {
+    "picker_label": "테마",
+    "picker_description": "제품군 전체의 모습: 색상, 글꼴, 모양, 레이아웃. 바로 바뀌며 다른 기기에도 적용됩니다.",
+    "locked_note": "조직에서 모든 사용자의 테마를 {theme}(으)로 지정했으므로 여기서 변경할 수 없습니다.",
+    "use_org_default": "조직 테마 사용 ({theme})",
+    "synced_hint": "계정에 저장됩니다. 다른 기기도 함께 바뀝니다."
   }
 }

@@ -8720,5 +8720,20 @@
   "admin_access": {
     "label": "Superużytkownicy tego serwera mogą otwierać panel administracyjny",
     "help": "Superużytkownicy tego serwera logują się do panelu administracyjnego bez hasła administratora, tak jak superużytkownicy głównego serwera JMAP. Włącz tylko dla serwera, którym zarządzasz samodzielnie."
+  },
+  "xs_ui": {
+    "select_placeholder": "Wybierz…",
+    "search_placeholder": "Szukaj…",
+    "no_matches": "Brak dopasowań.",
+    "none": "Brak",
+    "pick_date": "Wybierz datę",
+    "clear_date": "Wyczyść datę"
+  },
+  "xs_appearance": {
+    "picker_label": "Motyw",
+    "picker_description": "Wygląd całego pakietu: kolory, czcionki, kształty i układ. Zmienia się od razu i podąża za Tobą na inne urządzenia.",
+    "locked_note": "Twoja organizacja ustawiła motyw {theme} dla wszystkich, więc nie można go tu zmienić.",
+    "use_org_default": "Użyj motywu Twojej organizacji ({theme})",
+    "synced_hint": "Zapisane na Twoim koncie: Twoje inne urządzenia też się przełączą."
   }
 }
