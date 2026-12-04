@@ -12,7 +12,7 @@
  *     <span class="xs-compose-caret">                  where a dragged chip lands
  *     <input class="xs-compose-input" [data-size="sm"]>
  *   <div class="xs-listbox xs-compose-suggest" role="listbox"> .xs-option ...
- *   <select class="xs-compose-select">  <textarea class="xs-compose-body">
+ *   <select class="xs-compose-select">  <textarea class="xs-compose-body">  .xs-compose-signature [data-plain]
  *   <span class="xs-compose-account"> <span class="xs-compose-account-dot" style="--xs-compose-dot: c">
  *   <div class="xs-compose-attach" [data-error]> .xs-compose-upload [data-indeterminate] .xs-compose-upload-bar
  *   <button class="xs-compose-textbtn">   <button class="xs-icon-btn xs-compose-mini">
@@ -78,6 +78,8 @@
 
 /* the suggestion list under a recipient field: the library listbox, spanning the row */
 .xs-listbox.xs-compose-suggest { position: absolute; max-width: none; min-width: 0; max-height: 12rem; overflow-y: auto; display: block; }
+/* an action after the suggestions (search the directory), set off by a rule */
+.xs-compose-suggest > .xs-option[data-sep] { margin-top: 6px; border-block-start: 1px solid var(--xs-c-border); border-radius: 0; }
 
 /* ---------------------------------------------------------------- From, subject, body */
 .xs-compose-select {
@@ -100,6 +102,11 @@
 }
 .xs-compose-body::placeholder { color: var(--xs-c-muted); opacity: 1; }
 .xs-compose-body[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--xs-c-bad-fg); border-radius: var(--xs-r-input); }
+
+/* the signature shown under the text: links in the link colour, the plain-text one in the mono family */
+.xs-compose-signature a { color: var(--xs-c-link); text-underline-offset: 2px; }
+.xs-compose-signature a:hover { text-decoration: underline; }
+.xs-compose-signature[data-plain] { font-family: var(--xs-font-mono); }
 
 /* The account a message goes out from (several accounts signed in) */
 .xs-compose-account {

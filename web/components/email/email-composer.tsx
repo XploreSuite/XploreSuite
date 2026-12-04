@@ -5,7 +5,7 @@ import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 import { useMvComposeWindow } from "@/components/email/mv-compose-context";
 import { useLocale, useTranslations } from "next-intl";
 import { isServerOutage } from "@/lib/jmap/offline-hooks";
-import { Button, TOUCH_HIT_AREA } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
@@ -78,6 +78,7 @@ import { debug } from "@/lib/debug";
 import { toast } from "@/stores/toast-store";
 import { useContextMenu, isContextMenuKey } from "@/hooks/use-context-menu";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
+import { MenuPanelLabel, MenuPanelSeparator } from "@/components/ui/dropdown-menu";
 import { formatShortcutCombo } from "@/lib/shortcut-keys";
 import { sanitizeSignatureHtml, sanitizeSignatureHtmlForDisplay, sanitizeEmailHtml, escapeHtml, sanitizePluginBodyHtml } from "@/lib/email-sanitization";
 import { buildReplySubject, buildForwardSubject } from "@/lib/subject-prefix";
@@ -116,7 +117,10 @@ import { ComposerSelectionMenu, useComposerSelectionMenu } from "./composer-sele
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { usePluginSlotOffers } from "@/hooks/use-plugin-slot-offers";
 import { usePluginActions } from "@/components/plugins/plugin-actions";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFace } from "@/components/ui/avatar";
+import { Text } from "@/components/ui/text";
+import { Spinner } from "@/components/ui/spinner";
+import { ComposeAccount, ComposeAttachment, ComposeBody, ComposeCaret, ComposeChip, ComposeDropOverlay, ComposeField, ComposeInput, ComposeSelect, ComposeSuggestion, ComposeSuggestions, ComposeTextButton, ComposeUpload } from "@/components/ui/compose";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { FilePickerDialog } from "@/components/files/file-picker-dialog";
 import { DirectoryPickerDialog } from "@/components/contacts/directory-picker-dialog";
@@ -5321,96 +5325,81 @@ export function EmailComposer({
     </IconButton>
   );
 
-  const popOutButton = (className: string, iconClassName: string) => popOut && (
-    <button
-      type="button"
-      onClick={(event) => { event.stopPropagation(); void handlePopOut(); }}
-      disabled={isPoppingOut || isSending}
-      className={popOutToMainLabel ? className.replace("hidden md:grid", "grid") : className}
-      aria-label={popOutToMainLabel ?? tWindows('open_in_window')}
-      title={popOutToMainLabel ?? tWindows('open_in_window')}
-      data-testid={popOutToMainLabel ? "composer-back-to-main" : "composer-open-in-window"}
-    >
-      {/* Into the main window: an arrow going in, not the inward arrows of leaving full screen. */}
-      {popOutToMainLabel ? <LogIn className={iconClassName} /> : <ExternalLink className={iconClassName} />}
-    </button>
-  );
+  // `phoneHidden`: not on a phone (a wrapper carries the display, the button's own look stays the library's).
+  const popOutButton = (phoneHidden = false) => {
+    if (!popOut) return null;
+    const button = (
+      <IconButton
+        onClick={(event) => { event.stopPropagation(); void handlePopOut(); }}
+        disabled={isPoppingOut || isSending}
+        tone="muted"
+        label={popOutToMainLabel ?? tWindows('open_in_window')}
+        data-testid={popOutToMainLabel ? "composer-back-to-main" : "composer-open-in-window"}
+      >
+        {/* Into the main window: an arrow going in, not the inward arrows of leaving full screen. */}
+        {popOutToMainLabel ? <LogIn className="xs-ic" /> : <ExternalLink className="xs-ic" />}
+      </IconButton>
+    );
+    return phoneHidden && !popOutToMainLabel ? <span className="hidden md:contents">{button}</span> : button;
+  };
 
   // What ends the header row: the window buttons, Close last. With the right
   // panel open they end its head instead, at the far end of the composer.
   const windowButtons = (
     <>
       {canMaximize && (
-        <button
-          type="button"
-          onClick={() => setMaximized((v) => !v)}
-          className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label={maximized ? t('restore') : t('maximize')}
-          title={maximized ? t('restore') : t('maximize')}
-          data-testid="composer-maximize"
-        >
-          {maximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        </button>
+        <span className="hidden md:contents">
+          <IconButton
+            onClick={() => setMaximized((v) => !v)}
+            tone="muted"
+            label={maximized ? t('restore') : t('maximize')}
+            data-testid="composer-maximize"
+          >
+            {maximized ? <Minimize2 className="xs-ic" /> : <Maximize2 className="xs-ic" />}
+          </IconButton>
+        </span>
       )}
-      {popOutButton(cn(phoneLayout ? "hidden md:grid" : "grid", "h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"), "w-4 h-4")}
+      {popOutButton(phoneLayout)}
       {!closeBesideControls && composerCloseButton}
     </>
   );
   const mvInlineButtons = mvWindow && (
     <>
       {mvWindow.popOut && (
-        <button
-          type="button"
-          onClick={mvWindow.popOut}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label={t('pop_out')}
-          title={t('pop_out')}
-        >
-          <ExternalLink className="h-4 w-4" />
-        </button>
+        <IconButton onClick={mvWindow.popOut} tone="muted" label={t('pop_out')}>
+          <ExternalLink className="xs-ic" />
+        </IconButton>
       )}
-      {popOutButton("grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground", "h-4 w-4")}
-      <button
-        type="button"
-        onClick={() => handleClose()}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-        aria-label={tCommon('close')}
-        title={tCommon('close')}
-      >
-        <X className="h-4 w-4" />
-      </button>
+      {popOutButton()}
+      <IconButton onClick={() => handleClose()} tone="muted" label={tCommon('close')}>
+        <X className="xs-ic" />
+      </IconButton>
     </>
   );
   const mvWindowButtons = mvWindow && (
     <>
-      {mvWindow.state !== "minimized" && popOutButton("grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground", "h-4 w-4")}
-      <button
-        type="button"
+      {mvWindow.state !== "minimized" && popOutButton()}
+      <IconButton
         onClick={(e) => { e.stopPropagation(); mvWindow.setState(mvWindow.state === "minimized" ? "normal" : "minimized"); }}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        aria-label={mvWindow.state === "minimized" ? t("restore") : t("minimize")}
-        title={mvWindow.state === "minimized" ? t("restore") : t("minimize")}
+        tone="muted"
+        label={mvWindow.state === "minimized" ? t("restore") : t("minimize")}
       >
-        <Minus className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
+        <Minus className="xs-ic" />
+      </IconButton>
+      <IconButton
         onClick={(e) => { e.stopPropagation(); mvWindow.setState(mvWindow.state === "maximized" ? "normal" : "maximized"); }}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        aria-label={mvWindow.state === "maximized" ? t("restore") : t("maximize")}
-        title={mvWindow.state === "maximized" ? t("restore") : t("maximize")}
+        tone="muted"
+        label={mvWindow.state === "maximized" ? t("restore") : t("maximize")}
       >
-        {mvWindow.state === "maximized" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-      </button>
-      <button
-        type="button"
+        {mvWindow.state === "maximized" ? <Minimize2 className="xs-ic" /> : <Maximize2 className="xs-ic" />}
+      </IconButton>
+      <IconButton
         onClick={(e) => { e.stopPropagation(); handleClose(); }}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        aria-label={tCommon('close')}
-        title={tCommon('close')}
+        tone="muted"
+        label={tCommon('close')}
       >
-        <X className="h-4 w-4" />
-      </button>
+        <X className="xs-ic" />
+      </IconButton>
     </>
   );
   // Files dropped on the header attach, as on the rest of the message.
@@ -5468,16 +5457,16 @@ export function EmailComposer({
   // The end of a docked reply's To row: what the title row held (save state,
   // plugin buttons, the panels' Show and Hide, Full screen, Pop out, Close).
   const dockWindowCluster = dockCompact ? (
-    <div className="flex shrink-0 items-center gap-0.5 ms-0.5 ps-1.5 border-s border-border/60" data-dock-window-buttons="">
+    <div className="flex shrink-0 items-center gap-0.5 ms-0.5 ps-1.5 border-s" data-dock-window-buttons="">
       <span
         className={cn("grid place-items-center", saveStatus === 'idle' ? "w-0 overflow-hidden" : "h-7 w-6")}
         data-testid="composer-save-status"
         data-status={saveStatus}
         title={saveStatusText || undefined}
       >
-        {saveStatus === 'saving' && <Save className="w-3.5 h-3.5 animate-pulse text-muted-foreground" aria-hidden="true" />}
-        {saveStatus === 'saved' && <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />}
-        {saveStatus === 'error' && <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
+        {saveStatus === 'saving' && <Save className="xs-ic xs-compose-pulse" data-size="xs" data-tone="muted" aria-hidden="true" />}
+        {saveStatus === 'saved' && <Check className="xs-ic" data-size="xs" data-tone="ok" aria-hidden="true" />}
+        {saveStatus === 'error' && <X className="xs-ic" data-size="xs" data-tone="bad" aria-hidden="true" />}
         {saveStatusText && <span className="sr-only">{saveStatusText}</span>}
       </span>
       <ComposerHeaderPluginActions composerId={pluginComposerId} />
@@ -5810,7 +5799,7 @@ export function EmailComposer({
       // buttons and Close end the whole composer; panels and message below.
       data-tour="composer"
       className={cn(
-        "flex flex-col h-full bg-background relative",
+        "xs-compose flex flex-col h-full relative",
         className,
         // Over everything but dialogs (z-60) and toasts; below the desktop app's window controls.
         // At the folder sidebar's z-50 and after it in the page, so over it (compose-p2-5).
@@ -5835,18 +5824,18 @@ export function EmailComposer({
       {/* Header - mobile: clean bar with close/send, desktop: title bar.
           In Mountain View's window it is the window's title bar instead. */}
       {mvWindow?.variant === "inline" ? (
-        <div className="@container/composer-head flex items-stretch h-10 shrink-0 border-b border-border/50" data-mv-compose-inline-bar="" {...headerDropProps}>
+        <div className="@container/composer-head flex items-stretch h-10 shrink-0 border-b" data-mv-compose-inline-bar="" {...headerDropProps}>
           {panelHead('left', 'px-1.5')}
           <div className="flex-1 min-w-0 flex items-center gap-2 ps-4 pe-1.5">
             {titleMode === 'replyAll'
-              ? <ReplyAll className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              ? <ReplyAll className="xs-ic" data-size="sm" data-tone="muted" />
               : titleMode === 'forward'
-                ? <Forward className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                : <Reply className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
-            <h3 className="flex-1 min-w-0 truncate text-sm" data-testid="composer-save-status" data-status={saveStatus}>
+                ? <Forward className="xs-ic" data-size="sm" data-tone="muted" />
+                : <Reply className="xs-ic" data-size="sm" data-tone="muted" />}
+            <h3 className="xs-text flex-1 min-w-0 truncate" data-size="md" data-testid="composer-save-status" data-status={saveStatus}>
               {titleMode === 'reply' ? t('reply') : titleMode === 'replyAll' ? t('reply_all') : titleMode === 'forward' ? t('forward') : t('new_message')}
             </h3>
-            {saveStatus === 'saving' && <Save className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" aria-label={t('saving')} />}
+            {saveStatus === 'saving' && <Save className="xs-ic xs-compose-pulse" data-size="xs" data-tone="muted" aria-label={t('saving')} />}
             <ComposerHeaderPluginActions composerId={pluginComposerId} />
             {leftPanelToggle}
             {rightPanelToggle}
@@ -5857,21 +5846,22 @@ export function EmailComposer({
       ) : mvWindow ? (
         <div
           className={cn(
-            "@container/composer-head flex items-stretch h-10 shrink-0 bg-[var(--mv-search-bg)]",
+            "xs-compose-bar @container/composer-head flex items-stretch h-10 shrink-0",
             mvWindow.state === "minimized" && "cursor-pointer",
           )}
           data-mv-compose-titlebar=""
+          data-tone="tint"
           onClick={mvWindow.state === "minimized" ? () => mvWindow.setState("normal") : undefined}
           {...headerDropProps}
         >
           {mvWindow.state !== "minimized" && panelHead('left', 'px-1.5')}
           <div className="flex-1 min-w-0 flex items-center gap-1 ps-4 pe-1.5">
-            <h3 className="flex-1 min-w-0 truncate text-sm font-medium" data-testid="composer-save-status" data-status={saveStatus}>
+            <h3 className="xs-text flex-1 min-w-0 truncate" data-size="md" data-weight="medium" data-testid="composer-save-status" data-status={saveStatus}>
               {titleMode !== 'compose'
                 ? (subject || t('new_message'))
                 : t('new_message')}
             </h3>
-            {saveStatus === 'saving' && <Save className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" aria-label={t('saving')} />}
+            {saveStatus === 'saving' && <Save className="xs-ic xs-compose-pulse" data-size="xs" data-tone="muted" aria-label={t('saving')} />}
             {mvWindow.state !== "minimized" && <ComposerHeaderPluginActions composerId={pluginComposerId} />}
             {mvWindow.state !== "minimized" && leftPanelToggle}
             {mvWindow.state !== "minimized" && rightPanelToggle}
@@ -5880,7 +5870,7 @@ export function EmailComposer({
           {mvWindow.state !== "minimized" && panelHead('right', 'ps-1.5 pe-1.5', mvWindowButtons, 'gap-1')}
         </div>
       ) : dockCompact ? null : (
-      <div ref={setComposerHeader} className="@container/composer-head flex items-stretch md:h-14 border-b bg-background shrink-0" data-composer-header="" {...headerDropProps}>
+      <div ref={setComposerHeader} className="xs-compose-bar @container/composer-head flex items-stretch md:h-14 border-b shrink-0" data-composer-header="" {...headerDropProps}>
         {panelHead('left', 'px-2')}
         <div className="flex-1 min-w-0 flex items-center gap-3 px-4 py-2 md:py-0">
         {closeBesideControls && composerCloseButton}
@@ -5888,24 +5878,24 @@ export function EmailComposer({
         {leftPanelToggle && <div className="hidden md:flex -ms-2">{leftPanelToggle}</div>}
         <div className="flex-1 min-w-0 flex items-center gap-3">
           <div className="flex items-center gap-2" data-testid="composer-save-status" data-status={saveStatus}>
-            <h3 className="font-semibold text-base">
+            <h3 className="xs-heading" data-level="4">
               {titleMode === 'reply' ? t('reply') : titleMode === 'replyAll' ? t('reply_all') : titleMode === 'forward' ? t('forward') : t('new_message')}
             </h3>
             {saveStatus === 'saving' && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Save className="w-3 h-3 animate-pulse" />
+              <div className="xs-text flex items-center gap-1" data-size="xs" data-tone="muted">
+                <Save className="xs-ic xs-compose-pulse" data-size="xs" />
                 <span className={phoneLayout ? "hidden md:inline" : undefined}>{t('saving')}</span>
               </div>
             )}
             {saveStatus === 'saved' && (
-              <div className="flex items-center gap-1 text-xs text-success">
-                <Check className="w-3 h-3" />
+              <div className="xs-text flex items-center gap-1" data-size="xs" data-tone="ok">
+                <Check className="xs-ic" data-size="xs" />
                 <span className={phoneLayout ? "hidden md:inline" : undefined}>{savedOnDevice ? tOfflineDrafts('saved_on_device') : t('draft_saved')}</span>
               </div>
             )}
             {saveStatus === 'error' && (
-              <div className="flex items-center gap-1 text-xs text-destructive">
-                <X className="w-3 h-3" />
+              <div className="xs-text flex items-center gap-1" data-size="xs" data-tone="bad">
+                <X className="xs-ic" data-size="xs" />
                 <span className={phoneLayout ? "hidden md:inline" : undefined}>{t('save_failed')}</span>
               </div>
             )}
@@ -5913,16 +5903,17 @@ export function EmailComposer({
         </div>
         {/* Mobile: keep scheduled send reachable without consuming footer space. */}
         {phoneLayout && (composerClient?.hasDelayedSend() || hasSendMenuActions ? (
-          <div className="relative inline-flex md:hidden">
+          <div className="inline-flex md:hidden">
+          <div className="xs-split relative">
             <Button
               onClick={() => sendOrSayOffline()}
               disabled={!canSend || isSending || isSavingAndClosing}
               title={getSendTooltip()}
               size="sm"
               data-testid="composer-send"
-              className="h-11 rounded-e-none border-e border-primary-foreground/20 px-3"
+              className="h-11 px-3"
             >
-              <Send className="w-4 h-4 me-1.5" />
+              <Send className="xs-ic" />
               {t('send')}
             </Button>
             <Button
@@ -5933,12 +5924,14 @@ export function EmailComposer({
               title={composerClient?.hasDelayedSend() ? t('schedule_send') : tViewer('more_actions')}
               aria-label={composerClient?.hasDelayedSend() ? t('schedule_send') : tViewer('more_actions')}
               size="sm"
-              className="h-11 min-w-11 rounded-s-none px-2"
+              className="h-11 min-w-11"
+              data-part="arrow"
               aria-haspopup={sendArrowSchedules ? 'dialog' : 'menu'}
               aria-expanded={sendArrowSchedules ? undefined : showSendMenu}
             >
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="xs-ic" />
             </Button>
+          </div>
           </div>
         ) : (
           <Button
@@ -5965,7 +5958,7 @@ export function EmailComposer({
       <div className="flex flex-1 min-h-0 relative" data-composer-panels="">
       <ComposerPluginSidebar side="left" mode={pluginSidebars.modes.left} extraProps={pluginSidebarLeftProps} width={pluginSidebars.widths.left} onWidthChange={(w) => pluginSidebars.setSideWidth('left', w)} />
     <div
-      className="flex flex-col h-full bg-background relative flex-1 min-w-0"
+      className="xs-compose flex flex-col h-full relative flex-1 min-w-0"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -5973,12 +5966,7 @@ export function EmailComposer({
     >
       {/* Drag overlay */}
       {isDraggingOver && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 border-2 border-dashed border-primary rounded-lg pointer-events-none">
-          <div className="flex flex-col items-center gap-2 text-primary">
-            <Paperclip className="w-8 h-8" />
-            <span className="text-sm font-medium">{t('drop_files')}</span>
-          </div>
-        </div>
+        <ComposeDropOverlay icon={<Paperclip className="xs-ic" aria-hidden="true" />}>{t('drop_files')}</ComposeDropOverlay>
       )}
       {/* Fields + body. While pinFields holds, the fields sit outside the
           body's scroll container so From/To/Cc/Bcc/Subject stay reachable
@@ -5991,23 +5979,19 @@ export function EmailComposer({
       >
       <div ref={composerFieldsRef} className={cn("shrink-0 space-y-0 border-b", dockCompact && "@container/dock-fields")}>
           {/* From field */}
-          <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b border-border/50", dockCompact && "py-1", dockCompact && !dockFromShown && "hidden")} data-composer-from="">
-            <span className="text-sm text-muted-foreground min-w-12 md:min-w-16 shrink-0 whitespace-nowrap">{t('from')}:</span>
+          <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b", dockCompact && "py-1", dockCompact && !dockFromShown && "hidden")} data-composer-from="">
+            <span className="xs-text min-w-12 md:min-w-16 shrink-0 whitespace-nowrap" data-size="md" data-tone="muted">{t('from')}:</span>
             <div className={cn("flex-1 flex items-center gap-1 min-w-0", fromOverrideEnabled && "flex-wrap")}>
               {sendingAccount && (
-                <span
+                <ComposeAccount
                   data-composer-from-account={sendingAccount.id}
                   title={t('from_account', { name: accountNameOf(sendingAccount.id) })}
-                  className="inline-flex items-center gap-1.5 shrink-0 max-w-[40%] md:max-w-[14rem] rounded-full border border-border bg-muted/60 ps-1.5 pe-2 py-0.5 me-1 text-xs text-foreground"
+                  colour={sendingAccount.avatarColor}
+                  className="max-w-[40%] md:max-w-[14rem] me-1"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: sendingAccount.avatarColor }}
-                  />
                   <span aria-hidden="true" className="truncate" dir="auto">{accountNameOf(sendingAccount.id)}</span>
                   <span className="sr-only">{t('from_account', { name: accountNameOf(sendingAccount.id) })}</span>
-                </span>
+                </ComposeAccount>
               )}
               {fromOverrideEnabled ? (
                 // Both fields need room to type in: on a narrow composer they take a
@@ -6017,7 +6001,8 @@ export function EmailComposer({
                     value={fromOverrideName}
                     onChange={(e) => setFromOverrideName(e.target.value)}
                     placeholder={t('from_override.name_placeholder')}
-                    className="h-7 text-sm flex-1 min-w-32 md:flex-none md:w-40"
+                    size="sm"
+                    className="flex-1 min-w-32 md:flex-none md:w-40"
                     aria-label={t('from_override.name_label')}
                   />
                   <Input
@@ -6025,12 +6010,13 @@ export function EmailComposer({
                     onChange={(e) => setFromOverrideEmail(e.target.value)}
                     placeholder={t('from_override.email_placeholder')}
                     type="email"
-                    className="h-7 text-sm flex-[2] min-w-32 font-mono"
+                    size="sm"
+                    className="flex-[2] min-w-32"
                     aria-label={t('from_override.email_label')}
                   />
                 </div>
               ) : identities.length > 0 ? (
-                <select
+                <ComposeSelect
                   ref={fromSelectRef}
                   data-testid="composer-from"
                   aria-label={t('from')}
@@ -6049,7 +6035,7 @@ export function EmailComposer({
                     setIdentityPickedByUser(true);
                     notifyIdentitySelected(identities, e.target.value);
                   }}
-                  className="flex-1 bg-transparent text-sm text-foreground outline-none cursor-pointer hover:text-muted-foreground transition-colors min-w-0 truncate"
+                  className="truncate"
                 >
                   {/* The chosen address of a login that left the list: still
                       shown as the sender, and not to be picked again. */}
@@ -6089,11 +6075,11 @@ export function EmailComposer({
                       })}
                   <option value={FROM_SUB_ADDRESS}>{tUx('from_sub_address')}</option>
                   {customFromEnabled && <option value={FROM_EDIT_SENDER}>{tUx('from_edit_sender')}</option>}
-                </select>
+                </ComposeSelect>
               ) : (
-                <span data-testid="composer-from" className="text-sm text-foreground flex-1 truncate">
+                <span data-testid="composer-from" className="xs-text flex-1 truncate" data-size="md" data-tone="default">
                   {subAddressTag ? (
-                    <span className="font-mono">
+                    <span>
                       {toUnicodeEmail(generateSubAddress(primaryIdentity?.email || '', subAddressTag, subAddressDelimiter))}
                     </span>
                   ) : (
@@ -6125,10 +6111,9 @@ export function EmailComposer({
                   variant="ghost"
                   size="sm"
                   onClick={() => setSubAddressTag('')}
-                  className="h-6 px-2 text-xs"
                   title={t('remove_sub_address')}
                 >
-                  <X className="w-3 h-3" />
+                  <X className="xs-ic" data-size="xs" />
                 </Button>
               )}
               {customFromEnabled && (fromOverrideEnabled || identities.length === 0) && (
@@ -6143,7 +6128,7 @@ export function EmailComposer({
                       startFromOverride();
                     }
                   }}
-                  className="h-6 px-2 text-xs shrink-0"
+                  className="shrink-0"
                   title={t('from_override.toggle_tooltip')}
                 >
                   {fromOverrideEnabled ? t('from_override.toggle_on') : t('from_override.toggle_off')}
@@ -6152,14 +6137,14 @@ export function EmailComposer({
             </div>
           </div>
           {overrideEnvelopeFallback && (
-            <p className="ps-[4.5rem] md:ps-[5.5rem] pe-4 py-1.5 text-xs text-muted-foreground border-b border-border/50">
+            <p className="xs-text ps-[4.5rem] md:ps-[5.5rem] pe-4 py-1.5 border-b" data-size="xs" data-tone="muted">
               {t('from_override.envelope_notice', { identity: overrideEnvelopeFallback })}
             </p>
           )}
           {/* The account of the From address is not connected: the message
               can't be saved or sent until it is, or another address is picked. */}
           {fromLoginGone && (
-            <p role="status" data-composer-from-not-connected="" className="ps-[4.5rem] md:ps-[5.5rem] pe-4 py-1.5 text-xs text-destructive border-b border-border/50">
+            <p role="status" data-composer-from-not-connected="" className="xs-text ps-[4.5rem] md:ps-[5.5rem] pe-4 py-1.5 border-b" data-size="xs" data-tone="bad">
               {tNotifications('not_connected')}
             </p>
           )}
@@ -6168,14 +6153,14 @@ export function EmailComposer({
           <div
             data-testid="composer-to"
             data-composer-to-row=""
-            className={cn("flex items-center gap-2 px-4 py-2.5 border-b border-border/50 relative", dockCompact && "py-1 ps-3 pe-2", shakeField === 'to' && "animate-shake")}
+            className={cn("flex items-center gap-2 px-4 py-2.5 border-b relative", dockCompact && "py-1 ps-3 pe-2", shakeField === 'to' && "xs-compose-shake")}
             {...(dockCompact ? headerDropProps : {})}
             // The field stops short of a wide row (below): a click in the
             // space after its buttons still goes to the address input.
             onClick={(e) => { if (e.target === e.currentTarget) toInputRef.current?.focus(); }}
           >
             {dockReplyType}
-            <span id={fieldLabelId('to')} className={cn("text-sm text-muted-foreground min-w-12 md:min-w-16 shrink-0 whitespace-nowrap", dockCompact && "min-w-0 md:min-w-0")}>{t('to')}:</span>
+            <span id={fieldLabelId('to')} data-size="md" data-tone="muted" className={cn("xs-text min-w-12 md:min-w-16 shrink-0 whitespace-nowrap", dockCompact && "min-w-0 md:min-w-0")}>{t('to')}:</span>
             <RecipientChipInput
               labelId={fieldLabelId('to')}
               chips={to}
@@ -6235,10 +6220,9 @@ export function EmailComposer({
               {dockCompact && identities.length > 1 && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant={dockFromShown ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setShowDockFrom((v) => !v)}
-                  className={cn("text-xs h-7 px-2", dockFromShown && "bg-muted")}
                   aria-pressed={dockFromShown}
                   title={currentIdentity?.email ? `${t('from')}: ${currentIdentity.email}` : t('from')}
                   data-testid="composer-dock-from"
@@ -6250,21 +6234,19 @@ export function EmailComposer({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setShowDirectoryPicker(true)}
-                  className="h-7 w-7 p-0"
                   title={tSend('picker_button')}
                   aria-label={tSend('picker_button')}
                   data-testid="composer-directory-picker"
                 >
-                  <BookUser className="w-4 h-4" />
+                  <BookUser className="xs-ic" />
                 </Button>
               )}
               <Button
-                variant="ghost"
+                variant={isDraggingChipOverCc ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setShowCc(!showCc)}
-                className={cn("text-xs h-7 px-2", isDraggingChipOverCc && "ring-2 ring-primary/50")}
                 onDragOver={(e) => {
                   if (!e.dataTransfer.types.includes('application/x-recipient-chip')) return;
                   e.preventDefault();
@@ -6286,10 +6268,9 @@ export function EmailComposer({
                 Cc
               </Button>
               <Button
-                variant="ghost"
+                variant={isDraggingChipOverBcc ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setShowBcc(!showBcc)}
-                className={cn("text-xs h-7 px-2", isDraggingChipOverBcc && "ring-2 ring-primary/50")}
                 onDragOver={(e) => {
                   if (!e.dataTransfer.types.includes('application/x-recipient-chip')) return;
                   e.preventDefault();
@@ -6316,8 +6297,8 @@ export function EmailComposer({
 
           {/* Cc field */}
           {showCc && (
-            <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b border-border/50 relative", dockCompact && "py-1")} data-composer-to-row="">
-              <span id={fieldLabelId('cc')} className="text-sm text-muted-foreground min-w-12 md:min-w-16 shrink-0 whitespace-nowrap">{t('cc_label')}</span>
+            <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b relative", dockCompact && "py-1")} data-composer-to-row="">
+              <span id={fieldLabelId('cc')} className="xs-text min-w-12 md:min-w-16 shrink-0 whitespace-nowrap" data-size="md" data-tone="muted">{t('cc_label')}</span>
               <RecipientChipInput
                 labelId={fieldLabelId('cc')}
                 chips={cc}
@@ -6348,8 +6329,8 @@ export function EmailComposer({
 
           {/* Bcc field */}
           {showBcc && (
-            <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b border-border/50 relative", dockCompact && "py-1")} data-composer-to-row="">
-              <span id={fieldLabelId('bcc')} className="text-sm text-muted-foreground min-w-12 md:min-w-16 shrink-0 whitespace-nowrap">{t('bcc_label')}</span>
+            <div className={cn("flex items-center gap-2 px-4 py-2.5 border-b relative", dockCompact && "py-1")} data-composer-to-row="">
+              <span id={fieldLabelId('bcc')} className="xs-text min-w-12 md:min-w-16 shrink-0 whitespace-nowrap" data-size="md" data-tone="muted">{t('bcc_label')}</span>
               <RecipientChipInput
                 labelId={fieldLabelId('bcc')}
                 chips={bcc}
@@ -6380,8 +6361,9 @@ export function EmailComposer({
 
           {/* Subject field */}
           <div className={cn("flex flex-wrap items-center gap-2 px-4 py-2.5", dockCompact && "hidden")} data-composer-subject="">
-            <label htmlFor={`${fieldIdBase}-subject`} className="text-sm text-muted-foreground min-w-12 md:min-w-16 shrink-0 whitespace-nowrap">{t('subject_label')}</label>
-            <Input
+            <label htmlFor={`${fieldIdBase}-subject`} className="xs-text min-w-12 md:min-w-16 shrink-0 whitespace-nowrap" data-size="md" data-tone="muted">{t('subject_label')}</label>
+            <ComposeInput
+              size="lg"
               id={`${fieldIdBase}-subject`}
               ref={subjectInputRef}
               data-testid="composer-subject"
@@ -6395,7 +6377,7 @@ export function EmailComposer({
                   focusBody();
                 }
               }}
-              className="flex-1 border-0 h-8 px-0 text-sm"
+              className="flex-1"
             />
             {classification.policy.list.length > 0 && (
               // A chip at the end of the subject row; on a phone on its own line under it.
@@ -6438,7 +6420,7 @@ export function EmailComposer({
         {plainTextMode ? (
           <>
           <label htmlFor={`${fieldIdBase}-body`} className="sr-only">{t('body_label')}</label>
-          <textarea
+          <ComposeBody
             id={`${fieldIdBase}-body`}
             ref={bodyRef}
             value={body}
@@ -6447,10 +6429,7 @@ export function EmailComposer({
               if (validationErrors.body) setValidationErrors(prev => ({ ...prev, body: false }));
             }}
             placeholder={t('body_placeholder')}
-            className={cn(
-              "w-full min-h-[300px] px-4 py-3 text-sm text-foreground bg-transparent resize-y focus:outline-none font-mono",
-              validationErrors.body && "ring-2 ring-destructive rounded"
-            )}
+            className="min-h-[300px] px-4 py-3"
             style={{ height: 'calc(100vh - 350px)' }}
             aria-invalid={validationErrors.body || undefined}
             aria-describedby={validationErrors.body ? `${fieldIdBase}-body-error` : undefined}
@@ -6492,8 +6471,8 @@ export function EmailComposer({
           </div>
         )}
         {validationErrors.body && (
-          <p id={`${fieldIdBase}-body-error`} className="flex items-center gap-1 px-4 py-1 text-xs text-destructive">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <p id={`${fieldIdBase}-body-error`} className="xs-text flex items-center gap-1 px-4 py-1" data-size="xs" data-tone="bad">
+            <AlertCircle className="xs-ic" data-size="xs" aria-hidden />
             {t('validation.body_required')}
           </p>
         )}
@@ -6506,13 +6485,13 @@ export function EmailComposer({
         {signatureAlreadyInBody || !autoSignatureEnabled ? null
           : plainTextMode ? (
           getPlainTextSignature(signatureIdentity) ? (
-            <div className="px-4 pb-3 text-sm leading-6 text-muted-foreground break-words whitespace-pre-wrap font-mono">
+            <div className="xs-text xs-compose-signature px-4 pb-3 leading-6 break-words whitespace-pre-wrap" data-size="md" data-tone="muted" data-plain="">
               {wantsSignatureSeparator(signatureSeparatorEnabled, signatureIdentity) ? '-- \n' : ''}{getPlainTextSignature(signatureIdentity)}
             </div>
           ) : null
         ) : composerSignatureHtml ? (
           <div
-            className="px-4 pb-3 text-sm leading-6 text-foreground break-words [&_a]:text-primary [&_a]:underline-offset-2 [&_a:hover]:underline"
+            className="xs-text xs-compose-signature px-4 pb-3 leading-6 break-words" data-size="md" data-tone="default"
             dangerouslySetInnerHTML={{ __html: `${wantsSignatureSeparator(signatureSeparatorEnabled, signatureIdentity) ? '<div>-- </div>' : ''}${composerSignatureHtml}` }}
           />
         ) : null}
@@ -6526,7 +6505,7 @@ export function EmailComposer({
 
         {isWaitingToSave && (
           <div className="flex items-center justify-between gap-2 px-4 py-2 border-t shrink-0" data-testid="composer-save-upload-wait">
-            <span role="status" className="text-sm text-muted-foreground">{t('attachment_uploading')}</span>
+            <span role="status" className="xs-text" data-size="md" data-tone="muted">{t('attachment_uploading')}</span>
             <Button variant="outline" size="sm" onClick={() => {
               cancelSaveAndClose();
               afterCloseRef.current = null;
@@ -6537,7 +6516,7 @@ export function EmailComposer({
         {attachments.length > 0 && (
           <div className="px-4 py-2 border-t shrink-0">
             {attachments.length > 1 && (
-              <p className="mb-1.5 text-xs text-muted-foreground tabular-nums" data-testid="composer-attachments-summary">
+              <p className="xs-text mb-1.5" data-size="xs" data-tone="muted" data-numeric="" data-testid="composer-attachments-summary">
                 {tUx('attachments_summary', {
                   count: attachments.length,
                   size: formatFileSize(attachments.reduce((sum, att) => sum + (att.size || 0), 0)),
@@ -6559,119 +6538,103 @@ export function EmailComposer({
                 const label = (
                   <>
                     <span className="max-w-[150px] md:max-w-[200px] truncate">{att.name}</span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    <span className="xs-text whitespace-nowrap" data-size="xs" data-tone={att.error ? undefined : "muted"}>
                       ({formatFileSize(att.size)})
                     </span>
                     {/* State in words, not only a tint or a bar. */}
                     {att.error ? (
-                      <span className="text-xs font-medium whitespace-nowrap">{t('attachment_upload_failed')}</span>
+                      <span className="xs-text whitespace-nowrap" data-size="xs" data-weight="medium">{t('attachment_upload_failed')}</span>
                     ) : att.uploading ? (
-                      <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums" aria-hidden>
+                      <span className="xs-text whitespace-nowrap" data-size="xs" data-tone="muted" data-numeric="" aria-hidden>
                         {typeof att.progress === 'number' ? `${att.progress}%` : t('attachment_uploading')}
                       </span>
                     ) : null}
                   </>
                 );
                 return (
-                <div
+                <ComposeAttachment
                   key={index}
                   onContextMenu={(e) => attachmentMenu.openContextMenu(e, index)}
-                  className={cn(
-                    "relative flex items-center gap-2 px-3 py-1.5 rounded-md text-sm overflow-hidden",
-                    att.error ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"
-                  )}
+                  error={!!att.error}
                 >
                   {att.uploading && (
-                    <div
-                      className="absolute inset-0 pointer-events-none"
-                      role="progressbar"
-                      aria-label={att.name}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={typeof att.progress === 'number' ? att.progress : undefined}
-                      aria-valuetext={typeof att.progress === 'number'
+                    // Real byte progress from the transport when it reports it
+                    // (see ComposerAttachment.progress); otherwise a sweep.
+                    <ComposeUpload
+                      label={att.name}
+                      value={typeof att.progress === 'number' ? att.progress : undefined}
+                      valueText={typeof att.progress === 'number'
                         ? t('attachment_progress', { percent: att.progress })
                         : t('attachment_uploading')}
-                    >
-                      <div className="h-full bg-primary/10 animate-pulse" />
-                      {typeof att.progress === 'number' ? (
-                        // Real byte progress from the transport; see
-                        // ComposerAttachment.progress for who reports it.
-                        <div
-                          className="absolute bottom-0 start-0 h-0.5 bg-primary/60 transition-[width] duration-300 ease-out"
-                          style={{ width: `${att.progress}%` }}
-                        />
-                      ) : (
-                        <div className="absolute bottom-0 start-0 h-0.5 bg-primary/40 animate-[indeterminate_1.5s_ease-in-out_infinite]" style={{ width: '40%' }} />
-                      )}
-                    </div>
+                    />
                   )}
                   <div className="relative flex items-center gap-2">
                     {att.uploading ? (
-                      <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />
+                      <Spinner size="sm" tone="current" />
                     ) : att.error ? (
-                      <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                      <AlertCircle className="xs-ic" />
                     ) : (() => {
                       // The file's type, as the reader shows it.
                       const { icon: TypeIcon, className: typeIconClass } = attachmentIcon(att.type, att.name);
-                      return <TypeIcon className={cn("w-3.5 h-3.5 flex-shrink-0", typeIconClass)} aria-hidden />;
+                      return <TypeIcon className={cn("xs-ic", typeIconClass)} aria-hidden />;
                     })()}
                     {canPreview ? (
-                      <button
-                        type="button"
+                      <ComposeTextButton
                         onClick={() => setPreviewAttachment(att)}
                         title={att.name}
-                        className="flex items-center gap-2 min-w-0 hover:underline"
                       >
                         {label}
-                      </button>
+                      </ComposeTextButton>
                     ) : (
                       <div className="flex items-center gap-2 min-w-0">{label}</div>
                     )}
                     {composerEdits.hasUpdate(att) && !att.uploading && (
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
+                        size="sm"
                         onClick={() => void composerEdits.update(att)}
-                        className="-my-0.5 whitespace-nowrap text-xs font-medium text-primary hover:underline"
+                        className="whitespace-nowrap"
                         data-testid="composer-edit-update"
                       >
                         {tEdit('update')}
-                      </button>
+                      </Button>
                     )}
                     {canRenameChip(att) && (
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={() => setRenameIndex(index)}
-                        className={cn("-my-0.5 hover:text-foreground text-muted-foreground min-w-6 min-h-6 flex items-center justify-center", TOUCH_HIT_AREA)}
+                        tone="muted"
+                        className="xs-compose-mini"
                         title={tRename('rename')}
-                        aria-label={tRename('rename_named', { name: att.name })}
+                        label={tRename('rename_named', { name: att.name })}
                         data-testid="composer-rename"
                       >
-                        <Pencil className="w-3 h-3" />
-                      </button>
+                        <Pencil className="xs-ic" />
+                      </IconButton>
                     )}
                     {!att.uploading && !att.error && composerEdits.canEditChip(att) && (
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={() => void composerEdits.startEdit(att)}
-                        className={cn("-my-0.5 hover:text-foreground text-muted-foreground min-w-6 min-h-6 flex items-center justify-center", TOUCH_HIT_AREA)}
+                        tone="muted"
+                        className="xs-compose-mini"
                         title={tEdit('edit')}
-                        aria-label={tEdit('edit_named', { name: att.name })}
+                        label={tEdit('edit_named', { name: att.name })}
                         data-testid="composer-edit"
                       >
-                        <FilePen className="w-3 h-3" />
-                      </button>
+                        <FilePen className="xs-ic" />
+                      </IconButton>
                     )}
-                    <button
+                    <IconButton
                       onClick={() => removeAttachment(index)}
-                      className={cn("ms-0.5 -my-0.5 hover:text-destructive min-w-6 min-h-6 flex items-center justify-center", TOUCH_HIT_AREA)}
+                      tone="danger"
+                      className="xs-compose-mini ms-0.5"
                       title={att.uploading ? t('upload_cancel') : t('recipient_remove')}
-                      aria-label={att.uploading ? t('upload_cancel') : `${t('recipient_remove')} ${att.name}`}
+                      label={att.uploading ? t('upload_cancel') : `${t('recipient_remove')} ${att.name}`}
                     >
-                      <X className="w-3 h-3" />
-                    </button>
+                      <X className="xs-ic" />
+                    </IconButton>
                   </div>
-                </div>
+                </ComposeAttachment>
                 );
               })}
             </div>
@@ -6682,7 +6645,7 @@ export function EmailComposer({
             for them next to Attach, Templates, Options, Discard and Send, and
             squeezing them in pushed Send out of the window. */}
         {(pluginToolbarOffers.length > 0 || pluginAttachmentSourceOffers.length > 0) && (
-          <div className="flex flex-wrap items-center gap-1 border-t border-border px-4 py-1.5 bg-background shrink-0" data-composer-plugin-row="">
+          <div className="xs-compose-bar flex flex-wrap items-center gap-1 border-t px-4 py-1.5 shrink-0" data-composer-plugin-row="">
             <PluginSlot name="composer-toolbar" extraProps={pluginToolbarProps} />
             {/* Lets a plugin offer an alternative attachment source (an
                 external file browser, cloud storage picker, etc). The plugin
@@ -6697,15 +6660,15 @@ export function EmailComposer({
         )}
 
         {offlineSendNotice && !browserOnline && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted px-4 py-2 text-sm text-foreground" data-testid="composer-offline-notice">
-            <CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="xs-compose-bar xs-text flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2" data-size="md" data-tone="default" data-testid="composer-offline-notice">
+            <CloudOff className="xs-ic" data-size="sm" aria-hidden="true" />
             <span className="min-w-0">{tComposeWindows(offlineSendNotice === 'saved' ? 'offline_send_saved' : 'offline_send_unsaved')}</span>
             {offlineAllowed(composingAccountId ?? null) && (
               <a
                 href={appPath(buildSettingsPath('backup', 'offline'))}
                 target="_blank"
                 rel="noopener"
-                className="font-medium text-primary underline underline-offset-2"
+                className="xs-link"
               >
                 {tOffline('settings.keep_label')}
               </a>
@@ -6721,7 +6684,7 @@ export function EmailComposer({
           data-toast-avoid="bottom"
           data-mv-compose-footer={mvWindow ? "" : undefined}
           className={cn(
-            "@container/composer-bar flex items-center justify-between px-4 py-2.5 max-md:py-1.5 bg-background shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom)/2)]",
+            "xs-compose-bar @container/composer-bar flex items-center justify-between px-4 py-2.5 max-md:py-1.5 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom)/2)]",
             mvWindow ? "gap-1" : "border-t",
             // One row next to Send in a docked reply (labels by ComposerBarCompactContext).
             dockCompact && "py-1.5 pb-1.5 px-3 gap-2",
@@ -6775,27 +6738,22 @@ export function EmailComposer({
                 aria-label={t('attach')}
               >
                 <Paperclip className="w-4 h-4" />
-                <span className="hidden @[40rem]/composer-bar:inline text-sm">{t('attach')}</span>
+                <span className="hidden @[40rem]/composer-bar:inline">{t('attach')}</span>
               </Button>
             )}
             {!plainTextMode && (mvWindow || phoneLayout) && (
-              <Button
-                variant="ghost"
+              <span className={!mvWindow && !dockCompact ? "contents md:hidden" : "contents"}>
+              <IconButton
                 size="icon"
                 onClick={() => mvWindow ? setMvShowFormatting((v) => !v) : dockCompact ? setShowDockFormatting((v) => !v) : setShowFormattingOnMobile((v) => !v)}
-                className={cn(
-                  "h-9 w-9 max-md:h-11 max-md:w-11",
-                  !mvWindow && !dockCompact && "md:hidden",
-                  (mvWindow ? mvShowFormatting : dockCompact ? showDockFormatting : showFormattingOnMobile) && "bg-accent text-accent-foreground",
-                )}
                 data-mv-formatting-toggle={mvWindow ? "" : undefined}
                 data-dock-formatting-toggle={dockCompact ? "" : undefined}
-                title={t('formatting')}
-                aria-label={t('formatting')}
-                aria-pressed={mvWindow ? mvShowFormatting : dockCompact ? showDockFormatting : showFormattingOnMobile}
+                label={t('formatting')}
+                pressed={mvWindow ? mvShowFormatting : dockCompact ? showDockFormatting : showFormattingOnMobile}
               >
-                <Type className="w-4 h-4" />
-              </Button>
+                <Type className="xs-ic" />
+              </IconButton>
+              </span>
             )}
             {templatesEnabled && (
               <ComposerToolbarMenu icon={LayoutTemplate} label={t('templates_menu')} testId="composer-templates-menu">
@@ -6874,9 +6832,9 @@ export function EmailComposer({
                     {tWords('encrypt')}
                   </ComposerToolbarMenuItem>
                 )}
-                <div role="separator" className="my-1 h-px bg-border" />
+                <MenuPanelSeparator />
                 <div role="group" aria-label={t('option_priority')} data-testid="composer-priority">
-                  <div className="px-3 pt-1 pb-0.5 text-xs font-medium text-muted-foreground" aria-hidden="true">{t('option_priority')}</div>
+                  <MenuPanelLabel aria-hidden="true">{t('option_priority')}</MenuPanelLabel>
                   {(['high', 'normal', 'low'] as const).map((level) => (
                     <ComposerToolbarMenuRadioItem
                       key={level}
@@ -6890,9 +6848,9 @@ export function EmailComposer({
                 </div>
                 {classification.policy.list.length > 0 && (
                   <>
-                    <div role="separator" className="my-1 h-px bg-border" />
+                    <MenuPanelSeparator />
                     <div role="group" aria-label={tClassification('picker_label')} data-testid="composer-options-classification">
-                      <div className="px-3 pt-1 pb-0.5 text-xs font-medium text-muted-foreground" aria-hidden="true">{tClassification('picker_label')}</div>
+                      <MenuPanelLabel aria-hidden="true">{tClassification('picker_label')}</MenuPanelLabel>
                       {[...(classification.policy.required ? [] : [null]), ...classification.policy.list].map((option) => (
                         <ComposerToolbarMenuRadioItem
                           key={option?.id ?? 'none'}
@@ -6933,33 +6891,32 @@ export function EmailComposer({
           {/* Right side - Discard + Send (desktop) */}
           <div className="flex shrink-0 items-center gap-2">
             {!browserOnline && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground" title={offlineHint} data-testid="composer-offline">
-                <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="xs-text flex items-center gap-1" data-size="xs" data-tone="muted" title={offlineHint} data-testid="composer-offline">
+                <CloudOff className="xs-ic" data-size="xs" aria-hidden="true" />
                 {tComposeWindows('offline')}
                 <span className="sr-only">{offlineHint}</span>
               </span>
             )}
             {mvWindow ? (
-              <button
-                type="button"
+              <IconButton
                 onClick={handleDiscardClick}
                 data-mv-discard=""
-                className="grid h-9 w-9 place-items-center rounded-full text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                title={t('discard')}
-                aria-label={t('discard')}
+                size="icon"
+                tone="muted"
+                label={t('discard')}
               >
-                <Trash2 className="w-5 h-5" />
-              </button>
+                <Trash2 className="xs-ic" />
+              </IconButton>
             ) : (
               // A standard button beside Send (R1), not bare text.
               <Button
                 type="button"
-                variant="ghost"
                 onClick={handleDiscardClick}
                 data-testid="composer-discard"
                 aria-label={t('discard')}
                 title={t('discard')}
-                className="px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 max-md:h-11 max-md:w-11"
+                variant="danger-ghost"
+                className="px-2.5 max-md:h-11 max-md:w-11"
               >
                 {/* A bin left of Send in every composer: the word ran over the tools in a narrow one. */}
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -6967,13 +6924,13 @@ export function EmailComposer({
               </Button>
             )}
             {composerClient?.hasDelayedSend() || hasSendMenuActions ? (
-              <div data-mv-send={mvWindow ? "" : undefined} className={cn("relative", phoneLayout ? "hidden md:inline-flex" : "inline-flex")}>
+              <div className={phoneLayout ? "hidden md:inline-flex" : "inline-flex"}>
+              <div data-mv-send={mvWindow ? "" : undefined} className="xs-split relative">
                 <Button
                   onClick={() => sendOrSayOffline()}
                   disabled={!canSend || isSending || isSavingAndClosing}
                   title={getSendTooltip()}
                   data-testid="composer-send"
-                  className="rounded-e-none border-e border-primary-foreground/20"
                 >
                   <Send className="w-4 h-4 me-2" />
                   {t('send')}
@@ -6985,12 +6942,13 @@ export function EmailComposer({
                   disabled={!canSend || isSending || isSavingAndClosing}
                   title={composerClient?.hasDelayedSend() ? t('schedule_send') : tViewer('more_actions')}
                   aria-label={composerClient?.hasDelayedSend() ? t('schedule_send') : tViewer('more_actions')}
-                  className="rounded-s-none px-2"
+                  data-part="arrow"
                   aria-haspopup={sendArrowSchedules ? 'dialog' : 'menu'}
                   aria-expanded={sendArrowSchedules ? undefined : showSendMenu}
                 >
                   <ChevronDown className="w-4 h-4" />
                 </Button>
+              </div>
               </div>
             ) : (
               <Button
@@ -7226,66 +7184,56 @@ const AutocompleteDropdown = React.forwardRef<HTMLDivElement, {
     // avatar plus gap, each name starts under the typed text: 72px into the
     // row on a phone, 88px with the wider label on larger screens. It ends
     // where the Cc/Bcc buttons end.
-    <div ref={ref} id={id} role="listbox" className="absolute top-full left-[27px] md:left-[43px] right-4 z-50 mt-1 bg-background border border-border rounded-md shadow-lg max-h-48 overflow-y-auto">
+    <ComposeSuggestions ref={ref} id={id} className="top-[calc(100%+4px)] left-[27px] md:left-[43px] right-4">
       {results.map((r, i) => (
-        <button
+        <ComposeSuggestion
           key={i}
           id={`autocomplete-option-${i}`}
-          type="button"
-          role="option"
-          aria-selected={i === selectedIndex}
-          className={cn(
-            "w-full px-3 py-2 text-start text-sm flex items-center gap-2",
-            i === selectedIndex ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-          )}
+          active={i === selectedIndex}
           onMouseDown={(e) => {
             e.preventDefault();
             onSelect(r);
           }}
         >
           {r.group ? (
-            <span className="shrink-0 w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
-              <Users className="w-3.5 h-3.5 text-primary" aria-hidden />
-            </span>
+            <AvatarFace size="xs" glyph={<Users className="xs-ic" data-size="xs" data-tone="primary" aria-hidden />} />
           ) : (
-            <Avatar name={r.name} email={r.email} size="sm" className="shrink-0 w-6 h-6 text-[0.625rem]" />
+            <Avatar name={r.name} email={r.email} size="xs" />
           )}
           {/* Name above address on a phone: side by side, both were cut to
               a few letters in the narrow field ("Use… <userb@exa…"). */}
           <span className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <span className="font-medium truncate">{r.name || r.email}</span>
+            <Text weight="medium" truncate>{r.name || r.email}</Text>
             {r.group ? (
-              <span className="text-muted-foreground truncate">
+              <Text tone="muted" truncate>
                 {tContacts('groups.member_count', { count: r.group.memberCount })}
-              </span>
+              </Text>
             ) : r.name && (
-              <span className="text-muted-foreground truncate">&lt;{r.email}&gt;</span>
+              <Text tone="muted" truncate>&lt;{r.email}&gt;</Text>
             )}
           </span>
-        </button>
+        </ComposeSuggestion>
       ))}
       {onSearchServer && (
-        <button
-          type="button"
+        <ComposeSuggestion
+          action
+          muted
+          data-sep={results.length > 0 ? "" : undefined}
           disabled={isSearchingServer}
-          className={cn(
-            "w-full px-3 py-2 text-start text-sm flex items-center gap-2 text-muted-foreground hover:bg-muted disabled:opacity-60 disabled:cursor-default",
-            results.length > 0 && "border-t border-border"
-          )}
           onMouseDown={(e) => {
             e.preventDefault();
             if (!isSearchingServer) onSearchServer();
           }}
         >
           {isSearchingServer
-            ? <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-            : <Search className="w-4 h-4 shrink-0" />}
+            ? <Spinner size="sm" tone="current" />
+            : <Search className="xs-ic" data-size="sm" />}
           <span className="truncate">
             {isSearchingServer ? t('autocomplete_searching') : t('autocomplete_search_server')}
           </span>
-        </button>
+        </ComposeSuggestion>
       )}
-    </div>
+    </ComposeSuggestions>
   );
 });
 
@@ -7735,28 +7683,26 @@ export function RecipientChipInput({
   const handleContainerDrop = (e: React.DragEvent) => {
     performDrop(e, dropIndex ?? chips.length);
   };
-  const colorStyles: Record<'success' | 'destructive' | 'warning', string> = {
-    success: "bg-success/15 text-secondary-foreground hover:bg-success/30 !border-success",
-    destructive: "bg-destructive/15 text-secondary-foreground hover:bg-destructive/30 !border-destructive",
-    warning: "bg-warning/15 text-secondary-foreground hover:bg-warning/30 !border-warning",
+  // A plugin's chip colour, as the library's tones.
+  const chipTone: Record<'success' | 'destructive' | 'warning', 'ok' | 'bad' | 'warn'> = {
+    success: 'ok',
+    destructive: 'bad',
+    warning: 'warn',
   };
 
   return (
     // Not positioned, so the suggestion list is placed against the whole
     // recipient row instead of the input.
     <div className={cn("flex-1 min-w-0", className)}>
-      <div
-        className={cn(
-          // A long list scrolls by itself, or a reply-all to 80 people leaves no room for the text.
-          "flex flex-wrap items-center gap-1 min-h-[32px] max-h-[min(30dvh,10rem)] overflow-y-auto p-0.5 -m-0.5 cursor-text rounded",
-          // The focus outline (below) goes round the error ring, not over it.
-          validationError && "ring-2 ring-destructive outline-offset-2",
-          isDragOver && "ring-2 ring-primary/50 bg-accent/20"
-        )}
+      <ComposeField
+        // A long list scrolls by itself, or a reply-all to 80 people leaves no room for the text.
+        className="max-h-[min(30dvh,10rem)] overflow-y-auto"
+        // The focus outline goes round the error ring, not over it (compose.css).
+        invalid={validationError}
+        dragOver={isDragOver}
         // The chips and the input are one field: the focus outline goes round
         // all of it (app/accessibility.css). Round the input alone it sat on
         // the first letter typed, the input having no padding of its own.
-        data-recipient-field=""
         onClick={() => inputRef.current?.focus()}
         onDragOver={handleContainerDragOver}
         onDragLeave={handleContainerDragLeave}
@@ -7781,13 +7727,12 @@ export function RecipientChipInput({
           return (
             <React.Fragment key={`${chip.email}-${i}`}>
             {dropIndex === i && (
-              <span
-                aria-hidden
-                data-testid="recipient-drop-caret"
-                className="w-0.5 self-stretch min-h-[20px] rounded-full bg-primary pointer-events-none"
-              />
+              <ComposeCaret data-testid="recipient-drop-caret" />
             )}
-            <span
+            <ComposeChip
+              tone={customColor ? chipTone[customColor as keyof typeof chipTone] : undefined}
+              editing={isEditing}
+              dragging={!isEditing && draggingIndex === i}
               draggable={!isEditing}
               onDragStart={(e) => {
                 e.stopPropagation();
@@ -7802,17 +7747,6 @@ export function RecipientChipInput({
               onDragEnd={() => { setDraggingIndex(null); setDropIndex(null); }}
               onDragOver={(e) => handleChipDragOver(e, i)}
               onDrop={(e) => { e.stopPropagation(); performDrop(e, dropIndex ?? i); }}
-              className={cn(
-                "inline-flex items-center gap-1 max-w-full min-w-0 px-2 py-0.5 rounded-md text-sm border border-border transition-colors",
-                isEditing
-                  ? "bg-background ring-1 ring-ring"
-                  : ( customColor && colorStyles[customColor]
-                      ? `${colorStyles[customColor]} cursor-grab active:cursor-grabbing`
-                      :  "bg-secondary text-secondary-foreground hover:bg-accent cursor-grab active:cursor-grabbing"),
-                !isEditing && draggingIndex === i && "opacity-50",
-                // Selected: by Backspace in the field, arrows or Tab.
-                !isEditing && "focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-              )}
               onContextMenu={isEditing ? undefined : (e) => handleContextMenu(e, i, chip)}
               // A click opens the chip's menu too (address, Edit, Move to,
               // Remove), as Gmail and Outlook do; it did nothing visible.
@@ -7833,24 +7767,19 @@ export function RecipientChipInput({
               onKeyDown={isEditing ? undefined : (e) => handleChipKeyDown(e, i)}
             >
               {isInvalid && !IconComponent && (
-                <AlertCircle className="w-3.5 h-3.5 shrink-0 text-destructive" aria-hidden />
+                <AlertCircle className="xs-ic" data-tone="bad" aria-hidden />
               )}
               {IconComponent ? (
-                                <IconComponent
-                   className={cn(
-                     "w-4 h-4",
-                     customColor === "success"
-                       ? "text-success"
-                       : customColor === "warning"
-                         ? "text-warning"
-                         : "text-destructive"
-                   )}
-                 />
+                <IconComponent
+                  className="xs-ic"
+                  data-tone={customColor === "success" ? "ok" : customColor === "warning" ? "warn" : "bad"}
+                />
               ) : null}
 
               {isEditing ? (
-                <input
+                <ComposeInput
                   ref={editInputRef}
+                  size="sm"
                   type="search"
                   enterKeyHint="done"
                   autoComplete="off"
@@ -7873,7 +7802,7 @@ export function RecipientChipInput({
                     }
                     handleSaveEdit(editValue);
                   }}
-                  className="flex-1 min-w-[80px] border-0 outline-none h-5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                  className="min-w-[80px]"
                   placeholder={editingChip?.editType === 'email' ? t('recipient_email_placeholder') : t('recipient_name_placeholder')}
                   data-bwignore="true"
                 />
@@ -7882,17 +7811,17 @@ export function RecipientChipInput({
                   className="inline-flex items-center gap-1 min-w-0 max-w-[200px]"
                   title={chip.group ? chip.group.members.map(m => m.email).join(', ') : formatChipFull(chip)}
                 >
-                  {chip.group && <Users className="w-3 h-3 shrink-0" aria-hidden />}
+                  {chip.group && <Users className="xs-ic" data-size="xs" aria-hidden />}
                   <span className="truncate">{chipDisplay}</span>
                   {/* Screen readers still hear the address the chip no longer shows. */}
                   {!chip.group && chipDisplay !== chip.email && <span className="sr-only">{` (${chip.email})`}</span>}
                   {isInvalid && <span className="sr-only">{`, ${t('invalid_recipient')}`}</span>}
                 </span>
               )}
-              <button
-                type="button"
-                className={cn("flex items-center justify-center shrink-0 w-6 h-6 -m-1 rounded-full hover:bg-muted-foreground/20 transition-colors", TOUCH_HIT_AREA)}
-                aria-label={isEditing ? t('recipient_remove') : t('recipient_remove_named', { name: recipientDisplayName(chip) })}
+              <IconButton
+                className="xs-compose-mini"
+                title=""
+                label={isEditing ? t('recipient_remove') : t('recipient_remove_named', { name: recipientDisplayName(chip) })}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (isEditing) {
@@ -7904,30 +7833,26 @@ export function RecipientChipInput({
                 tabIndex={-1}
               >
                 {isEditing ? (
-                  <Check className="w-3 h-3" />
+                  <Check className="xs-ic" />
                 ) : (
-                  <X className="w-3 h-3" />
+                  <X className="xs-ic" />
                 )}
-              </button>
-            </span>
+              </IconButton>
+            </ComposeChip>
             </React.Fragment>
           );
         })}
         </div>
         )}
         {dropIndex === chips.length && chips.length > 0 && (
-          <span
-            aria-hidden
-            data-testid="recipient-drop-caret"
-            className="w-0.5 self-stretch min-h-[20px] rounded-full bg-primary pointer-events-none"
-          />
+          <ComposeCaret data-testid="recipient-drop-caret" />
         )}
         {!editingChip && (
           // type="search": Bitwarden skips search fields unconditionally, but
           // honours data-bwignore only when the user opted in, so its inline
           // menu offered logins for the "E-Mail" placeholder. The other
           // data-* attributes cover 1Password, LastPass and Dashlane.
-          <input
+          <ComposeInput
             ref={inputRef}
             type="search"
             enterKeyHint="enter"
@@ -7938,7 +7863,7 @@ export function RecipientChipInput({
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             onBlur={handleBlur}
-            className={cn("flex-1 min-w-[120px] border-0 outline-none h-7 text-sm bg-transparent text-foreground placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none", narrowInput && chips.length > 0 && "min-w-12")}
+            className={cn("min-w-[120px]", narrowInput && chips.length > 0 && "min-w-12")}
             role="combobox"
             aria-expanded={activeAutoField === field && autocompleteResults.length > 0}
             aria-autocomplete="list"
@@ -7954,10 +7879,10 @@ export function RecipientChipInput({
             data-form-type="other"
           />
         )}
-      </div>
+      </ComposeField>
       {validationError && validationMessage && (
-        <p id={errorId} className="flex items-center gap-1 text-xs text-destructive mt-0.5">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+        <p id={errorId} className="xs-text flex items-center gap-1 mt-0.5" data-size="xs" data-tone="bad">
+          <AlertCircle className="xs-ic" data-size="xs" aria-hidden />
           {validationMessage}
         </p>
       )}
@@ -7982,7 +7907,7 @@ export function RecipientChipInput({
       >
         {contextMenu.data && (
           <>
-            <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground break-all max-w-[260px]">
+            <div className="xs-text px-3 py-1.5 break-all max-w-[260px]" data-size="xs" data-weight="medium" data-tone="muted">
               {formatChipFull(contextMenu.data.recipient)}
             </div>
             <ContextMenuSeparator />

@@ -265,7 +265,8 @@ describe('sending account in the composer', () => {
     expect(chip.getAttribute('data-composer-from-account')).toBe('login-work');
     // Both accounts are called "Jo", so the address tells them apart.
     expect(chip).toHaveTextContent('jo@work.example');
-    expect((chip.firstElementChild as HTMLElement).style.backgroundColor).toBe('rgb(234, 88, 12)');
+    // The account's colour goes to the library pill as data (--xs-compose-dot), not as the screen's own style.
+    expect((chip.firstElementChild as HTMLElement).style.getPropertyValue('--xs-compose-dot')).toBe('#ea580c');
   });
 
   it('follows the From when an address of another account is picked', () => {
