@@ -38,6 +38,8 @@ import {
 import { handOffComposeTab, useProTabStore, type ProTab, type ProTabKind, type ProPaneId, type ProSplitSide } from "@/stores/pro-tab-store";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { Separator } from "@/components/ui/separator";
+import { DropZone as LibraryDropZone } from "@/components/ui/pane-tabs";
 import { getPathPrefix } from "@/lib/browser-navigation";
 import { onOpenEmail, proEmailTabOpener } from "@/lib/plugin-sandbox/open-email";
 import { ProSkeleton } from "@/components/boot-skeleton/pro-skeleton";
@@ -534,12 +536,7 @@ export default function ProHome() {
   );
 
   const splitDivider = isSplit ? (
-    <div
-      key="pane-divider"
-      aria-hidden="true"
-      className="flex-shrink-0 w-px bg-transparent"
-      style={{ borderLeft: '1px solid var(--color-border)' }}
-    />
+    <Separator key="pane-divider" orientation="vertical" />
   ) : null;
 
   // Drop-zone overlay: a half-body preview of where the dragged tab/email
@@ -549,16 +546,13 @@ export default function ProHome() {
   return (
     <EmbeddedContext.Provider value={true}>
       {/* data-pro-shell: a page skeleton inside a pane draws its own frame, not the Pro one. */}
-      <div data-pro-shell="" className="flex flex-col h-dvh bg-background overflow-hidden pt-[var(--app-top-inset)]">
+      <div data-pro-shell="" className="xs-mailapp-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]">
         {/* Once for the whole shell: email and folder tabs have no app strip, and split panes would show it twice. */}
         <OrgAnnouncement />
         <ImpersonationReturnBar />
         <div className="flex flex-1 overflow-hidden">
           {/* Leftmost Navigation Rail - identical to the standard layout */}
-          <div
-            className="w-14 bg-secondary flex flex-col flex-shrink-0"
-            style={{ borderInlineEnd: '1px solid var(--color-border)' }}
-          >
+          <div className="xs-mailapp-pane w-14 flex flex-col flex-shrink-0" data-surface="rail" data-edge="end">
             <NavigationRail
               collapsed
               quota={quota}
@@ -620,14 +614,5 @@ export default function ProHome() {
 }
 
 function DropZone({ side }: { side: 'left' | 'right' }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute top-0 bottom-0 w-1/2 z-10",
-        "bg-primary/15 ring-2 ring-primary/40 ring-inset",
-        side === 'left' ? "left-0" : "right-0",
-      )}
-    />
-  );
+  return <LibraryDropZone className={cn("absolute top-0 bottom-0 w-1/2 z-10", side === 'left' ? "left-0" : "right-0")} />;
 }

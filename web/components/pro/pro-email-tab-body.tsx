@@ -36,6 +36,7 @@ import { confirmMailRemoval } from '@/lib/mail-removal-confirm';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { takeTabReply, useNotificationTabReply } from '@/lib/pwa-notify/tab-reply';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Text } from '@/components/ui/text';
 import { saveQuickReplyDraft } from '@/lib/outgoing/quick-reply-envelope';
 import { canDownload, canExport } from '@/lib/device-policy';
 import { useEmailExport } from '@/hooks/use-message-file-actions';
@@ -781,7 +782,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
   }, [email, accountId, localAccountId, identities, multiAccountIdentities, openComposeTab, onClose, t]);
 
   return (
-    <div className={cn("flex h-full flex-col bg-background", className)}>
+    <div data-surface="surface" className={cn("xs-mailapp-pane flex h-full flex-col", className)}>
       <ErrorBoundary fallback={EmailViewerErrorFallback}>
         <EmailViewer
           noAutomaticActions={noAutomaticActions}
@@ -897,10 +898,10 @@ export function ProEmailTabBody({ tabId, data }: ProEmailTabBodyProps) {
   // other login the same id is another message.
   if (!login || !loginClient) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-background p-6">
-        <p className="text-sm text-muted-foreground text-center" data-tab-without-login={login ? undefined : ''}>
+      <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full items-center justify-center p-6">
+        <Text as="p" size="sm" tone="muted" className="text-center" data-tab-without-login={login ? undefined : ''}>
           {login ? tNotifications('not_connected') : tRouting('tab_names_no_account')}
-        </p>
+        </Text>
       </div>
     );
   }
