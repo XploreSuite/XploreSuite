@@ -529,7 +529,7 @@ _shell.accessibility	Accessibility
 _shell.settings	Settings…
 _shell.search-menus-2	Search Menus
 _shell.keyboard-shortcuts	Keyboard Shortcuts
-_shell.about-ibisoffice	About
+_shell.about-app	About
 _shell.document	Document
 _shell.spreadsheet	Spreadsheet
 _shell.presentation	Presentation
@@ -655,7 +655,7 @@ _shell.paste-special	Paste Special
 _shell.general	General
 _shell.use-system-setting	Use System Setting
 _shell.the-language-of-the-menus-toolbars-and-panes-it	The language of the menus, toolbars and panes. It changes at once.
-_shell.quit-ibisoffice	Quit {app}
+_shell.quit-app	Quit {app}
 _shell.new-document	New Document
 _shell.legend	Legend
 file.cannot-write	Can't write to {path}: {error}

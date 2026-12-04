@@ -1386,7 +1386,7 @@ fn fs_mono_sprite(input: MonoSpriteVarying) -> @location(0) vec4<f32> {
     return blend_color(input.color, alpha_corrected);
 }
 
-// Modified by ibis inc.: the same sprite for coverage that is already corrected (glyphs rasterized by the browser's canvas): no contrast
+// Modified (office fork): the same sprite for coverage that is already corrected (glyphs rasterized by the browser's canvas): no contrast
 // enhancement and no gamma correction (they were applied twice, which made the text look bold).
 @fragment
 fn fs_mono_sprite_raw(input: MonoSpriteVarying) -> @location(0) vec4<f32> {

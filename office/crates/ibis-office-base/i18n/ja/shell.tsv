@@ -573,7 +573,7 @@ _shell.accessibility	ユーザー補助
 _shell.settings	設定…
 _shell.search-menus-2	メニューを検索
 _shell.keyboard-shortcuts	キーボード ショートカット
-_shell.about-ibisoffice	バージョン情報
+_shell.about-app	バージョン情報
 _shell.document	ドキュメント
 _shell.spreadsheet	スプレッドシート
 _shell.presentation	プレゼンテーション
@@ -699,7 +699,7 @@ _shell.paste-special	形式を選択して貼り付け
 _shell.general	一般
 _shell.use-system-setting	OS の設定に従う
 _shell.the-language-of-the-menus-toolbars-and-panes-it	メニュー・ツールバー・パネルの文字の言語。変えるとすぐに切り替わります。
-_shell.quit-ibisoffice	{app} を終了
+_shell.quit-app	{app} を終了
 _shell.new-document	新規ドキュメント
 _shell.legend	凡例
 _shell.chart-styles	グラフのスタイル
