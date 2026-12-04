@@ -47,9 +47,19 @@ async function signIn(page, user, pw) {
     const page = await ctx.newPage();
     try {
       await signIn(page, user, pw);
-      await restoreSystemMode(page, A);
+      let note = '';
+      try {
+        await restoreSystemMode(page, A);
+      } catch (e) {
+        // Picking "system" when it is already the preference changes nothing, so nothing is sent.
+        // This context is fresh: what it holds came from the account, so "system" here is the account's.
+        await page.goto(`${A}/webmail/`, { waitUntil: 'load' });
+        await page.waitForTimeout(5000);
+        if (await page.evaluate(() => localStorage.getItem('xs-theme')) !== 'system') throw e;
+        note = ' (already; nothing to send)';
+      }
       const pref = await page.evaluate(() => localStorage.getItem('xs-theme'));
-      console.log(`${who.toLowerCase()}: light/dark = ${pref}`);
+      console.log(`${who.toLowerCase()}: light/dark = ${pref}${note}`);
       if (pref !== 'system') failed++;
     } catch (e) {
       console.error(`${who.toLowerCase()}: ${e.message.split('\n')[0]}`);
