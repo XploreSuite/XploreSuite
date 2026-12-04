@@ -50,6 +50,19 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   }) as unknown as MediaQueryList;
 }
 
+// jsdom does not implement ResizeObserver; Radix parts (Checkbox, ScrollArea, Popover) and the
+// library's measured layouts construct one on mount. A no-op stub lets them render; a test that needs
+// resize callbacks stubs its own (vi.stubGlobal) and wins over this one.
+if (typeof window !== 'undefined' && typeof window.ResizeObserver !== 'function') {
+  class NoopResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  window.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver = window.ResizeObserver;
+}
+
 // Node 25+ ships its own localStorage global, which shadows jsdom's under
 // vitest; without --localstorage-file it is an empty object with no Storage
 // methods. The zustand persist middleware writes through it on every
