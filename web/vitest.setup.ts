@@ -3,6 +3,28 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 import { LIVE_REGION_IDS } from '@/lib/announce';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// XploreSuite: server code keeps its state under <cwd>/data by default
+// (lib/admin/paths.ts, settings, telemetry, version check). A `next dev` run in
+// the same web/ folder fills that folder, and its generated .session-secret
+// turns on session checks the route tests do not expect. Each test file starts
+// from its own empty folder instead; a test that sets one of these itself
+// still wins, and vi.unstubAllEnvs() returns to this one.
+{
+  const dataRoot = mkdtempSync(path.join(tmpdir(), 'xs-vitest-data-'));
+  const dirs: Record<string, string> = {
+    ADMIN_DATA_DIR: path.join(dataRoot, 'admin'),
+    SETTINGS_DATA_DIR: path.join(dataRoot, 'settings'),
+    TELEMETRY_DATA_DIR: path.join(dataRoot, 'telemetry'),
+    VERSION_CHECK_DATA_DIR: path.join(dataRoot, 'version-check'),
+  };
+  for (const [name, dir] of Object.entries(dirs)) {
+    if (!process.env[name]) process.env[name] = dir;
+  }
+}
 
 // Every toast is also read out through the app-wide live regions
 // (lib/announce), so its title is in the page twice for a few seconds.
