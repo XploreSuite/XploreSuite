@@ -122,7 +122,9 @@ describe('Label, Textarea, Badge, Card, Separator', () => {
       </Card>,
     );
     expect(screen.getByText('Active')).toHaveAttribute('data-variant', 'success');
-    expect(screen.getByText('Title').closest('[data-slot="card"]')).toHaveClass('rounded-(--xs-r-card)');
+    expect(screen.getByText('Title').closest('[data-slot="card"]')).toHaveClass('xs-card');
+    expect(screen.getByText('Active')).toHaveClass('xs-badge');
+    expect(screen.getByText('Active')).toHaveAttribute('data-tone', 'ok');
   });
 
   it('keeps a decorative separator out of the accessibility tree', () => {
@@ -238,7 +240,7 @@ describe('Popover, Tooltip, Dropdown menu', () => {
     act(() => trigger.focus());
     fireEvent.keyDown(trigger, { key: 'Enter' });
     expect(await screen.findByRole('menu')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute('data-variant', 'destructive');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute('data-variant', 'danger');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
     expect(onSelect).toHaveBeenCalled();
   });

@@ -25,8 +25,7 @@
 
 /* Text input, textarea, native select, the field part of search / combobox */
 .xs-input {
-  width: 100%; min-width: 0;
-  height: var(--xs-ui-input-h);
+  min-width: 0;
   padding: 0 10px;
   background: var(--xs-c-input-bg); color: var(--xs-c-text);
   border: 0 solid var(--xs-c-ctrl); border-width: var(--xs-ui-input-bw);
@@ -43,10 +42,17 @@
 .xs-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--xs-c-bad-fg), 0 0 0 4px var(--xs-c-bad-bg); }
 .xs-input:disabled { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); cursor: not-allowed; }
 .xs-input[readonly] { background: var(--xs-c-surface2); }
-.xs-input[data-size="sm"] { height: var(--xs-ui-btn-h-sm); font-size: calc(var(--xs-fs) - 1px); padding: 0 8px; }
-.xs-input[data-size="lg"] { height: var(--xs-ui-btn-h-lg); font-size: calc(var(--xs-fs) + 1px); padding: 0 12px; }
+.xs-input[data-size="sm"] { font-size: calc(var(--xs-fs) - 1px); padding: 0 8px; }
+.xs-input[data-size="lg"] { font-size: calc(var(--xs-fs) + 1px); padding: 0 12px; }
+/* Sizes sit in the components layer, so a screen that still sizes a field with a utility (w-24, h-8) keeps it. */
+@layer components {
+  .xs-input { width: 100%; height: var(--xs-ui-input-h); }
+  .xs-input[data-size="sm"] { height: var(--xs-ui-btn-h-sm); }
+  .xs-input[data-size="lg"] { height: var(--xs-ui-btn-h-lg); }
+  textarea.xs-input { height: auto; min-height: calc(var(--xs-ui-input-h) * 2.4); }
+}
 .xs-input[type="number"], .xs-input[inputmode="numeric"], .xs-input[inputmode="decimal"] { font-variant-numeric: tabular-nums; }
-textarea.xs-input { height: auto; min-height: calc(var(--xs-ui-input-h) * 2.4); padding: 8px 10px; resize: vertical; line-height: 1.45; }
+textarea.xs-input { padding: 8px 10px; resize: vertical; line-height: 1.45; }
 textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 
 /* An input with leading / trailing parts (icon, prefix, clear button, unit) */
@@ -72,9 +78,24 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 }
 .xs-select-trigger[data-placeholder] > span:first-child { color: var(--xs-c-muted); }
 .xs-select-trigger > .xs-ic { color: var(--xs-c-muted); width: 16px; height: 16px; transition: transform var(--xs-dur-base) var(--xs-ease-standard); }
-.xs-select-trigger[data-state="open"], .xs-select-trigger[aria-expanded="true"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
-.xs-select-trigger[data-state="open"] > .xs-ic { transform: rotate(180deg); }
-.xs-select-trigger:focus-visible { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-select-trigger > .xs-select-value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-select-trigger > .xs-select-value > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xs-select-trigger[data-placeholder] > .xs-select-value { color: var(--xs-c-muted); }
+.xs-input.xs-select-trigger[data-state="open"], .xs-input.xs-select-trigger[aria-expanded="true"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-select-trigger[data-state="open"] > .xs-ic, .xs-select-trigger[aria-expanded="true"] > .xs-ic[data-chevron] { transform: rotate(180deg); }
+.xs-input.xs-select-trigger:focus-visible { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-select-trigger:disabled { cursor: not-allowed; }
+/* The compact trigger on a toolbar or a list header (Select variant="pill"): a secondary button's look */
+.xs-select-trigger[data-variant="pill"] {
+  width: auto; height: var(--xs-ui-btn-h-sm); padding: 0 8px 0 10px;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-btn); box-shadow: none;
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  font: inherit; font-weight: 600; font-size: calc(var(--xs-fs) - 1px);
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-select-trigger[data-variant="pill"]:hover:not(:disabled) { background: var(--xs-c-hover); border-color: var(--xs-c-border); }
+.xs-select-trigger[data-variant="pill"]:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; box-shadow: none; }
+.xs-input.xs-input-search { border-radius: var(--xs-r-search); }
 
 /* SearchField: the list / page search (not the top bar's, which is .xs-topbar-search) */
 .xs-search { position: relative; display: flex; align-items: center; min-width: 0; }
@@ -178,10 +199,6 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-slider-row { display: flex; align-items: center; gap: 12px; }
 .xs-slider-row > output { min-width: 3ch; text-align: end; font-variant-numeric: tabular-nums; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); }
 
-/* OTP / verification code: one box per digit */
-.xs-otp { display: inline-flex; gap: 8px; direction: ltr; }
-.xs-otp > .xs-input { width: 40px; height: 44px; padding: 0; text-align: center; font-size: calc(var(--xs-fs) + 4px); font-weight: 600; font-variant-numeric: tabular-nums; }
-.xs-otp > .xs-otp-sep { align-self: center; color: var(--xs-c-muted); }
 
 /* FileDrop */
 .xs-filedrop {
@@ -203,3 +220,233 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-filelist > li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control); background: var(--xs-c-surface); font-size: calc(var(--xs-fs) - 1px); }
 .xs-filelist > li > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xs-filelist small { color: var(--xs-c-muted); font-variant-numeric: tabular-nums; }
+
+/* Listbox panel: the open list of a Select, SearchableSelect / Combobox and TimePicker. The mock's
+ * .menu surface (surface, --xs-c-ctrl-soft border, card radius, pop shadow, the theme's menu motion);
+ * options are the mock's menu rows, the chosen one carries a check at the end.
+ *   <div class="xs-listbox" data-state="open|closed">  [.xs-listbox-search]
+ *     <div class="xs-listbox-viewport">  .xs-listbox-label  .xs-option [data-highlighted] [aria-selected]  .xs-listbox-sep */
+.xs-listbox {
+  z-index: 50; min-width: 200px; max-width: min(28rem, calc(100vw - 16px));
+  padding: 6px; margin: 0; list-style: none;
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-card);
+  box-shadow: var(--xs-shadow-pop);
+  font-family: var(--xs-font-ui); font-size: var(--xs-fs); line-height: 1.35;
+  overflow: hidden; display: flex; flex-direction: column;
+  transform-origin: var(--radix-select-content-transform-origin, var(--radix-popover-content-transform-origin, top));
+}
+.xs-listbox[data-state="open"], .xs-listbox[data-animate] { animation: xs-pop-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+.xs-listbox[data-state="closed"] { animation: xs-pop-out var(--xs-dur-fast) var(--xs-ease-exit) both; }
+.xs-listbox-viewport { overflow-y: auto; overscroll-behavior: contain; min-height: 0; scroll-padding-block: 6px; }
+.xs-listbox > .xs-listbox-viewport:only-child, .xs-listbox[data-flush] { padding: 0; }
+.xs-listbox[data-search] { padding: 0; }
+.xs-listbox[data-search] > .xs-listbox-viewport { padding: 6px; }
+.xs-option {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 34px; padding: 8px 10px; margin: 0;
+  border: 0; border-radius: max(0px, calc(var(--xs-r-control) - 2px));
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; text-align: start; cursor: pointer; user-select: none; outline: none;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-option + .xs-option { margin-top: 1px; }
+.xs-option > .xs-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.xs-option > .xs-option-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-option-hint { font-size: 12px; color: var(--xs-c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-option > .xs-option-hint { flex: none; max-width: 45%; }
+.xs-option > .xs-ic { color: var(--xs-c-muted); }
+.xs-option > .xs-option-check { flex: none; margin-inline-start: auto; display: inline-flex; width: 16px; height: 16px; color: var(--xs-c-primary); }
+.xs-option > .xs-option-check > .xs-ic { width: 16px; height: 16px; color: inherit; }
+.xs-option:hover, .xs-option[data-highlighted], .xs-option[data-active] { background: var(--xs-c-hover); }
+.xs-option[aria-selected="true"], .xs-option[data-state="checked"] { font-weight: 600; }
+.xs-option:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-option[data-disabled], .xs-option[aria-disabled="true"] { color: var(--xs-c-muted); cursor: not-allowed; background: transparent; opacity: .6; }
+.xs-option[data-muted] { color: var(--xs-c-muted); }
+.xs-listbox-label { padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--xs-c-muted); text-transform: var(--xs-th-case); letter-spacing: var(--xs-th-track); }
+.xs-listbox-sep { height: 1px; margin: 6px -6px; background: var(--xs-c-border); border: 0; }
+.xs-listbox-empty { padding: 10px; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); text-align: center; }
+.xs-listbox-scroll { display: flex; align-items: center; justify-content: center; height: 22px; color: var(--xs-c-muted); cursor: default; }
+.xs-listbox-scroll > .xs-ic { width: 14px; height: 14px; }
+/* The search row on top of a searchable list */
+.xs-listbox-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--xs-c-border); flex: none; }
+.xs-listbox-search > .xs-ic { width: 16px; height: 16px; color: var(--xs-c-muted); }
+.xs-listbox-search > input {
+  flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: transparent; color: var(--xs-c-text);
+  font: inherit; outline: none;
+}
+.xs-listbox-search > input::placeholder { color: var(--xs-c-muted); opacity: 1; }
+.xs-listbox-search:focus-within { box-shadow: inset 0 -2px 0 var(--xs-c-focus); }
+
+/* SearchableSelect / Combobox / TimePicker: the trigger and its in-place list (no portal: a dialog in
+ * the desktop app is a window of its own, so the list stays in the trigger's document). */
+.xs-combo { position: relative; min-width: 0; }
+.xs-combo > .xs-listbox { position: absolute; top: calc(100% + 4px); }
+.xs-combo > .xs-listbox[data-side="top"] { top: auto; bottom: calc(100% + 4px); }
+
+/* Calendar (DayPicker): the month grid. Day cells, today, the chosen day on the "on" colour, a range
+ * in the selection tint, outside and disabled days, month navigation as icon buttons.
+ *   <div class="xs-cal"> .xs-cal-nav (.xs-cal-nav-btn x2)  .xs-cal-month > .xs-cal-caption + table.xs-cal-grid
+ *   td.xs-cal-day [.xs-cal-range-*] > button.xs-cal-day-btn [data-today] [data-outside] [data-selected-single] ... */
+.xs-cal {
+  --xs-cal-cell: 36px;
+  position: relative; width: fit-content; padding: 12px;
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  font-family: var(--xs-font-ui); font-size: calc(var(--xs-fs) - 1px);
+  font-variant-numeric: tabular-nums;
+}
+.xs-cal[data-size="sm"] { --xs-cal-cell: 30px; }
+.xs-cal-months { position: relative; display: flex; flex-wrap: wrap; gap: 20px; }
+.xs-cal-month { display: flex; flex-direction: column; gap: 6px; }
+.xs-cal-nav {
+  position: absolute; inset-inline: 0; top: 0; z-index: 1;
+  height: var(--xs-cal-cell); display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.xs-cal-nav-btn {
+  pointer-events: auto; position: relative;
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: var(--xs-r-btn); background: transparent; color: var(--xs-c-text); cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-cal-nav-btn:hover:not([aria-disabled="true"]):not(:disabled) { background: var(--xs-c-hover); }
+.xs-cal-nav-btn:active:not([aria-disabled="true"]):not(:disabled) { transform: scale(var(--xs-press-scale)); }
+.xs-cal-nav-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-cal-nav-btn[aria-disabled="true"], .xs-cal-nav-btn:disabled { color: var(--xs-c-muted); opacity: .45; cursor: not-allowed; }
+.xs-cal-nav-btn > .xs-ic { width: 16px; height: 16px; }
+.xs-cal-caption { height: var(--xs-cal-cell); display: flex; align-items: center; justify-content: center; padding-inline: 36px; }
+.xs-cal-caption-label { font-family: var(--xs-font-display); font-weight: var(--xs-h-weight); font-size: var(--xs-fs); white-space: nowrap; user-select: none; }
+.xs-cal-dropdowns { display: flex; align-items: center; gap: 6px; }
+.xs-cal-dropdown-root {
+  position: relative; display: inline-flex; align-items: center;
+  border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-input); background: var(--xs-c-input-bg);
+}
+.xs-cal-dropdown-root:hover { border-color: var(--xs-c-text); }
+.xs-cal-dropdown-root:focus-within { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-cal-dropdown { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font: inherit; appearance: none; border: 0; }
+.xs-cal-dropdowns .xs-cal-caption-label { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding-inline: 8px 6px; font-family: var(--xs-font-ui); font-size: calc(var(--xs-fs) - 1px); }
+.xs-cal-dropdowns .xs-cal-caption-label > .xs-ic { width: 14px; height: 14px; color: var(--xs-c-muted); }
+.xs-cal-grid { border-collapse: collapse; border-spacing: 0; }
+.xs-cal-weekday {
+  width: var(--xs-cal-cell); height: 28px; padding: 0;
+  font-size: 12px; font-weight: 600; color: var(--xs-c-muted); text-align: center;
+  text-transform: var(--xs-th-case); letter-spacing: var(--xs-th-track);
+}
+.xs-cal-week-number, .xs-cal-week-number-header { width: var(--xs-cal-cell); font-size: 11px; color: var(--xs-c-muted); text-align: center; }
+.xs-cal-day { width: var(--xs-cal-cell); height: var(--xs-cal-cell); padding: 1px 0; text-align: center; }
+.xs-cal-day-btn {
+  position: relative; display: inline-grid; place-items: center;
+  width: calc(var(--xs-cal-cell) - 2px); height: calc(var(--xs-cal-cell) - 2px); padding: 0;
+  border: 0; border-radius: var(--xs-r-btn); background: transparent; color: var(--xs-c-text);
+  font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-cal-day-btn:hover:not(:disabled):not([data-selected-single]):not([data-range-start]):not([data-range-end]) { background: var(--xs-c-hover); }
+.xs-cal-day-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; z-index: 1; }
+.xs-cal-day-btn[data-today] { color: var(--xs-c-link); font-weight: 700; }
+.xs-cal-day-btn[data-today]::after {
+  content: ""; position: absolute; bottom: 4px; inset-inline-start: 50%; translate: -50% 0;
+  width: 4px; height: 4px; border-radius: 50%; background: currentColor;
+}
+:dir(rtl) .xs-cal-day-btn[data-today]::after { translate: 50% 0; }
+.xs-cal-day-btn[data-outside] { color: var(--xs-c-muted); }
+.xs-cal-day-btn[data-disabled], .xs-cal-day-btn:disabled { color: var(--xs-c-muted); opacity: .5; text-decoration: line-through; cursor: not-allowed; }
+.xs-cal-day-btn[data-selected-single], .xs-cal-day-btn[data-range-start], .xs-cal-day-btn[data-range-end] {
+  background: var(--xs-c-on); color: var(--xs-c-on-on); font-weight: 600;
+}
+.xs-cal-day-btn[data-range-middle] { border-radius: 0; background: transparent; color: var(--xs-c-text); }
+.xs-cal-day.xs-cal-range-middle { background: var(--xs-c-sel); }
+.xs-cal-day.xs-cal-range-start:not(.xs-cal-range-end) { background: linear-gradient(to right, transparent 50%, var(--xs-c-sel) 50%); }
+.xs-cal-day.xs-cal-range-end:not(.xs-cal-range-start) { background: linear-gradient(to left, transparent 50%, var(--xs-c-sel) 50%); }
+:dir(rtl) .xs-cal-day.xs-cal-range-start:not(.xs-cal-range-end) { background: linear-gradient(to left, transparent 50%, var(--xs-c-sel) 50%); }
+:dir(rtl) .xs-cal-day.xs-cal-range-end:not(.xs-cal-range-start) { background: linear-gradient(to right, transparent 50%, var(--xs-c-sel) 50%); }
+.xs-cal-hidden { visibility: hidden; }
+.xs-cal-footer { padding-top: 8px; font-size: 12px; color: var(--xs-c-muted); }
+/* The calendar inside a popover: the popover is the surface */
+.xs-cal-pop { padding: 0; width: auto; }
+.xs-cal-pop > .xs-cal { background: transparent; }
+
+/* DatePicker / TimePicker fields */
+.xs-datepicker { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.xs-datepicker > .xs-select-trigger { flex: 1; }
+.xs-timepicker > .xs-input-wrap > .xs-input { padding-inline-end: 36px; }
+.xs-timepicker > .xs-listbox { min-width: 100%; width: max-content; }
+.xs-timepicker .xs-listbox-viewport { max-height: 240px; }
+.xs-timepicker .xs-option { min-height: 30px; padding-block: 6px; font-variant-numeric: tabular-nums; }
+
+/* SearchField parts */
+.xs-search > .xs-input { padding-inline-end: 36px; }
+.xs-search[data-size="sm"] > .xs-input { padding-inline-start: 30px; }
+.xs-search[data-size="sm"] > .xs-ic { inset-inline-start: 8px; width: 16px; height: 16px; }
+.xs-search[data-size="sm"] > .xs-icon-btn { width: 22px; height: 22px; }
+.xs-search > kbd { line-height: 1; background: var(--xs-c-surface2); }
+
+/* RadioGroup: native radios in a fieldset; card options are a selectable tile */
+.xs-radio-group { gap: 10px; }
+.xs-radio-group[data-orientation="horizontal"] { gap: 10px 20px; }
+.xs-radio-group > .xs-radio-options { display: flex; flex-direction: column; gap: 10px; }
+.xs-radio-group[data-orientation="horizontal"] > .xs-radio-options { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; }
+.xs-radio-group[data-variant="card"] > .xs-radio-options { gap: 8px; }
+.xs-radio-group[data-variant="card"][data-orientation="horizontal"] > .xs-radio-options > * { flex: 1 1 160px; }
+.xs-radio-card {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px; min-height: 0;
+  background: var(--xs-c-surface); border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-card);
+  transition: border-color var(--xs-dur-fast) var(--xs-ease-standard), background-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-radio-card:hover:not([data-disabled]) { border-color: var(--xs-c-text); }
+.xs-radio-card:has(> .xs-radio:checked) { border-color: var(--xs-c-on); background: var(--xs-c-sel); box-shadow: inset 0 0 0 1px var(--xs-c-on); }
+.xs-radio-card:has(> .xs-radio:focus-visible) { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-radio-card > .xs-radio:focus-visible { outline: none; }
+.xs-radio-card[data-disabled] { background: var(--xs-c-surface2); }
+.xs-radio-card .xs-check-title { font-weight: 600; }
+.xs-radio-group[data-invalid] .xs-radio { border-color: var(--xs-c-bad-fg); }
+
+/* Slider field: label row with the value, the range, min / max labels, optional step marks */
+.xs-slider-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.xs-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.xs-slider-head > output { font-variant-numeric: tabular-nums; font-weight: 600; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }
+.xs-slider-track { position: relative; }
+.xs-slider-marks { position: relative; height: 6px; margin-top: -4px; pointer-events: none; }
+.xs-slider-marks > span { position: absolute; top: 0; width: 1px; height: 6px; background: var(--xs-c-ctrl); inset-inline-start: calc(9px + (100% - 18px) * var(--xs-mark)); }
+.xs-slider-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--xs-c-muted); font-variant-numeric: tabular-nums; }
+.xs-slider[aria-invalid="true"]::-webkit-slider-thumb { border-color: var(--xs-c-bad-fg); }
+.xs-slider:hover:not(:disabled)::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--xs-c-focus-halo); }
+.xs-slider:hover:not(:disabled)::-moz-range-thumb { box-shadow: 0 0 0 4px var(--xs-c-focus-halo); }
+
+/* OTP: one real input (paste, autofill one-time-code, Backspace and screen readers work as for any
+ * field) under N drawn boxes; the box at the caret is drawn focused. */
+.xs-otp { position: relative; display: inline-flex; gap: 8px; direction: ltr; }
+.xs-otp > input {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+  opacity: 0; border: 0; padding: 0; margin: 0; background: transparent; color: transparent; caret-color: transparent;
+  font: inherit; letter-spacing: 0; cursor: text;
+}
+.xs-otp > input:disabled { cursor: not-allowed; }
+.xs-otp-box {
+  display: grid; place-items: center;
+  width: 40px; height: 44px;
+  background: var(--xs-c-input-bg); color: var(--xs-c-text);
+  border: 0 solid var(--xs-c-ctrl); border-width: var(--xs-ui-input-bw); border-radius: var(--xs-r-input);
+  box-shadow: var(--xs-ui-input-inset);
+  font-size: calc(var(--xs-fs) + 4px); font-weight: 600; font-variant-numeric: tabular-nums;
+  transition: border-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-otp:hover > .xs-otp-box { border-color: var(--xs-c-text); }
+.xs-otp-box[data-active] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-otp-box[data-active]:empty::after { content: ""; width: 1.5px; height: 20px; background: var(--xs-c-text); animation: xs-caret 1s steps(1) infinite; }
+@keyframes xs-caret { 50% { opacity: 0; } }
+.xs-otp[data-invalid] > .xs-otp-box { border-color: var(--xs-c-bad-fg); }
+.xs-otp[data-disabled] > .xs-otp-box { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); }
+.xs-otp-sep { align-self: center; color: var(--xs-c-muted); width: 8px; height: 2px; background: currentColor; border-radius: 1px; }
+
+/* FileDrop extras: the zone is a button; the list rows carry a remove button */
+button.xs-filedrop { width: 100%; font: inherit; }
+.xs-filedrop .xs-filedrop-hint { font-size: 12px; }
+.xs-filedrop[data-disabled]:hover { border-color: var(--xs-c-ctrl); }
+.xs-filelist > li > .xs-ic { color: var(--xs-c-muted); width: 16px; height: 16px; }
+.xs-filelist > li > .xs-icon-btn { margin-inline-start: auto; }
+.xs-filedrop-errors { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-otp-box[data-active]:empty::after { animation: none; }
+}

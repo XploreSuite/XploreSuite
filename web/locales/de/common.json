@@ -8729,6 +8729,20 @@
     "pick_date": "Datum auswählen",
     "clear_date": "Datum löschen"
   },
+  "xs_inputs": {
+    "clear_search": "Suche leeren",
+    "show_times": "Uhrzeiten zeigen",
+    "times": "Uhrzeiten",
+    "drop_files": "Dateien hier ablegen",
+    "drop_release": "Loslassen, um die Dateien hinzuzufügen",
+    "or_choose": "oder auf Ihrem Gerät auswählen",
+    "chosen_files": "Ausgewählte Dateien",
+    "remove_file": "{name} entfernen",
+    "file_wrong_type": "{name} ist kein Dateityp, den dieses Feld annimmt.",
+    "file_too_large": "{name} ist {size} groß. Dateien dürfen bis zu {max} groß sein.",
+    "file_too_many": "{name} wurde nicht hinzugefügt: Hier sind bis zu {max} Dateien möglich.",
+    "file_only_one": "Hier kann nur eine Datei hinzugefügt werden."
+  },
   "xs_appearance": {
     "picker_label": "Design",
     "picker_description": "So sieht die ganze Suite aus: Farben, Schrift, Formen und Layout. Ändert sich sofort und folgt Ihnen auf Ihre anderen Geräte.",

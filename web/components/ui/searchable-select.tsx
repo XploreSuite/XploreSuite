@@ -1,8 +1,9 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { useState, useRef, useEffect, useMemo, useId, type ReactNode } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useMemo, useId, type ReactNode } from "react";
 import { Check, ChevronDown, Search } from '@/components/icons';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/cn';
 
 export interface SearchableOption {
   value: string;
@@ -14,6 +15,8 @@ export interface SearchableOption {
   /** Options with the same group are listed under its heading while nothing is typed. */
   group?: string;
   icon?: ReactNode;
+  /** Drawn in the muted colour (a "none" choice). */
+  muted?: boolean;
 }
 
 // Case- and accent-insensitive, so "espanol" finds "Español".
@@ -21,7 +24,7 @@ export function foldForSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-interface SearchableSelectProps {
+export interface SearchableSelectProps {
   value: string;
   options: SearchableOption[];
   onSelect: (value: string) => void;
@@ -31,6 +34,8 @@ interface SearchableSelectProps {
   noMatchLabel: string;
   /** What the button shows; the selected option's icon and label by default. */
   renderValue?: (option: SearchableOption | undefined) => ReactNode;
+  /** Shown (muted) when no option has the value. Without it the raw value shows. */
+  placeholder?: string;
   className?: string;
   /** Replaces the button's look (its layout classes stay), for a picker that sits among icon buttons. */
   buttonClassName?: string;
@@ -44,12 +49,29 @@ interface SearchableSelectProps {
   rank?: (query: string, option: SearchableOption, wordsMatch: boolean) => number | null;
   /** Opens the list on mount, for a field that appears because the user asked to change it. */
   defaultOpen?: boolean;
+  disabled?: boolean;
+  /** Called when the list opens or closes (load options lazily on the first open). */
+  onOpenChange?: (open: boolean) => void;
+  /** "combobox" for a field-like picker (Combobox); a plain button with a listbox popup by default. */
+  triggerRole?: "combobox";
+  size?: "sm" | "md" | "lg";
+  /** The button's id, so a Field label points at it. */
+  id?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-required"?: boolean | "true" | "false";
 }
 
 /**
  * A button that opens a list with a search box on top: type to filter,
  * arrows and Page Up/Down to move, Enter to pick, Escape to close. Used by
- * the language picker and the time zone picker.
+ * the language picker, the time zone picker and Combobox (the one searchable
+ * list in the library). Drawn by styles/inputs.css: the button is a field
+ * (.xs-input .xs-select-trigger), the list the menu surface (.xs-listbox) with
+ * menu rows (.xs-option). The list opens in place, not in a portal: in the
+ * desktop app a dialog is a window of its own.
  */
 export function SearchableSelect({
   value,
@@ -59,20 +81,51 @@ export function SearchableSelect({
   searchLabel,
   noMatchLabel,
   renderValue,
+  placeholder,
   className,
   buttonClassName,
   menuClassName,
   rank,
   defaultOpen = false,
+  disabled = false,
+  onOpenChange,
+  triggerRole,
+  size,
+  id,
+  "aria-label": ariaLabelProp,
+  ...aria
 }: SearchableSelectProps) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpenState] = useState(defaultOpen && !disabled);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(() => (defaultOpen ? Math.max(0, options.findIndex((o) => o.value === value)) : 0));
+  const [side, setSide] = useState<'bottom' | 'top'>('bottom');
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const name = ariaLabelProp ?? ariaLabel;
+
+  const onOpenChangeRef = useRef(onOpenChange);
+  useLayoutEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChangeRef.current?.(next);
+  };
+
+  // A list opened on mount still tells the caller once.
+  const announcedDefault = useRef(false);
+  useEffect(() => {
+    if (open && defaultOpen && !announcedDefault.current) {
+      announcedDefault.current = true;
+      onOpenChange?.(true);
+    }
+    // Only the first render's state matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const current = options.find((o) => o.value === value);
 
@@ -119,6 +172,7 @@ export function SearchableSelect({
 
   // Start on the current value each time the menu opens.
   const toggle = () => {
+    if (disabled) return;
     if (open) return close(false);
     setQuery('');
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
@@ -127,6 +181,19 @@ export function SearchableSelect({
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
+  }, [open]);
+
+  // Open upwards when the list would run off the bottom of the window and there is more room above.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const button = buttonRef.current;
+    const panel = panelRef.current;
+    const win = button?.ownerDocument.defaultView;
+    if (!button || !panel || !win) return;
+    const rect = button.getBoundingClientRect();
+    const below = win.innerHeight - rect.bottom;
+    const needed = panel.offsetHeight + 8;
+    setSide(below < needed && rect.top > below ? 'top' : 'bottom');
   }, [open]);
 
   // Options that arrive after the menu opened (the time zones are read after
@@ -154,7 +221,15 @@ export function SearchableSelect({
     const doc = containerRef.current?.ownerDocument ?? document;
     doc.addEventListener("mousedown", handleClick);
     return () => doc.removeEventListener("mousedown", handleClick);
+    // setOpen only wraps state and the caller's callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // A picker that becomes disabled while open closes.
+  useEffect(() => {
+    if (disabled && open) setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled]);
 
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {
@@ -189,38 +264,63 @@ export function SearchableSelect({
     }
   };
 
+  const onButtonKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    // A field-like picker opens from the arrow keys too, as a select does.
+    if (!open && !disabled && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey) {
+      e.preventDefault();
+      toggle();
+    }
+  };
+
   const showGroups = !query.trim();
+  const custom = buttonClassName !== undefined;
 
   return (
-    <div ref={containerRef} className={cn("relative", className)}>
+    <div ref={containerRef} className={cn("xs-combo", className)} data-slot="searchable-select">
       <button
         type="button"
         ref={buttonRef}
+        id={id}
         onClick={toggle}
-        className={cn("flex items-center gap-2 px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground hover:border-muted-foreground focus:outline-hidden transition-colors duration-150 cursor-pointer w-full", buttonClassName)}
+        onKeyDown={onButtonKeyDown}
+        disabled={disabled}
+        data-size={size}
+        data-placeholder={!current && placeholder ? '' : undefined}
+        // buttonClassName replaces the field look; the layout (.xs-select-trigger) stays.
+        className={cn(custom ? "flex w-full items-center gap-2" : "xs-input", "xs-select-trigger", buttonClassName)}
+        role={triggerRole}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-controls={open ? listId : undefined}
+        aria-label={name}
+        {...aria}
       >
         {renderValue ? renderValue(current) : (
-          <>
+          <span className="xs-select-value">
             {current?.icon}
-            <span className="flex-1 truncate text-start">{current?.label ?? value}</span>
-          </>
+            <span>{current?.label ?? placeholder ?? value}</span>
+          </span>
         )}
-        <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150", open && "rotate-180")} />
+        <ChevronDown className="xs-ic" data-chevron="" aria-hidden="true" />
       </button>
 
       {open && (
-        <div className={cn("absolute end-0 z-50 mt-1 w-64 max-w-[80vw] rounded-md border border-border bg-background shadow-lg", menuClassName)}>
-          <div className="flex items-center gap-2 border-b border-border px-3">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div
+          ref={panelRef}
+          className={cn("xs-listbox end-0 w-64 max-w-[80vw]", menuClassName)}
+          data-search=""
+          data-side={side}
+          data-animate=""
+        >
+          <div className="xs-listbox-search">
+            <Search className="xs-ic" aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
               role="combobox"
               aria-expanded="true"
               aria-controls={listId}
+              aria-autocomplete="list"
               aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
               aria-label={searchLabel}
               placeholder={searchLabel}
@@ -230,18 +330,16 @@ export function SearchableSelect({
                 setActive(0);
               }}
               onKeyDown={onInputKeyDown}
-              // The ring inside: the menu's edge cut it off (pim-p3-14).
-              className="focus-inset w-full bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               autoComplete="off"
               spellCheck={false}
             />
           </div>
-          <ul ref={listRef} id={listId} role="listbox" aria-label={ariaLabel} className="max-h-72 overflow-auto py-1">
+          <ul ref={listRef} id={listId} role="listbox" aria-label={name} className="xs-listbox-viewport max-h-72">
             {results.map((option, index) => {
               const heading = showGroups && option.group && option.group !== results[index - 1]?.group ? option.group : null;
               return [
                 heading && (
-                  <li key={`group-${heading}`} role="presentation" className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+                  <li key={`group-${heading}`} role="presentation" className="xs-listbox-label">
                     {heading}
                   </li>
                 ),
@@ -251,23 +349,22 @@ export function SearchableSelect({
                   data-index={index}
                   role="option"
                   aria-selected={option.value === value}
+                  data-active={index === active ? '' : undefined}
+                  data-muted={option.muted ? '' : undefined}
                   onMouseMove={() => setActive(index)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pick(option.value)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer",
-                    index === active ? "bg-accent text-accent-foreground" : "text-foreground"
-                  )}
+                  className="xs-option"
                 >
                   {option.icon}
-                  <span className="truncate" dir="auto">{option.label}</span>
-                  {option.hint && <span className="truncate text-xs text-muted-foreground">{option.hint}</span>}
-                  {option.value === value && <Check className="ms-auto h-4 w-4 shrink-0" />}
+                  <span className="xs-option-text"><span dir="auto">{option.label}</span></span>
+                  {option.hint && <span className="xs-option-hint">{option.hint}</span>}
+                  <span className="xs-option-check">{option.value === value && <Check className="xs-ic" aria-hidden="true" />}</span>
                 </li>,
               ];
             })}
             {results.length === 0 && (
-              <li className="px-3 py-2 text-sm text-muted-foreground">{noMatchLabel}</li>
+              <li className="xs-listbox-empty" role="presentation">{noMatchLabel}</li>
             )}
           </ul>
         </div>

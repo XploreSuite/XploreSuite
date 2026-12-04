@@ -26,8 +26,30 @@ export interface FieldProps {
   hideLabel?: boolean;
   className?: string;
   labelClassName?: string;
-  /** The one control (Input, select, textarea, ...). */
-  children: React.ReactElement<ControlProps>;
+  /**
+   * The one control: Input, Textarea, a native select, SearchField, TimeField / TimePicker,
+   * DatePicker, Combobox / SearchableSelect, Slider, OtpField, FileDrop, or a Select (its
+   * SelectTrigger takes the id and descriptions from the field). A RadioGroup, CheckboxField or
+   * Switch names itself (legend / its own label) and does not go in a Field.
+   */
+  children: React.ReactElement;
+}
+
+export interface FieldControlContextValue {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  "aria-required"?: true;
+}
+
+const FieldControlContext = React.createContext<FieldControlContextValue | null>(null);
+
+/**
+ * The surrounding Field's id and descriptions, for a control whose focusable part is not the
+ * element Field wraps (SelectTrigger inside a Select root). Null outside a Field.
+ */
+export function useFieldControl(): FieldControlContextValue | null {
+  return React.useContext(FieldControlContext);
 }
 
 /**
@@ -44,15 +66,22 @@ export interface FieldProps {
  */
 export function Field({ label, hint, error, required = false, optional, hideLabel = false, className, labelClassName, children }: FieldProps) {
   const autoId = React.useId();
-  const controlId = children.props.id ?? `${autoId}-control`;
+  const childProps = children.props as ControlProps;
+  const controlId = childProps.id ?? `${autoId}-control`;
   const noteId = `${autoId}-note`;
   const note = error || hint;
-  const control = React.cloneElement(children, {
-    id: controlId,
-    "aria-describedby": [children.props["aria-describedby"], note ? noteId : null].filter(Boolean).join(" ") || undefined,
-    ...(error ? { "aria-invalid": true } : {}),
-    ...(required ? { "aria-required": true } : {}),
-  });
+  const describedBy = [childProps["aria-describedby"], note ? noteId : null].filter(Boolean).join(" ") || undefined;
+  const invalid = !!error;
+  const controlProps = React.useMemo<FieldControlContextValue>(
+    () => ({
+      id: controlId,
+      "aria-describedby": describedBy,
+      ...(invalid ? { "aria-invalid": true as const } : {}),
+      ...(required ? { "aria-required": true as const } : {}),
+    }),
+    [controlId, describedBy, invalid, required],
+  );
+  const control = React.cloneElement(children as React.ReactElement<ControlProps>, controlProps);
   return (
     <div className={cn("xs-field", className)} data-invalid={error ? "" : undefined}>
       <label htmlFor={controlId} className={cn(hideLabel ? "xs-sr" : "xs-label", labelClassName)}>
@@ -60,7 +89,7 @@ export function Field({ label, hint, error, required = false, optional, hideLabe
         {required && <span className="xs-label-req" aria-hidden="true">*</span>}
         {optional && !required && <span className="xs-label-opt">{optional}</span>}
       </label>
-      {control}
+      <FieldControlContext.Provider value={controlProps}>{control}</FieldControlContext.Provider>
       {error ? (
         <p id={noteId} role="alert" className="xs-error">{error}</p>
       ) : hint ? (

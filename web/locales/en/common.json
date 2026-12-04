@@ -8729,6 +8729,20 @@
     "pick_date": "Pick a date",
     "clear_date": "Clear the date"
   },
+  "xs_inputs": {
+    "clear_search": "Clear search",
+    "show_times": "Show times",
+    "times": "Times",
+    "drop_files": "Drop files here",
+    "drop_release": "Release to add the files",
+    "or_choose": "or choose them from your device",
+    "chosen_files": "Chosen files",
+    "remove_file": "Remove {name}",
+    "file_wrong_type": "{name} is not a type of file this field takes.",
+    "file_too_large": "{name} is {size}. Files can be up to {max}.",
+    "file_too_many": "{name} was not added: up to {max} files can be added here.",
+    "file_only_one": "Only one file can be added here."
+  },
   "xs_appearance": {
     "picker_label": "Theme",
     "picker_description": "How the whole suite looks: colours, type, shapes and layout. Changes at once and follows you to your other devices.",

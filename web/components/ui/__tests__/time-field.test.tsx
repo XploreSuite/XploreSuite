@@ -116,7 +116,8 @@ describe('TimeField (#1616)', () => {
     render(<Harness initial="" />);
     expect(input().value).toBe('');
     expect(input().placeholder).toBe('09:00');
-    expect(input().className).toContain('placeholder:text-muted-foreground');
+    // The library field (.xs-input) draws its placeholder in the muted colour.
+    expect(input()).toHaveClass('xs-input');
   });
 
   it('moves the time with the arrow keys', () => {
