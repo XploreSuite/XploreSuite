@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { TagPicker } from "@/components/email/tag-picker";
 import { ContextMenu } from "@/components/ui/context-menu";
+import { IconButton } from "@/components/ui/icon-button";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useEmailTagScope } from "@/hooks/use-account-tags";
 import { getEmailTagIds } from "@/lib/thread-utils";
@@ -29,7 +30,8 @@ interface EmailHoverActionsProps {
   unread?: boolean;
   /** A conversation row's tags: every tag any of its messages has. */
   tagIds?: string[];
-  backgroundClassName?: string;
+  /** A tinted row's tint (data: the tag or account colour), so the actions sit on the row's own fill. */
+  tintClassName?: string;
   onToggleStar?: () => void;
   onMarkAsRead?: (read: boolean) => void;
   onDelete?: () => void;
@@ -54,37 +56,33 @@ interface EmailHoverActionsProps {
 const ACTION_CONFIG: Record<HoverAction, {
   icon: typeof Trash2;
   titleKey: string;
-  className?: string;
+  /** Turns red on hover (the library's danger tone). */
+  danger?: boolean;
 }> = {
   delete: {
     icon: Trash2,
     titleKey: "delete",
-    className: "hover:text-destructive",
+    danger: true,
   },
   star: {
     icon: Star,
     titleKey: "star",
-    className: "hover:text-foreground",
   },
   markRead: {
     icon: Mail,
     titleKey: "mark_read",
-    className: "hover:text-foreground",
   },
   archive: {
     icon: Archive,
     titleKey: "archive",
-    className: "hover:text-foreground",
   },
   tag: {
     icon: Tag,
     titleKey: "tag",
-    className: "hover:text-foreground",
   },
   spam: {
     icon: ShieldAlert,
     titleKey: "spam",
-    className: "hover:text-foreground",
   },
 };
 
@@ -154,7 +152,7 @@ export function EmailHoverActions({
   email,
   unread,
   tagIds,
-  backgroundClassName = "bg-muted",
+  tintClassName,
   onToggleStar,
   onMarkAsRead,
   onDelete,
@@ -207,7 +205,6 @@ export function EmailHoverActions({
   const isUnread = unread ?? !email.keywords?.$seen;
   const isStarred = email.keywords?.$flagged;
   const currentTagIds = tagIds ?? getEmailTagIds(email.keywords);
-  const hoverBackgroundClassName = backgroundClassName;
 
   if (isMobile) return null;
   if (hoverActions.length === 0 && pluginActionCount === 0 && teamEntries.length === 0) return null;
@@ -266,34 +263,29 @@ export function EmailHoverActions({
       : actionId === "spam" ? t("mark_as_spam")
       : actionId === "archive" && archiveMovesToInbox ? tP3("move_to_inbox")
       : t(config.titleKey);
-    const className = isNotSpam
-      ? "hover:text-foreground"
-      : config.className;
+    const danger = !isNotSpam && config.danger;
 
     return (
-      <button
+      <IconButton
         key={actionId}
-        type="button"
         data-testid={`hover-action-${actionId}`}
         onClick={(e) => handleAction(e, actionId)}
         onDoubleClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
-        title={title}
-        aria-label={title}
+        label={title}
+        tone={danger ? "danger" : "muted"}
+        // Gmail's are larger targets (the theme's icon button, md).
+        size={mountainView ? "icon" : "icon-sm"}
         aria-haspopup={actionId === "tag" ? "menu" : undefined}
         aria-expanded={actionId === "tag" ? tagPickerOpen : undefined}
-        className={cn(
-          "transition-colors duration-100 text-muted-foreground hover:bg-accent",
-          // Gmail's are round 40px targets that darken rather than change hue.
-          mountainView ? "p-2 rounded-full hover:text-foreground" : cn("p-1.5 rounded-md", className),
-        )}
       >
         <DisplayIcon
-          className={cn(
-            mountainView ? "w-5 h-5" : "w-4 h-4",
-            actionId === "star" && isStarred && "fill-warning text-warning",
-          )}
+          className="xs-ic"
+          data-size={mountainView ? undefined : "sm"}
+          data-tone={actionId === "star" && isStarred ? "warn" : undefined}
+          data-fill={actionId === "star" && isStarred ? "" : undefined}
+          aria-hidden="true"
         />
-      </button>
+      </IconButton>
     );
   });
   if (teamEntries.length > 0) {
@@ -301,21 +293,17 @@ export function EmailHoverActions({
       // Like the plugin buttons: in a narrow row the row's menu has them.
       <div key="team-actions" className="hidden @[20rem]/mail-row:flex flex-nowrap gap-0.5" data-team-hover-actions="">
         {teamEntries.map((entry) => entry.kind === "item" && (
-          <button
+          <IconButton
             key={entry.key}
-            type="button"
             data-testid={`hover-${entry.testId}`}
             onClick={(e) => { e.stopPropagation(); e.preventDefault(); entry.run(); }}
             onDoubleClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
-            title={entry.label}
-            aria-label={entry.label}
-            className={cn(
-              "transition-colors duration-100 text-muted-foreground hover:bg-accent",
-              mountainView ? "p-2 rounded-full hover:text-foreground" : "p-1.5 rounded-md hover:text-foreground",
-            )}
+            label={entry.label}
+            tone="muted"
+            size={mountainView ? "icon" : "icon-sm"}
           >
-            <entry.icon className={mountainView ? "w-5 h-5" : "w-4 h-4"} />
-          </button>
+            <entry.icon className="xs-ic" data-size={mountainView ? undefined : "sm"} aria-hidden="true" />
+          </IconButton>
         ))}
       </div>,
     );
@@ -373,8 +361,8 @@ export function EmailHoverActions({
           CORNER_CLASSES[hoverActionsCorner],
         )}
       >
-        <div className="relative flex items-center rounded-lg shadow-md border border-border overflow-hidden bg-background">
-          <div className={cn("absolute inset-0", hoverBackgroundClassName)} />
+        <div className="xs-row-actions-float relative flex items-center overflow-hidden">
+          <div className={cn("xs-row-actions absolute inset-0", tintClassName)} data-tinted={tintClassName ? "" : undefined} />
           <div className="relative flex items-center gap-0.5 px-1.5 py-0.5">
             {actionButtons}
           </div>
@@ -396,15 +384,15 @@ export function EmailHoverActions({
     >
       <div
         className={cn(
-          "relative w-8 h-full bg-background",
+          "relative w-8 h-full",
           "[mask-image:linear-gradient(to_right,transparent,black)] [-webkit-mask-image:linear-gradient(to_right,transparent,black)]",
           "rtl:[mask-image:linear-gradient(to_left,transparent,black)] rtl:[-webkit-mask-image:linear-gradient(to_left,transparent,black)]",
         )}
       >
-        <div className={cn("absolute inset-0", hoverBackgroundClassName)} />
+        <div className={cn("xs-row-actions absolute inset-0", tintClassName)} data-tinted={tintClassName ? "" : undefined} />
       </div>
-      <div className="relative flex items-center h-full bg-background">
-        <div className={cn("absolute inset-0", hoverBackgroundClassName)} />
+      <div className="relative flex items-center h-full">
+        <div className={cn("xs-row-actions absolute inset-0", tintClassName)} data-tinted={tintClassName ? "" : undefined} />
         <div className="relative flex items-center gap-0.5 h-full pe-3 ps-0.5">
           {actionButtons}
         </div>

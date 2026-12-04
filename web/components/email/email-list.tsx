@@ -20,7 +20,7 @@ import { ViewSourceDialog } from "./view-source-dialog";
 import { useCopyToAccount, useEmailExport, requestPrint } from "@/hooks/use-message-file-actions";
 import { BatchTagButton } from "./batch-tag-button";
 import { cn, cleanPreview } from "@/lib/utils";
-import { Trash2, Mail, MailX, MailOpen, Loader2, SearchX, AlertTriangle, CalendarClock, ShieldCheck, ShieldAlert, Archive, MoreVertical, X, FolderX, Fish, FolderInput } from "@/components/icons";
+import { Trash2, Mail, MailX, MailOpen, SearchX, AlertTriangle, CalendarClock, ShieldCheck, ShieldAlert, Archive, MoreVertical, X, FolderX, Fish, FolderInput } from "@/components/icons";
 import { createPortal } from "react-dom";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { MoveFolderList, moveMenuIsEmpty, useMoveMenu } from "./move-target-list";
@@ -37,6 +37,9 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { batchToastTitle, selectionRowCount } from "@/lib/selection-toast";
 import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
+import { Separator } from "@/components/ui/separator";
+import { Banner } from "@/components/ui/banner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useArchiveActionEnabled } from "@/lib/archive-gate";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -1077,7 +1080,7 @@ export function EmailList({
           onClick={handleBatchDelete}
           disabled={isProcessing}
           data-testid="batch-delete"
-          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+          tone="danger"
         >
           <Trash2 />
         </IconButton>
@@ -1408,7 +1411,7 @@ export function EmailList({
           />
         )}
         {listItem?.kind === 'unread-empty' && (
-          <p className="flex h-12 items-center border-b border-border px-6 text-sm text-muted-foreground">
+          <p className="xs-list-note flex h-12 items-center px-6">
             {t('sections.unread_empty')}
           </p>
         )}
@@ -1502,21 +1505,22 @@ export function EmailList({
         // Collapsed it is still in the page: keep its buttons out of the Tab
         // order and away from screen readers.
         inert={!(hasSelection && !isScheduledView && !hideBatchToolbar)}
+        data-open={hasSelection && !isScheduledView && !hideBatchToolbar ? "" : undefined}
         className={cn(
-          "transition-all duration-300 ease-in-out overflow-hidden",
+          "xs-selbar-wrap",
           hasSelection && !isScheduledView && !hideBatchToolbar ? (offerSelectAll || selectingAll ? "max-h-28 opacity-100" : "max-h-16 opacity-100") : "max-h-0 opacity-0"
         )}
       >
         {/* Only drawn while shown: collapsed it would still render every button. */}
         {hasSelection && !isScheduledView && !hideBatchToolbar && (
-        <div className={cn("py-2 border-b bg-accent/30 border-border flex items-center justify-between gap-2", batchNarrow ? "px-2" : "px-4")} data-batch-narrow={batchNarrow ? "" : undefined}>
-          <div className="flex items-center gap-2 min-w-0 animate-in fade-in slide-in-from-left-3 duration-300">
+        <div className={cn("xs-selbar py-2 flex items-center justify-between gap-2", batchNarrow ? "px-2" : "px-4")} data-batch-narrow={batchNarrow ? "" : undefined}>
+          <div className="flex items-center gap-2 min-w-0">
             {/* "5 conversations": the bar is narrow beside its buttons. */}
-            <span className="text-sm font-medium text-foreground whitespace-nowrap truncate" title={selectionTitle}>
+            <Text size="sm" weight="medium" truncate title={selectionTitle}>
               {disableThreading ? selectionTitle : tListExtra('conversation_count', { count: selectionRows })}
-            </span>
+            </Text>
           </div>
-          <div className={cn("flex items-center flex-shrink-0 animate-in fade-in slide-in-from-right-3 duration-300", batchNarrow ? "gap-0" : "gap-0.5")}>
+          <div className={cn("flex items-center flex-shrink-0", batchNarrow ? "gap-0" : "gap-0.5")}>
             {/* Archive, Delete, Move, Mark read/unread, Tag, then what
                 fits a wide bar. The rest is in its ⋮, the selection's
                 context menu (R6). */}
@@ -1574,7 +1578,7 @@ export function EmailList({
                 className="flex-nowrap"
               />
             )}
-            <div className={cn("w-px h-6 bg-border", batchNarrow ? "mx-0.5" : "mx-1")} />
+            <Separator orientation="vertical" className={cn("h-6", batchNarrow ? "mx-0.5" : "mx-1")} />
             {/* The bar's buttons share one height (R1): 32px icons, and the
                 text button at xs when there is room for it. */}
             {batchNarrow ? (
@@ -1582,7 +1586,7 @@ export function EmailList({
                 label={t('batch_actions.clear_selection')}
                 onClick={clearSelection}
                 disabled={isProcessing}
-                className="text-muted-foreground hover:text-foreground"
+                tone="muted"
               >
                 <X />
               </IconButton>
@@ -1592,7 +1596,7 @@ export function EmailList({
                 size="xs"
                 onClick={clearSelection}
                 disabled={isProcessing}
-                className="text-muted-foreground hover:text-foreground whitespace-nowrap"
+                className="whitespace-nowrap"
               >
                 {t('batch_actions.clear_selection')}
               </Button>
@@ -1601,16 +1605,16 @@ export function EmailList({
         </div>
         )}
         {hasSelection && !isScheduledView && !hideBatchToolbar && (offerSelectAll || selectingAll) && (
-          <div className="px-4 py-1.5 border-b border-border bg-accent/20 text-center text-sm" data-testid="select-all-in-view">
-            <button
-              type="button"
+          <div className="xs-selbar flex justify-center px-4 py-1" data-sub="" data-testid="select-all-in-view">
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => void handleSelectAllInView()}
               disabled={selectingAll}
               aria-busy={selectingAll || undefined}
-              className="text-primary font-medium hover:underline disabled:no-underline disabled:opacity-70"
             >
               {selectingAll ? tRoot('mail_p2_list.selecting_all') : selectAllLabel}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -1636,27 +1640,26 @@ export function EmailList({
 
       {/* Empty Folder Banner for Junk/Trash */}
       {isEmptyableFolder && emails.length > 0 && !hasSelection && (
-        <div className="px-4 py-2 border-b border-border bg-muted/30 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 text-sm text-muted-foreground">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            {/* Named as in the sidebar ("Spam"), not by the server ("Junk"). */}
-            <span>{tUnread('empty_hint', { folder: localizeMailboxName(currentMailbox?.role, currentMailbox?.name ?? '', (k) => tSidebar(`mailboxes.${k}`)) })}</span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleEmptyFolder}
-            disabled={isProcessing}
-            className="shrink-0 whitespace-nowrap text-destructive border-destructive/30 hover:bg-destructive/10 text-xs"
-          >
-            {isProcessing ? (
-              <Loader2 className="w-3 h-3 animate-spin me-1" />
-            ) : (
-              <Trash2 className="w-3 h-3 me-1" />
-            )}
-            {tRoot(emptyFolderLabelKey(currentMailbox?.role) ?? 'email_list.empty_folder.button')}
-          </Button>
-        </div>
+        <Banner
+          variant="neutral"
+          icon={<AlertTriangle className="xs-ic" aria-hidden="true" />}
+          actions={
+            <Button
+              variant="danger-ghost"
+              size="sm"
+              onClick={handleEmptyFolder}
+              disabled={isProcessing}
+              loading={isProcessing}
+              leadingIcon={<Trash2 className="xs-ic" aria-hidden="true" />}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {tRoot(emptyFolderLabelKey(currentMailbox?.role) ?? 'email_list.empty_folder.button')}
+            </Button>
+          }
+        >
+          {/* Named as in the sidebar ("Spam"), not by the server ("Junk"). */}
+          {tUnread('empty_hint', { folder: localizeMailboxName(currentMailbox?.role, currentMailbox?.name ?? '', (k) => tSidebar(`mailboxes.${k}`)) })}
+        </Banner>
       )}
 
       {/* Plugins' keyword filters, in a folder's own list (not search, tags or merged views). */}
@@ -1694,18 +1697,18 @@ export function EmailList({
         // Where the focus goes when the message it was on is deleted,
         // archived or moved (components/layout/focus-rescue).
         data-focus-fallback=""
-        className="flex-1 min-h-0 overflow-y-auto bg-background relative outline-none"
+        className="xs-list-pane flex-1 min-h-0 overflow-y-auto relative"
         data-tour="email-list"
         // The column header above keeps the same gutter, so its titles stay over the columns.
         style={listColumns ? { scrollbarGutter: 'stable' } : undefined}
       >
         {/* Loading overlay */}
         {showLoadingOverlay && (
-          <div data-testid="email-list-loading" className="absolute inset-0 bg-background/50 z-10 flex items-center justify-center animate-in fade-in duration-150">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground bg-background/90 px-4 py-2 rounded-full shadow-sm border border-border">
-              <Loader2 className="w-4 h-4 animate-spin" />
+          <div data-testid="email-list-loading" className="xs-list-busy absolute inset-0 z-10 flex items-center justify-center">
+            <span className="xs-list-busy-pill">
+              <Spinner size="sm" />
               <span>{t('loading')}</span>
-            </div>
+            </span>
           </div>
         )}
 
@@ -1744,12 +1747,12 @@ export function EmailList({
                 data-setsize={footerHasMore ? -1 : itemOfThread.length}
               >
                 {pageItems.map((index) => (
-                  <div key={items[index]?.kind === 'row' ? (items[index] as { thread: ThreadGroup }).thread.threadKey : `item-${index}`} role="presentation" data-pos={rowPosOfItem.get(index)}>
+                  <div key={items[index]?.kind === 'row' ? (items[index] as { thread: ThreadGroup }).thread.threadKey : `item-${index}`} role="presentation" className="xs-row-slot" data-pos={rowPosOfItem.get(index)}>
                     {renderItemContent(index)}
                   </div>
                 ))}
               </div>
-              <nav aria-label={t('pages.label')} className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
+              <nav aria-label={t('pages.label')} className="xs-list-pager flex items-center justify-between gap-3 px-4 py-3">
                 <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
                   {t('pages.previous')}
                 </Button>
@@ -1770,7 +1773,8 @@ export function EmailList({
               // Rows report where they are in the whole list (useListboxFocus);
               // -1 while more can still load.
               data-setsize={footerHasMore ? -1 : itemOfThread.length}
-              className={cn("transition-opacity duration-200", showLoadingOverlay && "opacity-50")}
+              className="xs-list-grid"
+              data-dim={showLoadingOverlay ? "" : undefined}
               style={{
                 height: `${virtualizer.getTotalSize()}px`,
                 width: '100%',
@@ -1785,6 +1789,7 @@ export function EmailList({
                     key={rowSlots.get(String(virtualItem.key)) ?? virtualItem.key}
                     data-index={virtualItem.index}
                     role="presentation"
+                    className="xs-row-slot"
                     data-pos={thread ? rowPosOfItem.get(virtualItem.index) : undefined}
                     ref={measureRefFor(String(virtualItem.key))}
                     style={{
@@ -1804,13 +1809,13 @@ export function EmailList({
 
             {loadsMore && <div className="py-4 flex justify-center">
               {footerIsLoadingMore && footerHasMore && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                <div className="xs-list-foot">
+                  <Spinner size="sm" />
                   <span>{t('loading_more')}</span>
                 </div>
               )}
               {!footerHasMore && emails.length > 0 && (
-                <div className="text-sm text-muted-foreground border-t border-border pt-6">
+                <div className="xs-list-foot pt-6" data-end="">
                   {t('no_more_emails')}
                 </div>
               )}

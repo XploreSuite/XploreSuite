@@ -60,10 +60,10 @@ const collapsedThread = () => [
   makeEmail({ id: 'e2', threadId: 't1', receivedAt: '2024-01-16T10:00:00Z' }),
 ];
 
-// The dot is the only element painted in the account colour.
+// The dot is the library swatch part carrying the account colour as data (--xs-swatch).
 const accountDot = (c: HTMLElement) =>
-  Array.from(c.querySelectorAll<HTMLElement>('span.rounded-full'))
-    .find((el) => el.style.backgroundColor === 'rgb(13, 148, 136)') ?? null;
+  Array.from(c.querySelectorAll<HTMLElement>('.xs-row-swatch'))
+    .find((el) => ['#0d9488', 'rgb(13, 148, 136)'].includes(el.style.getPropertyValue('--xs-swatch').trim().toLowerCase())) ?? null;
 
 describe('ThreadListItem account dot (#912)', () => {
   beforeEach(() => {

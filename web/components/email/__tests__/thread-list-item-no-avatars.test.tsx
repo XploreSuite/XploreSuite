@@ -79,7 +79,9 @@ describe.each([
   it('still marks an unread row', () => {
     useSettingsStore.setState({ density: 'regular-no-avatars' });
     const { container } = renderRow(emails());
-    expect(container.querySelector('.fill-unread')).not.toBeNull();
+    // The library row states it (data-unread) and draws its unread dot on the line.
+    expect(container.querySelector('[role="row"][data-unread="true"]')).not.toBeNull();
+    expect(container.querySelector('.xs-row-dot[data-place="line"]')).not.toBeNull();
   });
 
   it('offers a checkbox while selecting', () => {

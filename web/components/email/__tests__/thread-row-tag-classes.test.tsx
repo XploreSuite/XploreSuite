@@ -65,11 +65,14 @@ describe('list-row tag suffix classes', () => {
     expect(suffix).not.toHaveClass('grow');
     expect(suffix).not.toHaveClass('basis-12');
     expect(suffix.children).toHaveLength(2);
-    for (const tag of suffix.children) expect(tag).toHaveClass('shrink-0', 'max-w-[min(12rem,100%)]');
+    // Each tag is the library Tag inside the row's tag group; its sizing (no shrinking, at most
+    // min(12rem, 100%)) is the library's .xs-tag-row > .xs-tag rule, not a class string.
+    expect(suffix).toHaveClass('xs-tag-row');
+    for (const tag of suffix.children) expect(tag).toHaveClass('xs-tag');
     const yieldingText = Array.from(container.querySelectorAll<HTMLElement>('.truncate')).filter(node => node.classList.contains('flex-1'));
     expect(yieldingText.every(node => node.classList.contains('min-w-0'))).toBe(true);
-    expect(suffix.querySelector('.tabular-nums, svg, button, [data-expand-toggle]')).toBeNull();
-    expect(container.querySelector('.tabular-nums')).not.toBeNull();
+    expect(suffix.querySelector('.xs-row-time, svg, button, [data-expand-toggle]')).toBeNull();
+    expect(container.querySelector('.xs-row-time')).not.toBeNull();
     const count = container.querySelector('[title="messages_tooltip"]');
     if (count) expect(suffix.contains(count)).toBe(false);
     const account = container.querySelector('[title="Account A, a@example.invalid"]');
@@ -144,11 +147,13 @@ describe('list-row tag suffix classes', () => {
       const suffix = count.parentElement!;
       expect(suffix).toHaveClass('shrink-0', 'max-w-full', 'flex-wrap', 'justify-end');
       expect(suffix.parentElement).toHaveClass('flex-wrap');
-      expect(suffix.querySelector('.tabular-nums')).not.toBeNull();
-      expect(suffix.querySelector('.fill-warning')).not.toBeNull();
+      expect(suffix.querySelector('.xs-row-time')).not.toBeNull();
+      expect(suffix.querySelector('.xs-ic[data-fill]')).not.toBeNull();
       expect(suffix.querySelector('.tabler-icon-arrow-back-up')).not.toBeNull();
-      // The existing row boundary clips swipe/hover layers, not this control lane.
-      expect(suffix.closest('.overflow-hidden')).toBe(suffix.closest('[role="row"]'));
+      // The row boundary (the library row, .xs-row[role=row] { overflow: hidden }) clips swipe/hover
+      // layers; nothing between it and this control lane does.
+      expect(suffix.closest('[role="row"]')).toHaveClass('xs-row');
+      expect(suffix.closest('.overflow-hidden')).toBeNull();
       expect(suffix.querySelector('.overflow-hidden')).toBeNull();
       expect(suffix.previousElementSibling).toHaveClass('min-w-0', 'flex-1');
       unmount();
@@ -160,8 +165,8 @@ describe('list-row tag suffix classes', () => {
     const suffix = container.querySelector('.flex-wrap.overflow-hidden')!;
     expect(suffix.querySelectorAll('[data-tag-dot]')).toHaveLength(2);
     expect(suffix).toHaveClass('has-[[data-tag-dot]]:h-4');
-    expect(container.querySelector('.tabular-nums')).not.toBeNull();
-    expect(suffix.querySelector('.tabular-nums')).toBeNull();
+    expect(container.querySelector('.xs-row-time')).not.toBeNull();
+    expect(suffix.querySelector('.xs-row-time')).toBeNull();
   });
 
   it('keeps Mountain View counts with the sender names', () => {
@@ -174,10 +179,10 @@ describe('list-row tag suffix classes', () => {
     const renderedRows = Array.from(container.querySelectorAll('[role="row"]'));
     expect(renderedRows).toHaveLength(4);
     for (const row of renderedRows.slice(1)) {
-      expect(row.querySelector('.fill-warning')?.closest('.overflow-hidden')).toBeNull();
-      expect(row.querySelector('.tabular-nums')?.closest('.overflow-hidden')).toBeNull();
-      expect(row.querySelector('.fill-warning')).not.toBeNull();
-      expect(row.querySelector('.tabular-nums')).not.toBeNull();
+      expect(row.querySelector('.xs-ic[data-fill]')?.closest('.overflow-hidden')).toBeNull();
+      expect(row.querySelector('.xs-row-time')?.closest('.overflow-hidden')).toBeNull();
+      expect(row.querySelector('.xs-ic[data-fill]')).not.toBeNull();
+      expect(row.querySelector('.xs-row-time')).not.toBeNull();
     }
   });
 

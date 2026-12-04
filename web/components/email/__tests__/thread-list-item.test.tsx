@@ -577,16 +577,20 @@ describe('ThreadListItem row tint', () => {
 
     expect(classes).toContain('bg-red-50');
     expect(classes).toContain('dark:bg-red-950/30');
-    expect(classes).not.toContain('bg-accent/40');
-    expect(classes).toContain('ring-primary/20');
+    // The library row keeps the tint (data-tinted) and marks the tick (data-checked: halo).
+    const row = container.querySelector('[data-email-id="email-1"]')!;
+    expect(row).toHaveAttribute('data-tinted');
+    expect(row).toHaveAttribute('data-checked');
   });
 
   it('washes a checked row that has no tint to keep', () => {
     const { container } = renderRow(makeEmail({ keywords: { $seen: true } }));
     const classes = rowClasses(container);
 
-    expect(classes).toContain('bg-accent/40');
-    expect(classes).toContain('ring-primary/20');
+    const row = container.querySelector('[data-email-id="email-1"]')!;
+    expect(classes).toContain('xs-row');
+    expect(row).toHaveAttribute('data-checked');
+    expect(row).not.toHaveAttribute('data-tinted');
   });
 
   it('leaves the tint alone when the setting is off', () => {
@@ -595,7 +599,7 @@ describe('ThreadListItem row tint', () => {
     const classes = rowClasses(container);
 
     expect(classes).not.toContain('bg-red-50');
-    expect(classes).toContain('bg-accent/40');
+    expect(container.querySelector('[data-email-id="email-1"]')).toHaveAttribute('data-checked');
   });
 });
 
