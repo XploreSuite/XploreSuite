@@ -8729,11 +8729,122 @@
     "pick_date": "Vali kuupäev",
     "clear_date": "Tühjenda kuupäev"
   },
+  "xs_inputs": {
+    "clear_search": "Tühjenda otsing",
+    "show_times": "Näita kellaaegu",
+    "times": "Kellaajad",
+    "drop_files": "Lohista failid siia",
+    "drop_release": "Vabasta failide lisamiseks",
+    "or_choose": "või vali need oma seadmest",
+    "chosen_files": "Valitud failid",
+    "remove_file": "Eemalda {name}",
+    "file_wrong_type": "{name} ei ole failitüüp, mida see väli vastu võtab.",
+    "file_too_large": "{name} on {size}. Failid võivad olla kuni {max}.",
+    "file_too_many": "{name} jäi lisamata: siia saab lisada kuni {max} faili.",
+    "file_only_one": "Siia saab lisada ainult ühe faili."
+  },
   "xs_appearance": {
     "picker_label": "Teema",
     "picker_description": "Kuidas kogu komplekt välja näeb: värvid, kiri, kujundid ja paigutus. Muutub kohe ja järgneb sulle teistesse seadmetesse.",
     "locked_note": "Sinu organisatsioon on määranud kõigile teema {theme}, seega ei saa seda siin muuta.",
     "use_org_default": "Kasuta oma organisatsiooni teemat ({theme})",
     "synced_hint": "Salvestatakse sinu kontoga: ka sinu teised seadmed vahetavad."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Näidatakse sulle ülemisel ribal ja kontomenüüdes.",
+        "button": "Muuda fotot",
+        "unavailable": "See server ei saa veel profiilifotot hoida, seega näidatakse praegu sinu initsiaale."
+      }
+    },
+    "security": {
+      "title": "Pääsuvõtmed ja sisselogitud rakendused",
+      "description": "Logi sisse ilma paroolita ja vaata, millised rakendused ja brauserid on sisse logitud.",
+      "open": "Halda",
+      "password_description": "Muuda parooli, millega sisse logid.",
+      "passkeys": {
+        "label": "Pääsuvõtmed",
+        "description": "Logi sisse sõrmejälje, näo või seadme PIN-koodiga."
+      },
+      "sessions": {
+        "label": "Sisselogitud rakendused",
+        "description": "Sinu kontole sisse logitud brauserid ja rakendused; eemalda üks, et see välja logida."
+      }
+    },
+    "back": "Tagasi",
+    "nav_groups": {
+      "more": "Rohkem"
+    },
+    "tabs": {
+      "language": "Keel ja piirkond",
+      "mail": "Kirjad",
+      "office": "Docs, Sheets ja Slides"
+    },
+    "region": {
+      "title": "Piirkond",
+      "description": "Kuidas numbreid ja rahasummasid kogu komplektis kirjutatakse.",
+      "number_format": {
+        "label": "Numbrivorming",
+        "description": "Numbrite rühmitamine ja kümnendkoha eraldaja, kasutatakse suuruste jaoks Failides ja Kirjades ning sinu salvestusruumis.",
+        "auto": "Sama mis keel",
+        "in": "India",
+        "us": "Rahvusvaheline",
+        "de": "Kümnendkoma",
+        "fr": "Rühmitamine tühikuga",
+        "ch": "Šveitsi"
+      },
+      "currency": {
+        "label": "Valuuta",
+        "description": "Valuuta, mida Sheets uutes rahalahtrites kasutab.",
+        "inr": "India ruupia (₹)",
+        "unavailable": "Sheets ei saa veel valuutat Seadetest võtta, seega on see praegu fikseeritud; seni määra vorming lahtritele Sheetsis."
+      }
+    },
+    "office": {
+      "defaults_title": "Uued dokumendid",
+      "defaults_description": "Vaikeväärtused uutele dokumentidele, arvutustabelitele ja esitlustele.",
+      "font": {
+        "label": "Vaikefont",
+        "description": "Font, millega uued dokumendid algavad.",
+        "editor_default": "Redaktori vaikimisi valik"
+      },
+      "units": {
+        "label": "Ühikud",
+        "description": "Joonlauad, veerised ja suurused.",
+        "cm": "Sentimeetrid",
+        "in": "Tollid",
+        "pt": "Punktid"
+      },
+      "unavailable": "Redaktor ei saa veel vaikeväärtusi Seadetest võtta, seega on need praegu fikseeritud; seni muuda fonte ja ühikuid iga dokumendi sees.",
+      "look_title": "Välimus",
+      "look_description": "Dokumendid, arvutustabelid ja esitlused järgivad komplekti teemat.",
+      "theme": {
+        "label": "Teema",
+        "description": "Hele, tume ja viis teemat määratakse üks kord kõigile rakendustele, ka avatud dokumentidele.",
+        "button": "Ava Välimus"
+      }
+    },
+    "appearance": {
+      "theme_title": "Teema",
+      "org_label": "Organisatsiooni vaikimisi valik",
+      "org_description": "Administraatorina saad halduskonsoolis määrata kõigile vaiketeema ja selle lukustada.",
+      "org_button": "Ava halduskonsool"
+    },
+    "notifications": {
+      "contacts_title": "Kontaktid",
+      "contacts_description": "Kui keegi jagab sinuga aadressiraamatut.",
+      "contacts_share": {
+        "label": "Minuga jagatud aadressiraamatud",
+        "description": "Teavita mind, kui keegi jagab minuga aadressiraamatut või muudab minu juurdepääsu."
+      },
+      "files_title": "Failid",
+      "files_description": "Kui keegi jagab sinuga kaustu, faile või dokumente.",
+      "files_share": {
+        "label": "Minuga jagatud failid",
+        "description": "Teavita mind, kui keegi jagab minuga kausta, faili või dokumenti või muudab minu juurdepääsu."
+      }
+    }
   }
 }

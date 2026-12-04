@@ -8729,11 +8729,122 @@
     "pick_date": "Wybierz datę",
     "clear_date": "Wyczyść datę"
   },
+  "xs_inputs": {
+    "clear_search": "Wyczyść wyszukiwanie",
+    "show_times": "Pokaż godziny",
+    "times": "Godziny",
+    "drop_files": "Upuść pliki tutaj",
+    "drop_release": "Puść, aby dodać pliki",
+    "or_choose": "lub wybierz je ze swojego urządzenia",
+    "chosen_files": "Wybrane pliki",
+    "remove_file": "Usuń {name}",
+    "file_wrong_type": "{name} to nie jest typ pliku, który przyjmuje to pole.",
+    "file_too_large": "{name} ma {size}. Pliki mogą mieć maksymalnie {max}.",
+    "file_too_many": "Nie dodano {name}: tutaj można dodać maksymalnie {max} plików.",
+    "file_only_one": "Tutaj można dodać tylko jeden plik."
+  },
   "xs_appearance": {
     "picker_label": "Motyw",
     "picker_description": "Wygląd całego pakietu: kolory, czcionki, kształty i układ. Zmienia się od razu i podąża za Tobą na inne urządzenia.",
     "locked_note": "Twoja organizacja ustawiła motyw {theme} dla wszystkich, więc nie można go tu zmienić.",
     "use_org_default": "Użyj motywu Twojej organizacji ({theme})",
     "synced_hint": "Zapisane na Twoim koncie: Twoje inne urządzenia też się przełączą."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Zdjęcie",
+        "description": "Widoczne dla ciebie na górnym pasku i w menu konta.",
+        "button": "Zmień zdjęcie",
+        "unavailable": "Ten serwer nie może jeszcze przechowywać zdjęcia profilowego, więc na razie wyświetlane są twoje inicjały."
+      }
+    },
+    "security": {
+      "title": "Klucze dostępu i zalogowane aplikacje",
+      "description": "Loguj się bez hasła i sprawdź, które aplikacje i przeglądarki są zalogowane.",
+      "open": "Zarządzaj",
+      "password_description": "Zmień hasło, którym się logujesz.",
+      "passkeys": {
+        "label": "Klucze dostępu",
+        "description": "Loguj się odciskiem palca, twarzą lub kodem PIN urządzenia."
+      },
+      "sessions": {
+        "label": "Zalogowane aplikacje",
+        "description": "Przeglądarki i aplikacje zalogowane na twoje konto; usuń jedną, aby ją wylogować."
+      }
+    },
+    "back": "Wstecz",
+    "nav_groups": {
+      "more": "Więcej"
+    },
+    "tabs": {
+      "language": "Język i region",
+      "mail": "Poczta",
+      "office": "Docs, Sheets i Slides"
+    },
+    "region": {
+      "title": "Region",
+      "description": "Jak w całym pakiecie zapisywane są liczby i kwoty.",
+      "number_format": {
+        "label": "Format liczb",
+        "description": "Grupowanie cyfr i separator dziesiętny, używane dla rozmiarów w Plikach i Poczcie oraz twojego miejsca na dane.",
+        "auto": "Jak w języku",
+        "in": "Indyjski",
+        "us": "Międzynarodowy",
+        "de": "Przecinek dziesiętny",
+        "fr": "Grupowanie spacją",
+        "ch": "Szwajcarski"
+      },
+      "currency": {
+        "label": "Waluta",
+        "description": "Waluta, której Sheets używa w nowych komórkach z kwotami.",
+        "inr": "Rupia indyjska (₹)",
+        "unavailable": "Sheets nie może jeszcze pobrać waluty z Ustawień, więc na razie jest stała; do tego czasu ustaw format komórek w Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nowe dokumenty",
+      "defaults_description": "Ustawienia domyślne dla nowych dokumentów, arkuszy kalkulacyjnych i prezentacji.",
+      "font": {
+        "label": "Domyślna czcionka",
+        "description": "Krój pisma, od którego zaczynają się nowe dokumenty.",
+        "editor_default": "Domyślna w edytorze"
+      },
+      "units": {
+        "label": "Jednostki",
+        "description": "Linijki, marginesy i rozmiary.",
+        "cm": "Centymetry",
+        "in": "Cale",
+        "pt": "Punkty"
+      },
+      "unavailable": "Edytor nie może jeszcze pobrać ustawień domyślnych z Ustawień, więc na razie są stałe; do tego czasu zmieniaj czcionki i jednostki w każdym dokumencie.",
+      "look_title": "Wygląd dokumentów",
+      "look_description": "Dokumenty, arkusze kalkulacyjne i prezentacje korzystają z motywu pakietu.",
+      "theme": {
+        "label": "Motyw",
+        "description": "Tryb jasny, ciemny i pięć motywów ustawia się raz dla wszystkich aplikacji, łącznie z otwartymi dokumentami.",
+        "button": "Otwórz Wygląd"
+      }
+    },
+    "appearance": {
+      "theme_title": "Motyw",
+      "org_label": "Domyślne ustawienie organizacji",
+      "org_description": "Jako administrator możesz w konsoli administracyjnej ustawić domyślny motyw dla wszystkich i go zablokować.",
+      "org_button": "Otwórz konsolę administracyjną"
+    },
+    "notifications": {
+      "contacts_title": "Kontakty",
+      "contacts_description": "Gdy ktoś udostępni ci książkę adresową.",
+      "contacts_share": {
+        "label": "Książki adresowe udostępnione mi",
+        "description": "Powiadom mnie, gdy ktoś udostępni mi książkę adresową lub zmieni mój dostęp."
+      },
+      "files_title": "Pliki",
+      "files_description": "Gdy ktoś udostępni ci foldery, pliki lub dokumenty.",
+      "files_share": {
+        "label": "Pliki udostępnione mi",
+        "description": "Powiadom mnie, gdy ktoś udostępni mi folder, plik lub dokument albo zmieni mój dostęp."
+      }
+    }
   }
 }

@@ -8729,11 +8729,122 @@
     "pick_date": "Kies een datum",
     "clear_date": "Datum wissen"
   },
+  "xs_inputs": {
+    "clear_search": "Zoekopdracht wissen",
+    "show_times": "Tijden tonen",
+    "times": "Tijden",
+    "drop_files": "Zet bestanden hier neer",
+    "drop_release": "Laat los om de bestanden toe te voegen",
+    "or_choose": "of kies ze op je apparaat",
+    "chosen_files": "Gekozen bestanden",
+    "remove_file": "{name} verwijderen",
+    "file_wrong_type": "{name} is geen bestandstype dat dit veld accepteert.",
+    "file_too_large": "{name} is {size}. Bestanden mogen maximaal {max} zijn.",
+    "file_too_many": "{name} is niet toegevoegd: hier kunnen maximaal {max} bestanden worden toegevoegd.",
+    "file_only_one": "Hier kan maar één bestand worden toegevoegd."
+  },
   "xs_appearance": {
     "picker_label": "Thema",
     "picker_description": "Hoe de hele suite eruitziet: kleuren, letters, vormen en indeling. Verandert meteen en volgt je naar je andere apparaten.",
     "locked_note": "Je organisatie heeft het thema {theme} voor iedereen ingesteld, dus het kan hier niet worden gewijzigd.",
     "use_org_default": "Thema van je organisatie gebruiken ({theme})",
     "synced_hint": "Opgeslagen bij je account: je andere apparaten wisselen ook."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Wordt aan jou getoond in de bovenbalk en de accountmenu's.",
+        "button": "Foto wijzigen",
+        "unavailable": "Deze server kan nog geen profielfoto bewaren, dus voorlopig worden je initialen getoond."
+      }
+    },
+    "security": {
+      "title": "Passkeys en aangemelde apps",
+      "description": "Meld je aan zonder wachtwoord en zie welke apps en browsers zijn aangemeld.",
+      "open": "Beheren",
+      "password_description": "Wijzig het wachtwoord waarmee je je aanmeldt.",
+      "passkeys": {
+        "label": "Passkeys",
+        "description": "Meld je aan met je vingerafdruk, gezicht of de pincode van je apparaat."
+      },
+      "sessions": {
+        "label": "Aangemelde apps",
+        "description": "Browsers en apps die bij je account zijn aangemeld; verwijder er een om die af te melden."
+      }
+    },
+    "back": "Terug",
+    "nav_groups": {
+      "more": "Meer"
+    },
+    "tabs": {
+      "language": "Taal en regio",
+      "mail": "E-mail",
+      "office": "Docs, Sheets en Slides"
+    },
+    "region": {
+      "title": "Regio",
+      "description": "Hoe getallen en bedragen in de hele suite worden geschreven.",
+      "number_format": {
+        "label": "Getalnotatie",
+        "description": "Cijfergroepering en decimaalteken, gebruikt voor groottes in Bestanden en E-mail en je opslag.",
+        "auto": "Zelfde als de taal",
+        "in": "Indiaas",
+        "us": "Internationaal",
+        "de": "Decimale komma",
+        "fr": "Groepering met spaties",
+        "ch": "Zwitsers"
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "De valuta die Sheets gebruikt voor nieuwe geldcellen.",
+        "inr": "Indiase roepie (₹)",
+        "unavailable": "Sheets kan nog geen valuta uit Instellingen overnemen, dus die staat voorlopig vast; stel intussen de notatie in op de cellen in Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nieuwe documenten",
+      "defaults_description": "Standaarden voor nieuwe documenten, spreadsheets en presentaties.",
+      "font": {
+        "label": "Standaardlettertype",
+        "description": "Het lettertype waarmee nieuwe documenten beginnen.",
+        "editor_default": "De standaard van de editor"
+      },
+      "units": {
+        "label": "Eenheden",
+        "description": "Linialen, marges en formaten.",
+        "cm": "Centimeters",
+        "in": "Inches",
+        "pt": "Punten"
+      },
+      "unavailable": "De editor kan nog geen standaarden uit Instellingen overnemen, dus die staan voorlopig vast; wijzig intussen lettertypen en eenheden in elk document zelf.",
+      "look_title": "Weergave",
+      "look_description": "Documenten, spreadsheets en presentaties volgen het thema van de suite.",
+      "theme": {
+        "label": "Thema",
+        "description": "Licht, donker en de vijf thema's stel je één keer in voor alle apps, geopende documenten inbegrepen.",
+        "button": "Uiterlijk openen"
+      }
+    },
+    "appearance": {
+      "theme_title": "Thema",
+      "org_label": "Standaard van de organisatie",
+      "org_description": "Als beheerder kun je in de beheerconsole een standaardthema voor iedereen instellen en vergrendelen.",
+      "org_button": "Beheerconsole openen"
+    },
+    "notifications": {
+      "contacts_title": "Contacten",
+      "contacts_description": "Wanneer iemand een adresboek met je deelt.",
+      "contacts_share": {
+        "label": "Adresboeken die met mij zijn gedeeld",
+        "description": "Laat het me weten wanneer iemand een adresboek met me deelt of mijn toegang wijzigt."
+      },
+      "files_title": "Bestanden",
+      "files_description": "Wanneer iemand mappen, bestanden of documenten met je deelt.",
+      "files_share": {
+        "label": "Bestanden die met mij zijn gedeeld",
+        "description": "Laat het me weten wanneer iemand een map, bestand of document met me deelt of mijn toegang wijzigt."
+      }
+    }
   }
 }

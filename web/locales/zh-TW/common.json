@@ -8729,11 +8729,122 @@
     "pick_date": "選擇日期",
     "clear_date": "清除日期"
   },
+  "xs_inputs": {
+    "clear_search": "清除搜尋",
+    "show_times": "顯示時間",
+    "times": "時間",
+    "drop_files": "將檔案拖放到這裡",
+    "drop_release": "放開即可新增檔案",
+    "or_choose": "或從你的裝置中選擇",
+    "chosen_files": "已選檔案",
+    "remove_file": "移除 {name}",
+    "file_wrong_type": "{name} 不是此欄位接受的檔案類型。",
+    "file_too_large": "{name} 的大小為 {size}。檔案最大可為 {max}。",
+    "file_too_many": "未新增 {name}：這裡最多可新增 {max} 個檔案。",
+    "file_only_one": "這裡只能新增一個檔案。"
+  },
   "xs_appearance": {
     "picker_label": "主題",
     "picker_description": "整個套件的外觀：顏色、字型、形狀和版面配置。立即生效，並同步到你的其他裝置。",
     "locked_note": "你的組織已為所有人設定主題 {theme}，因此無法在此變更。",
     "use_org_default": "使用你所屬組織的主題 ({theme})",
     "synced_hint": "隨你的帳戶儲存：你的其他裝置也會一起切換。"
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "相片",
+        "description": "顯示在頂端列和帳戶選單中，僅你可見。",
+        "button": "更換相片",
+        "unavailable": "此伺服器暫時無法儲存個人資料相片，所以目前顯示你的姓名縮寫。"
+      }
+    },
+    "security": {
+      "title": "密碼金鑰和已登入的應用程式",
+      "description": "不需密碼即可登入，並查看哪些應用程式和瀏覽器已登入。",
+      "open": "管理",
+      "password_description": "變更你登入時使用的密碼。",
+      "passkeys": {
+        "label": "密碼金鑰",
+        "description": "使用指紋、臉孔或裝置 PIN 碼登入。"
+      },
+      "sessions": {
+        "label": "已登入的應用程式",
+        "description": "已登入你帳戶的瀏覽器和應用程式；移除其中一個即可將其登出。"
+      }
+    },
+    "back": "返回",
+    "nav_groups": {
+      "more": "更多"
+    },
+    "tabs": {
+      "language": "語言和地區",
+      "mail": "郵件",
+      "office": "Docs、Sheets 和 Slides"
+    },
+    "region": {
+      "title": "地區",
+      "description": "整個套件中數字和金額的書寫方式。",
+      "number_format": {
+        "label": "數字格式",
+        "description": "位數分組和小數點符號，用於檔案和郵件中的大小以及你的儲存空間。",
+        "auto": "與語言相同",
+        "in": "印度式",
+        "us": "國際式",
+        "de": "逗號作小數點",
+        "fr": "空格分組",
+        "ch": "瑞士式"
+      },
+      "currency": {
+        "label": "貨幣",
+        "description": "Sheets 在新的金額儲存格中使用的貨幣。",
+        "inr": "印度盧比 (₹)",
+        "unavailable": "Sheets 暫時無法從設定中取得貨幣，所以目前是固定的；在此期間請在 Sheets 中為儲存格設定格式。"
+      }
+    },
+    "office": {
+      "defaults_title": "新文件",
+      "defaults_description": "新文件、試算表和簡報的預設值。",
+      "font": {
+        "label": "預設字型",
+        "description": "新文件開始時使用的字型。",
+        "editor_default": "編輯器預設"
+      },
+      "units": {
+        "label": "單位",
+        "description": "尺規、邊界和尺寸。",
+        "cm": "公分",
+        "in": "英吋",
+        "pt": "點"
+      },
+      "unavailable": "編輯器暫時無法從設定中取得預設值，所以目前是固定的；在此期間請在每份文件中變更字型和單位。",
+      "look_title": "樣式",
+      "look_description": "文件、試算表和簡報會跟隨套件的主題。",
+      "theme": {
+        "label": "主題",
+        "description": "淺色、深色和五個主題只需設定一次，即可套用到所有應用程式，包括已開啟的文件。",
+        "button": "開啟外觀"
+      }
+    },
+    "appearance": {
+      "theme_title": "主題",
+      "org_label": "組織預設",
+      "org_description": "身為管理員，你可以在管理主控台中為所有人設定預設主題並將其鎖定。",
+      "org_button": "開啟管理主控台"
+    },
+    "notifications": {
+      "contacts_title": "聯絡人",
+      "contacts_description": "有人與你共用通訊錄時。",
+      "contacts_share": {
+        "label": "與我共用的通訊錄",
+        "description": "有人與我共用通訊錄或變更我的存取權時通知我。"
+      },
+      "files_title": "檔案",
+      "files_description": "有人與你共用資料夾、檔案或文件時。",
+      "files_share": {
+        "label": "與我共用的檔案",
+        "description": "有人與我共用資料夾、檔案或文件或變更我的存取權時通知我。"
+      }
+    }
   }
 }

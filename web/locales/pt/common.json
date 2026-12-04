@@ -8729,11 +8729,122 @@
     "pick_date": "Escolher uma data",
     "clear_date": "Limpar a data"
   },
+  "xs_inputs": {
+    "clear_search": "Limpar pesquisa",
+    "show_times": "Mostrar horários",
+    "times": "Horários",
+    "drop_files": "Solte os arquivos aqui",
+    "drop_release": "Solte para adicionar os arquivos",
+    "or_choose": "ou escolha-os no seu dispositivo",
+    "chosen_files": "Arquivos escolhidos",
+    "remove_file": "Remover {name}",
+    "file_wrong_type": "{name} não é um tipo de arquivo aceito por este campo.",
+    "file_too_large": "{name} tem {size}. Os arquivos podem ter até {max}.",
+    "file_too_many": "{name} não foi adicionado: aqui podem ser adicionados até {max} arquivos.",
+    "file_only_one": "Só é possível adicionar um arquivo aqui."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "A aparência de toda a suíte: cores, tipografia, formas e layout. Muda na hora e acompanha você nos seus outros dispositivos.",
     "locked_note": "Sua organização definiu o tema {theme} para todos, por isso não pode ser alterado aqui.",
     "use_org_default": "Usar o tema da sua organização ({theme})",
     "synced_hint": "Salvo com a sua conta: seus outros dispositivos também mudam."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Mostrada a você na barra superior e nos menus da conta.",
+        "button": "Alterar foto",
+        "unavailable": "Este servidor ainda não consegue guardar uma foto de perfil, então por enquanto são mostradas suas iniciais."
+      }
+    },
+    "security": {
+      "title": "Chaves de acesso e apps conectados",
+      "description": "Entre sem senha e veja quais apps e navegadores estão conectados.",
+      "open": "Gerenciar",
+      "password_description": "Altere a senha com que você entra.",
+      "passkeys": {
+        "label": "Chaves de acesso",
+        "description": "Entre com sua impressão digital, seu rosto ou o PIN do dispositivo."
+      },
+      "sessions": {
+        "label": "Apps conectados",
+        "description": "Navegadores e apps conectados à sua conta; remova um para desconectá-lo."
+      }
+    },
+    "back": "Voltar",
+    "nav_groups": {
+      "more": "Mais"
+    },
+    "tabs": {
+      "language": "Idioma e região",
+      "mail": "E-mail",
+      "office": "Docs, Sheets e Slides"
+    },
+    "region": {
+      "title": "Região",
+      "description": "Como números e valores em dinheiro são escritos em toda a suíte.",
+      "number_format": {
+        "label": "Formato de números",
+        "description": "Agrupamento de dígitos e separador decimal, usados para tamanhos em Arquivos e E-mail e no seu armazenamento.",
+        "auto": "Igual ao idioma",
+        "in": "Indiano",
+        "us": "Internacional",
+        "de": "Vírgula decimal",
+        "fr": "Agrupamento com espaços",
+        "ch": "Suíço"
+      },
+      "currency": {
+        "label": "Moeda",
+        "description": "A moeda que o Sheets usa em novas células de valores.",
+        "inr": "Rupia indiana (₹)",
+        "unavailable": "O Sheets ainda não consegue usar a moeda das Configurações, então por enquanto ela é fixa; enquanto isso, defina o formato nas células no Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Novos documentos",
+      "defaults_description": "Padrões para novos documentos, planilhas e apresentações.",
+      "font": {
+        "label": "Fonte padrão",
+        "description": "A fonte com que os novos documentos começam.",
+        "editor_default": "O padrão do editor"
+      },
+      "units": {
+        "label": "Unidades",
+        "description": "Réguas, margens e tamanhos.",
+        "cm": "Centímetros",
+        "in": "Polegadas",
+        "pt": "Pontos"
+      },
+      "unavailable": "O editor ainda não consegue usar padrões das Configurações, então por enquanto eles são fixos; enquanto isso, altere fontes e unidades dentro de cada documento.",
+      "look_title": "Visual",
+      "look_description": "Documentos, planilhas e apresentações seguem o tema da suíte.",
+      "theme": {
+        "label": "Tema",
+        "description": "Claro, escuro e os cinco temas são definidos uma vez para todos os apps, incluindo documentos abertos.",
+        "button": "Abrir Aparência"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Padrão da organização",
+      "org_description": "Como administrador, você pode definir um tema padrão para todos, e bloqueá-lo, no console de administração.",
+      "org_button": "Abrir o console de administração"
+    },
+    "notifications": {
+      "contacts_title": "Contatos",
+      "contacts_description": "Quando alguém compartilha um catálogo de endereços com você.",
+      "contacts_share": {
+        "label": "Catálogos de endereços compartilhados comigo",
+        "description": "Avise-me quando alguém compartilhar um catálogo de endereços comigo ou alterar meu acesso."
+      },
+      "files_title": "Arquivos",
+      "files_description": "Quando alguém compartilha pastas, arquivos ou documentos com você.",
+      "files_share": {
+        "label": "Arquivos compartilhados comigo",
+        "description": "Avise-me quando alguém compartilhar uma pasta, um arquivo ou um documento comigo ou alterar meu acesso."
+      }
+    }
   }
 }

@@ -8729,11 +8729,122 @@
     "pick_date": "Choisir une date",
     "clear_date": "Effacer la date"
   },
+  "xs_inputs": {
+    "clear_search": "Effacer la recherche",
+    "show_times": "Afficher les heures",
+    "times": "Heures",
+    "drop_files": "Déposez les fichiers ici",
+    "drop_release": "Relâchez pour ajouter les fichiers",
+    "or_choose": "ou choisissez-les sur votre appareil",
+    "chosen_files": "Fichiers choisis",
+    "remove_file": "Retirer {name}",
+    "file_wrong_type": "{name} n'est pas un type de fichier accepté par ce champ.",
+    "file_too_large": "{name} fait {size}. Les fichiers peuvent faire jusqu'à {max}.",
+    "file_too_many": "{name} n'a pas été ajouté : vous pouvez ajouter jusqu'à {max} fichiers ici.",
+    "file_only_one": "Vous ne pouvez ajouter qu'un seul fichier ici."
+  },
   "xs_appearance": {
     "picker_label": "Thème",
     "picker_description": "L'apparence de toute la suite : couleurs, typographie, formes et mise en page. Change aussitôt et vous suit sur vos autres appareils.",
     "locked_note": "Votre organisation a imposé le thème {theme} à tous, il ne peut donc pas être modifié ici.",
     "use_org_default": "Utiliser le thème de votre organisation ({theme})",
     "synced_hint": "Enregistré avec votre compte : vos autres appareils changent aussi."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Photo",
+        "description": "Affichée pour vous dans la barre du haut et les menus du compte.",
+        "button": "Changer de photo",
+        "unavailable": "Ce serveur ne peut pas encore conserver de photo de profil, vos initiales sont donc affichées pour le moment."
+      }
+    },
+    "security": {
+      "title": "Clés d'accès et applications connectées",
+      "description": "Connectez-vous sans mot de passe et voyez quelles applications et quels navigateurs sont connectés.",
+      "open": "Gérer",
+      "password_description": "Changez le mot de passe avec lequel vous vous connectez.",
+      "passkeys": {
+        "label": "Clés d'accès",
+        "description": "Connectez-vous avec votre empreinte, votre visage ou le code PIN de l'appareil."
+      },
+      "sessions": {
+        "label": "Applications connectées",
+        "description": "Navigateurs et applications connectés à votre compte ; retirez-en un pour le déconnecter."
+      }
+    },
+    "back": "Retour",
+    "nav_groups": {
+      "more": "Plus"
+    },
+    "tabs": {
+      "language": "Langue et région",
+      "mail": "Messagerie",
+      "office": "Docs, Sheets et Slides"
+    },
+    "region": {
+      "title": "Région",
+      "description": "La façon dont les nombres et les montants s'écrivent dans toute la suite.",
+      "number_format": {
+        "label": "Format des nombres",
+        "description": "Groupement des chiffres et séparateur décimal, utilisés pour les tailles dans Fichiers et Messagerie et pour votre stockage.",
+        "auto": "Comme la langue",
+        "in": "Indien",
+        "us": "International",
+        "de": "Virgule décimale",
+        "fr": "Groupement par espaces",
+        "ch": "Suisse"
+      },
+      "currency": {
+        "label": "Devise",
+        "description": "La devise utilisée par Sheets pour les nouvelles cellules de montants.",
+        "inr": "Roupie indienne (₹)",
+        "unavailable": "Sheets ne peut pas encore prendre la devise dans les Paramètres, elle est donc fixe pour le moment ; en attendant, définissez le format des cellules dans Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nouveaux documents",
+      "defaults_description": "Valeurs par défaut des nouveaux documents, classeurs et présentations.",
+      "font": {
+        "label": "Police par défaut",
+        "description": "La police avec laquelle commencent les nouveaux documents.",
+        "editor_default": "Celle de l'éditeur"
+      },
+      "units": {
+        "label": "Unités",
+        "description": "Règles, marges et tailles.",
+        "cm": "Centimètres",
+        "in": "Pouces",
+        "pt": "Points"
+      },
+      "unavailable": "L'éditeur ne peut pas encore prendre de valeurs par défaut dans les Paramètres, elles sont donc fixes pour le moment ; en attendant, changez les polices et les unités dans chaque document.",
+      "look_title": "Aspect",
+      "look_description": "Les documents, classeurs et présentations suivent le thème de la suite.",
+      "theme": {
+        "label": "Thème",
+        "description": "Le mode clair, le mode sombre et les cinq thèmes se règlent une fois pour toutes les applications, documents ouverts compris.",
+        "button": "Ouvrir Apparence"
+      }
+    },
+    "appearance": {
+      "theme_title": "Thème",
+      "org_label": "Valeur par défaut de l'organisation",
+      "org_description": "En tant qu'administrateur, vous pouvez définir un thème par défaut pour tous, et le verrouiller, dans la console d'administration.",
+      "org_button": "Ouvrir la console d'administration"
+    },
+    "notifications": {
+      "contacts_title": "Contacts",
+      "contacts_description": "Quand quelqu'un partage un carnet d'adresses avec vous.",
+      "contacts_share": {
+        "label": "Carnets d'adresses partagés avec moi",
+        "description": "Me prévenir quand quelqu'un partage un carnet d'adresses avec moi ou modifie mon accès."
+      },
+      "files_title": "Fichiers",
+      "files_description": "Quand quelqu'un partage des dossiers, des fichiers ou des documents avec vous.",
+      "files_share": {
+        "label": "Fichiers partagés avec moi",
+        "description": "Me prévenir quand quelqu'un partage un dossier, un fichier ou un document avec moi ou modifie mon accès."
+      }
+    }
   }
 }

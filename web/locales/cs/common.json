@@ -8729,11 +8729,122 @@
     "pick_date": "Vyberte datum",
     "clear_date": "Vymazat datum"
   },
+  "xs_inputs": {
+    "clear_search": "Vymazat hledání",
+    "show_times": "Zobrazit časy",
+    "times": "Časy",
+    "drop_files": "Sem přetáhněte soubory",
+    "drop_release": "Pusťte a soubory se přidají",
+    "or_choose": "nebo je vyberte ze svého zařízení",
+    "chosen_files": "Vybrané soubory",
+    "remove_file": "Odebrat {name}",
+    "file_wrong_type": "{name} není typ souboru, který toto pole přijímá.",
+    "file_too_large": "{name} má {size}. Soubory mohou mít nejvýše {max}.",
+    "file_too_many": "{name} nebyl přidán: sem lze přidat nejvýše {max} souborů.",
+    "file_only_one": "Sem lze přidat jen jeden soubor."
+  },
   "xs_appearance": {
     "picker_label": "Motiv",
     "picker_description": "Jak vypadá celá sada: barvy, písmo, tvary a rozvržení. Změní se ihned a přenese se i do vašich dalších zařízení.",
     "locked_note": "Vaše organizace nastavila motiv {theme} pro všechny, takže ho zde nelze změnit.",
     "use_org_default": "Použít motiv vaší organizace ({theme})",
     "synced_hint": "Uloženo s vaším účtem: přepnou se i vaše další zařízení."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Fotka",
+        "description": "Zobrazuje se vám v horní liště a v nabídkách účtu.",
+        "button": "Změnit fotku",
+        "unavailable": "Tento server zatím neumí uložit profilovou fotku, proto se zatím zobrazují vaše iniciály."
+      }
+    },
+    "security": {
+      "title": "Přístupové klíče a přihlášené aplikace",
+      "description": "Přihlašujte se bez hesla a podívejte se, které aplikace a prohlížeče jsou přihlášené.",
+      "open": "Spravovat",
+      "password_description": "Změňte heslo, kterým se přihlašujete.",
+      "passkeys": {
+        "label": "Přístupové klíče",
+        "description": "Přihlaste se otiskem prstu, obličejem nebo PIN kódem zařízení."
+      },
+      "sessions": {
+        "label": "Přihlášené aplikace",
+        "description": "Prohlížeče a aplikace přihlášené k vašemu účtu; odebráním je odhlásíte."
+      }
+    },
+    "back": "Zpět",
+    "nav_groups": {
+      "more": "Více"
+    },
+    "tabs": {
+      "language": "Jazyk a oblast",
+      "mail": "Pošta",
+      "office": "Docs, Sheets a Slides"
+    },
+    "region": {
+      "title": "Oblast",
+      "description": "Jak se v celé sadě zapisují čísla a peníze.",
+      "number_format": {
+        "label": "Formát čísel",
+        "description": "Seskupování číslic a desetinný oddělovač pro velikosti v Souborech a Poště a pro vaše úložiště.",
+        "auto": "Podle jazyka",
+        "in": "Indický",
+        "us": "Mezinárodní",
+        "de": "Desetinná čárka",
+        "fr": "Seskupení mezerou",
+        "ch": "Švýcarský"
+      },
+      "currency": {
+        "label": "Měna",
+        "description": "Měna, kterou Sheets používá v nových peněžních buňkách.",
+        "inr": "Indická rupie (₹)",
+        "unavailable": "Sheets zatím neumí převzít měnu z Nastavení, proto je zatím pevně daná; mezitím nastavte formát přímo v buňkách v Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nové dokumenty",
+      "defaults_description": "Výchozí hodnoty pro nové dokumenty, tabulky a prezentace.",
+      "font": {
+        "label": "Výchozí písmo",
+        "description": "Písmo, kterým nové dokumenty začínají.",
+        "editor_default": "Výchozí v editoru"
+      },
+      "units": {
+        "label": "Jednotky",
+        "description": "Pravítka, okraje a velikosti.",
+        "cm": "Centimetry",
+        "in": "Palce",
+        "pt": "Body"
+      },
+      "unavailable": "Editor zatím neumí převzít výchozí hodnoty z Nastavení, proto jsou zatím pevně dané; mezitím měňte písma a jednotky přímo v každém dokumentu.",
+      "look_title": "Vzhled",
+      "look_description": "Dokumenty, tabulky a prezentace se řídí motivem sady.",
+      "theme": {
+        "label": "Motiv",
+        "description": "Světlý a tmavý režim i pět motivů se nastavují jednou pro všechny aplikace, včetně otevřených dokumentů.",
+        "button": "Otevřít Vzhled"
+      }
+    },
+    "appearance": {
+      "theme_title": "Motiv",
+      "org_label": "Výchozí nastavení organizace",
+      "org_description": "Jako správce můžete v konzoli správce nastavit výchozí motiv pro všechny a zamknout ho.",
+      "org_button": "Otevřít konzoli správce"
+    },
+    "notifications": {
+      "contacts_title": "Kontakty",
+      "contacts_description": "Když s vámi někdo sdílí adresář.",
+      "contacts_share": {
+        "label": "Adresáře sdílené se mnou",
+        "description": "Upozornit mě, když se mnou někdo sdílí adresář nebo změní můj přístup."
+      },
+      "files_title": "Soubory",
+      "files_description": "Když s vámi někdo sdílí složky, soubory nebo dokumenty.",
+      "files_share": {
+        "label": "Soubory sdílené se mnou",
+        "description": "Upozornit mě, když se mnou někdo sdílí složku, soubor nebo dokument nebo změní můj přístup."
+      }
+    }
   }
 }

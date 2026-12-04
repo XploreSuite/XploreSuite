@@ -8729,11 +8729,122 @@
     "pick_date": "Tria una data",
     "clear_date": "Esborra la data"
   },
+  "xs_inputs": {
+    "clear_search": "Neteja la cerca",
+    "show_times": "Mostra les hores",
+    "times": "Hores",
+    "drop_files": "Deixa anar els fitxers aquí",
+    "drop_release": "Deixa'ls anar per afegir els fitxers",
+    "or_choose": "o tria'ls del teu dispositiu",
+    "chosen_files": "Fitxers triats",
+    "remove_file": "Elimina {name}",
+    "file_wrong_type": "{name} no és un tipus de fitxer que accepti aquest camp.",
+    "file_too_large": "{name} ocupa {size}. Els fitxers poden ocupar fins a {max}.",
+    "file_too_many": "{name} no s'ha afegit: aquí es poden afegir fins a {max} fitxers.",
+    "file_only_one": "Aquí només es pot afegir un fitxer."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "Com es veu tota la suite: colors, tipografia, formes i disposició. Canvia a l'instant i et segueix als altres dispositius.",
     "locked_note": "La teva organització ha establert el tema {theme} per a tothom, així que no es pot canviar aquí.",
     "use_org_default": "Fes servir el tema de la teva organització ({theme})",
     "synced_hint": "Desat amb el teu compte: els altres dispositius també canvien."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Es mostra a la barra superior i als menús del compte.",
+        "button": "Canvia la foto",
+        "unavailable": "Aquest servidor encara no pot desar una foto de perfil, així que de moment es mostren les teves inicials."
+      }
+    },
+    "security": {
+      "title": "Claus d'accés i aplicacions connectades",
+      "description": "Inicia la sessió sense contrasenya i mira quines aplicacions i navegadors tenen la sessió iniciada.",
+      "open": "Gestiona",
+      "password_description": "Canvia la contrasenya amb què inicies la sessió.",
+      "passkeys": {
+        "label": "Claus d'accés",
+        "description": "Inicia la sessió amb l'empremta, la cara o el PIN del dispositiu."
+      },
+      "sessions": {
+        "label": "Aplicacions connectades",
+        "description": "Navegadors i aplicacions amb la sessió iniciada al teu compte; elimina'n un per tancar-ne la sessió."
+      }
+    },
+    "back": "Enrere",
+    "nav_groups": {
+      "more": "Més"
+    },
+    "tabs": {
+      "language": "Idioma i regió",
+      "mail": "Correu",
+      "office": "Docs, Sheets i Slides"
+    },
+    "region": {
+      "title": "Regió",
+      "description": "Com s'escriuen els nombres i els imports a tota la suite.",
+      "number_format": {
+        "label": "Format dels nombres",
+        "description": "Agrupació de xifres i separador decimal, per a les mides a Fitxers i Correu i el teu emmagatzematge.",
+        "auto": "Igual que l'idioma",
+        "in": "Indi",
+        "us": "Internacional",
+        "de": "Coma decimal",
+        "fr": "Agrupació amb espais",
+        "ch": "Suís"
+      },
+      "currency": {
+        "label": "Moneda",
+        "description": "La moneda que fa servir Sheets a les cel·les d'imports noves.",
+        "inr": "Rupia índia (₹)",
+        "unavailable": "Sheets encara no pot agafar la moneda de la configuració, així que de moment és fixa; mentrestant, defineix el format a les cel·les de Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Documents nous",
+      "defaults_description": "Valors per defecte per a documents, fulls de càlcul i presentacions nous.",
+      "font": {
+        "label": "Tipus de lletra per defecte",
+        "description": "El tipus de lletra amb què comencen els documents nous.",
+        "editor_default": "El de l'editor"
+      },
+      "units": {
+        "label": "Unitats",
+        "description": "Regles, marges i mides.",
+        "cm": "Centímetres",
+        "in": "Polzades",
+        "pt": "Punts"
+      },
+      "unavailable": "L'editor encara no pot agafar els valors per defecte de la configuració, així que de moment són fixos; mentrestant, canvia els tipus de lletra i les unitats dins de cada document.",
+      "look_title": "Aspecte",
+      "look_description": "Els documents, fulls de càlcul i presentacions segueixen el tema de la suite.",
+      "theme": {
+        "label": "Tema",
+        "description": "El mode clar, el fosc i els cinc temes es defineixen una sola vegada per a totes les aplicacions, documents oberts inclosos.",
+        "button": "Obre Aparença"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Valor per defecte de l'organització",
+      "org_description": "Com a administrador, pots definir un tema per defecte per a tothom, i bloquejar-lo, a la consola d'administració.",
+      "org_button": "Obre la consola d'administració"
+    },
+    "notifications": {
+      "contacts_title": "Contactes",
+      "contacts_description": "Quan algú comparteix una llibreta d'adreces amb tu.",
+      "contacts_share": {
+        "label": "Llibretes d'adreces compartides amb mi",
+        "description": "Avisa'm quan algú comparteixi una llibreta d'adreces amb mi o canviï el meu accés."
+      },
+      "files_title": "Fitxers",
+      "files_description": "Quan algú comparteix carpetes, fitxers o documents amb tu.",
+      "files_share": {
+        "label": "Fitxers compartits amb mi",
+        "description": "Avisa'm quan algú comparteixi una carpeta, un fitxer o un document amb mi o canviï el meu accés."
+      }
+    }
   }
 }

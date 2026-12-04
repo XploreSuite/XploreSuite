@@ -8729,11 +8729,122 @@
     "pick_date": "日付を選択",
     "clear_date": "日付をクリア"
   },
+  "xs_inputs": {
+    "clear_search": "検索をクリア",
+    "show_times": "時刻を表示",
+    "times": "時刻",
+    "drop_files": "ここにファイルをドロップ",
+    "drop_release": "指を離すとファイルが追加されます",
+    "or_choose": "またはデバイスから選択",
+    "chosen_files": "選択したファイル",
+    "remove_file": "{name} を削除",
+    "file_wrong_type": "{name} はこの欄で受け付けないファイル形式です。",
+    "file_too_large": "{name} のサイズは {size} です。ファイルは {max} までです。",
+    "file_too_many": "{name} は追加されませんでした。ここに追加できるファイルは {max} 個までです。",
+    "file_only_one": "ここに追加できるファイルは 1 つだけです。"
+  },
   "xs_appearance": {
     "picker_label": "テーマ",
     "picker_description": "スイート全体の見た目（色、文字、形、レイアウト）です。すぐに切り替わり、ほかのデバイスにも反映されます。",
     "locked_note": "組織が全員のテーマを {theme} に設定しているため、ここでは変更できません。",
     "use_org_default": "組織のテーマを使用 ({theme})",
     "synced_hint": "アカウントに保存されます。ほかのデバイスも切り替わります。"
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "写真",
+        "description": "上部バーとアカウントメニューに表示されます。",
+        "button": "写真を変更",
+        "unavailable": "このサーバーはまだプロフィール写真を保存できないため、今はイニシャルが表示されます。"
+      }
+    },
+    "security": {
+      "title": "パスキーとサインイン中のアプリ",
+      "description": "パスワードなしでサインインし、サインイン中のアプリやブラウザを確認します。",
+      "open": "管理",
+      "password_description": "サインインに使うパスワードを変更します。",
+      "passkeys": {
+        "label": "パスキー",
+        "description": "指紋、顔、またはデバイスの PIN でサインインします。"
+      },
+      "sessions": {
+        "label": "サインイン中のアプリ",
+        "description": "アカウントにサインインしているブラウザとアプリです。削除するとサインアウトされます。"
+      }
+    },
+    "back": "戻る",
+    "nav_groups": {
+      "more": "その他"
+    },
+    "tabs": {
+      "language": "言語と地域",
+      "mail": "メール",
+      "office": "Docs、Sheets、Slides"
+    },
+    "region": {
+      "title": "地域",
+      "description": "スイート全体での数値と金額の表記方法です。",
+      "number_format": {
+        "label": "数値の形式",
+        "description": "桁区切りと小数点の記号です。ファイルとメールのサイズ、ストレージ容量に使われます。",
+        "auto": "言語に合わせる",
+        "in": "インド式",
+        "us": "国際式",
+        "de": "小数点にカンマ",
+        "fr": "スペースで区切る",
+        "ch": "スイス式"
+      },
+      "currency": {
+        "label": "通貨",
+        "description": "Sheets が新しい金額セルに使う通貨です。",
+        "inr": "インド ルピー (₹)",
+        "unavailable": "Sheets はまだ設定から通貨を受け取れないため、今は固定です。それまでは Sheets でセルの書式を設定してください。"
+      }
+    },
+    "office": {
+      "defaults_title": "新しいドキュメント",
+      "defaults_description": "新しいドキュメント、スプレッドシート、プレゼンテーションの既定値です。",
+      "font": {
+        "label": "既定のフォント",
+        "description": "新しいドキュメントで最初に使われる書体です。",
+        "editor_default": "エディターの既定"
+      },
+      "units": {
+        "label": "単位",
+        "description": "ルーラー、余白、サイズ。",
+        "cm": "センチメートル",
+        "in": "インチ",
+        "pt": "ポイント"
+      },
+      "unavailable": "エディターはまだ設定から既定値を受け取れないため、今は固定です。それまではドキュメントごとにフォントと単位を変更してください。",
+      "look_title": "見た目",
+      "look_description": "ドキュメント、スプレッドシート、プレゼンテーションはスイートのテーマに従います。",
+      "theme": {
+        "label": "テーマ",
+        "description": "ライト、ダーク、5 つのテーマは、開いているドキュメントも含めてすべてのアプリに一度で設定されます。",
+        "button": "外観を開く"
+      }
+    },
+    "appearance": {
+      "theme_title": "テーマ",
+      "org_label": "組織の既定",
+      "org_description": "管理者は、管理コンソールで全員の既定テーマを設定し、ロックできます。",
+      "org_button": "管理コンソールを開く"
+    },
+    "notifications": {
+      "contacts_title": "連絡先",
+      "contacts_description": "誰かがアドレス帳をあなたと共有したとき。",
+      "contacts_share": {
+        "label": "共有されたアドレス帳",
+        "description": "誰かがアドレス帳を共有したときや、アクセス権を変更したときに通知します。"
+      },
+      "files_title": "ファイル",
+      "files_description": "誰かがフォルダ、ファイル、ドキュメントをあなたと共有したとき。",
+      "files_share": {
+        "label": "共有されたファイル",
+        "description": "誰かがフォルダ、ファイル、ドキュメントを共有したときや、アクセス権を変更したときに通知します。"
+      }
+    }
   }
 }

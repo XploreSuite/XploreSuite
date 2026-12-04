@@ -8729,11 +8729,122 @@
     "pick_date": "Scegli una data",
     "clear_date": "Cancella la data"
   },
+  "xs_inputs": {
+    "clear_search": "Cancella ricerca",
+    "show_times": "Mostra orari",
+    "times": "Orari",
+    "drop_files": "Trascina qui i file",
+    "drop_release": "Rilascia per aggiungere i file",
+    "or_choose": "oppure sceglili dal tuo dispositivo",
+    "chosen_files": "File scelti",
+    "remove_file": "Rimuovi {name}",
+    "file_wrong_type": "{name} non è un tipo di file accettato da questo campo.",
+    "file_too_large": "{name} pesa {size}. I file possono pesare fino a {max}.",
+    "file_too_many": "{name} non è stato aggiunto: qui si possono aggiungere fino a {max} file.",
+    "file_only_one": "Qui si può aggiungere un solo file."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "L'aspetto di tutta la suite: colori, caratteri, forme e layout. Cambia subito e ti segue sugli altri dispositivi.",
     "locked_note": "La tua organizzazione ha impostato il tema {theme} per tutti, quindi non può essere cambiato qui.",
     "use_org_default": "Usa il tema della tua organizzazione ({theme})",
     "synced_hint": "Salvato con il tuo account: cambiano anche gli altri dispositivi."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Mostrata a te nella barra in alto e nei menu dell'account.",
+        "button": "Cambia foto",
+        "unavailable": "Questo server non può ancora conservare una foto del profilo, quindi per ora vengono mostrate le tue iniziali."
+      }
+    },
+    "security": {
+      "title": "Passkey e app con accesso",
+      "description": "Accedi senza password e vedi quali app e browser hanno effettuato l'accesso.",
+      "open": "Gestisci",
+      "password_description": "Cambia la password con cui accedi.",
+      "passkeys": {
+        "label": "Passkey",
+        "description": "Accedi con l'impronta digitale, il volto o il PIN del dispositivo."
+      },
+      "sessions": {
+        "label": "App con accesso",
+        "description": "Browser e app che hanno effettuato l'accesso al tuo account; rimuovine uno per disconnetterlo."
+      }
+    },
+    "back": "Indietro",
+    "nav_groups": {
+      "more": "Altro"
+    },
+    "tabs": {
+      "language": "Lingua e area geografica",
+      "mail": "Posta",
+      "office": "Docs, Sheets e Slides"
+    },
+    "region": {
+      "title": "Area geografica",
+      "description": "Come vengono scritti numeri e importi in tutta la suite.",
+      "number_format": {
+        "label": "Formato dei numeri",
+        "description": "Raggruppamento delle cifre e separatore decimale, usati per le dimensioni in File e Posta e per il tuo spazio di archiviazione.",
+        "auto": "Come la lingua",
+        "in": "Indiano",
+        "us": "Internazionale",
+        "de": "Virgola decimale",
+        "fr": "Raggruppamento con spazi",
+        "ch": "Svizzero"
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "La valuta che Sheets usa nelle nuove celle di importi.",
+        "inr": "Rupia indiana (₹)",
+        "unavailable": "Sheets non può ancora prendere la valuta dalle Impostazioni, quindi per ora è fissa; nel frattempo imposta il formato sulle celle in Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nuovi documenti",
+      "defaults_description": "Valori predefiniti per nuovi documenti, fogli di calcolo e presentazioni.",
+      "font": {
+        "label": "Carattere predefinito",
+        "description": "Il carattere con cui iniziano i nuovi documenti.",
+        "editor_default": "Quello predefinito dell'editor"
+      },
+      "units": {
+        "label": "Unità",
+        "description": "Righelli, margini e dimensioni.",
+        "cm": "Centimetri",
+        "in": "Pollici",
+        "pt": "Punti"
+      },
+      "unavailable": "L'editor non può ancora prendere i valori predefiniti dalle Impostazioni, quindi per ora sono fissi; nel frattempo cambia caratteri e unità all'interno di ogni documento.",
+      "look_title": "Stile",
+      "look_description": "Documenti, fogli di calcolo e presentazioni seguono il tema della suite.",
+      "theme": {
+        "label": "Tema",
+        "description": "Chiaro, scuro e i cinque temi si impostano una volta per tutte le app, compresi i documenti aperti.",
+        "button": "Apri Aspetto"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Predefinito dell'organizzazione",
+      "org_description": "Come amministratore puoi impostare un tema predefinito per tutti, e bloccarlo, nella console di amministrazione.",
+      "org_button": "Apri la console di amministrazione"
+    },
+    "notifications": {
+      "contacts_title": "Contatti",
+      "contacts_description": "Quando qualcuno condivide una rubrica con te.",
+      "contacts_share": {
+        "label": "Rubriche condivise con me",
+        "description": "Avvisami quando qualcuno condivide una rubrica con me o cambia il mio accesso."
+      },
+      "files_title": "File",
+      "files_description": "Quando qualcuno condivide cartelle, file o documenti con te.",
+      "files_share": {
+        "label": "File condivisi con me",
+        "description": "Avvisami quando qualcuno condivide una cartella, un file o un documento con me o cambia il mio accesso."
+      }
+    }
   }
 }

@@ -8749,5 +8749,102 @@
     "locked_note": "Ihre Organisation hat das Design {theme} für alle festgelegt, daher kann es hier nicht geändert werden.",
     "use_org_default": "Design Ihrer Organisation verwenden ({theme})",
     "synced_hint": "Mit Ihrem Konto gespeichert: Ihre anderen Geräte wechseln ebenfalls."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Wird Ihnen in der oberen Leiste und in den Kontomenüs angezeigt.",
+        "button": "Foto ändern",
+        "unavailable": "Dieser Server kann noch kein Profilfoto speichern, daher werden vorerst Ihre Initialen angezeigt."
+      }
+    },
+    "security": {
+      "title": "Passkeys und angemeldete Apps",
+      "description": "Ohne Passwort anmelden und sehen, welche Apps und Browser angemeldet sind.",
+      "open": "Verwalten",
+      "password_description": "Das Passwort ändern, mit dem Sie sich anmelden.",
+      "passkeys": {
+        "label": "Passkeys",
+        "description": "Mit Fingerabdruck, Gesicht oder Geräte-PIN anmelden."
+      },
+      "sessions": {
+        "label": "Angemeldete Apps",
+        "description": "Browser und Apps, die bei Ihrem Konto angemeldet sind; entfernen Sie einen Eintrag, um ihn abzumelden."
+      }
+    },
+    "back": "Zurück",
+    "nav_groups": {
+      "more": "Mehr"
+    },
+    "tabs": {
+      "language": "Sprache und Region",
+      "mail": "E-Mail",
+      "office": "Docs, Sheets und Slides"
+    },
+    "region": {
+      "title": "Region",
+      "description": "Wie Zahlen und Geldbeträge in der ganzen Suite geschrieben werden.",
+      "number_format": {
+        "label": "Zahlenformat",
+        "description": "Zifferngruppierung und Dezimalzeichen, für Größen in Dateien und E-Mail und Ihren Speicher.",
+        "auto": "Wie die Sprache",
+        "in": "Indisch",
+        "us": "International",
+        "de": "Dezimalkomma",
+        "fr": "Gruppierung mit Leerzeichen",
+        "ch": "Schweizerisch"
+      },
+      "currency": {
+        "label": "Währung",
+        "description": "Die Währung, die Sheets für neue Geldzellen verwendet.",
+        "inr": "Indische Rupie (₹)",
+        "unavailable": "Sheets kann noch keine Währung aus den Einstellungen übernehmen, daher ist sie vorerst fest; legen Sie das Format bis dahin an den Zellen in Sheets fest."
+      }
+    },
+    "office": {
+      "defaults_title": "Neue Dokumente",
+      "defaults_description": "Vorgaben für neue Dokumente, Tabellen und Präsentationen.",
+      "font": {
+        "label": "Standardschrift",
+        "description": "Die Schrift, mit der neue Dokumente beginnen.",
+        "editor_default": "Vorgabe des Editors"
+      },
+      "units": {
+        "label": "Einheiten",
+        "description": "Lineale, Ränder und Größen.",
+        "cm": "Zentimeter",
+        "in": "Zoll",
+        "pt": "Punkt"
+      },
+      "unavailable": "Der Editor kann noch keine Vorgaben aus den Einstellungen übernehmen, daher sind sie vorerst fest; ändern Sie Schriften und Einheiten bis dahin in jedem Dokument selbst.",
+      "look_title": "Aussehen",
+      "look_description": "Dokumente, Tabellen und Präsentationen folgen dem Design der Suite.",
+      "theme": {
+        "label": "Design",
+        "description": "Hell, Dunkel und die fünf Designs werden einmal für alle Apps festgelegt, auch für geöffnete Dokumente.",
+        "button": "Darstellung öffnen"
+      }
+    },
+    "appearance": {
+      "theme_title": "Design",
+      "org_label": "Vorgabe der Organisation",
+      "org_description": "Als Admin können Sie in der Admin-Konsole ein Standarddesign für alle festlegen und sperren.",
+      "org_button": "Admin-Konsole öffnen"
+    },
+    "notifications": {
+      "contacts_title": "Kontakte",
+      "contacts_description": "Wenn jemand ein Adressbuch mit Ihnen teilt.",
+      "contacts_share": {
+        "label": "Mit mir geteilte Adressbücher",
+        "description": "Mich benachrichtigen, wenn jemand ein Adressbuch mit mir teilt oder meinen Zugriff ändert."
+      },
+      "files_title": "Dateien",
+      "files_description": "Wenn jemand Ordner, Dateien oder Dokumente mit Ihnen teilt.",
+      "files_share": {
+        "label": "Mit mir geteilte Dateien",
+        "description": "Mich benachrichtigen, wenn jemand einen Ordner, eine Datei oder ein Dokument mit mir teilt oder meinen Zugriff ändert."
+      }
+    }
   }
 }

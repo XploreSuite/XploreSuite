@@ -8729,11 +8729,122 @@
     "pick_date": "Vælg en dato",
     "clear_date": "Ryd datoen"
   },
+  "xs_inputs": {
+    "clear_search": "Ryd søgning",
+    "show_times": "Vis tidspunkter",
+    "times": "Tidspunkter",
+    "drop_files": "Slip filer her",
+    "drop_release": "Slip for at tilføje filerne",
+    "or_choose": "eller vælg dem fra din enhed",
+    "chosen_files": "Valgte filer",
+    "remove_file": "Fjern {name}",
+    "file_wrong_type": "{name} er ikke en filtype, som dette felt tager imod.",
+    "file_too_large": "{name} fylder {size}. Filer må højst fylde {max}.",
+    "file_too_many": "{name} blev ikke tilføjet: der kan højst tilføjes {max} filer her.",
+    "file_only_one": "Der kan kun tilføjes én fil her."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "Sådan ser hele pakken ud: farver, skrift, former og layout. Skifter med det samme og følger dig til dine andre enheder.",
     "locked_note": "Din organisation har valgt temaet {theme} for alle, så det kan ikke ændres her.",
     "use_org_default": "Brug din organisations tema ({theme})",
     "synced_hint": "Gemt med din konto: dine andre enheder skifter også."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Vises for dig i topbjælken og kontomenuerne.",
+        "button": "Skift foto",
+        "unavailable": "Denne server kan endnu ikke gemme et profilfoto, så dine initialer vises indtil videre."
+      }
+    },
+    "security": {
+      "title": "Adgangsnøgler og loggede ind apps",
+      "description": "Log ind uden adgangskode, og se hvilke apps og browsere der er logget ind.",
+      "open": "Administrer",
+      "password_description": "Skift den adgangskode, du logger ind med.",
+      "passkeys": {
+        "label": "Adgangsnøgler",
+        "description": "Log ind med dit fingeraftryk, dit ansigt eller enhedens pinkode."
+      },
+      "sessions": {
+        "label": "Loggede ind apps",
+        "description": "Browsere og apps, der er logget ind på din konto; fjern en for at logge den ud."
+      }
+    },
+    "back": "Tilbage",
+    "nav_groups": {
+      "more": "Mere"
+    },
+    "tabs": {
+      "language": "Sprog og område",
+      "mail": "Mail",
+      "office": "Docs, Sheets og Slides"
+    },
+    "region": {
+      "title": "Område",
+      "description": "Hvordan tal og beløb skrives i hele pakken.",
+      "number_format": {
+        "label": "Talformat",
+        "description": "Ciffergruppering og decimaltegn, bruges til størrelser i Filer og Mail og dit lager.",
+        "auto": "Som sproget",
+        "in": "Indisk",
+        "us": "Internationalt",
+        "de": "Decimalkomma",
+        "fr": "Gruppering med mellemrum",
+        "ch": "Schweizisk"
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "Den valuta, Sheets bruger i nye beløbsceller.",
+        "inr": "Indisk rupee (₹)",
+        "unavailable": "Sheets kan endnu ikke hente en valuta fra Indstillinger, så den er fast indtil videre; indstil i mellemtiden formatet på cellerne i Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nye dokumenter",
+      "defaults_description": "Standarder for nye dokumenter, regneark og præsentationer.",
+      "font": {
+        "label": "Standardskrifttype",
+        "description": "Den skrifttype, nye dokumenter starter med.",
+        "editor_default": "Editorens standard"
+      },
+      "units": {
+        "label": "Enheder",
+        "description": "Linealer, margener og størrelser.",
+        "cm": "Centimeter",
+        "in": "Tommer",
+        "pt": "Punkter"
+      },
+      "unavailable": "Editoren kan endnu ikke hente standarder fra Indstillinger, så de er faste indtil videre; skift i mellemtiden skrifttyper og enheder inde i hvert dokument.",
+      "look_title": "Udseende",
+      "look_description": "Dokumenter, regneark og præsentationer følger pakkens tema.",
+      "theme": {
+        "label": "Tema",
+        "description": "Lyst, mørkt og de fem temaer vælges én gang for alle apps, også åbne dokumenter.",
+        "button": "Åbn Udseende"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Organisationens standard",
+      "org_description": "Som administrator kan du vælge et standardtema for alle og låse det i administrationskonsollen.",
+      "org_button": "Åbn administrationskonsollen"
+    },
+    "notifications": {
+      "contacts_title": "Kontakter",
+      "contacts_description": "Når nogen deler en adressebog med dig.",
+      "contacts_share": {
+        "label": "Adressebøger delt med mig",
+        "description": "Giv mig besked, når nogen deler en adressebog med mig eller ændrer min adgang."
+      },
+      "files_title": "Filer",
+      "files_description": "Når nogen deler mapper, filer eller dokumenter med dig.",
+      "files_share": {
+        "label": "Filer delt med mig",
+        "description": "Giv mig besked, når nogen deler en mappe, en fil eller et dokument med mig eller ændrer min adgang."
+      }
+    }
   }
 }

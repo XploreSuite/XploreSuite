@@ -8741,11 +8741,122 @@
     "pick_date": "Chọn ngày",
     "clear_date": "Xóa ngày"
   },
+  "xs_inputs": {
+    "clear_search": "Xóa tìm kiếm",
+    "show_times": "Hiện giờ",
+    "times": "Giờ",
+    "drop_files": "Thả tệp vào đây",
+    "drop_release": "Thả ra để thêm tệp",
+    "or_choose": "hoặc chọn từ thiết bị của bạn",
+    "chosen_files": "Tệp đã chọn",
+    "remove_file": "Gỡ {name}",
+    "file_wrong_type": "{name} không phải loại tệp mà trường này nhận.",
+    "file_too_large": "{name} có dung lượng {size}. Tệp có thể tối đa {max}.",
+    "file_too_many": "Chưa thêm {name}: có thể thêm tối đa {max} tệp ở đây.",
+    "file_only_one": "Chỉ có thể thêm một tệp ở đây."
+  },
   "xs_appearance": {
     "picker_label": "Chủ đề",
     "picker_description": "Giao diện của toàn bộ bộ ứng dụng: màu sắc, phông chữ, hình dạng và bố cục. Thay đổi ngay và theo bạn sang các thiết bị khác.",
     "locked_note": "Tổ chức của bạn đã đặt chủ đề {theme} cho mọi người, nên không thể thay đổi ở đây.",
     "use_org_default": "Dùng chủ đề của tổ chức bạn ({theme})",
     "synced_hint": "Được lưu cùng tài khoản của bạn: các thiết bị khác của bạn cũng chuyển theo."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Ảnh",
+        "description": "Hiện cho bạn ở thanh trên cùng và các menu tài khoản.",
+        "button": "Đổi ảnh",
+        "unavailable": "Máy chủ này chưa lưu được ảnh hồ sơ, nên tạm thời hiện chữ cái đầu tên của bạn."
+      }
+    },
+    "security": {
+      "title": "Khóa truy cập và ứng dụng đã đăng nhập",
+      "description": "Đăng nhập không cần mật khẩu và xem những ứng dụng, trình duyệt nào đang đăng nhập.",
+      "open": "Quản lý",
+      "password_description": "Đổi mật khẩu bạn dùng để đăng nhập.",
+      "passkeys": {
+        "label": "Khóa truy cập",
+        "description": "Đăng nhập bằng vân tay, khuôn mặt hoặc mã PIN của thiết bị."
+      },
+      "sessions": {
+        "label": "Ứng dụng đã đăng nhập",
+        "description": "Các trình duyệt và ứng dụng đã đăng nhập vào tài khoản của bạn; gỡ một mục để đăng xuất mục đó."
+      }
+    },
+    "back": "Quay lại",
+    "nav_groups": {
+      "more": "Thêm"
+    },
+    "tabs": {
+      "language": "Ngôn ngữ và khu vực",
+      "mail": "Thư",
+      "office": "Docs, Sheets và Slides"
+    },
+    "region": {
+      "title": "Khu vực",
+      "description": "Cách viết số và số tiền trong toàn bộ bộ ứng dụng.",
+      "number_format": {
+        "label": "Định dạng số",
+        "description": "Cách nhóm chữ số và dấu thập phân, dùng cho dung lượng trong Tệp, Thư và bộ nhớ của bạn.",
+        "auto": "Giống ngôn ngữ",
+        "in": "Kiểu Ấn Độ",
+        "us": "Quốc tế",
+        "de": "Dấu phẩy thập phân",
+        "fr": "Nhóm bằng dấu cách",
+        "ch": "Kiểu Thụy Sĩ"
+      },
+      "currency": {
+        "label": "Tiền tệ",
+        "description": "Loại tiền Sheets dùng cho các ô tiền mới.",
+        "inr": "Rupee Ấn Độ (₹)",
+        "unavailable": "Sheets chưa lấy được tiền tệ từ Cài đặt, nên tạm thời cố định; trong lúc này hãy đặt định dạng cho các ô trong Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Tài liệu mới",
+      "defaults_description": "Giá trị mặc định cho tài liệu, bảng tính và bản trình bày mới.",
+      "font": {
+        "label": "Phông chữ mặc định",
+        "description": "Phông chữ mà tài liệu mới bắt đầu với.",
+        "editor_default": "Mặc định của trình soạn thảo"
+      },
+      "units": {
+        "label": "Đơn vị",
+        "description": "Thước, lề và kích thước.",
+        "cm": "Xentimét",
+        "in": "Inch",
+        "pt": "Điểm"
+      },
+      "unavailable": "Trình soạn thảo chưa lấy được giá trị mặc định từ Cài đặt, nên tạm thời cố định; trong lúc này hãy đổi phông chữ và đơn vị trong từng tài liệu.",
+      "look_title": "Diện mạo",
+      "look_description": "Tài liệu, bảng tính và bản trình bày theo chủ đề của bộ ứng dụng.",
+      "theme": {
+        "label": "Chủ đề",
+        "description": "Sáng, tối và năm chủ đề được đặt một lần cho mọi ứng dụng, kể cả tài liệu đang mở.",
+        "button": "Mở Giao diện"
+      }
+    },
+    "appearance": {
+      "theme_title": "Chủ đề",
+      "org_label": "Mặc định của tổ chức",
+      "org_description": "Với tư cách quản trị viên, bạn có thể đặt chủ đề mặc định cho mọi người và khóa nó trong bảng điều khiển quản trị.",
+      "org_button": "Mở bảng điều khiển quản trị"
+    },
+    "notifications": {
+      "contacts_title": "Danh bạ",
+      "contacts_description": "Khi ai đó chia sẻ sổ địa chỉ với bạn.",
+      "contacts_share": {
+        "label": "Sổ địa chỉ được chia sẻ với tôi",
+        "description": "Báo cho tôi khi ai đó chia sẻ sổ địa chỉ với tôi hoặc thay đổi quyền truy cập của tôi."
+      },
+      "files_title": "Tệp",
+      "files_description": "Khi ai đó chia sẻ thư mục, tệp hoặc tài liệu với bạn.",
+      "files_share": {
+        "label": "Tệp được chia sẻ với tôi",
+        "description": "Báo cho tôi khi ai đó chia sẻ thư mục, tệp hoặc tài liệu với tôi hoặc thay đổi quyền truy cập của tôi."
+      }
+    }
   }
 }

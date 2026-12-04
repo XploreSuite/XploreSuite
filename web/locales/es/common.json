@@ -8729,11 +8729,122 @@
     "pick_date": "Elige una fecha",
     "clear_date": "Borrar la fecha"
   },
+  "xs_inputs": {
+    "clear_search": "Limpiar búsqueda",
+    "show_times": "Mostrar horas",
+    "times": "Horas",
+    "drop_files": "Suelta los archivos aquí",
+    "drop_release": "Suelta para añadir los archivos",
+    "or_choose": "o elígelos desde tu dispositivo",
+    "chosen_files": "Archivos elegidos",
+    "remove_file": "Quitar {name}",
+    "file_wrong_type": "{name} no es un tipo de archivo que acepte este campo.",
+    "file_too_large": "{name} ocupa {size}. Los archivos pueden ocupar hasta {max}.",
+    "file_too_many": "{name} no se ha añadido: aquí se pueden añadir hasta {max} archivos.",
+    "file_only_one": "Aquí solo se puede añadir un archivo."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "El aspecto de toda la suite: colores, tipografía, formas y diseño. Cambia al instante y te acompaña en tus otros dispositivos.",
     "locked_note": "Tu organización ha fijado el tema {theme} para todos, así que no se puede cambiar aquí.",
     "use_org_default": "Usar el tema de tu organización ({theme})",
     "synced_hint": "Se guarda con tu cuenta: tus otros dispositivos también cambian."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Se te muestra en la barra superior y en los menús de la cuenta.",
+        "button": "Cambiar foto",
+        "unavailable": "Este servidor aún no puede guardar una foto de perfil, así que por ahora se muestran tus iniciales."
+      }
+    },
+    "security": {
+      "title": "Llaves de acceso y aplicaciones con sesión iniciada",
+      "description": "Inicia sesión sin contraseña y consulta qué aplicaciones y navegadores tienen la sesión iniciada.",
+      "open": "Gestionar",
+      "password_description": "Cambia la contraseña con la que inicias sesión.",
+      "passkeys": {
+        "label": "Llaves de acceso",
+        "description": "Inicia sesión con tu huella, tu cara o el PIN del dispositivo."
+      },
+      "sessions": {
+        "label": "Aplicaciones con sesión iniciada",
+        "description": "Navegadores y aplicaciones con sesión iniciada en tu cuenta; quita uno para cerrar su sesión."
+      }
+    },
+    "back": "Atrás",
+    "nav_groups": {
+      "more": "Más"
+    },
+    "tabs": {
+      "language": "Idioma y región",
+      "mail": "Correo",
+      "office": "Docs, Sheets y Slides"
+    },
+    "region": {
+      "title": "Región",
+      "description": "Cómo se escriben los números y los importes en toda la suite.",
+      "number_format": {
+        "label": "Formato de números",
+        "description": "Agrupación de dígitos y separador decimal, para los tamaños en Archivos y Correo y tu almacenamiento.",
+        "auto": "Igual que el idioma",
+        "in": "Indio",
+        "us": "Internacional",
+        "de": "Coma decimal",
+        "fr": "Agrupación con espacios",
+        "ch": "Suizo"
+      },
+      "currency": {
+        "label": "Moneda",
+        "description": "La moneda que usa Sheets en las celdas de importes nuevas.",
+        "inr": "Rupia india (₹)",
+        "unavailable": "Sheets aún no puede tomar la moneda de Configuración, así que por ahora es fija; mientras tanto, define el formato en las celdas de Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Documentos nuevos",
+      "defaults_description": "Valores predeterminados para documentos, hojas de cálculo y presentaciones nuevos.",
+      "font": {
+        "label": "Fuente predeterminada",
+        "description": "La fuente con la que empiezan los documentos nuevos.",
+        "editor_default": "La predeterminada del editor"
+      },
+      "units": {
+        "label": "Unidades",
+        "description": "Reglas, márgenes y tamaños.",
+        "cm": "Centímetros",
+        "in": "Pulgadas",
+        "pt": "Puntos"
+      },
+      "unavailable": "El editor aún no puede tomar valores predeterminados de Configuración, así que por ahora son fijos; mientras tanto, cambia las fuentes y las unidades dentro de cada documento.",
+      "look_title": "Aspecto",
+      "look_description": "Los documentos, las hojas de cálculo y las presentaciones siguen el tema de la suite.",
+      "theme": {
+        "label": "Tema",
+        "description": "El modo claro, el oscuro y los cinco temas se eligen una vez para todas las aplicaciones, incluidos los documentos abiertos.",
+        "button": "Abrir Apariencia"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Predeterminado de la organización",
+      "org_description": "Como administrador puedes fijar un tema predeterminado para todos, y bloquearlo, en la consola de administración.",
+      "org_button": "Abrir la consola de administración"
+    },
+    "notifications": {
+      "contacts_title": "Contactos",
+      "contacts_description": "Cuando alguien comparte una libreta de direcciones contigo.",
+      "contacts_share": {
+        "label": "Libretas de direcciones compartidas conmigo",
+        "description": "Avisarme cuando alguien comparta una libreta de direcciones conmigo o cambie mi acceso."
+      },
+      "files_title": "Archivos",
+      "files_description": "Cuando alguien comparte carpetas, archivos o documentos contigo.",
+      "files_share": {
+        "label": "Archivos compartidos conmigo",
+        "description": "Avisarme cuando alguien comparta una carpeta, un archivo o un documento conmigo o cambie mi acceso."
+      }
+    }
   }
 }

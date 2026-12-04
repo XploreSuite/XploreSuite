@@ -8729,11 +8729,122 @@
     "pick_date": "Vyberte dátum",
     "clear_date": "Vymazať dátum"
   },
+  "xs_inputs": {
+    "clear_search": "Vymazať hľadanie",
+    "show_times": "Zobraziť časy",
+    "times": "Časy",
+    "drop_files": "Sem presuňte súbory",
+    "drop_release": "Pustite a súbory sa pridajú",
+    "or_choose": "alebo ich vyberte zo svojho zariadenia",
+    "chosen_files": "Vybrané súbory",
+    "remove_file": "Odstrániť {name}",
+    "file_wrong_type": "{name} nie je typ súboru, ktorý toto pole prijíma.",
+    "file_too_large": "{name} má {size}. Súbory môžu mať najviac {max}.",
+    "file_too_many": "{name} sa nepridal: sem možno pridať najviac {max} súborov.",
+    "file_only_one": "Sem možno pridať len jeden súbor."
+  },
   "xs_appearance": {
     "picker_label": "Motív",
     "picker_description": "Ako vyzerá celý balík: farby, písmo, tvary a rozloženie. Zmení sa hneď a prenesie sa aj do vašich ďalších zariadení.",
     "locked_note": "Vaša organizácia nastavila motív {theme} pre všetkých, preto ho tu nemožno zmeniť.",
     "use_org_default": "Použiť motív vašej organizácie ({theme})",
     "synced_hint": "Uložené s vaším účtom: prepnú sa aj vaše ďalšie zariadenia."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Fotka",
+        "description": "Zobrazuje sa vám v hornej lište a v ponukách účtu.",
+        "button": "Zmeniť fotku",
+        "unavailable": "Tento server zatiaľ nevie uložiť profilovú fotku, preto sa zatiaľ zobrazujú vaše iniciály."
+      }
+    },
+    "security": {
+      "title": "Prístupové kľúče a prihlásené aplikácie",
+      "description": "Prihlasujte sa bez hesla a pozrite si, ktoré aplikácie a prehliadače sú prihlásené.",
+      "open": "Spravovať",
+      "password_description": "Zmeňte heslo, ktorým sa prihlasujete.",
+      "passkeys": {
+        "label": "Prístupové kľúče",
+        "description": "Prihláste sa odtlačkom prsta, tvárou alebo PIN kódom zariadenia."
+      },
+      "sessions": {
+        "label": "Prihlásené aplikácie",
+        "description": "Prehliadače a aplikácie prihlásené do vášho účtu; odstránením ich odhlásite."
+      }
+    },
+    "back": "Späť",
+    "nav_groups": {
+      "more": "Viac"
+    },
+    "tabs": {
+      "language": "Jazyk a oblasť",
+      "mail": "Pošta",
+      "office": "Docs, Sheets a Slides"
+    },
+    "region": {
+      "title": "Oblasť",
+      "description": "Ako sa v celom balíku zapisujú čísla a peniaze.",
+      "number_format": {
+        "label": "Formát čísel",
+        "description": "Zoskupovanie číslic a desatinný oddeľovač pre veľkosti v Súboroch a Pošte a pre vaše úložisko.",
+        "auto": "Podľa jazyka",
+        "in": "Indický",
+        "us": "Medzinárodný",
+        "de": "Desatinná čiarka",
+        "fr": "Zoskupenie medzerou",
+        "ch": "Švajčiarsky"
+      },
+      "currency": {
+        "label": "Mena",
+        "description": "Mena, ktorú Sheets používa v nových peňažných bunkách.",
+        "inr": "Indická rupia (₹)",
+        "unavailable": "Sheets zatiaľ nevie prevziať menu z Nastavení, preto je zatiaľ pevne daná; medzitým nastavte formát priamo v bunkách v Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nové dokumenty",
+      "defaults_description": "Predvolené hodnoty pre nové dokumenty, tabuľky a prezentácie.",
+      "font": {
+        "label": "Predvolené písmo",
+        "description": "Písmo, ktorým nové dokumenty začínajú.",
+        "editor_default": "Predvolené v editore"
+      },
+      "units": {
+        "label": "Jednotky",
+        "description": "Pravítka, okraje a veľkosti.",
+        "cm": "Centimetre",
+        "in": "Palce",
+        "pt": "Body"
+      },
+      "unavailable": "Editor zatiaľ nevie prevziať predvolené hodnoty z Nastavení, preto sú zatiaľ pevne dané; medzitým meňte písma a jednotky priamo v každom dokumente.",
+      "look_title": "Vzhľad",
+      "look_description": "Dokumenty, tabuľky a prezentácie sa riadia motívom balíka.",
+      "theme": {
+        "label": "Motív",
+        "description": "Svetlý a tmavý režim aj päť motívov sa nastavujú raz pre všetky aplikácie vrátane otvorených dokumentov.",
+        "button": "Otvoriť Vzhľad"
+      }
+    },
+    "appearance": {
+      "theme_title": "Motív",
+      "org_label": "Predvolené nastavenie organizácie",
+      "org_description": "Ako správca môžete v konzole správcu nastaviť predvolený motív pre všetkých a zamknúť ho.",
+      "org_button": "Otvoriť konzolu správcu"
+    },
+    "notifications": {
+      "contacts_title": "Kontakty",
+      "contacts_description": "Keď s vami niekto zdieľa adresár.",
+      "contacts_share": {
+        "label": "Adresáre zdieľané so mnou",
+        "description": "Upozorniť ma, keď so mnou niekto zdieľa adresár alebo zmení môj prístup."
+      },
+      "files_title": "Súbory",
+      "files_description": "Keď s vami niekto zdieľa priečinky, súbory alebo dokumenty.",
+      "files_share": {
+        "label": "Súbory zdieľané so mnou",
+        "description": "Upozorniť ma, keď so mnou niekto zdieľa priečinok, súbor alebo dokument alebo zmení môj prístup."
+      }
+    }
   }
 }

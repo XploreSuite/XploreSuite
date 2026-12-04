@@ -8729,11 +8729,122 @@
     "pick_date": "Velg en dato",
     "clear_date": "Fjern datoen"
   },
+  "xs_inputs": {
+    "clear_search": "Tøm søket",
+    "show_times": "Vis klokkeslett",
+    "times": "Klokkeslett",
+    "drop_files": "Slipp filer her",
+    "drop_release": "Slipp for å legge til filene",
+    "or_choose": "eller velg dem fra enheten din",
+    "chosen_files": "Valgte filer",
+    "remove_file": "Fjern {name}",
+    "file_wrong_type": "{name} er ikke en filtype dette feltet tar imot.",
+    "file_too_large": "{name} er {size}. Filer kan være opptil {max}.",
+    "file_too_many": "{name} ble ikke lagt til: du kan legge til opptil {max} filer her.",
+    "file_only_one": "Du kan bare legge til én fil her."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "Slik ser hele pakken ut: farger, skrift, former og oppsett. Endres med en gang og følger deg til de andre enhetene dine.",
     "locked_note": "Organisasjonen din har valgt temaet {theme} for alle, så det kan ikke endres her.",
     "use_org_default": "Bruk organisasjonens tema ({theme})",
     "synced_hint": "Lagret med kontoen din: de andre enhetene dine bytter også."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Bilde",
+        "description": "Vises for deg i topplinjen og kontomenyene.",
+        "button": "Bytt bilde",
+        "unavailable": "Denne serveren kan ikke lagre et profilbilde ennå, så initialene dine vises inntil videre."
+      }
+    },
+    "security": {
+      "title": "Tilgangsnøkler og påloggede apper",
+      "description": "Logg på uten passord, og se hvilke apper og nettlesere som er pålogget.",
+      "open": "Administrer",
+      "password_description": "Endre passordet du logger på med.",
+      "passkeys": {
+        "label": "Tilgangsnøkler",
+        "description": "Logg på med fingeravtrykk, ansikt eller enhetens PIN-kode."
+      },
+      "sessions": {
+        "label": "Påloggede apper",
+        "description": "Nettlesere og apper som er logget på kontoen din; fjern én for å logge den av."
+      }
+    },
+    "back": "Tilbake",
+    "nav_groups": {
+      "more": "Mer"
+    },
+    "tabs": {
+      "language": "Språk og region",
+      "mail": "E-post",
+      "office": "Docs, Sheets og Slides"
+    },
+    "region": {
+      "title": "Region",
+      "description": "Hvordan tall og beløp skrives i hele pakken.",
+      "number_format": {
+        "label": "Tallformat",
+        "description": "Siffergruppering og desimaltegn, brukt for størrelser i Filer og E-post og lagringsplassen din.",
+        "auto": "Samme som språket",
+        "in": "Indisk",
+        "us": "Internasjonalt",
+        "de": "Desimalkomma",
+        "fr": "Gruppering med mellomrom",
+        "ch": "Sveitsisk"
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "Valutaen Sheets bruker i nye beløpsceller.",
+        "inr": "Indisk rupi (₹)",
+        "unavailable": "Sheets kan ikke hente valuta fra Innstillinger ennå, så den er fast inntil videre; angi formatet på cellene i Sheets i mellomtiden."
+      }
+    },
+    "office": {
+      "defaults_title": "Nye dokumenter",
+      "defaults_description": "Standarder for nye dokumenter, regneark og presentasjoner.",
+      "font": {
+        "label": "Standardskrift",
+        "description": "Skriften nye dokumenter starter med.",
+        "editor_default": "Redigeringsprogrammets standard"
+      },
+      "units": {
+        "label": "Enheter",
+        "description": "Linjaler, marger og størrelser.",
+        "cm": "Centimeter",
+        "in": "Tommer",
+        "pt": "Punkter"
+      },
+      "unavailable": "Redigeringsprogrammet kan ikke hente standarder fra Innstillinger ennå, så de er faste inntil videre; endre skrift og enheter inne i hvert dokument i mellomtiden.",
+      "look_title": "Utseende",
+      "look_description": "Dokumenter, regneark og presentasjoner følger temaet til pakken.",
+      "theme": {
+        "label": "Tema",
+        "description": "Lyst, mørkt og de fem temaene velges én gang for alle apper, også åpne dokumenter.",
+        "button": "Åpne Utseende"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Organisasjonens standard",
+      "org_description": "Som administrator kan du velge et standardtema for alle, og låse det, i administrasjonskonsollen.",
+      "org_button": "Åpne administrasjonskonsollen"
+    },
+    "notifications": {
+      "contacts_title": "Kontakter",
+      "contacts_description": "Når noen deler en adressebok med deg.",
+      "contacts_share": {
+        "label": "Adressebøker delt med meg",
+        "description": "Gi meg beskjed når noen deler en adressebok med meg eller endrer tilgangen min."
+      },
+      "files_title": "Filer",
+      "files_description": "Når noen deler mapper, filer eller dokumenter med deg.",
+      "files_share": {
+        "label": "Filer delt med meg",
+        "description": "Gi meg beskjed når noen deler en mappe, en fil eller et dokument med meg eller endrer tilgangen min."
+      }
+    }
   }
 }

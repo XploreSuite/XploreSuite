@@ -8729,11 +8729,122 @@
     "pick_date": "Bir tarih seçin",
     "clear_date": "Tarihi temizle"
   },
+  "xs_inputs": {
+    "clear_search": "Aramayı temizle",
+    "show_times": "Saatleri göster",
+    "times": "Saatler",
+    "drop_files": "Dosyaları buraya bırakın",
+    "drop_release": "Dosyaları eklemek için bırakın",
+    "or_choose": "ya da cihazınızdan seçin",
+    "chosen_files": "Seçilen dosyalar",
+    "remove_file": "{name} öğesini kaldır",
+    "file_wrong_type": "{name} bu alanın kabul ettiği bir dosya türü değil.",
+    "file_too_large": "{name} {size} boyutunda. Dosyalar en fazla {max} olabilir.",
+    "file_too_many": "{name} eklenmedi: buraya en fazla {max} dosya eklenebilir.",
+    "file_only_one": "Buraya yalnızca bir dosya eklenebilir."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "Tüm paketin görünümü: renkler, yazı tipleri, şekiller ve düzen. Hemen değişir ve diğer cihazlarınızda da sizi izler.",
     "locked_note": "Kuruluşunuz herkes için {theme} temasını belirledi, bu yüzden burada değiştirilemez.",
     "use_org_default": "Kuruluşunuzun temasını kullan ({theme})",
     "synced_hint": "Hesabınızla kaydedilir: diğer cihazlarınız da değişir."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Fotoğraf",
+        "description": "Üst çubukta ve hesap menülerinde size gösterilir.",
+        "button": "Fotoğrafı değiştir",
+        "unavailable": "Bu sunucu henüz profil fotoğrafı saklayamıyor, bu yüzden şimdilik baş harfleriniz gösteriliyor."
+      }
+    },
+    "security": {
+      "title": "Geçiş anahtarları ve oturum açık uygulamalar",
+      "description": "Parola olmadan oturum açın ve hangi uygulama ve tarayıcıların oturumunun açık olduğunu görün.",
+      "open": "Yönet",
+      "password_description": "Oturum açarken kullandığınız parolayı değiştirin.",
+      "passkeys": {
+        "label": "Geçiş anahtarları",
+        "description": "Parmak iziniz, yüzünüz ya da cihaz PIN'inizle oturum açın."
+      },
+      "sessions": {
+        "label": "Oturum açık uygulamalar",
+        "description": "Hesabınızda oturumu açık olan tarayıcı ve uygulamalar; birini kaldırarak oturumunu kapatın."
+      }
+    },
+    "back": "Geri",
+    "nav_groups": {
+      "more": "Diğer"
+    },
+    "tabs": {
+      "language": "Dil ve bölge",
+      "mail": "Posta",
+      "office": "Docs, Sheets ve Slides"
+    },
+    "region": {
+      "title": "Bölge",
+      "description": "Sayıların ve para tutarlarının paketin tamamında nasıl yazıldığı.",
+      "number_format": {
+        "label": "Sayı biçimi",
+        "description": "Basamak gruplama ve ondalık işareti; Dosyalar ve Posta'daki boyutlar ile depolama alanınız için kullanılır.",
+        "auto": "Dille aynı",
+        "in": "Hint",
+        "us": "Uluslararası",
+        "de": "Ondalık virgül",
+        "fr": "Boşlukla gruplama",
+        "ch": "İsviçre"
+      },
+      "currency": {
+        "label": "Para birimi",
+        "description": "Sheets'in yeni para hücrelerinde kullandığı para birimi.",
+        "inr": "Hint rupisi (₹)",
+        "unavailable": "Sheets henüz para birimini Ayarlar'dan alamıyor, bu yüzden şimdilik sabit; bu arada biçimi Sheets'teki hücrelerde ayarlayın."
+      }
+    },
+    "office": {
+      "defaults_title": "Yeni belgeler",
+      "defaults_description": "Yeni belgeler, e-tablolar ve sunular için varsayılanlar.",
+      "font": {
+        "label": "Varsayılan yazı tipi",
+        "description": "Yeni belgelerin başladığı yazı tipi.",
+        "editor_default": "Düzenleyicinin varsayılanı"
+      },
+      "units": {
+        "label": "Birimler",
+        "description": "Cetveller, kenar boşlukları ve boyutlar.",
+        "cm": "Santimetre",
+        "in": "İnç",
+        "pt": "Punto"
+      },
+      "unavailable": "Düzenleyici henüz varsayılanları Ayarlar'dan alamıyor, bu yüzden şimdilik sabit; bu arada yazı tiplerini ve birimleri her belgenin içinde değiştirin.",
+      "look_title": "Görünüş",
+      "look_description": "Belgeler, e-tablolar ve sunular paketin temasını izler.",
+      "theme": {
+        "label": "Tema",
+        "description": "Açık, koyu ve beş tema, açık belgeler dahil tüm uygulamalar için bir kez ayarlanır.",
+        "button": "Görünüm'ü aç"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Kuruluş varsayılanı",
+      "org_description": "Yönetici olarak Yönetici konsolunda herkes için varsayılan bir tema belirleyip kilitleyebilirsiniz.",
+      "org_button": "Yönetici konsolunu aç"
+    },
+    "notifications": {
+      "contacts_title": "Kişiler",
+      "contacts_description": "Biri sizinle bir adres defteri paylaştığında.",
+      "contacts_share": {
+        "label": "Benimle paylaşılan adres defterleri",
+        "description": "Biri benimle bir adres defteri paylaştığında ya da erişimimi değiştirdiğinde bana haber ver."
+      },
+      "files_title": "Dosyalar",
+      "files_description": "Biri sizinle klasör, dosya ya da belge paylaştığında.",
+      "files_share": {
+        "label": "Benimle paylaşılan dosyalar",
+        "description": "Biri benimle bir klasör, dosya ya da belge paylaştığında ya da erişimimi değiştirdiğinde bana haber ver."
+      }
+    }
   }
 }

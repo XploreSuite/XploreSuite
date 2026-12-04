@@ -8744,11 +8744,122 @@
     "pick_date": "Välj ett datum",
     "clear_date": "Rensa datumet"
   },
+  "xs_inputs": {
+    "clear_search": "Rensa sökning",
+    "show_times": "Visa tider",
+    "times": "Tider",
+    "drop_files": "Släpp filer här",
+    "drop_release": "Släpp för att lägga till filerna",
+    "or_choose": "eller välj dem från din enhet",
+    "chosen_files": "Valda filer",
+    "remove_file": "Ta bort {name}",
+    "file_wrong_type": "{name} är inte en filtyp som det här fältet tar emot.",
+    "file_too_large": "{name} är {size}. Filer får vara upp till {max}.",
+    "file_too_many": "{name} lades inte till: upp till {max} filer kan läggas till här.",
+    "file_only_one": "Bara en fil kan läggas till här."
+  },
   "xs_appearance": {
     "picker_label": "Tema",
     "picker_description": "Hur hela sviten ser ut: färger, typsnitt, former och layout. Ändras direkt och följer med dig till dina andra enheter.",
     "locked_note": "Din organisation har valt temat {theme} för alla, så det går inte att ändra här.",
     "use_org_default": "Använd din organisations tema ({theme})",
     "synced_hint": "Sparas med ditt konto: dina andra enheter byter också."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Visas för dig i toppfältet och kontomenyerna.",
+        "button": "Byt foto",
+        "unavailable": "Den här servern kan inte spara en profilbild ännu, så dina initialer visas tills vidare."
+      }
+    },
+    "security": {
+      "title": "Passkeys och inloggade appar",
+      "description": "Logga in utan lösenord och se vilka appar och webbläsare som är inloggade.",
+      "open": "Hantera",
+      "password_description": "Byt lösenordet du loggar in med.",
+      "passkeys": {
+        "label": "Passkeys",
+        "description": "Logga in med fingeravtryck, ansikte eller enhetens pinkod."
+      },
+      "sessions": {
+        "label": "Inloggade appar",
+        "description": "Webbläsare och appar som är inloggade på ditt konto; ta bort en för att logga ut den."
+      }
+    },
+    "back": "Tillbaka",
+    "nav_groups": {
+      "more": "Mer"
+    },
+    "tabs": {
+      "language": "Språk och region",
+      "mail": "E-post",
+      "office": "Docs, Sheets och Slides"
+    },
+    "region": {
+      "title": "Region",
+      "description": "Hur tal och belopp skrivs i hela sviten.",
+      "number_format": {
+        "label": "Talformat",
+        "description": "Siffergruppering och decimaltecken, används för storlekar i Filer och E-post och ditt lagringsutrymme.",
+        "auto": "Samma som språket",
+        "in": "Indiskt",
+        "us": "Internationellt",
+        "de": "Decimalkomma",
+        "fr": "Gruppering med mellanslag",
+        "ch": "Schweiziskt"
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "Valutan som Sheets använder i nya beloppsceller.",
+        "inr": "Indisk rupie (₹)",
+        "unavailable": "Sheets kan inte hämta en valuta från Inställningar ännu, så den är fast tills vidare; ställ under tiden in formatet på cellerna i Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Nya dokument",
+      "defaults_description": "Standardvärden för nya dokument, kalkylark och presentationer.",
+      "font": {
+        "label": "Standardteckensnitt",
+        "description": "Teckensnittet som nya dokument börjar med.",
+        "editor_default": "Redigerarens standard"
+      },
+      "units": {
+        "label": "Enheter",
+        "description": "Linjaler, marginaler och storlekar.",
+        "cm": "Centimeter",
+        "in": "Tum",
+        "pt": "Punkter"
+      },
+      "unavailable": "Redigeraren kan inte hämta standardvärden från Inställningar ännu, så de är fasta tills vidare; ändra under tiden teckensnitt och enheter i varje dokument.",
+      "look_title": "Utseende",
+      "look_description": "Dokument, kalkylark och presentationer följer svitens tema.",
+      "theme": {
+        "label": "Tema",
+        "description": "Ljust, mörkt och de fem temana ställs in en gång för alla appar, även öppna dokument.",
+        "button": "Öppna Utseende"
+      }
+    },
+    "appearance": {
+      "theme_title": "Tema",
+      "org_label": "Organisationens standard",
+      "org_description": "Som administratör kan du välja ett standardtema för alla, och låsa det, i administrationskonsolen.",
+      "org_button": "Öppna administrationskonsolen"
+    },
+    "notifications": {
+      "contacts_title": "Kontakter",
+      "contacts_description": "När någon delar en adressbok med dig.",
+      "contacts_share": {
+        "label": "Adressböcker som delats med mig",
+        "description": "Meddela mig när någon delar en adressbok med mig eller ändrar min åtkomst."
+      },
+      "files_title": "Filer",
+      "files_description": "När någon delar mappar, filer eller dokument med dig.",
+      "files_share": {
+        "label": "Filer som delats med mig",
+        "description": "Meddela mig när någon delar en mapp, en fil eller ett dokument med mig eller ändrar min åtkomst."
+      }
+    }
   }
 }

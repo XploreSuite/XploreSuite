@@ -8729,11 +8729,122 @@
     "pick_date": "날짜 선택",
     "clear_date": "날짜 지우기"
   },
+  "xs_inputs": {
+    "clear_search": "검색어 지우기",
+    "show_times": "시간 표시",
+    "times": "시간",
+    "drop_files": "여기에 파일을 놓으세요",
+    "drop_release": "손을 떼면 파일이 추가됩니다",
+    "or_choose": "또는 기기에서 선택하세요",
+    "chosen_files": "선택한 파일",
+    "remove_file": "{name} 삭제",
+    "file_wrong_type": "{name}은(는) 이 필드에서 받는 파일 형식이 아닙니다.",
+    "file_too_large": "{name}의 크기는 {size}입니다. 파일은 최대 {max}까지 가능합니다.",
+    "file_too_many": "{name}이(가) 추가되지 않았습니다. 여기에는 파일을 최대 {max}개까지 추가할 수 있습니다.",
+    "file_only_one": "여기에는 파일을 하나만 추가할 수 있습니다."
+  },
   "xs_appearance": {
     "picker_label": "테마",
     "picker_description": "제품군 전체의 모습: 색상, 글꼴, 모양, 레이아웃. 바로 바뀌며 다른 기기에도 적용됩니다.",
     "locked_note": "조직에서 모든 사용자의 테마를 {theme}(으)로 지정했으므로 여기서 변경할 수 없습니다.",
     "use_org_default": "조직 테마 사용 ({theme})",
     "synced_hint": "계정에 저장됩니다. 다른 기기도 함께 바뀝니다."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "사진",
+        "description": "상단 표시줄과 계정 메뉴에 표시됩니다.",
+        "button": "사진 변경",
+        "unavailable": "이 서버는 아직 프로필 사진을 저장할 수 없어서 지금은 이니셜이 표시됩니다."
+      }
+    },
+    "security": {
+      "title": "패스키 및 로그인된 앱",
+      "description": "비밀번호 없이 로그인하고, 로그인된 앱과 브라우저를 확인하세요.",
+      "open": "관리",
+      "password_description": "로그인할 때 쓰는 비밀번호를 변경합니다.",
+      "passkeys": {
+        "label": "패스키",
+        "description": "지문, 얼굴 또는 기기 PIN으로 로그인합니다."
+      },
+      "sessions": {
+        "label": "로그인된 앱",
+        "description": "계정에 로그인된 브라우저와 앱입니다. 하나를 삭제하면 로그아웃됩니다."
+      }
+    },
+    "back": "뒤로",
+    "nav_groups": {
+      "more": "더보기"
+    },
+    "tabs": {
+      "language": "언어 및 지역",
+      "mail": "메일",
+      "office": "Docs, Sheets 및 Slides"
+    },
+    "region": {
+      "title": "지역",
+      "description": "제품군 전체에서 숫자와 금액을 표기하는 방식입니다.",
+      "number_format": {
+        "label": "숫자 형식",
+        "description": "자릿수 구분과 소수점 기호로, 파일과 메일의 크기 및 저장 공간에 사용됩니다.",
+        "auto": "언어와 같게",
+        "in": "인도식",
+        "us": "국제식",
+        "de": "쉼표 소수점",
+        "fr": "공백으로 구분",
+        "ch": "스위스식"
+      },
+      "currency": {
+        "label": "통화",
+        "description": "Sheets가 새 금액 셀에 사용하는 통화입니다.",
+        "inr": "인도 루피 (₹)",
+        "unavailable": "Sheets는 아직 설정에서 통화를 가져올 수 없어서 지금은 고정되어 있습니다. 그동안 Sheets에서 셀 서식을 지정하세요."
+      }
+    },
+    "office": {
+      "defaults_title": "새 문서",
+      "defaults_description": "새 문서, 스프레드시트, 프레젠테이션의 기본값입니다.",
+      "font": {
+        "label": "기본 글꼴",
+        "description": "새 문서가 처음 사용하는 서체입니다.",
+        "editor_default": "편집기 기본값"
+      },
+      "units": {
+        "label": "단위",
+        "description": "눈금자, 여백, 크기.",
+        "cm": "센티미터",
+        "in": "인치",
+        "pt": "포인트"
+      },
+      "unavailable": "편집기는 아직 설정에서 기본값을 가져올 수 없어서 지금은 고정되어 있습니다. 그동안 각 문서 안에서 글꼴과 단위를 변경하세요.",
+      "look_title": "모양",
+      "look_description": "문서, 스프레드시트, 프레젠테이션은 제품군의 테마를 따릅니다.",
+      "theme": {
+        "label": "테마",
+        "description": "라이트, 다크 및 다섯 가지 테마는 열려 있는 문서를 포함해 모든 앱에 한 번에 설정됩니다.",
+        "button": "화면 설정 열기"
+      }
+    },
+    "appearance": {
+      "theme_title": "테마",
+      "org_label": "조직 기본값",
+      "org_description": "관리자는 관리 콘솔에서 모든 사용자의 기본 테마를 설정하고 잠글 수 있습니다.",
+      "org_button": "관리 콘솔 열기"
+    },
+    "notifications": {
+      "contacts_title": "연락처",
+      "contacts_description": "누군가 주소록을 공유할 때.",
+      "contacts_share": {
+        "label": "나와 공유된 주소록",
+        "description": "누군가 나와 주소록을 공유하거나 내 액세스 권한을 변경하면 알려 줍니다."
+      },
+      "files_title": "파일",
+      "files_description": "누군가 폴더, 파일 또는 문서를 공유할 때.",
+      "files_share": {
+        "label": "나와 공유된 파일",
+        "description": "누군가 나와 폴더, 파일 또는 문서를 공유하거나 내 액세스 권한을 변경하면 알려 줍니다."
+      }
+    }
   }
 }

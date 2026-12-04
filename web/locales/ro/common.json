@@ -8729,11 +8729,122 @@
     "pick_date": "Alegeți o dată",
     "clear_date": "Ștergeți data"
   },
+  "xs_inputs": {
+    "clear_search": "Șterge căutarea",
+    "show_times": "Afișează orele",
+    "times": "Ore",
+    "drop_files": "Plasați fișierele aici",
+    "drop_release": "Eliberați pentru a adăuga fișierele",
+    "or_choose": "sau alegeți-le de pe dispozitivul dvs.",
+    "chosen_files": "Fișiere alese",
+    "remove_file": "Elimină {name}",
+    "file_wrong_type": "{name} nu este un tip de fișier acceptat de acest câmp.",
+    "file_too_large": "{name} are {size}. Fișierele pot avea până la {max}.",
+    "file_too_many": "{name} nu a fost adăugat: aici se pot adăuga cel mult {max} fișiere.",
+    "file_only_one": "Aici se poate adăuga un singur fișier."
+  },
   "xs_appearance": {
     "picker_label": "Temă",
     "picker_description": "Cum arată întreaga suită: culori, fonturi, forme și aspect. Se schimbă imediat și vă urmează pe celelalte dispozitive.",
     "locked_note": "Organizația dvs. a setat tema {theme} pentru toată lumea, deci nu poate fi schimbată aici.",
     "use_org_default": "Folosiți tema organizației dvs. ({theme})",
     "synced_hint": "Salvată în contul dvs.: și celelalte dispozitive se schimbă."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Fotografie",
+        "description": "Vă este afișată în bara de sus și în meniurile contului.",
+        "button": "Schimbă fotografia",
+        "unavailable": "Acest server nu poate păstra încă o fotografie de profil, așa că deocamdată sunt afișate inițialele dvs."
+      }
+    },
+    "security": {
+      "title": "Chei de acces și aplicații conectate",
+      "description": "Conectați-vă fără parolă și vedeți ce aplicații și browsere sunt conectate.",
+      "open": "Gestionează",
+      "password_description": "Schimbați parola cu care vă conectați.",
+      "passkeys": {
+        "label": "Chei de acces",
+        "description": "Conectați-vă cu amprenta, fața sau codul PIN al dispozitivului."
+      },
+      "sessions": {
+        "label": "Aplicații conectate",
+        "description": "Browsere și aplicații conectate la contul dvs.; eliminați una pentru a o deconecta."
+      }
+    },
+    "back": "Înapoi",
+    "nav_groups": {
+      "more": "Mai multe"
+    },
+    "tabs": {
+      "language": "Limbă și regiune",
+      "mail": "E-mail",
+      "office": "Docs, Sheets și Slides"
+    },
+    "region": {
+      "title": "Regiune",
+      "description": "Cum se scriu numerele și sumele de bani în toată suita.",
+      "number_format": {
+        "label": "Format numeric",
+        "description": "Gruparea cifrelor și separatorul zecimal, folosite pentru dimensiunile din Fișiere și E-mail și pentru spațiul dvs. de stocare.",
+        "auto": "La fel ca limba",
+        "in": "Indian",
+        "us": "Internațional",
+        "de": "Virgulă zecimală",
+        "fr": "Grupare cu spații",
+        "ch": "Elvețian"
+      },
+      "currency": {
+        "label": "Monedă",
+        "description": "Moneda pe care Sheets o folosește în celulele noi cu sume.",
+        "inr": "Rupie indiană (₹)",
+        "unavailable": "Sheets nu poate prelua încă moneda din Setări, așa că deocamdată este fixă; între timp setați formatul celulelor în Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Documente noi",
+      "defaults_description": "Valori implicite pentru documente, foi de calcul și prezentări noi.",
+      "font": {
+        "label": "Font implicit",
+        "description": "Fontul cu care încep documentele noi.",
+        "editor_default": "Cel implicit al editorului"
+      },
+      "units": {
+        "label": "Unități",
+        "description": "Rigle, margini și dimensiuni.",
+        "cm": "Centimetri",
+        "in": "Inchi",
+        "pt": "Puncte"
+      },
+      "unavailable": "Editorul nu poate prelua încă valori implicite din Setări, așa că deocamdată sunt fixe; între timp schimbați fonturile și unitățile în fiecare document.",
+      "look_title": "Stil",
+      "look_description": "Documentele, foile de calcul și prezentările urmează tema suitei.",
+      "theme": {
+        "label": "Temă",
+        "description": "Modul luminos, cel întunecat și cele cinci teme se setează o singură dată pentru toate aplicațiile, inclusiv pentru documentele deschise.",
+        "button": "Deschide Aspect"
+      }
+    },
+    "appearance": {
+      "theme_title": "Temă",
+      "org_label": "Implicit pentru organizație",
+      "org_description": "Ca administrator puteți seta o temă implicită pentru toată lumea și o puteți bloca în consola de administrare.",
+      "org_button": "Deschide consola de administrare"
+    },
+    "notifications": {
+      "contacts_title": "Contacte",
+      "contacts_description": "Când cineva partajează o agendă de adrese cu dvs.",
+      "contacts_share": {
+        "label": "Agende de adrese partajate cu mine",
+        "description": "Anunță-mă când cineva partajează o agendă de adrese cu mine sau îmi schimbă accesul."
+      },
+      "files_title": "Fișiere",
+      "files_description": "Când cineva partajează dosare, fișiere sau documente cu dvs.",
+      "files_share": {
+        "label": "Fișiere partajate cu mine",
+        "description": "Anunță-mă când cineva partajează un dosar, un fișier sau un document cu mine sau îmi schimbă accesul."
+      }
+    }
   }
 }

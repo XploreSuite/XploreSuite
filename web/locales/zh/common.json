@@ -8729,11 +8729,122 @@
     "pick_date": "选择日期",
     "clear_date": "清除日期"
   },
+  "xs_inputs": {
+    "clear_search": "清除搜索",
+    "show_times": "显示时间",
+    "times": "时间",
+    "drop_files": "将文件拖放到此处",
+    "drop_release": "松开即可添加文件",
+    "or_choose": "或从你的设备中选择",
+    "chosen_files": "已选文件",
+    "remove_file": "移除 {name}",
+    "file_wrong_type": "{name} 不是此字段接受的文件类型。",
+    "file_too_large": "{name} 的大小为 {size}。文件最大可为 {max}。",
+    "file_too_many": "未添加 {name}：此处最多可添加 {max} 个文件。",
+    "file_only_one": "此处只能添加一个文件。"
+  },
   "xs_appearance": {
     "picker_label": "主题",
     "picker_description": "整个套件的外观：颜色、字体、形状和布局。立即生效，并同步到你的其他设备。",
     "locked_note": "你的组织已为所有人设置了主题 {theme}，因此无法在此更改。",
     "use_org_default": "使用你所在组织的主题 ({theme})",
     "synced_hint": "随你的账户保存：你的其他设备也会一起切换。"
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "照片",
+        "description": "显示在顶栏和账户菜单中，仅你可见。",
+        "button": "更换照片",
+        "unavailable": "此服务器暂时无法保存头像，所以目前显示你的姓名首字母。"
+      }
+    },
+    "security": {
+      "title": "通行密钥和已登录的应用",
+      "description": "无需密码即可登录，并查看哪些应用和浏览器已登录。",
+      "open": "管理",
+      "password_description": "更改你登录时使用的密码。",
+      "passkeys": {
+        "label": "通行密钥",
+        "description": "使用指纹、面容或设备 PIN 登录。"
+      },
+      "sessions": {
+        "label": "已登录的应用",
+        "description": "已登录你账户的浏览器和应用；移除其中一个即可将其退出登录。"
+      }
+    },
+    "back": "返回",
+    "nav_groups": {
+      "more": "更多"
+    },
+    "tabs": {
+      "language": "语言和地区",
+      "mail": "邮件",
+      "office": "Docs、Sheets 和 Slides"
+    },
+    "region": {
+      "title": "地区",
+      "description": "整个套件中数字和金额的书写方式。",
+      "number_format": {
+        "label": "数字格式",
+        "description": "数位分组和小数点符号，用于文件和邮件中的大小以及你的存储空间。",
+        "auto": "与语言相同",
+        "in": "印度式",
+        "us": "国际式",
+        "de": "逗号作小数点",
+        "fr": "空格分组",
+        "ch": "瑞士式"
+      },
+      "currency": {
+        "label": "货币",
+        "description": "Sheets 在新的金额单元格中使用的货币。",
+        "inr": "印度卢比 (₹)",
+        "unavailable": "Sheets 暂时无法从设置中获取货币，所以目前是固定的；在此期间请在 Sheets 中为单元格设置格式。"
+      }
+    },
+    "office": {
+      "defaults_title": "新文档",
+      "defaults_description": "新文档、电子表格和演示文稿的默认设置。",
+      "font": {
+        "label": "默认字体",
+        "description": "新文档开始时使用的字体。",
+        "editor_default": "编辑器默认"
+      },
+      "units": {
+        "label": "单位",
+        "description": "标尺、页边距和尺寸。",
+        "cm": "厘米",
+        "in": "英寸",
+        "pt": "磅"
+      },
+      "unavailable": "编辑器暂时无法从设置中获取默认值，所以目前是固定的；在此期间请在每个文档中更改字体和单位。",
+      "look_title": "样式",
+      "look_description": "文档、电子表格和演示文稿跟随套件的主题。",
+      "theme": {
+        "label": "主题",
+        "description": "浅色、深色和五个主题只需设置一次，即可用于所有应用，包括已打开的文档。",
+        "button": "打开外观"
+      }
+    },
+    "appearance": {
+      "theme_title": "主题",
+      "org_label": "组织默认",
+      "org_description": "作为管理员，你可以在管理控制台中为所有人设置默认主题并锁定它。",
+      "org_button": "打开管理控制台"
+    },
+    "notifications": {
+      "contacts_title": "联系人",
+      "contacts_description": "有人与你共享地址簿时。",
+      "contacts_share": {
+        "label": "与我共享的地址簿",
+        "description": "有人与我共享地址簿或更改我的访问权限时通知我。"
+      },
+      "files_title": "文件",
+      "files_description": "有人与你共享文件夹、文件或文档时。",
+      "files_share": {
+        "label": "与我共享的文件",
+        "description": "有人与我共享文件夹、文件或文档或更改我的访问权限时通知我。"
+      }
+    }
   }
 }

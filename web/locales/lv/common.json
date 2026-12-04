@@ -8729,11 +8729,122 @@
     "pick_date": "Izvēlieties datumu",
     "clear_date": "Notīrīt datumu"
   },
+  "xs_inputs": {
+    "clear_search": "Notīrīt meklēšanu",
+    "show_times": "Rādīt laikus",
+    "times": "Laiki",
+    "drop_files": "Nometiet failus šeit",
+    "drop_release": "Atlaidiet, lai pievienotu failus",
+    "or_choose": "vai izvēlieties tos no savas ierīces",
+    "chosen_files": "Izvēlētie faili",
+    "remove_file": "Noņemt {name}",
+    "file_wrong_type": "{name} nav faila veids, ko šis lauks pieņem.",
+    "file_too_large": "{name} izmērs ir {size}. Faili var būt līdz {max}.",
+    "file_too_many": "{name} netika pievienots: šeit var pievienot līdz {max} failiem.",
+    "file_only_one": "Šeit var pievienot tikai vienu failu."
+  },
   "xs_appearance": {
     "picker_label": "Motīvs",
     "picker_description": "Kā izskatās viss komplekts: krāsas, burti, formas un izkārtojums. Mainās uzreiz un seko jums uz citām ierīcēm.",
     "locked_note": "Jūsu organizācija visiem ir iestatījusi motīvu {theme}, tāpēc to šeit nevar mainīt.",
     "use_org_default": "Izmantot jūsu organizācijas motīvu ({theme})",
     "synced_hint": "Saglabāts jūsu kontā: pārslēdzas arī jūsu citas ierīces."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Foto",
+        "description": "Tiek rādīts jums augšējā joslā un konta izvēlnēs.",
+        "button": "Mainīt foto",
+        "unavailable": "Šis serveris vēl nevar saglabāt profila foto, tāpēc pagaidām tiek rādīti jūsu iniciāļi."
+      }
+    },
+    "security": {
+      "title": "Piekļuves atslēgas un pierakstītās lietotnes",
+      "description": "Pierakstieties bez paroles un skatiet, kuras lietotnes un pārlūki ir pierakstīti.",
+      "open": "Pārvaldīt",
+      "password_description": "Mainiet paroli, ar kuru pierakstāties.",
+      "passkeys": {
+        "label": "Piekļuves atslēgas",
+        "description": "Pierakstieties ar pirksta nospiedumu, seju vai ierīces PIN."
+      },
+      "sessions": {
+        "label": "Pierakstītās lietotnes",
+        "description": "Pārlūki un lietotnes, kas pierakstīti jūsu kontā; noņemiet kādu, lai to izrakstītu."
+      }
+    },
+    "back": "Atpakaļ",
+    "nav_groups": {
+      "more": "Vairāk"
+    },
+    "tabs": {
+      "language": "Valoda un reģions",
+      "mail": "Pasts",
+      "office": "Docs, Sheets un Slides"
+    },
+    "region": {
+      "title": "Reģions",
+      "description": "Kā skaitļi un naudas summas tiek rakstīti visā komplektā.",
+      "number_format": {
+        "label": "Skaitļu formāts",
+        "description": "Ciparu grupēšana un decimālzīme, ko izmanto izmēriem sadaļās Faili un Pasts un jūsu krātuvei.",
+        "auto": "Kā valodai",
+        "in": "Indijas",
+        "us": "Starptautiskais",
+        "de": "Decimālkomats",
+        "fr": "Grupēšana ar atstarpi",
+        "ch": "Šveices"
+      },
+      "currency": {
+        "label": "Valūta",
+        "description": "Valūta, ko Sheets izmanto jaunās naudas šūnās.",
+        "inr": "Indijas rūpija (₹)",
+        "unavailable": "Sheets vēl nevar ņemt valūtu no Iestatījumiem, tāpēc pagaidām tā ir fiksēta; tikmēr iestatiet formātu šūnām programmā Sheets."
+      }
+    },
+    "office": {
+      "defaults_title": "Jauni dokumenti",
+      "defaults_description": "Noklusējumi jauniem dokumentiem, izklājlapām un prezentācijām.",
+      "font": {
+        "label": "Noklusējuma fonts",
+        "description": "Burtveidols, ar kuru sākas jauni dokumenti.",
+        "editor_default": "Redaktora noklusējums"
+      },
+      "units": {
+        "label": "Mērvienības",
+        "description": "Lineāli, piemales un izmēri.",
+        "cm": "Centimetri",
+        "in": "Collas",
+        "pt": "Punkti"
+      },
+      "unavailable": "Redaktors vēl nevar ņemt noklusējumus no Iestatījumiem, tāpēc pagaidām tie ir fiksēti; tikmēr mainiet fontus un mērvienības katrā dokumentā.",
+      "look_title": "Izskats",
+      "look_description": "Dokumenti, izklājlapas un prezentācijas seko komplekta motīvam.",
+      "theme": {
+        "label": "Motīvs",
+        "description": "Gaišais, tumšais un pieci motīvi tiek iestatīti vienreiz visām lietotnēm, arī atvērtajiem dokumentiem.",
+        "button": "Atvērt Izskatu"
+      }
+    },
+    "appearance": {
+      "theme_title": "Motīvs",
+      "org_label": "Organizācijas noklusējums",
+      "org_description": "Kā administrators administrēšanas konsolē varat iestatīt noklusējuma motīvu visiem un to bloķēt.",
+      "org_button": "Atvērt administrēšanas konsoli"
+    },
+    "notifications": {
+      "contacts_title": "Kontakti",
+      "contacts_description": "Kad kāds ar jums kopīgo adrešu grāmatu.",
+      "contacts_share": {
+        "label": "Ar mani kopīgotās adrešu grāmatas",
+        "description": "Paziņot man, kad kāds ar mani kopīgo adrešu grāmatu vai maina manu piekļuvi."
+      },
+      "files_title": "Faili",
+      "files_description": "Kad kāds ar jums kopīgo mapes, failus vai dokumentus.",
+      "files_share": {
+        "label": "Ar mani kopīgotie faili",
+        "description": "Paziņot man, kad kāds ar mani kopīgo mapi, failu vai dokumentu vai maina manu piekļuvi."
+      }
+    }
   }
 }

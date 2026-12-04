@@ -8729,11 +8729,122 @@
     "pick_date": "Válasszon dátumot",
     "clear_date": "Dátum törlése"
   },
+  "xs_inputs": {
+    "clear_search": "Keresés törlése",
+    "show_times": "Időpontok megjelenítése",
+    "times": "Időpontok",
+    "drop_files": "Húzza ide a fájlokat",
+    "drop_release": "Engedje el a fájlok hozzáadásához",
+    "or_choose": "vagy válassza ki őket az eszközéről",
+    "chosen_files": "Kiválasztott fájlok",
+    "remove_file": "{name} eltávolítása",
+    "file_wrong_type": "A(z) {name} nem olyan fájltípus, amelyet ez a mező elfogad.",
+    "file_too_large": "A(z) {name} mérete {size}. A fájlok legfeljebb {max} méretűek lehetnek.",
+    "file_too_many": "A(z) {name} nem került hozzáadásra: ide legfeljebb {max} fájl adható hozzá.",
+    "file_only_one": "Ide csak egy fájl adható hozzá."
+  },
   "xs_appearance": {
     "picker_label": "Téma",
     "picker_description": "Így néz ki az egész csomag: színek, betűk, formák és elrendezés. Azonnal változik, és a többi eszközére is követi.",
     "locked_note": "A szervezete mindenkinek a(z) {theme} témát állította be, ezért itt nem módosítható.",
     "use_org_default": "A szervezete témájának használata ({theme})",
     "synced_hint": "A fiókjával együtt mentve: a többi eszköze is átvált."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Fénykép",
+        "description": "A felső sávban és a fiókmenükben jelenik meg Önnek.",
+        "button": "Fénykép módosítása",
+        "unavailable": "Ez a szerver még nem tud profilképet tárolni, ezért egyelőre a monogramja látható."
+      }
+    },
+    "security": {
+      "title": "Jelkulcsok és bejelentkezett alkalmazások",
+      "description": "Jelentkezzen be jelszó nélkül, és nézze meg, mely alkalmazások és böngészők vannak bejelentkezve.",
+      "open": "Kezelés",
+      "password_description": "Módosítsa a jelszót, amellyel bejelentkezik.",
+      "passkeys": {
+        "label": "Jelkulcsok",
+        "description": "Jelentkezzen be ujjlenyomattal, arccal vagy az eszköz PIN-kódjával."
+      },
+      "sessions": {
+        "label": "Bejelentkezett alkalmazások",
+        "description": "A fiókjába bejelentkezett böngészők és alkalmazások; távolítson el egyet a kijelentkeztetéséhez."
+      }
+    },
+    "back": "Vissza",
+    "nav_groups": {
+      "more": "Több"
+    },
+    "tabs": {
+      "language": "Nyelv és régió",
+      "mail": "Levelek",
+      "office": "Docs, Sheets és Slides"
+    },
+    "region": {
+      "title": "Régió",
+      "description": "Hogyan jelennek meg a számok és pénzösszegek az egész csomagban.",
+      "number_format": {
+        "label": "Számformátum",
+        "description": "Számjegycsoportosítás és tizedesjel a Fájlok és a Levelek méreteihez és a tárhelyéhez.",
+        "auto": "A nyelv szerint",
+        "in": "Indiai",
+        "us": "Nemzetközi",
+        "de": "Tizedesvessző",
+        "fr": "Csoportosítás szóközzel",
+        "ch": "Svájci"
+      },
+      "currency": {
+        "label": "Pénznem",
+        "description": "A pénznem, amelyet a Sheets az új pénzösszeg-cellákhoz használ.",
+        "inr": "Indiai rúpia (₹)",
+        "unavailable": "A Sheets még nem tudja átvenni a pénznemet a Beállításokból, ezért egyelőre rögzített; addig állítsa be a formátumot a cellákon a Sheetsben."
+      }
+    },
+    "office": {
+      "defaults_title": "Új dokumentumok",
+      "defaults_description": "Alapértékek új dokumentumokhoz, táblázatokhoz és bemutatókhoz.",
+      "font": {
+        "label": "Alapértelmezett betűtípus",
+        "description": "A betűtípus, amellyel az új dokumentumok indulnak.",
+        "editor_default": "A szerkesztő alapértelmezése"
+      },
+      "units": {
+        "label": "Mértékegységek",
+        "description": "Vonalzók, margók és méretek.",
+        "cm": "Centiméter",
+        "in": "Hüvelyk",
+        "pt": "Pont"
+      },
+      "unavailable": "A szerkesztő még nem tudja átvenni az alapértékeket a Beállításokból, ezért egyelőre rögzítettek; addig a betűtípusokat és mértékegységeket az egyes dokumentumokban módosítsa.",
+      "look_title": "Kinézet",
+      "look_description": "A dokumentumok, táblázatok és bemutatók a csomag témáját követik.",
+      "theme": {
+        "label": "Téma",
+        "description": "A világos és sötét mód, valamint az öt téma egyszer állítható be minden alkalmazásra, a megnyitott dokumentumokat is beleértve.",
+        "button": "Megjelenés megnyitása"
+      }
+    },
+    "appearance": {
+      "theme_title": "Téma",
+      "org_label": "Szervezeti alapértelmezés",
+      "org_description": "Rendszergazdaként az adminisztrációs konzolon beállíthat egy alapértelmezett témát mindenkinek, és zárolhatja is.",
+      "org_button": "Adminisztrációs konzol megnyitása"
+    },
+    "notifications": {
+      "contacts_title": "Névjegyek",
+      "contacts_description": "Amikor valaki megoszt Önnel egy címjegyzéket.",
+      "contacts_share": {
+        "label": "Velem megosztott címjegyzékek",
+        "description": "Értesítsen, ha valaki megoszt velem egy címjegyzéket, vagy módosítja a hozzáférésemet."
+      },
+      "files_title": "Fájlok",
+      "files_description": "Amikor valaki mappákat, fájlokat vagy dokumentumokat oszt meg Önnel.",
+      "files_share": {
+        "label": "Velem megosztott fájlok",
+        "description": "Értesítsen, ha valaki megoszt velem egy mappát, fájlt vagy dokumentumot, vagy módosítja a hozzáférésemet."
+      }
+    }
   }
 }
