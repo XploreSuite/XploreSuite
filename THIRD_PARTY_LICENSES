@@ -1946,7 +1946,7 @@ PART B. NPM PACKAGES
 
 B. web/package-lock.json  (root package xploresuite-web 1.22.1, licence AGPL-3.0-only)
 ------------------------------------------------------------------------------
-Production packages (443); development-only packages not listed: 334
+Production packages (443); development-only packages not listed: 335
   @date-fns/tz 1.5.0  [MIT]  git+https://github.com/date-fns/date-fns.git
   @daypicker/react 10.0.2  [MIT]  git+https://github.com/gpbl/react-day-picker.git
   @dnd-kit/accessibility 3.1.1  [MIT]  git+https://github.com/clauderic/dnd-kit.git
