@@ -6,7 +6,7 @@
 // mailbox query by email-store.fetchEmails. Plugins only contribute tab
 // DEFINITIONS (stores/message-list-tabs-store.ts) - no plugin iframe here.
 
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { iconForName } from '@/components/icons';
 import { useMessageListTabsStore } from '@/stores/message-list-tabs-store';
@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { isFilterEmpty } from '@/lib/jmap/search-utils';
 import type { Email } from '@/lib/jmap/types';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /**
  * Whether an optimistic list update can move category-tab unread totals.
@@ -137,12 +138,28 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
     if (client) void useEmailStore.getState().fetchEmails(client);
   }, [tabs, client]);
 
+  // The list this strip filters is the panel of the active tab. The library's
+  // TabsTrigger drops aria-controls when no TabsContent of its own is mounted
+  // (navigation tabs), and the panel here is the list's own box elsewhere in the
+  // mail view: point the active tab at it after each render.
+  // TODO(ui-library): drop once tabs.tsx keeps an aria-controls passed in.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('[role="tab"]'))) {
+      if (tab.getAttribute('aria-selected') === 'true') tab.setAttribute('aria-controls', panelId);
+      else tab.removeAttribute('aria-controls');
+    }
+  });
+
   if (!visible) return null;
   // One tab stop: the active tab, or the first while none is.
   const tabStopId = tabs.some((tab) => tab.id === activeTabId) ? activeTabId : tabs[0]?.id;
 
   const handleSelect = (tabId: string) => {
-    if (tabId === activeTabId) return;
+    // Read from the store: a press can open a tab on mousedown and click again.
+    if (tabId === useMessageListTabsStore.getState().activeTabId) return;
     useMessageListTabsStore.getState().setActiveTab(tabId, selectedMailbox);
     // The other tab lists other mail; ticks here would act on rows out of sight.
     useEmailStore.getState().clearSelection();
@@ -151,11 +168,13 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
 
   // Arrow keys, Home and End move between the tabs; Enter or Space opens
   // one (manual activation, since each switch fetches the list again).
-  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const list = e.currentTarget.closest<HTMLElement>('[role="tablist"]');
+    if (!list) return;
+    const buttons = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (current === -1) return;
-    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    const rtl = getComputedStyle(list).direction === 'rtl';
     let next = -1;
     if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) next = (current + 1) % buttons.length;
     else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) next = (current - 1 + buttons.length) % buttons.length;
@@ -167,60 +186,60 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
     buttons[next].focus();
   };
 
+  // The library's Tabs, with the panel outside it (the message list) and manual
+  // activation: arrows only move the focus (our handler, synchronous, before
+  // Radix's), a click, Enter or Space opens a tab and fetches its list.
   return (
-    <div
-      className="flex items-stretch gap-1 px-2 border-b border-border overflow-x-auto shrink-0"
-      style={{ scrollbarWidth: 'none' }}
-      role="tablist"
-      aria-label={t('category_tabs')}
-      onKeyDown={handleKeyDown}
+    <Tabs
+      value={activeTabId ?? ''}
+      onValueChange={handleSelect}
+      activationMode="manual"
+      className="shrink-0"
     >
-      {tabs.map((tab) => {
-        const Icon = tab.icon
-          ? iconForName(tab.icon)
-          : undefined;
-        const unread = tabCounts[tab.id] ?? 0;
-        const isActive = tab.id === activeTabId;
-        return (
-          <button
-            key={tab.id}
-            id={categoryTabDomId(panelId, tab.id)}
-            role="tab"
-            aria-selected={isActive}
-            aria-controls={isActive ? panelId : undefined}
-            tabIndex={tab.id === tabStopId ? 0 : -1}
-            onClick={() => handleSelect(tab.id)}
-            className={cn(
-              'relative flex items-center gap-1.5 px-3.5 py-2.5 text-sm whitespace-nowrap select-none',
-              'border-b-2 -mb-px rounded-t-md transition-colors duration-150',
-              'focus-visible:outline-hidden focus-inset',
-              isActive
-                ? 'border-primary text-foreground font-medium'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40',
-            )}
-            style={isActive && tab.color ? { borderBottomColor: tab.color } : undefined}
-          >
-            {Icon && (
-              <Icon
-                className={cn('h-4 w-4 flex-shrink-0', !isActive && 'opacity-70')}
-                style={isActive && tab.color ? { color: tab.color } : undefined}
-              />
-            )}
-            <span>{tab.label}</span>
-            {tab.showUnreadBadge !== false && unread > 0 && (
-              <span
-                className={cn(
-                  'text-xs font-semibold tabular-nums',
-                  isActive ? 'text-foreground' : 'text-muted-foreground',
-                )}
-                title={tShell('folder_unread', { count: unread })}
-              >
-                {unread > 99 ? '99+' : unread}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+      <TabsList
+        ref={stripRef}
+        size="sm"
+        overflow="scroll"
+        aria-label={t('category_tabs')}
+        className="px-2"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+            ? iconForName(tab.icon)
+            : undefined;
+          const unread = tabCounts[tab.id] ?? 0;
+          const isActive = tab.id === activeTabId;
+          // A plugin's tab colour is data: the bar and the icon take it through the library's variables.
+          const tint = isActive && tab.color
+            ? ({ '--xs-ui-tab-bar-c': tab.color, '--xs-tint': tab.color } as CSSProperties)
+            : undefined;
+          return (
+            <TabsTrigger
+              key={tab.id}
+              value={tab.id}
+              id={categoryTabDomId(panelId, tab.id)}
+              tabIndex={tab.id === tabStopId ? 0 : -1}
+              onClick={() => handleSelect(tab.id)}
+              onKeyDown={handleKeyDown}
+              style={tint}
+            >
+              {Icon && (
+                <Icon
+                  className={cn('xs-ic', !isActive && 'opacity-70')}
+                  data-tint={tint ? '' : undefined}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{tab.label}</span>
+              {tab.showUnreadBadge !== false && unread > 0 && (
+                <TabsCount title={tShell('folder_unread', { count: unread })}>
+                  {unread > 99 ? '99+' : unread}
+                </TabsCount>
+              )}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+    </Tabs>
   );
 }
