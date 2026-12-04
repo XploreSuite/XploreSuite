@@ -4,10 +4,14 @@ import { useState, useMemo, useEffect, useId, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
+import { EditorFrame } from '@/components/ui/compose-forms';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Star, Plus, Square, CheckSquare, Braces } from '@/components/icons';
 import { ContextMenu, ContextMenuItem } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
-import { cn } from '@/lib/utils';
 import { validateTemplateName } from '@/lib/template-utils';
 import { BUILT_IN_PLACEHOLDERS } from '@/lib/template-types';
 import type { EmailTemplate } from '@/lib/template-types';
@@ -18,6 +22,8 @@ import { plainTextToComposerBody } from '@/lib/email-composer-utils';
 import { htmlToPlainText } from '@/lib/html-to-text';
 import type { Editor } from '@tiptap/react';
 
+/** The Select's value for "no identity chosen" (a Select item can't have an empty value). */
+const DEFAULT_IDENTITY = '__default';
 
 interface TemplateFormProps {
   template?: EmailTemplate;
@@ -169,26 +175,26 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor={labelFor("name")} className="text-sm font-medium text-foreground">{tSettings('name')}</label>
+        <Label htmlFor={labelFor("name")}>{tSettings('name')}</Label>
         <Input
           id={labelFor("name")}
           value={name}
           onChange={(e) => { setName(e.target.value); setNameError(null); }}
           placeholder={tSettings('name_placeholder')}
-          className={cn('mt-1', nameError && 'border-destructive')}
+          className="mt-1"
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? labelFor("name-error") : undefined}
           autoFocus
         />
         {nameError && (
-          <p id={labelFor("name-error")} className="text-xs text-destructive mt-1">
+          <Text as="p" id={labelFor("name-error")} size="xs" tone="bad" className="mt-1">
             {tSettings(`validation.${nameError}`)}
-          </p>
+          </Text>
         )}
       </div>
 
       <div>
-        <label htmlFor={labelFor("category")} className="text-sm font-medium text-foreground">{tSettings('category')}</label>
+        <Label htmlFor={labelFor("category")}>{tSettings('category')}</Label>
         <Input
           id={labelFor("category")}
           value={category}
@@ -208,7 +214,7 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
 
       <div>
         <div className="flex items-center justify-between">
-          <label htmlFor={labelFor("subject")} className="text-sm font-medium text-foreground">{tSettings('subject')}</label>
+          <Label htmlFor={labelFor("subject")}>{tSettings('subject')}</Label>
           {placeholderButton('subject')}
         </div>
         <Input
@@ -222,11 +228,11 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
 
       <div>
         <div className="flex items-center justify-between">
-          <label htmlFor={isHTML ? undefined : labelFor("body")} className="text-sm font-medium text-foreground">{tSettings('body')}</label>
+          <Label htmlFor={isHTML ? undefined : labelFor("body")}>{tSettings('body')}</Label>
           {placeholderButton('body')}
         </div>
         {isHTML ? (
-          <div className="mt-1 rounded-md border border-border overflow-hidden" data-testid="template-body-editor">
+          <EditorFrame className="mt-1" data-testid="template-body-editor">
             <RichTextEditor
               content={body}
               onChange={setBody}
@@ -234,31 +240,33 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
               ariaLabel={tSettings('body')}
               onEditorReady={(editor) => { editorRef.current = editor; }}
             />
-          </div>
+          </EditorFrame>
         ) : (
-          <textarea
+          <Textarea
             id={labelFor("body")}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={tSettings('body_placeholder')}
             rows={6}
-            className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden resize-y"
+            className="mt-1 w-full resize-y"
           />
         )}
-        <button
+        <Button
           type="button"
+          variant="quiet"
+          size="sm"
+          className="mt-1"
           onClick={toggleHTML}
           aria-pressed={isHTML}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          leadingIcon={isHTML ? <CheckSquare className="xs-ic" aria-hidden /> : <Square className="xs-ic" aria-hidden />}
         >
-          {isHTML ? <CheckSquare className={cn('w-4 h-4')}></CheckSquare> : <Square className={cn('w-4 h-4')}></Square>}
           HTML
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label htmlFor={labelFor("to")} className="text-sm font-medium text-foreground">{tComposer('to')}</label>
+          <Label htmlFor={labelFor("to")}>{tComposer('to')}</Label>
           <Input
             id={labelFor("to")}
             value={toRecipients}
@@ -268,7 +276,7 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
           />
         </div>
         <div>
-          <label htmlFor={labelFor("cc")} className="text-sm font-medium text-foreground">{tComposer('cc')}</label>
+          <Label htmlFor={labelFor("cc")}>{tComposer('cc')}</Label>
           <Input
             id={labelFor("cc")}
             value={ccRecipients}
@@ -278,7 +286,7 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
           />
         </div>
         <div>
-          <label htmlFor={labelFor("bcc")} className="text-sm font-medium text-foreground">{tComposer('bcc')}</label>
+          <Label htmlFor={labelFor("bcc")}>{tComposer('bcc')}</Label>
           <Input
             id={labelFor("bcc")}
             value={bccRecipients}
@@ -291,33 +299,37 @@ export function TemplateForm({ template, initialData, onSave, onCancel, shared =
 
       {!shared && identities.length > 1 && (
         <div>
-          <label htmlFor={labelFor("identity")} className="text-sm font-medium text-foreground">{tSettings('identity')}</label>
-          <select
-            id={labelFor("identity")}
-            value={identityId}
-            onChange={(e) => setIdentityId(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm rounded-md bg-background border border-border text-foreground focus:outline-hidden"
+          <Label htmlFor={labelFor("identity")}>{tSettings('identity')}</Label>
+          <Select
+            value={identityId || DEFAULT_IDENTITY}
+            onValueChange={(v) => setIdentityId(v === DEFAULT_IDENTITY ? '' : v)}
           >
-            <option value="">{tSettings('default_identity')}</option>
-            {identities.map((id) => (
-              <option key={id.id} value={id.id} dir="ltr">
-                {id.name ? `${id.name} <${id.email}>` : id.email}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={labelFor("identity")} className="mt-1 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={DEFAULT_IDENTITY}>{tSettings('default_identity')}</SelectItem>
+              {identities.map((id) => (
+                <SelectItem key={id.id} value={id.id} dir="ltr">
+                  {id.name ? `${id.name} <${id.email}>` : id.email}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
 
       <div className="flex items-center justify-between pt-2">
         {shared ? <span /> : (
-          <button
+          <Button
             type="button"
+            variant="quiet"
+            size="sm"
             onClick={() => setIsFavorite(!isFavorite)}
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            leadingIcon={<Star className="xs-ic" data-tone={isFavorite ? 'warn' : undefined} data-fill={isFavorite ? '' : undefined} aria-hidden />}
           >
-            <Star className={cn('w-4 h-4', isFavorite && 'fill-warning text-warning')} />
             {tSettings('favorite')}
-          </button>
+          </Button>
         )}
 
         <div className="flex gap-2">
