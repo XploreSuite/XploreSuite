@@ -61,6 +61,10 @@
  * and on the top bar / app rail their own (set --focus-ring-color where the surface changes). */
 .xs-scope, .xs-root { --focus-ring-color: var(--xs-c-focus); }
 
+/* Right-to-left: the selection bar (rows, tree, side nav) sits on the inline-start edge, so it moves to
+ * the right. Zero specificity: every rtl element takes the mirrored value of its nearest theme. */
+:where(:dir(rtl)) { --xs-ui-sel-mark: var(--xs-ui-sel-mark-rtl, none); }
+
 /* The keyboard focus ring shared by every interactive part (2px focus colour, 2px offset) */
 .xs-focus:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 

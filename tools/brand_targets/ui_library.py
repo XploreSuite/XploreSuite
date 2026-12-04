@@ -15,6 +15,8 @@ Generated (never edit by hand):
 The component CSS (web/components/ui/styles/*.css) reads only --xs-* tokens.
 """
 
+import re
+
 W = "web/components/ui/styles/tokens.generated.css"
 
 APP_KEYS = ("appSaffron", "appSaffronTint", "appGreen", "appGreenTint", "appIndigo", "appIndigoTint",
@@ -50,6 +52,9 @@ def css(ctx):
     for t in th.list:
         tid = t["id"]
         comp = {f"--xs-ui-{k}": v for k, v in t.get("components", {}).items()}
+        if "--xs-ui-sel-mark" in comp:
+            # the selection bar mirrored for right-to-left (base.css swaps it in under :dir(rtl))
+            comp["--xs-ui-sel-mark-rtl"] = re.sub(r"^inset (\d)", r"inset -\1", comp["--xs-ui-sel-mark"])
         light = th.colors(t, "light")
         for key in OPTIONAL_COLOURS:
             if key not in light:
