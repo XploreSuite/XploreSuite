@@ -6,7 +6,6 @@ import {
   CheckSquare,
   FolderInput,
   FolderX,
-  Loader2,
   Mail,
   MailOpen,
   MoreVertical,
@@ -40,7 +39,10 @@ import { resolveMoveOwnerAccountId } from "@/lib/move-targets";
 import { MoveFolderList, moveMenuIsEmpty, useMoveMenu } from "@/components/email/move-target-list";
 import { useChooseMoveFolder } from "@/components/email/move-to-dialog";
 import { getEmailTagIds } from "@/lib/thread-utils";
-import { cn } from "@/lib/utils";
+import { ToolbarButton } from "@/components/ui/toolbar";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { useUnreadFirstSection } from "@/hooks/use-unread-first-section";
 import { useTimeoutWhileMounted } from "@/hooks/use-timeout-while-mounted";
@@ -64,37 +66,43 @@ interface MvListToolbarProps {
   disabled?: boolean;
 }
 
-function ToolbarButton({
+/** One verb of the list toolbar: a round muted icon button, a spinner while it runs. */
+function ListToolbarAction({
   icon: Icon,
   label,
   onClick,
   disabled,
   busy,
-  className,
+  danger,
 }: {
   icon: typeof Archive;
   label: string;
   onClick: () => void;
   disabled?: boolean;
   busy?: boolean;
-  className?: string;
+  /** Turns red on hover (Delete). */
+  danger?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <ToolbarButton
+      size="icon-lg"
+      label={label}
       onClick={onClick}
       disabled={disabled}
-      title={label}
-      aria-label={label}
-      className={cn(
-        "grid place-items-center w-10 h-10 rounded-full transition-colors shrink-0",
-        "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
-        disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
-        className
-      )}
+      aria-busy={busy || undefined}
+      tone={danger ? "danger" : undefined}
     >
-      {busy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Icon className="w-[18px] h-[18px]" />}
-    </button>
+      {busy ? <Spinner size="sm" tone="current" /> : <Icon className="xs-ic" aria-hidden="true" />}
+    </ToolbarButton>
+  );
+}
+
+/** The thin rule between groups of verbs. */
+function ToolbarDivider() {
+  return (
+    <div className="flex h-6 mx-1 shrink-0">
+      <Separator orientation="vertical" />
+    </div>
   );
 }
 
@@ -362,34 +370,28 @@ export function MvListToolbar({
     // 5px in, so select-all's box sits over the rows' boxes: a row draws its
     // 18px box 16px in (12px row padding + 4px), centred at 25px (#1473).
     <div className="flex items-center gap-1 h-12 ps-[5px] pe-2 shrink-0">
-      <button
-        type="button"
+      <ToolbarButton
+        size="icon-lg"
         role="checkbox"
         aria-checked={allSelected ? true : hasSelection ? "mixed" : false}
         onClick={handleSelectAllToggle}
         disabled={disabled}
-        title={
+        label={
           hasSelection
             ? allSelected
               ? tBatch("clear_selection")
               : tBatch("select_all")
             : tBatch("select")
         }
-        className={cn(
-          "grid place-items-center w-10 h-10 rounded-full transition-colors shrink-0",
-          "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
-          hasSelection && "text-primary",
-          disabled && "opacity-50 cursor-not-allowed hover:bg-transparent"
-        )}
       >
         {hasSelection ? (
-          <CheckSquare className="w-[18px] h-[18px]" />
+          <CheckSquare className="xs-ic" data-tone="primary" aria-hidden="true" />
         ) : (
-          <Square className="w-[18px] h-[18px]" />
+          <Square className="xs-ic" aria-hidden="true" />
         )}
-      </button>
+      </ToolbarButton>
 
-      <ToolbarButton
+      <ListToolbarAction
         icon={RefreshCw}
         label={tCommon("refresh")}
         onClick={onRefresh}
@@ -398,22 +400,16 @@ export function MvListToolbar({
       />
 
       <div className="relative shrink-0">
-        <button
-          type="button"
+        <ToolbarButton
+          size="icon-lg"
           {...toggleFrom(overflowMenu)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          title={tViewer("more_actions")}
-          aria-label={tViewer("more_actions")}
-          className={cn(
-            "grid place-items-center w-10 h-10 rounded-full transition-colors",
-            menuOpen
-              ? "bg-foreground/10 text-foreground"
-              : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-          )}
+          active={menuOpen}
+          label={tViewer("more_actions")}
         >
-          <MoreVertical className="w-[18px] h-[18px]" />
-        </button>
+          <MoreVertical className="xs-ic" aria-hidden="true" />
+        </ToolbarButton>
         <ContextMenu ref={overflowMenu.menuRef} isOpen={menuOpen} position={overflowMenu.contextMenu.position} onClose={closeMenu}>
           <div className="min-w-56" data-mv-overflow-menu="">
             <MailGroupByDateItem onPicked={closeMenu} />
@@ -459,9 +455,9 @@ export function MvListToolbar({
 
       {hasSelection && !disabled && (
         <>
-          <div className="w-px h-6 bg-border mx-1 shrink-0" />
+          <ToolbarDivider />
           {archiveActionEnabled && (
-            <ToolbarButton
+            <ListToolbarAction
               icon={Archive}
               label={tMenu("archive")}
               onClick={() => run(async () => (
@@ -481,7 +477,7 @@ export function MvListToolbar({
             />
           )}
           {spamApplicable && (
-            <ToolbarButton
+            <ListToolbarAction
               icon={isInJunk ? ShieldCheck : ShieldAlert}
               label={isInJunk ? tMenu("not_spam") : tMenu("mark_as_spam")}
               onClick={handleSpam}
@@ -489,7 +485,7 @@ export function MvListToolbar({
             />
           )}
           {phishing.available && (
-            <ToolbarButton
+            <ListToolbarAction
               icon={Fish}
               label={tPhishing("action")}
               onClick={phishing.report}
@@ -497,65 +493,58 @@ export function MvListToolbar({
             />
           )}
           {selectionCanLeaveFolder && (
-            <ToolbarButton
+            <ListToolbarAction
               icon={FolderX}
               label={tMenu("remove_from_folder")}
               onClick={() => run(() => removeFromFolder(resolveSelectedEmails(useEmailStore.getState())))}
               disabled={isProcessing}
             />
           )}
-          <ToolbarButton
+          <ListToolbarAction
             icon={Trash2}
             label={tBatch("delete")}
             onClick={handleDelete}
             disabled={isProcessing}
-            className="hover:text-destructive"
+            danger
           />
           {/* Gmail's order: what to do with it, how it reads, where it goes. */}
-          <div className="w-px h-6 bg-border mx-1 shrink-0" />
-          <ToolbarButton
+          <ToolbarDivider />
+          <ListToolbarAction
             icon={MailOpen}
             label={tBatch("mark_read")}
             onClick={() => run(async () => { if (client) await markSelectionRead(client, true); })}
             disabled={isProcessing}
           />
-          <ToolbarButton
+          <ListToolbarAction
             icon={Mail}
             label={tBatch("mark_unread")}
             onClick={() => run(async () => { if (client) await markSelectionRead(client, false); })}
             disabled={isProcessing}
           />
-          <div className="w-px h-6 bg-border mx-1 shrink-0" />
+          <ToolbarDivider />
           {moveUnavailable && (
-            <button
-              type="button"
+            <ToolbarButton
+              size="icon-lg"
               disabled
               title={moveUnavailable}
-              aria-label={`${tMenu("move_to")}. ${moveUnavailable}`}
+              label={`${tMenu("move_to")}. ${moveUnavailable}`}
               data-mv-move-unavailable=""
-              className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground opacity-50 shrink-0"
             >
-              <FolderInput className="w-[18px] h-[18px]" />
-            </button>
+              <FolderInput className="xs-ic" aria-hidden="true" />
+            </ToolbarButton>
           )}
           {!moveMenuIsEmpty(moveModel) && (
             <div className="relative shrink-0">
-              <button
-                type="button"
+              <ToolbarButton
+                size="icon-lg"
                 {...toggleFrom(moveMenu)}
                 aria-haspopup="menu"
                 aria-expanded={moveOpen}
-                title={tMenu("move_to")}
-                aria-label={tMenu("move_to")}
-                className={cn(
-                  "grid place-items-center w-10 h-10 rounded-full transition-colors",
-                  moveOpen
-                    ? "bg-foreground/10 text-foreground"
-                    : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-                )}
+                active={moveOpen}
+                label={tMenu("move_to")}
               >
-                <FolderInput className="w-[18px] h-[18px]" />
-              </button>
+                <FolderInput className="xs-ic" aria-hidden="true" />
+              </ToolbarButton>
               <ContextMenu ref={moveMenu.menuRef} isOpen={moveOpen} position={moveMenu.contextMenu.position} onClose={closeMove}>
                 <div className="min-w-64" data-mv-move-menu="">
                   <ContextMenuHeader>{tMenu("move_to")}</ContextMenuHeader>
@@ -582,22 +571,16 @@ export function MvListToolbar({
             </div>
           )}
           <div className="relative shrink-0">
-            <button
-              type="button"
+            <ToolbarButton
+              size="icon-lg"
               {...toggleFrom(tagMenu)}
               aria-haspopup="menu"
               aria-expanded={tagOpen}
-              title={tMenu("tag")}
-              aria-label={tMenu("tag")}
-              className={cn(
-                "grid place-items-center w-10 h-10 rounded-full transition-colors",
-                tagOpen
-                  ? "bg-foreground/10 text-foreground"
-                  : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-              )}
+              active={tagOpen}
+              label={tMenu("tag")}
             >
-              <Tag className="w-[18px] h-[18px]" />
-            </button>
+              <Tag className="xs-ic" aria-hidden="true" />
+            </ToolbarButton>
             <ContextMenu ref={tagMenu.menuRef} isOpen={tagOpen} position={tagMenu.contextMenu.position} onClose={closeTag}>
               <div className="w-64">
                 <TagPicker selectedIds={appliedTags} partialIds={partialTags} onToggle={handleToggleTag} scope={commonTagScope(selectedEmails)} />
@@ -611,20 +594,20 @@ export function MvListToolbar({
             compact
             className="shrink-0"
           />
-          <span className="ms-2 text-sm text-muted-foreground truncate">
+          <Text size="sm" tone="muted" truncate className="ms-2">
             {tBatch("selected_messages", { count: selectionCount })}
-          </span>
+          </Text>
         </>
       )}
 
       <div className="flex-1 min-w-0" />
 
       {loadedCount > 0 && !sectioned && (
-        <span className="text-xs text-muted-foreground tabular-nums pe-2 shrink-0">
+        <Text size="xs" tone="muted" numeric className="pe-2 shrink-0">
           {/* The range readout. The list grows as it scrolls rather than
               paging, so there are no previous/next arrows to go with it. */}
           {t("conversations_range", { from: 1, to: loadedCount, total: displayedTotal })}
-        </span>
+        </Text>
       )}
 
       <ConfirmDialog {...confirmDialogProps} />
