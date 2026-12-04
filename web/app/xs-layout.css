@@ -1,82 +1,45 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite: the theme's layout flags (data-xs-* on <html>, set by the theme runtime and the
- * pre-paint script; contract in components/ui/theme/themes.generated.ts) applied to the web
- * app's own chrome. Values are theme tokens only. The top bar takes its colours from the
- * --xs-c-top-* tokens in the shared shell, so "inverse" (Crisp Grid) and "brand" (Bold Navy)
- * need nothing here.
+ * XploreSuite: the web app's own chrome on the theme tokens. The top bar takes its colours from the
+ * --xs-c-top-* tokens in the shared shell (brand/shell/xs-shell.css).
  *
- * App rail (components/layout/navigation-rail.tsx, desktop):
- *   every theme       rail and item colours from --xs-c-rail-*
- *   data-xs-rail-bar  on: a bar at the start edge marks the active app
- *   data-xs-app-tiles colour: each app's icon on a tile in its own colour (--xs-c-app-*)
- *   data-xs-rail      labelled: the collapsed rail shows each app's name under its icon */
+ * App rail (components/layout/navigation-rail.tsx, desktop): its items are the component library's
+ * app rail items (components/ui/styles/shell.css .xs-app: rail colours, the current app's fill or
+ * bar, colour tiles in Friendly Rounded only, labels under or beside the icon per theme; one app
+ * icon set, components/ui/app-icons.tsx). The colour-tile, active-bar and label rules that used to
+ * live here are retired: the library draws all of it from the tokens. Here only the column the
+ * apps put the rail in (a w-14 bg-secondary div in each app) takes the rail's width and colours. */
+:root[data-xs-theme] :has(> [data-xs-rail-root][data-collapsed]) {
+  width: var(--xs-rail-w);
+  background: var(--xs-c-rail-bg);
+  border-inline-end-color: var(--xs-c-rail-border) !important;
+  transition: width var(--xs-dur-slow) var(--xs-ease-standard);
+}
+@media (min-width: 640px) and (max-width: 999px) {
+  :root[data-xs-theme] :has(> [data-xs-rail-root][data-collapsed]) { width: var(--xs-ui-rail-w-mid); }
+}
 :root[data-xs-theme] [data-xs-rail-root] {
   background: var(--xs-c-rail-bg);
   color: var(--xs-c-rail-fg);
 }
-:root[data-xs-theme] [data-xs-rail-item] {
-  color: var(--xs-c-rail-fg);
+/* the rail's own columns: the apps (padding from the theme) and the footer group */
+:root[data-xs-theme] [data-xs-rail-root][data-collapsed] > nav {
+  align-items: stretch;
+  gap: 4px;
+  padding: var(--xs-rail-pad);
 }
-:root[data-xs-theme] [data-xs-rail-item]:hover {
-  background: var(--xs-c-rail-hover);
-  color: var(--xs-c-rail-fg);
-}
-:root[data-xs-theme] [data-xs-rail-item][data-active],
-:root[data-xs-theme] [data-xs-rail-item][data-active] svg {
-  background: var(--xs-c-rail-act-bg);
-  color: var(--xs-c-rail-act-fg);
-}
-:root[data-xs-theme] [data-xs-rail-item][data-active] svg { background: transparent; }
-:root[data-xs-theme] [data-xs-rail-item]:focus-visible {
-  outline: 2px solid var(--xs-c-rail-focus);
-  outline-offset: 2px;
-}
+:root[data-xs-theme] [data-xs-rail-root][data-collapsed] > div:last-child > .xs-app { width: calc(100% - 8px); }
 
-:root[data-xs-rail-bar="on"] [data-xs-rail-item][data-active]::before {
-  content: "";
-  position: absolute;
-  inset-block: 20%;
-  /* at the edge of the nav column: one Tailwind spacing step out (its px-1), not the shell's
-     --xs-rail-pad-c, which is a two-value padding shorthand ("8px 0") and made this calc() invalid,
-     leaving the bar at its static position across the icon */
-  inset-inline-start: calc(-1 * var(--spacing, 0.25rem));
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--xs-c-rail-bar);
+/* the expanded rail (wide sidebar): every theme puts the name beside the icon */
+:root[data-xs-theme] [data-xs-rail-root]:not([data-collapsed]) .xs-app {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
 }
-:root[data-xs-rail-bar="on"][dir="rtl"] [data-xs-rail-item][data-active]::before { border-radius: 3px 0 0 3px; }
-
-/* colour tiles: [data-xs-theme] too, so a tile keeps its colour on the active app over the
-   active-item rules above (the same specificity, later in the file); without it the active
-   app's tile turned transparent, leaving its white icon on the page colour (Friendly Rounded) */
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item] svg {
-  box-sizing: content-box;
-  padding: 3px;
-  border-radius: var(--xs-r-control);
-  color: var(--xs-c-app-on);
-  background: var(--xs-c-app-indigo);
-}
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="calendar"] svg { background: var(--xs-c-app-red); }
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="contacts"] svg { background: var(--xs-c-app-green); }
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="files"] svg,
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-xs-app="tasks"] svg { background: var(--xs-c-app-saffron); }
-:root[data-xs-theme][data-xs-app-tiles="colour"] [data-xs-rail-item][data-active] svg { color: var(--xs-c-app-on); }
-
-:root[data-xs-rail="labelled"] [data-xs-rail-root][data-collapsed] [data-xs-rail-item] {
-  /* the whole column, not the icon-only w-10: at 40px "Calendar" and "Contacts" were cut */
-  width: 100%;
-  flex-direction: column;
-  gap: 2px;
-  height: auto;
-  min-height: 2.75rem;
-  padding-block: 4px;
-}
-:root[data-xs-rail="labelled"] [data-xs-rail-root][data-collapsed] [data-xs-rail-label] {
+:root[data-xs-theme] [data-xs-rail-root]:not([data-collapsed]) .xs-app-lbl {
   display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--xs-text-1);
-  line-height: 1.2;
+  font-size: var(--xs-fs);
+  font-weight: 500;
 }
+:root[data-xs-theme] [data-xs-rail-root]:not([data-collapsed]) .xs-app[aria-current] .xs-app-lbl { font-weight: 600; }

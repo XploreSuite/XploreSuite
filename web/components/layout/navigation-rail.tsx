@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Mail, CalendarEvent, ListTodo, Users, Folder, Settings, Keyboard, Plus, Shield, LogOut, Check, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
+import { Mail, CalendarEvent, ListTodo, Users, Folder, Keyboard, Plus, LogOut, Check, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
 import { openAccessibilityPanel } from "@/components/accessibility/accessibility-quick-panel";
 import { AccountSwitcher } from "./account-switcher";
 import { iconForName } from "@/components/icons";
@@ -39,6 +39,7 @@ import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
 import { writeRailHints, type RailHint } from "@/lib/boot-skeleton/hints";
 import { usePrefetchAfterStart } from "@/hooks/use-prefetch-after-start";
 import { savePendingMailto } from "@/lib/protocol-handlers/session";
+import { APP_FAMILY, AppIcon, type AppId } from "@/components/ui/app-icons";
 import { appBadgeMark, useSidebarAppFramesStore } from "@/stores/sidebar-app-frames-store";
 
 /** The built-in apps and Settings, as the rail and its host name them. */
@@ -442,7 +443,6 @@ export function NavigationRail({
         >
         {visibleItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
-          const Icon = item.icon;
           return (
             <Link
               prefetch={prefetchLinks}
@@ -464,7 +464,7 @@ export function NavigationRail({
                 "relative",
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
-                <Icon className="w-5 h-5" />
+                <AppIcon app={item.id as AppId} size="lg" />
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
                   <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-destructive" />
                 ) : (
@@ -574,7 +574,7 @@ export function NavigationRail({
             aria-current={adminActive ? "page" : undefined}
           >
             <span className="relative">
-              <Shield className="w-5 h-5" />
+              <AppIcon app="admin" size="lg" />
               {adminActive && !mountainView && (
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
               )}
@@ -611,7 +611,7 @@ export function NavigationRail({
           aria-current={isSettingsActive ? "page" : undefined}
         >
           <div className="relative">
-            <Settings className="w-5 h-5" />
+            <AppIcon app="settings" size="lg" />
             {isSettingsActive && (
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
             )}
@@ -705,7 +705,6 @@ export function NavigationRail({
         )}
         {visibleItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
-          const Icon = item.icon;
           return (
             <Link
               prefetch={prefetchLinks}
@@ -713,42 +712,28 @@ export function NavigationRail({
               href={item.href}
               onClick={handleNavClick(item.id as RailItemId)}
               data-tour={`nav-${item.id}`}
-              // XploreSuite: the theme's rail look (app/xs-layout.css: colours, active bar, colour tiles, labels).
+              // XploreSuite: the component library's app rail item (components/ui/styles/shell.css .xs-app:
+              // the theme's colours, active fill or bar, colour tiles, labels; one app icon set).
               data-xs-rail-item=""
               data-xs-app={item.id}
               data-active={isActive ? "" : undefined}
-              className={cn(
-                "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
-                collapsed
-                  ? "justify-center w-10 h-10"
-                  : "px-2.5 text-sm",
-                "tap:min-h-[44px]",
-                isActive
-                  ? "bg-primary/10 text-primary font-medium"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
+              data-family={APP_FAMILY[item.id as AppId]}
+              className="xs-app"
               aria-current={isActive ? "page" : undefined}
               aria-label={itemName(item)}
               title={collapsed ? t(item.labelKey) : undefined}
-              style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
-              <Icon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
-              {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
-              {/* XploreSuite: a labelled rail theme (data-xs-rail="labelled") shows this under the icon. */}
-              {collapsed && <span data-xs-rail-label="" aria-hidden="true" className="hidden">{t(item.labelKey)}</span>}
-              {badgeShown(item) && (unreadCountStyle === 'dot' ? (
-                <span aria-hidden="true" data-testid="rail-unread-dot" className={cn(
-                  "absolute w-2.5 h-2.5 rounded-full bg-destructive",
-                  collapsed ? "top-1 end-1" : "end-2.5"
-                )} />
-              ) : (
-                <span aria-hidden="true" className={cn(
-                  "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1",
-                  collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
-                )}>
-                  {item.badge! > 99 ? "99+" : item.badge}
-                </span>
-              ))}
+              <span className="xs-app-ic">
+                <AppIcon app={item.id as AppId} />
+                {badgeShown(item) && (unreadCountStyle === 'dot' ? (
+                  <span aria-hidden="true" data-testid="rail-unread-dot" className="xs-app-badge" data-dot="" />
+                ) : (
+                  <span aria-hidden="true" className="xs-app-badge">
+                    {item.badge! > 99 ? "99+" : item.badge}
+                  </span>
+                ))}
+              </span>
+              <span data-xs-rail-label="" aria-hidden="true" className="xs-app-lbl">{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -764,23 +749,13 @@ export function NavigationRail({
               href={pluginPageHref(page)}
               onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
               data-plugin-page-link={`${page.pluginId}/${page.id}`}
-              className={cn(
-                "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
-                collapsed
-                  ? "justify-center w-10 h-10"
-                  : "px-2.5 text-sm",
-                "tap:min-h-[44px]",
-                isActive
-                  ? "bg-primary/10 text-primary font-medium"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
+              className="xs-app"
               aria-current={isActive ? "page" : undefined}
               aria-label={collapsed ? page.title : undefined}
               title={collapsed ? `${page.title} (${page.pluginName})` : page.pluginName}
-              style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
-              <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
-              {!collapsed && <span className="truncate">{page.title}</span>}
+              <span className="xs-app-ic"><PageIcon className="xs-ic" aria-hidden /></span>
+              <span className="xs-app-lbl" aria-hidden={collapsed ? true : undefined}>{page.title}</span>
             </Link>
           );
         })}
@@ -809,39 +784,26 @@ export function NavigationRail({
                   onInlineApp?.(app.id, app.url, app.name);
                 }
               }}
-              className={cn(
-                "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
-                collapsed
-                  ? "justify-center w-10 h-10"
-                  : "px-2.5 text-sm",
-                "tap:min-h-[44px]",
-                isActive
-                  ? "bg-primary/10 text-primary font-medium"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
+              className="xs-app"
+              aria-current={isActive ? "page" : undefined}
               title={collapsed ? app.name : undefined}
               aria-label={appName(app)}
-              style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
-              <SidebarAppIcon app={app} className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
-              {!collapsed && <span className="truncate">{app.name}</span>}
-              {(() => {
-                const mark = appMark(app.id);
-                if (!mark) return null;
-                return unreadCountStyle === 'dot' || 'dot' in mark ? (
-                  <span aria-hidden="true" data-testid="rail-app-dot" className={cn(
-                    "absolute w-2.5 h-2.5 rounded-full bg-destructive",
-                    collapsed ? "top-1 end-1" : "end-2.5"
-                  )} />
-                ) : (
-                  <span aria-hidden="true" data-testid="rail-app-count" className={cn(
-                    "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1",
-                    collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
-                  )}>
-                    {mark.number > 99 ? "99+" : mark.number}
-                  </span>
-                );
-              })()}
+              <span className="xs-app-ic">
+                <SidebarAppIcon app={app} className="xs-ic" />
+                {(() => {
+                  const mark = appMark(app.id);
+                  if (!mark) return null;
+                  return unreadCountStyle === 'dot' || 'dot' in mark ? (
+                    <span aria-hidden="true" data-testid="rail-app-dot" className="xs-app-badge" data-dot="" />
+                  ) : (
+                    <span aria-hidden="true" data-testid="rail-app-count" className="xs-app-badge">
+                      {mark.number > 99 ? "99+" : mark.number}
+                    </span>
+                  );
+                })()}
+              </span>
+              <span className="xs-app-lbl" aria-hidden="true">{app.name}</span>
             </button>
           );
         })}
@@ -874,24 +836,18 @@ export function NavigationRail({
         {(isStalwartAdmin || adminActive) && (
           <a
             href={`${getPathPrefix()}/admin`}
-            className={cn(
-              "flex items-center justify-center w-10 h-10 rounded-md transition-colors relative",
-              adminActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-            )}
+            className="xs-app"
+            data-xs-app="admin"
+            data-family={APP_FAMILY.admin}
             title={t("admin") || "Admin"}
-            aria-label={updateLabel ? `${t("admin") || "Admin"}, ${updateLabel}` : undefined}
+            aria-label={updateLabel ? `${t("admin") || "Admin"}, ${updateLabel}` : (t("admin") || "Admin")}
             aria-current={adminActive ? "page" : undefined}
           >
-            <Shield className="w-[18px] h-[18px]" />
-            {hasUpdate && (
-              <span
-                className={cn(
-                  "absolute top-2 end-2 w-2 h-2 rounded-full ring-2 ring-background",
-                  updateImportant ? "bg-destructive" : "bg-warning",
-                )}
-                aria-hidden="true"
-              />
-            )}
+            <span className="xs-app-ic">
+              <AppIcon app="admin" />
+              {hasUpdate && <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />}
+            </span>
+            <span className="xs-app-lbl" aria-hidden="true">{t("admin") || "Admin"}</span>
           </a>
         )}
 
@@ -917,16 +873,15 @@ export function NavigationRail({
           href="/settings"
           onClick={handleNavClick('settings')}
           data-tour="nav-settings"
-          className={cn(
-            "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
-            isSettingsActive
-              ? "bg-primary/10 text-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
+          className="xs-app"
+          data-xs-app="settings"
+          data-family={APP_FAMILY.settings}
           title={t("settings")}
+          aria-label={t("settings")}
           aria-current={isSettingsActive ? "page" : undefined}
         >
-          <Settings className="w-[18px] h-[18px]" />
+          <span className="xs-app-ic"><AppIcon app="settings" /></span>
+          <span className="xs-app-lbl" aria-hidden="true">{t("settings")}</span>
         </Link>
 
         <div className="w-8 border-t" style={{ borderColor: 'var(--color-border)' }} />
