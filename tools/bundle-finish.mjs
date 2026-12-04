@@ -3,7 +3,8 @@
 // Finish a staged application bundle (a folder about to be zipped) for fast, safe caching:
 //
 //   node tools/bundle-finish.mjs <staged dir> [--hash] [--keep <relpath>]... [--preload <index.html>]
-//                                             [--precompress [--codings br,gz] [--quality 11]] [--report <file.json>]
+//                                             [--precompress [--codings br,gz] [--quality 11] [--br-only-over <bytes>]]
+//                                             [--report <file.json>]
 //
 //   --hash        Content-address the scripts, styles and WebAssembly modules: `name.js` becomes
 //                 `name.<16 hex>.js` (SHA-256 of the final bytes), and every quoted reference to it in
@@ -19,10 +20,15 @@
 //                 compressible file of at least 1 KiB, when that saves at least 5 percent. The server sends
 //                 them with Content-Encoding to a browser that accepts the encoding. --codings br ships brotli only
 //                 (every current browser accepts it on HTTPS and localhost); --quality sets brotli's quality.
+//   --br-only-over N  A compressible file larger than N bytes ships as `f.br` only: no `f.gz`, and `f` itself
+//                 is moved out of the bundle into `<staged dir>.raw/`. The server restores `f` and `f.gz` from
+//                 `f.br` when it unpacks the bundle (server/crates/common/src/manager/application.rs
+//                 restore_brotli_only), so clients without brotli are still served, and the zip carries one
+//                 copy of each large file instead of three. HTML pages always keep their own copy.
 //
 // Nothing is deleted: renamed files are moved within the staged folder (a fresh copy made by the caller).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, renameSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, relative, sep, posix, dirname, basename, extname } from 'node:path';
 import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
 
@@ -39,8 +45,10 @@ const preloadPages = values('--preload');
 const reportPath = values('--report')[0];
 const codings = new Set((values('--codings')[0] ?? 'br,gz').split(',').map((c) => c.trim()));
 const quality = Number(values('--quality')[0] ?? 11);
-if (![...codings].every((c) => c === 'br' || c === 'gz') || !(quality >= 1 && quality <= 11)) {
-  console.error('bundle-finish: --codings takes br and/or gz, --quality 1..11');
+const brOnlyOver = values('--br-only-over').length ? Number(values('--br-only-over')[0]) : Infinity;
+if (![...codings].every((c) => c === 'br' || c === 'gz') || !(quality >= 1 && quality <= 11) || !(brOnlyOver >= 1024)
+    || (brOnlyOver !== Infinity && !codings.has('br'))) {
+  console.error('bundle-finish: --codings takes br and/or gz, --quality 1..11, --br-only-over at least 1024 (and needs br)');
   process.exit(2);
 }
 
@@ -162,7 +170,7 @@ for (const page of preloadPages) {
 
 // ---- precompression ----------------------------------------------------------------------------
 if (flag('--precompress')) {
-  let raw = 0, br = 0, gz = 0;
+  let raw = 0, br = 0, gz = 0, brOnlyCount = 0, brOnlyRaw = 0;
   for (const f of files) {
     if (!COMPRESSIBLE.has(extname(f))) continue;
     const data = readFileSync(join(root, f));
@@ -175,16 +183,27 @@ if (flag('--precompress')) {
         [constants.BROTLI_PARAM_MODE]: TEXT.has(extname(f)) ? constants.BROTLI_MODE_TEXT : constants.BROTLI_MODE_GENERIC,
       },
     });
-    const g = !codings.has('gz') ? data : gzipSync(data, { level: 9 });
     const worth = (c) => c.length <= data.length * 0.95;
+    // Large files ship brotli only; the server restores the plain file and a gzip copy from it.
+    const brOnly = data.length > brOnlyOver && extname(f) !== '.html' && worth(b);
+    const g = !codings.has('gz') || brOnly ? data : gzipSync(data, { level: 9 });
     if (worth(b)) writeFileSync(join(root, f + '.br'), b);
     if (worth(g)) writeFileSync(join(root, f + '.gz'), g);
+    if (brOnly) {
+      const away = join(`${root}.raw`, f);
+      mkdirSync(dirname(away), { recursive: true });
+      renameSync(join(root, f), away);
+      brOnlyCount++; brOnlyRaw += data.length;
+    }
     if (worth(b) || worth(g)) {
       raw += data.length; br += worth(b) ? b.length : data.length; gz += worth(g) ? g.length : data.length;
-      report.compressed.push({ file: f, raw: data.length, br: worth(b) ? b.length : null, gz: worth(g) ? g.length : null });
+      report.compressed.push({ file: f, raw: data.length, br: worth(b) ? b.length : null, gz: worth(g) ? g.length : null,
+        // For a brotli-only file, what the server's own gzip copy (level 6) will weigh, for the size budgets.
+        ...(brOnly ? { stored: 'br', gzServed: codings.has('gz') ? gzipSync(data, { level: 6 }).length : null } : {}) });
     }
   }
   console.log(`bundle-finish: precompressed ${report.compressed.length} files: ${raw} -> br ${br}, gz ${gz} bytes`);
+  if (brOnlyCount) console.log(`bundle-finish: ${brOnlyCount} files over ${brOnlyOver} bytes (${brOnlyRaw} bytes) ship as .br only`);
 }
 
 if (reportPath) writeFileSync(reportPath, JSON.stringify(report, null, 1) + '\n');

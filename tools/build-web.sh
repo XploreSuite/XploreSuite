@@ -112,7 +112,7 @@ unzip -p "$ZIP" xploresuite-app.json >/dev/null || { echo "zip has no xploresuit
 WSTAGE="$OUT/web-stage/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$WSTAGE"
 unzip -q "$ZIP" -d "$WSTAGE"
-"$NODE_BIN/node" "$ROOT/tools/bundle-finish.mjs" "$WSTAGE" --precompress --codings br --report "$OUT/web-bundle-finish.json"
+"$NODE_BIN/node" "$ROOT/tools/bundle-finish.mjs" "$WSTAGE" --precompress --codings br --br-only-over 1048576 --report "$OUT/web-bundle-finish.json"
 (cd "$WSTAGE" && zip -q -9 -r -n .br:.png:.jpg:.woff2:.mp3:.pdf:.xlsx "$OUT/xploresuite-web.zip.new" .)
 "$ROOT/tools/add-notices-to-bundle.sh" "$OUT/xploresuite-web.zip.new"
 mv -f "$OUT/xploresuite-web.zip.new" "$OUT/xploresuite-web.zip"

@@ -7,7 +7,8 @@
 # Before zipping, tools/stage-office-resources.py stages the sounds and fonts the
 # app fetches on demand into www/assets/resources/ (no third-party fetch); after,
 # tools/add-notices-to-bundle.sh adds LICENSE, NOTICE and THIRD_PARTY_LICENSES.
-# The server's limit is 100 MiB for the fetched (compressed) zip.
+# Size: tests/size-budgets.json (office_zip) is the gate. The server's 100 MiB MAX_APP_SIZE applies only to a
+# bundle installed from a URL; the bundles embedded in the binary are not fetched and have no such limit.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -84,9 +85,10 @@ TOPS="index.html license.md pkg assets xploresuite"
 cp -p "$META/xploresuite-app.json" "$META/loader-manifest.json" "$STAGE/"
 # Content-hashed names for the scripts, styles and the WebAssembly (kept a year by browsers; the page is
 # revalidated), module preloads in the page, and .br/.gz beside every compressible file (sent with
-# Content-Encoding). office-host.js keeps its name: the web app imports it by that name.
+# Content-Encoding). office-host.js keeps its name: the web app imports it by that name. Files over 1 MiB (the
+# WebAssembly, the CJK fonts) ship as .br only; the server restores the plain file and a gzip copy when it unpacks.
 node "$ROOT/tools/bundle-finish.mjs" "$STAGE" --hash --keep office-host.js --preload index.html --precompress \
-  --report "$META/bundle-finish.json"
+  --br-only-over 1048576 --report "$META/bundle-finish.json"
 
 NEW="$OUT/xploresuite-office.zip.new"
 [ ! -e "$NEW" ] || { echo "$NEW exists from an earlier run; move it away first"; exit 1; }
@@ -97,4 +99,5 @@ mv -f "$NEW" "$OUT/xploresuite-office.zip"
 
 SIZE=$(wc -c <"$OUT/xploresuite-office.zip" | tr -d ' ')
 echo "wrote $OUT/xploresuite-office.zip ($SIZE bytes, version $PRODUCT_VERSION, editor $VERSION)"
-[ "$SIZE" -le 104857600 ] || { echo "WARNING: over the server's 100 MiB MAX_APP_SIZE"; exit 1; }
+# Over 100 MiB it can still be embedded, but no longer installed from a URL: say so (the size budget is the gate).
+[ "$SIZE" -le 104857600 ] || echo "note: over 100 MiB, so it can be embedded in the binary but not installed from a URL (MAX_APP_SIZE)"

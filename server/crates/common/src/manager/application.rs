@@ -23,7 +23,7 @@ use registry::schema::structs::Application;
 use serde::Deserialize;
 use std::{
     borrow::Cow,
-    io::{self, Cursor, Read, Seek},
+    io::{self, Cursor, Read, Seek, Write},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -616,27 +616,13 @@ impl WebApplicationManager {
                     }
 
                     let resource = Resource {
-                        content_type: match file_name
-                            .rsplit_once('.')
-                            .map(|(_, ext)| ext)
-                            .unwrap_or_default()
-                        {
-                            "html" => "text/html",
-                            "css" => "text/css",
-                            "wasm" => "application/wasm",
-                            "js" => "application/javascript",
-                            "json" => "application/json",
-                            "png" => "image/png",
-                            "svg" => "image/svg+xml",
-                            "ico" => "image/x-icon",
-                            _ => "application/octet-stream",
-                        }
-                        .into(),
+                        content_type: content_type_of(&file_name).into(),
                         contents: path,
                     };
 
                     resources.insert(file_name, resource);
                 }
+                restore_brotli_only(&bundle_path, &mut resources)?;
                 let oauth_client = client_document
                     .map(|document| {
                         AppClientTemplate::parse(&document, max_prefix_len, |path| {
@@ -923,6 +909,84 @@ fn parse_version(version: &str) -> Option<Semver> {
     Semver::try_from(version).ok()
 }
 
+fn content_type_of(file_name: &str) -> &'static str {
+    match file_name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext)
+        .unwrap_or_default()
+    {
+        "html" => "text/html",
+        "css" => "text/css",
+        "wasm" => "application/wasm",
+        "js" => "application/javascript",
+        "json" => "application/json",
+        "png" => "image/png",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        _ => "application/octet-stream",
+    }
+}
+
+/// XploreSuite: the most a brotli-only bundle member may expand to (a guard against a hostile
+/// uploaded bundle; the office WebAssembly is well under it).
+const MAX_RESTORED_SIZE: u64 = 512 * 1024 * 1024;
+
+/// XploreSuite: bundles ship their large files (the office WebAssembly, CJK fonts) as `<path>.br`
+/// only (tools/bundle-finish.mjs --br-only-over), which keeps the zip, and the binary that embeds
+/// it, small. Browsers fetch the brotli copy; for clients without brotli (browsers advertise it on
+/// HTTPS only, so a plain-HTTP origin gets gzip) this writes `<path>` (identity) and, unless the
+/// bundle has one, `<path>.gz` beside it at unpack time. Serving stays one file read for every
+/// coding and no request pays for compression. Returns how many files were restored.
+fn restore_brotli_only(
+    dir: &Path,
+    resources: &mut AHashMap<String, Resource<PathBuf>>,
+) -> trc::Result<usize> {
+    let mut missing: Vec<(String, PathBuf)> = resources
+        .iter()
+        .filter_map(|(name, res)| {
+            name.strip_suffix(".br")
+                .filter(|raw| !raw.is_empty() && !raw.ends_with('/') && !resources.contains_key(*raw))
+                .map(|raw| (raw.to_string(), res.contents.clone()))
+        })
+        .collect();
+    missing.sort();
+    for (n, (raw_name, br_path)) in missing.iter().enumerate() {
+        let compressed = std::fs::read(br_path).map_err(unpack_error)?;
+        let mut raw = Vec::new();
+        brotli_decompressor::Decompressor::new(compressed.as_slice(), 64 * 1024)
+            .take(MAX_RESTORED_SIZE + 1)
+            .read_to_end(&mut raw)
+            .map_err(|err| {
+                unpack_error(err).ctx(trc::Key::Path, CompactString::from(raw_name.as_str()))
+            })?;
+        if raw.len() as u64 > MAX_RESTORED_SIZE {
+            return Err(unpack_error(io::Error::other(
+                "a brotli-only bundle file expands past 512 MiB",
+            ))
+            .ctx(trc::Key::Path, CompactString::from(raw_name.as_str())));
+        }
+        let raw_path = dir.join(format!("r{n:02}"));
+        std::fs::write(&raw_path, &raw).map_err(unpack_error)?;
+        let gz_name = format!("{raw_name}.gz");
+        if !resources.contains_key(&gz_name) {
+            let mut encoder = flate2::write::GzEncoder::new(
+                Vec::with_capacity(raw.len() / 3),
+                flate2::Compression::new(6),
+            );
+            encoder.write_all(&raw).map_err(unpack_error)?;
+            let gz = encoder.finish().map_err(unpack_error)?;
+            let gz_path = dir.join(format!("g{n:02}"));
+            std::fs::write(&gz_path, &gz).map_err(unpack_error)?;
+            resources.insert(gz_name.clone(), Resource::new(content_type_of(&gz_name), gz_path));
+        }
+        resources.insert(
+            raw_name.clone(),
+            Resource::new(content_type_of(raw_name), raw_path),
+        );
+    }
+    Ok(missing.len())
+}
+
 fn unpack_error(err: std::io::Error) -> trc::Error {
     trc::ResourceEvent::Error
         .reason(err)
@@ -1044,6 +1108,87 @@ fn is_scope_token(scope: &str) -> bool {
 #[rustfmt::skip]
 #[path = "../../../../../stalwart-tests/unit/common/src/manager/application/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod brotli_only_tests {
+    use super::{Resource, restore_brotli_only};
+    use ahash::AHashMap;
+    use std::io::{Read, Write};
+    use std::path::PathBuf;
+
+    fn brotli(data: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        {
+            let mut w = brotli::CompressorWriter::new(&mut out, 4096, 5, 22);
+            w.write_all(data).unwrap();
+        }
+        out
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("xs-br-only-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn restores_identity_and_gzip_beside_a_brotli_only_file() {
+        let dir = scratch("restore");
+        let data: Vec<u8> = (0..300_000u32).flat_map(|i| (i % 251).to_le_bytes()).collect();
+        let br_path = dir.join("00");
+        std::fs::write(&br_path, brotli(&data)).unwrap();
+        let small = dir.join("01");
+        std::fs::write(&small, b"<html></html>").unwrap();
+        let mut resources = AHashMap::new();
+        resources.insert("pkg/app.0123456789abcdef.wasm.br".to_string(), Resource::new("application/octet-stream", br_path));
+        resources.insert("index.html".to_string(), Resource::new("text/html", small));
+
+        assert_eq!(restore_brotli_only(&dir, &mut resources).unwrap(), 1);
+        let raw = &resources["pkg/app.0123456789abcdef.wasm"];
+        assert_eq!(raw.content_type, "application/wasm");
+        assert_eq!(std::fs::read(&raw.contents).unwrap(), data);
+        let gz = std::fs::read(&resources["pkg/app.0123456789abcdef.wasm.gz"].contents).unwrap();
+        let mut unzipped = Vec::new();
+        flate2::read::GzDecoder::new(gz.as_slice()).read_to_end(&mut unzipped).unwrap();
+        assert_eq!(unzipped, data);
+        assert!(gz.len() < data.len());
+        assert_eq!(resources.len(), 4);
+    }
+
+    #[test]
+    fn leaves_bundles_that_ship_every_coding_alone() {
+        let dir = scratch("complete");
+        let mut resources = AHashMap::new();
+        for (name, file) in [("a.js", "00"), ("a.js.br", "01"), ("a.js.gz", "02")] {
+            let path = dir.join(file);
+            std::fs::write(&path, b"x").unwrap();
+            resources.insert(name.to_string(), Resource::new("application/javascript", path));
+        }
+        assert_eq!(restore_brotli_only(&dir, &mut resources).unwrap(), 0);
+        assert_eq!(resources.len(), 3);
+    }
+
+    #[test]
+    fn keeps_a_shipped_gzip_copy_and_rejects_a_corrupt_stream() {
+        let dir = scratch("keep-gz");
+        let br = dir.join("00");
+        std::fs::write(&br, brotli(b"hello hello hello hello")).unwrap();
+        let gz = dir.join("01");
+        std::fs::write(&gz, b"shipped").unwrap();
+        let mut resources = AHashMap::new();
+        resources.insert("f.css.br".to_string(), Resource::new("application/octet-stream", br));
+        resources.insert("f.css.gz".to_string(), Resource::new("application/octet-stream", gz.clone()));
+        assert_eq!(restore_brotli_only(&dir, &mut resources).unwrap(), 1);
+        assert_eq!(resources["f.css.gz"].contents, gz);
+        assert_eq!(std::fs::read(&resources["f.css"].contents).unwrap(), b"hello hello hello hello");
+
+        let bad = dir.join("02");
+        std::fs::write(&bad, b"not brotli at all, not at all").unwrap();
+        let mut resources = AHashMap::new();
+        resources.insert("g.wasm.br".to_string(), Resource::new("application/octet-stream", bad));
+        assert!(restore_brotli_only(&dir, &mut resources).is_err());
+    }
+}
 
 #[cfg(test)]
 mod cache_policy_tests {

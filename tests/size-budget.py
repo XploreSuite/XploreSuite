@@ -5,7 +5,7 @@
     python3 -I tests/size-budget.py [build/web]
 
 What a browser downloads is what counts: the office WebAssembly as raw, brotli and gzip copies
-(tools/bundle-finish.mjs), the office page's module graph (its modulepreload links, brotli), and the
+(tools/bundle-finish.mjs; a large file ships as brotli only and the server restores the others), the office page's module graph (its modulepreload links, brotli), and the
 web app's scripts (brotli). Reads the bundle zips only; no server. Exit 2 when a bundle is missing
 (not built is not a pass).
 
@@ -20,6 +20,8 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "web")
+# bundle-finish's report of the office bundle (tools/package-office.sh writes it beside the zip).
+REPORT = os.path.join(WEB, "office-meta", "bundle-finish.json")
 BUDGETS = json.load(open(os.path.join(ROOT, "tests", "size-budgets.json"), encoding="utf-8"))
 
 failures, lines = [], []
@@ -45,6 +47,7 @@ def main():
             print(f"size-budget: {p} not built (./build.sh)")
             sys.exit(2)
 
+    report = json.load(open(REPORT, encoding="utf-8")) if os.path.exists(REPORT) else {}
     with zipfile.ZipFile(office) as z:
         names = set(z.namelist())
         wasm = sorted(n for n in names if re.fullmatch(r"pkg/ibis_office_app_bg\.[0-9a-f]{16}\.wasm", n))
@@ -52,12 +55,20 @@ def main():
             failures.append(f"office: expected one content-hashed WASM, found {wasm or 'none'}")
         else:
             w = wasm[0]
-            measure("office WASM (raw)", size(z, w), "office_wasm_raw")
-            for ext, key in ((".br", "office_wasm_br"), (".gz", "office_wasm_gz")):
-                if w + ext in names:
-                    measure(f"office WASM ({ext[1:]})", size(z, w + ext), key)
-                else:
-                    failures.append(f"office: no precompressed {w + ext}")
+            # A large file ships as .br only (bundle-finish --br-only-over); the server restores the
+            # plain file and its gzip copy at unpack. Their sizes then come from bundle-finish's report.
+            entry = next((e for e in report.get("compressed", []) if e.get("file") == w), {})
+            raw = size(z, w) if w in names else entry.get("raw")
+            gz = size(z, w + ".gz") if w + ".gz" in names else entry.get("gzServed")
+            if raw is None or gz is None:
+                failures.append(f"office: {w} ships brotli only, but {REPORT} has no raw/gzServed size for it")
+            else:
+                measure("office WASM (raw" + (", restored by the server)" if w not in names else ")"), raw, "office_wasm_raw")
+                measure("office WASM (gzip" + (", made by the server)" if w + ".gz" not in names else ")"), gz, "office_wasm_gz")
+            if w + ".br" in names:
+                measure("office WASM (br)", size(z, w + ".br"), "office_wasm_br")
+            else:
+                failures.append(f"office: no precompressed {w}.br")
         page = z.read("index.html").decode("utf-8")
         graph = re.findall(r'rel="modulepreload" href="\./([^"]+)"', page)
         if not graph:
