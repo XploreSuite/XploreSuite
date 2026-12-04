@@ -2,7 +2,13 @@
 
 import { useContext, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Minus, Plus, Search } from "@/components/icons";
+import { Plus } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Separator } from "@/components/ui/separator";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { useSettingsStore, KEYWORD_PALETTE_ROWS } from "@/stores/settings-store";
 import { SharedTagsSaveDeferredError, saveSharedTags, sharedTagsKey } from "@/stores/shared-tags-store";
@@ -150,31 +156,25 @@ export function TagPicker({
     [keywords, nestedTags],
   );
 
-  const rowClass = cn(
-    "w-full text-start flex items-center gap-2 hover:bg-muted cursor-pointer",
-    touch ? "px-4 py-2.5 min-h-[44px] text-sm gap-3" : "px-3 py-1.5 text-sm pointer-coarse:min-h-11",
-  );
-  const dotClass = touch ? "w-3.5 h-3.5" : "w-3 h-3";
-  const checkClass = touch ? "w-4 h-4" : "w-3.5 h-3.5";
+  const rowSize = touch ? "touch" : "md";
 
   const renderRow = (id: string, label: string) => {
     const isActive = selectedIds.includes(id);
     const isPartial = !isActive && partialIds.includes(id);
     return (
-      <button
+      <PickerRow
         key={id}
-        type="button"
         role="menuitemcheckbox"
         aria-checked={isActive ? true : isPartial ? "mixed" : false}
+        data-selected={isActive ? "true" : undefined}
+        size={rowSize}
+        icon={<SwatchDot paletteClassName={tagColor(id).dot} size={touch ? "lg" : "md"} />}
+        mark={isActive ? "check" : isPartial ? "mixed" : null}
         onClick={() => onToggle(id)}
-        className={cn(rowClass, isActive && "bg-accent font-medium")}
         title={tagName(id)}
       >
-        <span className={cn("rounded-full flex-shrink-0", dotClass, tagColor(id).dot)} />
-        <span className="flex-1 min-w-0 truncate">{label}</span>
-        {isActive && <Check className={cn("ms-auto flex-shrink-0 text-foreground", checkClass)} />}
-        {isPartial && <Minus className={cn("ms-auto flex-shrink-0 text-muted-foreground", checkClass)} />}
-      </button>
+        {label}
+      </PickerRow>
     );
   };
 
@@ -189,23 +189,24 @@ export function TagPicker({
   return (
     <>
       {shared && (
-        <p
-          className={cn("text-xs text-muted-foreground", touch ? "px-4 pb-2" : "px-3 pb-1")}
+        <Text
+          as="p"
+          size="xs"
+          tone="muted"
+          className={touch ? "px-4 pb-2" : "px-3 pb-1"}
           data-testid="tag-picker-shared"
         >
           {tShared("picker_heading")}
-        </p>
+        </Text>
       )}
       {showSearch && (
-        <div className={cn("relative", touch ? "px-3 pb-2" : "px-2 pb-1")}>
-          <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-          <input
-            type="text"
+        <div className={touch ? "px-3 pb-2" : "px-2 pb-1"}>
+          <SearchField
+            size={touch ? "md" : "sm"}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onValueChange={setQuery}
             placeholder={t("tag_filter_placeholder")}
             aria-label={t("tag_filter_placeholder")}
-            className="w-full ps-8 pe-2 py-1 text-sm bg-muted border border-border rounded-md focus:outline-hidden"
           />
         </div>
       )}
@@ -215,25 +216,26 @@ export function TagPicker({
           matches.length > 0 ? (
             matches.map((id) => renderRow(id, tagName(id)))
           ) : (
-            <p className="px-3 py-2 text-sm text-muted-foreground">{t("tag_no_matches")}</p>
+            <Text as="p" tone="muted" className="px-3 py-2">{t("tag_no_matches")}</Text>
           )
         ) : (
           <>
             {renderBranch(tree)}
             {unknownIds.length > 0 && (
               <>
-                {keywords.length > 0 && <div className="h-px bg-border my-1" />}
+                {keywords.length > 0 && <Separator className="my-1" />}
                 {unknownIds.map((id) => renderRow(id, tagName(id)))}
               </>
             )}
           </>
         )}
       </div>
-      {mayCreate && <div className="h-px bg-border my-1" />}
+      {mayCreate && <Separator className="my-1" />}
       {!mayCreate ? null : creating ? (
         <div className={cn(touch ? "px-3 pb-2" : "px-2 pb-1")}>
-          <input
+          <Input
             type="text"
+            size="sm"
             autoFocus
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
@@ -245,18 +247,13 @@ export function TagPicker({
             aria-invalid={!!newError}
             aria-busy={saving || undefined}
             readOnly={saving}
-            className={cn(
-              "w-full px-2 py-1 text-sm bg-background border rounded-md focus:outline-hidden",
-              newError ? "border-destructive" : "border-border",
-            )}
           />
-          {newError && <p role="alert" className="mt-1 text-xs text-destructive">{newError}</p>}
+          {newError && <Text as="p" role="alert" size="xs" tone="bad" className="mt-1">{newError}</Text>}
         </div>
       ) : (
-        <button type="button" role="menuitem" onClick={() => setCreating(true)} className={cn(rowClass, "text-muted-foreground")} data-testid="tag-picker-new">
-          <Plus className={checkClass} />
-          <span className="flex-1">{t("new_tag")}</span>
-        </button>
+        <PickerRow muted size={rowSize} icon={<Plus className="xs-ic" />} onClick={() => setCreating(true)} data-testid="tag-picker-new">
+          {t("new_tag")}
+        </PickerRow>
       )}
     </>
   );
