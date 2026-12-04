@@ -31,7 +31,11 @@ import { toUnicodeEmail } from '@/lib/idn';
 import { getPlainTextSignature } from '@/lib/signature-utils';
 import { sortIdentities } from '@/lib/identity-order';
 import { useRestriction } from '@/hooks/use-restriction';
-import { ToggleSwitch } from '@/components/settings/settings-section';
+import { Switch } from '@/components/ui/switch';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { isReplyOnlyIdentity, setIdentityReplyOnly } from '@/lib/reply-only-identities';
 import { copySignatureToUsers, signatureFieldsOf, signatureSourceOf } from '@/lib/shared-signatures';
 
@@ -247,7 +251,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
       className="max-w-3xl max-h-[90vh]"
       title={
         <span className="flex items-center gap-3">
-          <Mail className="w-5 h-5 text-muted-foreground" />
+          <Mail className="xs-ic" data-size="lg" data-tone="muted" aria-hidden />
           {tAddr('modal_title')}
         </span>
       }
@@ -255,14 +259,14 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
         <div className="pt-4">
           {/* Create New Form */}
           {isCreating && (
-            <div className="mb-6 p-4 border border-border rounded-lg bg-muted/30">
-              <h3 className="text-sm font-semibold mb-4">{tAddr('add')}</h3>
+            <Card ground="sunken" className="mb-6 p-4">
+              <Text as="h3" size="sm" weight="semibold" className="mb-4">{tAddr('add')}</Text>
               <IdentityForm
                 onSave={handleCreate}
                 onCancel={() => void cancelForm()}
                 onDirtyChange={setFormDirty}
               />
-            </div>
+            </Card>
           )}
 
           {/* Create Button */}
@@ -279,15 +283,16 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
           {/* Identities List */}
           <div className="space-y-4">
             {identities.map((identity) => (
-              <div
+              <Card
                 key={identity.id}
-                className="border border-border rounded-lg overflow-hidden"
+                ground={editingId === identity.id ? 'sunken' : undefined}
+                className="overflow-hidden"
               >
                 {editingId === identity.id ? (
-                  <div className="p-4 bg-muted/30">
-                    <h3 className="text-sm font-semibold mb-4">
+                  <div className="p-4">
+                    <Text as="h3" size="sm" weight="semibold" className="mb-4">
                       {tAddr('edit')}
-                    </h3>
+                    </Text>
                     <IdentityForm
                       identity={identity}
                       signatureFrom={signatureSourceOf(signatureSources, loginId, identity.id, identities)}
@@ -302,23 +307,23 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                       {/* On a phone the actions go under the name instead of squeezing it. */}
                       <div className="flex-1 min-w-0 max-sm:basis-full">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-foreground truncate" title={identity.name || toUnicodeEmail(identity.email)} dir="auto">
+                          <Text as="h3" weight="semibold" tone="default" truncate title={identity.name || toUnicodeEmail(identity.email)} dir="auto">
                             {identity.name || toUnicodeEmail(identity.email)}
-                          </h3>
+                          </Text>
                           {identities[0]?.id === identity.id && (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                            <Badge variant="info">
                               {t('primary_identity')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         {identity.name && (
-                          <p className="text-sm text-muted-foreground truncate" title={toUnicodeEmail(identity.email)}>
+                          <Text as="p" size="sm" tone="muted" truncate title={toUnicodeEmail(identity.email)}>
                             {toUnicodeEmail(identity.email)}
-                          </p>
+                          </Text>
                         )}
 
                         {/* Additional Info */}
-                        <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                        <Text as="div" size="xs" tone="muted" className="mt-2 space-y-1">
                           {identity.replyTo && identity.replyTo.length > 0 && (
                             <p>
                               {t('display.reply_to')} {identity.replyTo.map((a) => toUnicodeEmail(a.email)).join(', ')}
@@ -335,7 +340,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                               {t('display.signature')} {getPlainTextSignature(identity)}
                             </p>
                           )}
-                        </div>
+                        </Text>
                       </div>
 
                       {/* Actions */}
@@ -363,7 +368,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                             label={t('delete_button')}
                             onClick={() => handleDelete(identity)}
                             disabled={!!editingId || isCreating || deletingId === identity.id}
-                            className="text-destructive hover:text-destructive"
+                            tone="danger"
                           >
                             <Trash2 />
                           </IconButton>
@@ -374,32 +379,29 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                     {/* Not for the default address, which new mail starts from. */}
                     {loginId && identities.length > 1 && identities[0]?.id !== identity.id && (
                       <div className="mt-3 flex items-center justify-between gap-3">
-                        <span className="text-sm text-muted-foreground">{tAddr('offer_new_mail')}</span>
-                        <ToggleSwitch
+                        <Text size="sm" tone="muted">{tAddr('offer_new_mail')}</Text>
+                        <Switch
                           checked={!isReplyOnlyIdentity(replyOnlyIdentities, loginId, identity.id)}
-                          onChange={(offered) => setReplyOnly(identity, !offered)}
-                          ariaLabel={tAddr('offer_new_mail_named', { address: toUnicodeEmail(identity.email) })}
-                          testId="identity-offer-new-mail"
+                          onCheckedChange={(offered) => setReplyOnly(identity, !offered)}
+                          aria-label={tAddr('offer_new_mail_named', { address: toUnicodeEmail(identity.email) })}
+                          data-testid="identity-offer-new-mail"
                         />
                       </div>
                     )}
 
                     {!identity.mayDelete && (
-                      <p className="text-xs text-warning mt-2 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" />
+                      <Text as="p" size="xs" tone="warn" className="mt-2 flex items-center gap-1">
+                        <AlertTriangle className="xs-ic" data-size="xs" aria-hidden />
                         {t('cannot_delete')}
-                      </p>
+                      </Text>
                     )}
                   </div>
                 )}
-              </div>
+              </Card>
             ))}
 
             {identities.length === 0 && !isCreating && (
-              <div className="text-center py-12 text-muted-foreground">
-                <Mail className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-sm">{tAddr('count', { count: 0 })}</p>
-              </div>
+              <EmptyState icon={Mail} title={tAddr('count', { count: 0 })} />
             )}
           </div>
         </div>
