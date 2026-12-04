@@ -36,7 +36,10 @@
   content: "";
   position: absolute;
   inset-block: 20%;
-  inset-inline-start: calc(-1 * var(--xs-rail-pad-c, 4px));
+  /* at the edge of the nav column: one Tailwind spacing step out (its px-1), not the shell's
+     --xs-rail-pad-c, which is a two-value padding shorthand ("8px 0") and made this calc() invalid,
+     leaving the bar at its static position across the icon */
+  inset-inline-start: calc(-1 * var(--spacing, 0.25rem));
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--xs-c-rail-bar);
