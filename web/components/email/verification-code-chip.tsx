@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Key } from "@/components/icons";
-import { Chip } from "@/components/ui/chip";
-import { Text } from "@/components/ui/text";
+import { CopyChip } from "@/components/ui/copy-chip";
 import type { Email } from "@/lib/jmap/types";
 import { listVerificationCode } from "@/lib/verification-code";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -48,31 +46,20 @@ export function VerificationCodeChip({ code, variant = "default", className }: V
     }
   };
 
-  const Icon = copied ? Check : Key;
-  // One chip in every look (Mountain View's included): the library's static chip, pressable here.
-  // The icon turns from the key (warn) to a tick (ok) once copied; the toast says it in words.
+  // One chip in every look (Mountain View's included): the library's CopyChip, the code in mono,
+  // a tick in the ok colour once copied (the toast says it in words).
   void variant;
   return (
-    <Chip
-      role="button"
-      tabIndex={0}
+    <CopyChip
+      value={code}
+      copied={copied}
       // In a list row the row itself opens the message; the chip must not do both.
       onClick={(e) => { e.stopPropagation(); void copy(); }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          void copy();
-        }
-      }}
       onDoubleClick={(e) => e.stopPropagation()}
       title={t("copy", { code })}
       aria-label={t("copy", { code })}
       data-testid="verification-code-chip"
       className={className}
-      icon={<Icon className="xs-ic" data-tone={copied ? "ok" : "warn"} aria-hidden="true" />}
-    >
-      <Text mono weight="semibold">{code}</Text>
-    </Chip>
+    />
   );
 }
