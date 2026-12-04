@@ -5,7 +5,7 @@
 // mail server for the web bundle, so the browser tests need no real server and
 // never leave the machine.
 //
-//   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=4190
+//   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=14190
 //     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web]
 //
 // Two halves, one origin (as with a real Stalwart, the app is same-origin with
@@ -580,7 +580,7 @@ ${hidden}
 function main() {
   const argv = process.argv.slice(2);
   const bundle = argValue(argv, "bundle");
-  const port = Number(argValue(argv, "port") ?? 4190);
+  const port = Number(argValue(argv, "port") ?? 14190);
   const prefixes = (argValue(argv, "prefixes") ?? "/webmail,/admin,/account").split(",").map((p) => p.trim()).filter(Boolean);
   const oauthClientId = argValue(argv, "oauth-client-id") ?? "xploresuite-web";
   if (!bundle) {

@@ -23,7 +23,7 @@
 // Projects:
 //   xs                      e2e/*.spec.ts: the console inside the web app (admin.spec.ts) and the
 //                           five themes x light/dark (themes.spec.ts). Server: e2e/support/xs-stalwart.mjs
-//                           on 127.0.0.1:$XS_E2E_PORT (4190): upstream's Stalwart emulator
+//                           on 127.0.0.1:$XS_E2E_PORT (14190): upstream's Stalwart emulator
 //                           (scripts/lite/lib.mjs emulateStalwartRequest) plus a stand-in for Stalwart's
 //                           own routes (OAuth + PKCE, JMAP, the console's /api/schema and /api/account).
 //   lite-stalwart-contract  Bulwark's own scripts/lite/smoke/lite-stalwart.spec.ts, unchanged, limited to
