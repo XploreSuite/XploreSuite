@@ -59,7 +59,7 @@ describe.each([
 
   it('shows the pointer over the whole row', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onMailboxSelect={() => {}} mvShell={mvShell} />);
-    expect(row('receipts').className).toContain('cursor-pointer');
+    expect(row('receipts')).toHaveAttribute('data-clickable', '');
   });
 
   it('only expands or collapses the folder from its chevron', () => {

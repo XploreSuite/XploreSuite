@@ -89,7 +89,8 @@ describe('folder list on touch', () => {
     const withChild = [...mailboxes, { ...box('trips', 'Trips', null), parentId: 'travel' } as Mailbox];
     render(<Sidebar mailboxes={withChild} selectedMailbox="inbox" />);
     const toggle = row('travel').querySelector('[data-testid="folder-expand-toggle"]')!;
-    expect(toggle.className).toContain('large-targets:after:min-h-11');
+    // The library twisty (.xs-sidenav-twisty) grows a 44px hit area under large targets.
+    expect(toggle).toHaveClass('xs-sidenav-twisty');
     expect(toggle.getAttribute('aria-label')).toBeTruthy();
   });
 

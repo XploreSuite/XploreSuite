@@ -92,14 +92,16 @@ describe('the folded column\'s drawer (default layout)', () => {
   it('draws the collapse button with the sidebar\'s grey hover, in the drawer and docked alike', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
     openFromAllFolders();
-    const inDrawer = screen.getByTestId('sidebar-collapse').className;
+    // The library's muted icon button (.xs-icon-btn[data-tone="muted"]: the theme's grey hover).
+    const look = (el: HTMLElement) => [el.className, el.getAttribute('data-tone'), el.getAttribute('data-variant')].join('|');
+    const inDrawer = look(screen.getByTestId('sidebar-collapse'));
     cleanup();
     useUIStore.setState({ sidebarCollapsed: false } as never);
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
-    const docked = screen.getByTestId('sidebar-collapse').className;
-    for (const classes of [inDrawer, docked]) {
-      expect(classes).toContain('hover:bg-muted');
-      expect(classes).not.toContain('hover:bg-accent');
+    const docked = look(screen.getByTestId('sidebar-collapse'));
+    for (const l of [inDrawer, docked]) {
+      expect(l).toContain('xs-icon-btn');
+      expect(l).toContain('|muted|');
     }
     expect(inDrawer).toBe(docked);
   });

@@ -108,9 +108,10 @@ describe('the folded folder column with many folders', () => {
     expect(badge.textContent).toBe('3');
     // On the 36px item, above the 16px icon's box, not inside it over the glyph.
     expect(badge.parentElement!.tagName).toBe('BUTTON');
-    expect(badge.parentElement!.className).toContain('h-9');
-    expect(badge.className.split(/\s+/)).toEqual(expect.arrayContaining(['absolute', 'top-0', 'end-0', 'h-3']));
-    expect(badge.className).not.toContain('ring-2');
+    // The folded item (library: .xs-sidenav[data-folded] .xs-sidenav-main, 36px) carries the
+    // corner counter (.xs-sidenav-badge), not the icon's box.
+    expect(badge.parentElement!).toHaveAttribute('data-rail-item', '');
+    expect(badge).toHaveClass('xs-sidenav-badge');
     expect(row('news').querySelector('[data-testid="folded-unread"]')!.textContent).toBe('99+');
   });
 
@@ -136,16 +137,17 @@ describe('the folded folder column with many folders', () => {
     expect(letter.textContent).toBe('R');
     // Inside the folder glyph, an icon like the others, not a box of its own.
     expect(letter.closest('svg')?.querySelector('path')).not.toBeNull();
-    expect(letter.closest('svg')!.getAttribute('class')).toContain('w-4');
+    expect(letter.closest('svg')!.getAttribute('class')).toContain('xs-ic');
   });
 
   it('marks the open folder with a bar at the edge and a filled item', () => {
     render(<Sidebar mailboxes={own} selectedMailbox="trash" />);
     // Over the filled item, not under it.
-    expect(row('trash').querySelector('[data-testid="folded-selected"]')!.className).toContain('z-10');
-    expect(row('trash').querySelector('button')!.className).toContain('bg-accent');
+    // The bar (.xs-sidenav-mark, over the item) and the filled item (row data-current).
+    expect(row('trash').querySelector('[data-testid="folded-selected"]')).toHaveClass('xs-sidenav-mark');
+    expect(row('trash')).toHaveAttribute('data-current', '');
     expect(row('inbox').querySelector('[data-testid="folded-selected"]')).toBeNull();
-    expect(row('inbox').querySelector('button')!.className).not.toContain('bg-accent');
+    expect(row('inbox')).not.toHaveAttribute('data-current');
   });
 
   it('scrolls on its own, never sideways, with a thin scrollbar', () => {

@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { PluginSidebarSections } from "@/components/plugins/plugin-sidebar-sections";
-import { Button, TOUCH_HIT_AREA } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { SidebarNav, SidebarNavButton, SidebarNavHeader, SidebarNavNote, SidebarNavNoteButton, SidebarNavRow, SidebarNavSeparator, SidebarNavTwisty } from "@/components/ui/sidebar-nav";
 import {
   Inbox,
   Send,
@@ -18,7 +19,6 @@ import {
   Ban,
   ChevronsLeft,
   ChevronsRight,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   Folder,
@@ -33,7 +33,6 @@ import {
   Tag,
   FlaskConical,
   PlayCircle,
-  Loader2,
   AlertTriangle,
   NotebookPen,
   Pencil,
@@ -65,6 +64,7 @@ import { useContextMenu } from "@/hooks/use-context-menu";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useDeviceDetection, useMediaQuery } from "@/hooks/use-media-query";
 import { IconButton } from "@/components/ui/icon-button";
+import { Spinner } from "@/components/ui/spinner";
 import { MailboxContextMenu, type MailboxContextTarget, type MailboxNotificationActions } from "./mailbox-context-menu";
 import { useAccountStore } from '@/stores/account-store';
 import { useShallow } from "zustand/react/shallow";
@@ -201,18 +201,6 @@ const RAIL_LEAVE_GRACE_MS = 200;
  * count appear to the right of its icon. See Sidebar.
  */
 const RailLabelsContext = createContext(false);
-/**
- * The header's collapse and close buttons: muted, with the grey hover of the
- * other icon buttons in the sidebar. The ghost button's accent hover is a
- * strong blue in the dark theme, and a drawer that opens under the pointer
- * showed it as if the button were switched on.
- */
-const SIDEBAR_HEAD_BUTTON = "text-muted-foreground hover:bg-muted hover:text-foreground";
-
-// Compose in the folder sidebar: pill corners for the main action, in a tint
-// of the primary colour so it doesn't outshine the folders.
-const SIDEBAR_COMPOSE = "min-w-0 h-9 justify-start gap-2 px-3 rounded-full bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary";
-
 /** Keeps Tab and Shift+Tab inside `root`, wrapping at either end. */
 function trapTab(e: React.KeyboardEvent, root: HTMLElement | null) {
   if (!root) return;
@@ -260,32 +248,14 @@ const getIconForMailbox = (role?: string, hasChildren?: boolean, isExpanded?: bo
   return Folder;
 };
 
-// Role tints from the theme's tokens (R11), so a theme recolours them and
-// dark mode has its own values: the chart palette for the main roles.
-// With colour-blind-safe colours on (<html data-cvd-palette="on">) each
-// colour is swapped for one of the palette in lib/cvd-palette.ts. Written
-// out in full so Tailwind generates the classes.
-const ROLE_ICON_COLOR: Record<string, string> = {
-  inbox: "text-chart-1/80 [[data-cvd-palette=on]_&]:text-[#0072B2]",
-  sent: "text-chart-2/80 [[data-cvd-palette=on]_&]:text-[#009E73]",
-  drafts: "text-chart-5/80 [[data-cvd-palette=on]_&]:text-[#CC79A7]",
-  trash: "text-muted-foreground",
-  junk: "text-chart-4/80 [[data-cvd-palette=on]_&]:text-[#D55E00]",
-  archive: "text-chart-3/80 [[data-cvd-palette=on]_&]:text-[#56B4E9]",
-  shared: "text-info/80 [[data-cvd-palette=on]_&]:text-[#F0E442]",
-  important: "text-warning/80 [[data-cvd-palette=on]_&]:text-[#E69F00]",
-  memos: "text-warning/80 [[data-cvd-palette=on]_&]:text-[#E69F00]",
-  scheduled: "text-info/80 [[data-cvd-palette=on]_&]:text-[#F0E442]",
-  snoozed: "text-muted-foreground",
-};
+// Settings > colourful icons: the role's tint from the theme (styles/mail-shell.css
+// .xs-sidenav-glyph > .xs-ic[data-tint]), so every theme and mode recolours them.
+const TINTED_ROLES = new Set(["inbox", "sent", "drafts", "junk", "archive", "shared", "important", "memos", "scheduled"]);
 
-function getIconClass(isSelected: boolean, isVirtual: boolean, colorful: boolean, roleKey?: string) {
-  const base = "w-4 h-4 flex-shrink-0 transition-colors";
-  if (isVirtual) return cn(base, "text-muted-foreground");
-  if (colorful && roleKey && ROLE_ICON_COLOR[roleKey]) {
-    return cn(base, ROLE_ICON_COLOR[roleKey]);
-  }
-  return cn(base, isSelected ? "text-foreground" : "text-foreground/80");
+/** The icon's class and tint: the library icon, tinted by role when colourful icons are on. */
+function iconAttrs(_isSelected: boolean, isVirtual: boolean, colorful: boolean, roleKey?: string) {
+  const tint = !isVirtual && colorful && roleKey && TINTED_ROLES.has(roleKey) ? roleKey : undefined;
+  return { className: "xs-ic", "data-tint": tint } as const;
 }
 
 function SidebarRowCounts({
@@ -311,7 +281,7 @@ function SidebarRowCounts({
   });
   const counts = unreadCountStyle === 'hidden' ? { ...resolved, unread: 0 } : resolved;
   const unreadDot = (
-    <span aria-hidden="true" data-testid="folder-unread-dot" className="inline-block w-2 h-2 rounded-full bg-primary" />
+    <span aria-hidden="true" data-testid="folder-unread-dot" className="xs-sidenav-dot" />
   );
   // Mountain View counts one thing per row: what is unread, or for Drafts,
   // how many there are, since a draft is never unread.
@@ -321,14 +291,16 @@ function SidebarRowCounts({
     if (count === 0) return null;
     return (
       <span
-        className={cn("ms-2 flex-shrink-0 text-xs tabular-nums", showsTotal ? "text-muted-foreground" : "font-bold text-foreground")}
+        className="xs-sidenav-counts"
         data-testid="folder-counts"
         data-unread={unread ?? 0}
         data-total={counts.total}
         // An unread count is said with the folder's name.
         aria-hidden={showsTotal ? undefined : true}
       >
-        {!showsTotal && unreadCountStyle === 'dot' ? unreadDot : count.toLocaleString()}
+        {!showsTotal && unreadCountStyle === 'dot' ? unreadDot : (
+          <span className="xs-sidenav-count" data-tone={showsTotal ? undefined : "unread"}>{count.toLocaleString()}</span>
+        )}
       </span>
     );
   }
@@ -337,20 +309,18 @@ function SidebarRowCounts({
 
   if (unreadCount === 0 && totalCount === 0) return null;
 
-  const unreadClass = "text-xs font-semibold tabular-nums text-foreground";
-  const totalClass = "text-xs tabular-nums text-muted-foreground";
 
   // Text, not a button: a click on the count opens the folder like the rest
   // of the row. It used to turn on an Unread filter and an "Inbox" search
   // scope that stayed and broke later searches (usability test 2026-11-04).
   const unreadNode = unreadCount > 0 ? (
     // Said with the folder's name already.
-    <span className={unreadClass} aria-hidden="true">{unreadCountStyle === 'dot' ? unreadDot : unreadCount}</span>
+    <span className="xs-sidenav-count" data-tone="unread" aria-hidden="true">{unreadCountStyle === 'dot' ? unreadDot : unreadCount}</span>
   ) : null;
 
   return (
     <span
-      className="ms-2 flex-shrink-0 flex items-baseline gap-1"
+      className="xs-sidenav-counts"
       title={totalCount > 0 ? tShell("folder_counts", { unread: unreadCount, total: totalCount }) : tShell("folder_unread", { count: unreadCount })}
       data-testid="folder-counts"
       data-unread={unreadCount}
@@ -358,9 +328,9 @@ function SidebarRowCounts({
     >
       {unreadNode}
       {unreadCount > 0 && totalCount > 0 && (
-        <span className="text-xs text-muted-foreground" aria-hidden="true">/</span>
+        <span className="xs-sidenav-count" aria-hidden="true">/</span>
       )}
-      {totalCount > 0 && <span className={totalClass}>{totalCount}</span>}
+      {totalCount > 0 && <span className="xs-sidenav-count">{totalCount}</span>}
     </span>
   );
 }
@@ -506,7 +476,7 @@ function SidebarRow({
     : undefined;
 
   return (
-    <div
+    <SidebarNavRow
       ref={rowRef}
       {...(dropHandlers || {})}
       onClick={openFromRow}
@@ -525,28 +495,19 @@ function SidebarRow({
       data-has-unread={(unread ?? 0) > 0 && testRole !== 'drafts' ? '' : undefined}
       data-rail-key={railKey ?? testMailboxId ?? undefined}
       style={railItem ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
-      className={cn(
-        "group w-full flex items-center tap:min-h-[44px] text-sm transition-colors duration-150",
-        // Folded, every item is the same square on one grid, as in Outlook's
-        // folded pane: the button carries the hover and the selection, and a
-        // bar at the column's edge marks the open one.
-        // Mountain View's 72px rail keeps its own pill rows (globals.css).
-        railItem ? "relative justify-center py-px" : isCollapsed ? "justify-center px-1" : "pe-2",
-        openFromRow && "cursor-pointer select-none",
-        railItem
-          ? (isVirtual ? "text-muted-foreground" : isSelected ? "text-accent-foreground font-semibold" : "text-foreground")
-          : isVirtual
-            ? "text-muted-foreground"
-            : isSelected
-              ? "bg-accent text-accent-foreground font-semibold border-s-2 border-primary"
-              : "hover:bg-muted/50 text-foreground border-s-2 border-transparent",
-        // Only a folder that takes the drop lights up. Elsewhere the pointer
-        // says no (dropEffect none), as in a native mail client.
-        isValidDropTarget && "bg-primary/20 ring-2 ring-primary ring-inset"
-      )}
+      // Folded, every item is the same square on one grid, as in Outlook's
+      // folded pane (SidebarNav folded): the button carries the hover and the
+      // selection, and a bar at the column's edge marks the open one.
+      // Mountain View's 72px rail keeps its own pill rows (globals.css).
+      current={isSelected}
+      virtual={isVirtual}
+      clickable={!!openFromRow}
+      // Only a folder that takes the drop lights up. Elsewhere the pointer
+      // says no (dropEffect none), as in a native mail client.
+      drop={isValidDropTarget ? "ok" : null}
     >
       {railItem && isSelected && (
-        <span aria-hidden="true" data-testid="folded-selected" className="absolute z-10 start-0 top-1/2 -translate-y-1/2 h-5 w-[0.1875rem] rounded-e-full bg-primary" />
+        <span aria-hidden="true" data-testid="folded-selected" className="xs-sidenav-mark" />
       )}
       {!isCollapsed && (
         <div
@@ -554,58 +515,38 @@ function SidebarRow({
           style={{ paddingInlineStart: leftPad }}
         >
           {hasChildren && onExpandToggle ? (
-            <button
+            <SidebarNavTwisty
               onClick={(e) => {
                 e.stopPropagation();
                 onExpandToggle();
               }}
               data-testid="folder-expand-toggle"
-              aria-label={isExpanded ? tShell('collapse_folder', { name: label }) : tShell('expand_folder', { name: label })}
-              aria-expanded={isExpanded}
-              className={cn("flex items-center justify-center rounded hover:bg-muted active:bg-accent transition-colors", TOUCH_HIT_AREA)}
               // 24px to hit (WCAG 2.5.8) in the 20px slot: the negative
               // margin gives the extra 2px on each side back.
               style={{ width: 24, height: 24, margin: (CHEVRON_SLOT - 24) / 2 }}
+              expanded={isExpanded}
+              label={isExpanded ? tShell('collapse_folder', { name: label }) : tShell('expand_folder', { name: label })}
               title={isExpanded ? t('collapse_tooltip') : t('expand_tooltip')}
-            >
-              {isExpanded ? (
-                <ChevronDown className="w-3 h-3 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="w-3 h-3 text-muted-foreground" />
-              )}
-            </button>
+            />
           ) : (
-            <div style={{ width: CHEVRON_SLOT }} aria-hidden />
+            <div className="xs-sidenav-twisty-gap" style={{ width: CHEVRON_SLOT }} aria-hidden />
           )}
         </div>
       )}
 
-      <button
+      <SidebarNavButton
         onClick={() => !isVirtual && onClick?.()}
         disabled={isVirtual}
         aria-current={isSelected ? 'page' : undefined}
         aria-label={accessibleName ?? (isCollapsed ? label : undefined)}
         aria-describedby={muted && !isCollapsed ? mutedId : undefined}
-        className={cn(
-          "flex items-center gap-2 min-w-0 transition-colors",
-          railItem
-            ? cn(
-                // 36px high: the icon sits 10px down, under the counter's
-                // 12px, so the counter never covers the glyph.
-                "relative w-full h-9 rounded-md focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
-                // Padding that puts the icon where centring put it in the folded
-                // square: min(folded width, 40px) less the icon, halved.
-                railLabels ? "justify-start gap-3 ps-[calc((min(100%-13rem,2.5rem)-1rem)/2)] pe-2 text-start" : "justify-center max-w-10",
-                !isVirtual && (isSelected ? "bg-accent" : "hover:bg-muted/60"),
-              )
-            : isCollapsed ? "relative justify-center w-10 h-8" : "flex-1 text-start",
-          isVirtual && "cursor-default select-none"
-        )}
+        className="xs-sidenav-main"
         // Folded, the name and count are only in the tooltip.
         title={isCollapsed && !railLabels ? (accessibleName ?? label) : undefined}
         data-rail-labels={railLabels ? "" : undefined}
+        data-rail-item={railItem ? "" : undefined}
       >
-        <span className="relative flex items-center justify-center flex-shrink-0 w-4 h-4" data-rail-icon={railItem ? "" : undefined}>
+        <span className="xs-sidenav-glyph" data-rail-icon={railItem ? "" : undefined}>
           {icon}
         </span>
         {railLabels && (
@@ -613,7 +554,7 @@ function SidebarRow({
             <span
               ref={labelRef}
               data-testid="rail-label"
-              className="flex-1 min-w-0 truncate"
+              className="xs-sidenav-lbl"
               onPointerEnter={(e) => titleIfCut(e.currentTarget, label, shortenedLabel !== label)}
             >
               {shortenedLabel}
@@ -624,7 +565,8 @@ function SidebarRow({
                 aria-hidden="true"
                 data-testid="subfolder-unread"
                 title={tP3('sub_unread', { sub: subUnread })}
-                className="inline-block w-1.5 h-1.5 flex-shrink-0 rounded-full bg-primary/70"
+                className="xs-sidenav-dot"
+                data-size="sm"
               />
             )}
           </>
@@ -633,13 +575,9 @@ function SidebarRow({
             With the names shown the count is beside the name instead. */}
         {isCollapsed && !railLabels && foldedUnread > 0 && (
           unreadCountStyle === 'dot' ? (
-            <span aria-hidden="true" data-testid="folded-unread" className="absolute top-1.5 end-1.5 w-1.5 h-1.5 rounded-full bg-primary" />
+            <span aria-hidden="true" data-testid="folded-unread" className="xs-sidenav-badge" data-dot="" />
           ) : (
-            <span
-              aria-hidden="true"
-              data-testid="folded-unread"
-              className="absolute top-0 end-0 min-w-3 h-3 px-[0.1875rem] rounded-full bg-primary text-primary-foreground text-[0.5625rem] leading-3 font-semibold tabular-nums text-center"
-            >
+            <span aria-hidden="true" data-testid="folded-unread" className="xs-sidenav-badge">
               {foldedUnread > 99 ? '99+' : foldedUnread}
             </span>
           )
@@ -648,7 +586,7 @@ function SidebarRow({
           <>
             <span
               ref={labelRef}
-              className="flex-1 truncate"
+              className="xs-sidenav-lbl"
               title={shortenedLabel !== label ? label : undefined}
               onPointerEnter={(e) => titleIfCut(e.currentTarget, label, shortenedLabel !== label)}
             >
@@ -657,14 +595,15 @@ function SidebarRow({
             {muted && (
               <BellOff
                 id={mutedId}
-                className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground"
+                className="xs-ic xs-sidenav-muted"
+                data-size="xs"
                 aria-label={t('notifications_muted')}
                 data-testid="folder-muted"
               />
             )}
           </>
         )}
-      </button>
+      </SidebarNavButton>
       {/* Beside the row's button, not in it; a click on it opens the folder through the row. */}
       {!isCollapsed && (
         <SidebarRowCounts
@@ -681,23 +620,25 @@ function SidebarRow({
           aria-hidden="true"
           data-testid="subfolder-unread"
           title={tP3('sub_unread', { sub: subUnread })}
-          className="ms-1.5 inline-block w-1.5 h-1.5 flex-shrink-0 rounded-full bg-primary/70"
+          className="xs-sidenav-dot"
+          data-size="sm"
         />
       )}
       {hasMenu && !isCollapsed && coarsePointer && (
         <IconButton
           label={t('folder_options', { name: label })}
           data-testid="folder-row-menu"
-          className="ms-1 flex-shrink-0 text-muted-foreground"
+          tone="muted"
+          className="ms-1 flex-shrink-0"
           onClick={(e) => {
             e.stopPropagation();
             onContextMenu(menuEventAt(e.currentTarget));
           }}
         >
-          <MoreVertical />
+          <MoreVertical className="xs-ic" />
         </IconButton>
       )}
-    </div>
+    </SidebarNavRow>
   );
 }
 
@@ -800,72 +741,45 @@ function SidebarSectionHeader({
     // One thin rule between sections. A sub-section (a shared account, the
     // folders inside a Pro account group) draws none: under a section's own
     // rule they stacked into a ladder of lines.
-    return first || sub ? null : <div className="h-px bg-border mx-2.5 my-1.5" data-rail-separator="" aria-hidden />;
+    return first || sub ? null : <SidebarNavSeparator data-rail-separator="" />;
   }
-
-  const paddingY = sub ? "pt-2" : first ? "pt-3" : "pt-5";
-  const paddingX = sub ? "px-4" : "px-3";
-  const textClass = sub
-    ? "text-xs font-semibold text-muted-foreground truncate"
-    : "text-sm font-semibold text-foreground truncate";
 
   // The toggle is one button; Add and Settings are buttons beside it, not
   // inside it (a button in a button is one control to the keyboard). They
-  // stay 24px with a muted hover so they fit the header line and don't run
-  // into the folder row below, whose selection uses the accent colour.
-  // Large targets still get the 44px hit area from the Button.
-  const headerButtonClass = "-my-0.5 h-6 w-6 rounded text-muted-foreground/70 hover:bg-muted hover:text-foreground";
+  // stay small and muted so they fit the header line. Large targets still
+  // get the 44px hit area from the IconButton.
   return (
-    <div
+    <SidebarNavHeader
       {...dragProps}
       onContextMenu={onContextMenu}
       data-rail-key={railKey}
-      className={cn(
-        "group w-full flex items-center pb-1 select-none rounded-sm hover:bg-muted/40 transition-colors",
-        paddingX,
-        paddingY,
-        className
-      )}
-    >
-      <button
-        type="button"
-        onClick={onToggle}
-        data-testid={testId}
-        data-section-name={label}
-        data-expanded={expanded ? 'true' : 'false'}
-        aria-expanded={expanded}
-        className="flex flex-1 min-w-0 items-center text-start rounded-sm focus-visible:outline-hidden"
-      >
-        {expanded ? (
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-        )}
-        {icon && <span className="ms-1.5 flex-shrink-0">{icon}</span>}
-        <span className={cn(textClass, "ms-1.5")} title={label}>
-          {label}
-        </span>
-        {status}
-      </button>
-      {onAdd && addTitle && (
-        <IconButton
-          label={addTitle}
-          onClick={onAdd}
-          className={headerButtonClass}
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </IconButton>
-      )}
-      {onSettings && settingsTitle && (
-        <IconButton
-          label={settingsTitle}
-          onClick={onSettings}
-          className={headerButtonClass}
-        >
-          <Settings className="w-3.5 h-3.5" />
-        </IconButton>
-      )}
-    </div>
+      label={label}
+      expanded={expanded}
+      onToggle={onToggle}
+      sub={sub}
+      icon={icon}
+      status={status}
+      toggleProps={{
+        "data-testid": testId,
+        "data-section-name": label,
+        "data-expanded": expanded ? 'true' : 'false',
+      }}
+      className={cn("select-none", sub ? "px-2 pt-2" : first ? "px-1 pt-2" : "px-1 pt-4", className)}
+      actions={(onAdd && addTitle) || (onSettings && settingsTitle) ? (
+        <>
+          {onAdd && addTitle && (
+            <IconButton label={addTitle} onClick={onAdd} size="icon-sm" tone="muted">
+              <Plus className="xs-ic" data-size="xs" />
+            </IconButton>
+          )}
+          {onSettings && settingsTitle && (
+            <IconButton label={settingsTitle} onClick={onSettings} size="icon-sm" tone="muted">
+              <Settings className="xs-ic" data-size="xs" />
+            </IconButton>
+          )}
+        </>
+      ) : undefined}
+    />
   );
 }
 
@@ -1016,8 +930,8 @@ function MailboxTreeItemRow({
     <>
       <SidebarRow
         icon={letterIcon
-          ? <FolderInitial name={label} className={getIconClass(isSelected, false, false)} />
-          : <Icon className={getIconClass(isSelected, isVirtualNode, colorful, sharedAccountName ? undefined : node.role)} />}
+          ? <FolderInitial name={label} className="xs-ic" />
+          : <Icon {...iconAttrs(isSelected, isVirtualNode, colorful, sharedAccountName ? undefined : node.role)} />}
         label={label}
         testRole={node.role}
         testName={node.name}
@@ -1083,7 +997,7 @@ function ShowAllTagsRow({
 
   return (
     <SidebarRow
-      icon={<MoreHorizontal className="w-4 h-4 text-muted-foreground" />}
+      icon={<MoreHorizontal className="xs-ic" />}
       label={showAll ? t('show_fewer_tags') : t('show_all_tags', { count: hiddenCount })}
       depth={0}
       onClick={onToggle}
@@ -1167,10 +1081,11 @@ function TagItemRow({
     },
   });
 
+  // The tag's own colour (a user setting) through its colour class; the shape is the library's.
   const tagIcon = colorful ? (
-    <Tag className={cn("w-4 h-4 flex-shrink-0", palette.icon)} fill="currentColor" />
+    <span className={cn("xs-sidenav-tagic", palette.icon)}><Tag className="xs-ic" /></span>
   ) : (
-    <span className={cn("w-3 h-3 rounded-full", palette.dot)} />
+    <span className={cn("xs-sidenav-swatch", palette.icon)} data-from="color" />
   );
 
   return (
@@ -1337,28 +1252,17 @@ function DemoBanner({ ruled }: { ruled: boolean }) {
   // One line in the sidebar's own style, like a section header: muted label,
   // the header's small icon buttons, no tinted block. Icon-only because
   // "Tour" and "Reset" run long in several locales and the line is narrow.
-  const buttonClass = "-my-0.5 h-6 w-6 rounded text-muted-foreground/70 hover:bg-muted hover:text-foreground";
   return (
-    <div
-      data-tour="demo-banner"
-      className={cn(
-        "flex items-center gap-2 w-full px-3 py-2 text-sm text-muted-foreground",
-        ruled && "border-b border-border",
-      )}
-    >
-      <FlaskConical className="w-4 h-4 flex-shrink-0" />
-      <span className="flex-1 truncate">{t("demo_banner")}</span>
-      <IconButton label={t("demo_tour")} onClick={handleStartTour} className={buttonClass}>
-        <PlayCircle className="w-3.5 h-3.5" />
+    <SidebarNavNote data-tour="demo-banner" ruled={ruled}>
+      <FlaskConical className="xs-ic" data-size="sm" />
+      <span className="xs-sidenav-lbl flex-1">{t("demo_banner")}</span>
+      <IconButton label={t("demo_tour")} onClick={handleStartTour} size="icon-sm" tone="muted">
+        <PlayCircle className="xs-ic" data-size="xs" />
       </IconButton>
-      <IconButton label={t("demo_reset")} onClick={handleReset} disabled={isResetting} className={buttonClass}>
-        {isResetting ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <RotateCcw className="w-3.5 h-3.5" />
-        )}
+      <IconButton label={t("demo_reset")} onClick={handleReset} disabled={isResetting} size="icon-sm" tone="muted">
+        {isResetting ? <Spinner size="sm" /> : <RotateCcw className="xs-ic" data-size="xs" />}
       </IconButton>
-    </div>
+    </SidebarNavNote>
   );
 }
 
@@ -1391,30 +1295,22 @@ export function VacationBanner() {
   };
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 w-full px-3 py-1.5 text-xs",
-        "bg-warning/10 text-warning",
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => router.push(buildSettingsPath('vacation'))}
-        className="flex items-center gap-2 min-w-0 flex-1 py-0.5 text-start hover:underline"
-      >
-        <Palmtree className="w-3.5 h-3.5 flex-shrink-0" />
-        <span className="truncate font-medium">{tFilters("vacation_active")}</span>
-      </button>
-      <button
-        type="button"
+    <SidebarNavNote tone="warn">
+      <SidebarNavNoteButton onClick={() => router.push(buildSettingsPath('vacation'))}>
+        <Palmtree className="xs-ic" data-size="xs" />
+        <span className="xs-sidenav-lbl">{tFilters("vacation_active")}</span>
+      </SidebarNavNoteButton>
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => void turnOff()}
-        disabled={turningOff || isSaving}
-        className="inline-flex flex-shrink-0 items-center gap-1 px-2 py-0.5 rounded-sm font-medium hover:bg-warning/15 disabled:opacity-60 transition-colors"
+        disabled={isSaving}
+        loading={turningOff}
+        className="flex-shrink-0"
       >
-        {turningOff ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : null}
         {t("vacation_turn_off")}
-      </button>
-    </div>
+      </Button>
+    </SidebarNavNote>
   );
 }
 
@@ -2045,7 +1941,7 @@ function SidebarImpl({
     return (
       <SidebarRow
         key={key}
-        icon={<CalendarClock className={cn("w-4 h-4 flex-shrink-0", mvShell ? "text-foreground/80" : ROLE_ICON_COLOR.scheduled)} />}
+        icon={<CalendarClock {...iconAttrs(false, false, !mvShell, "scheduled")} />}
         label={t('scheduled')}
         depth={account?.depth ?? 0}
         isSelected={!selectedKeyword && isScheduledSelected}
@@ -2180,7 +2076,7 @@ function SidebarImpl({
                 // only, not the account's folders listed below the row.
                 const inboxHasSubfolders = (account.children.find((child) => child.id === compact.id)?.children.length ?? 0) > 0;
                 return (
-                  <div key={account.id} data-testid="compact-shared-mailbox" {...dropTarget?.handlers} className={dropTarget?.className}>
+                  <div key={account.id} data-testid="compact-shared-mailbox" {...dropTarget?.handlers} {...dropTarget?.attrs} className="xs-sidenav-block">
                     <MailboxTreeItem
                       node={compact}
                       sharedAccountName={account.name}
@@ -2220,7 +2116,7 @@ function SidebarImpl({
                 return (
                   <SidebarRow
                     key={account.id}
-                    icon={<User className={getIconClass(selectedHere, false, false)} />}
+                    icon={<User {...iconAttrs(selectedHere, false, false)} />}
                     label={account.name}
                     isSelected={selectedHere}
                     unread={subtreeUnread(account)}
@@ -2237,14 +2133,14 @@ function SidebarImpl({
                 );
               }
               return (
-                <div key={account.id} {...dropTarget?.handlers} className={dropTarget?.className}>
+                <div key={account.id} {...dropTarget?.handlers} {...dropTarget?.attrs} className="xs-sidenav-block">
                   <SidebarSectionHeader
                     label={account.name}
                     expanded={accountExpanded}
                     onToggle={() => toggleSharedAccount(account.id)}
                     isCollapsed={isCollapsed}
                     sub
-                    icon={<User className="w-3.5 h-3.5 text-muted-foreground" />}
+                    icon={<User className="xs-ic" data-size="xs" />}
                     testId="section-shared-account"
                     railKey={account.id}
                     onContextMenu={active && menuAccountId
@@ -2567,10 +2463,10 @@ function SidebarImpl({
     const fromIndex = sharedDragId ? ids.indexOf(sharedDragId) : -1;
     const over = sharedDragOverId === accountId && fromIndex >= 0 && sharedDragId !== accountId;
     return {
-      className: cn(
-        sharedDragId === accountId && "opacity-50",
-        over && (fromIndex < index ? "border-b-2 border-primary" : "border-t-2 border-primary"),
-      ) || undefined,
+      attrs: {
+        "data-dragging": sharedDragId === accountId ? "" : undefined,
+        "data-drop-line": over ? (fromIndex < index ? "after" : "before") : undefined,
+      },
       handlers: {
         onDragOver: (e: React.DragEvent) => {
           if (!carriesSharedAccount(e) || !sharedDragId || !ids.includes(sharedDragId)) return;
@@ -2688,30 +2584,29 @@ function SidebarImpl({
       data-folder-peek={isFolderDrawer ? "" : undefined}
       data-folder-drawer={isFolderDrawer ? "" : undefined}
       data-window-drawer={isFolderDrawer && !isEmbedded ? "" : undefined}
+      // The column: the library's side navigation surface (styles/mail-shell.css .xs-sidenav-col).
+      data-float={railLabels || (hoverExpanded && mvShell) || isFolderDrawer ? "" : undefined}
+      data-snap={railSnap || isFolderDrawer ? "" : undefined}
       className={cn(
-        "relative flex flex-col h-full border-e transition-all duration-300 overflow-hidden",
-        // Mountain View's navigation sits on the canvas, with no rule between
-        // it and the content card.
-        mvShell ? "bg-[var(--mv-canvas)] border-transparent" : "bg-secondary border-border",
+        "xs-sidenav-col relative h-full overflow-hidden",
         "max-desk:w-full",
         // Mountain View's collapsed column is 72px (--mv-rail-w), wide enough
         // for its round compose button; the default layout's rail is 48px.
         railLabels ? "desk:w-64" : isCollapsed && !mvShell ? "desk:w-12" : isFolderDrawer ? "desk:w-72" : "desk:w-full",
         // The names shown: over the list from the column's own start edge,
         // so the app rail beside it and the list under it don't move.
-        railLabels && "desk:absolute desk:inset-y-0 desk:start-0 desk:z-40 desk:shadow-xl",
-        railSnap && "transition-none",
+        railLabels && "desk:absolute desk:inset-y-0 desk:start-0 desk:z-40",
         // Floats out of the rail's own column rather than widening it, so the
         // message list underneath never moves while the pointer passes over.
         // Width comes from --mv-rail-peek-w, keyed on data-mv-rail-peek.
-        hoverExpanded && mvShell && "desk:absolute desk:inset-y-0 desk:start-0 desk:z-40 desk:shadow-xl",
+        hoverExpanded && mvShell && "desk:absolute desk:inset-y-0 desk:start-0 desk:z-40",
         // The drawer: at the window's start edge, from under the top bar
         // (--drawer-top, and [data-window-drawer] for the window's controls)
         // to the bottom; in a Pro pane, at
         // the pane's. At its full width at once: grown from the folded
         // column's 48px at the edge, it would leave the pointer that opened it
         // outside, which closes it again.
-        isFolderDrawer && "transition-none shadow-xl z-50",
+        isFolderDrawer && "z-50",
         isFolderDrawer && (isEmbedded ? "absolute inset-y-0 start-0" : "fixed start-0 bottom-0 top-[var(--drawer-top)] h-auto"),
         className
       )}
@@ -2721,32 +2616,30 @@ function SidebarImpl({
       {!isEmbedded && !mvShell && (
         // Border lives on the wrapper (outside the h-14 box) so the bar's total
         // height matches the search/reply toolbars, which border-b their wrapper too.
-        <div className="border-b border-border" data-sidebar-head="">
+        <div className="xs-sidenav-colhead" data-sidebar-head="">
           {/* Folded, the buttons keep to the column's folded width, also while it shows its names. */}
           <div className={cn("flex items-center h-14", isCollapsed ? "justify-center px-2" : "gap-1 px-2", railLabels && "w-[calc(100%-13rem)]")}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onSidebarClose}
-              className={cn("desk:hidden h-9 w-9 flex-shrink-0", SIDEBAR_HEAD_BUTTON)}
-              aria-label={t("close")}
-            >
-              <X className="w-5 h-5" />
-            </Button>
+            {/* Shown on phones and tablets only: the wrapper hides, not the library button (its CSS wins over a display utility). */}
+            <span className="desk:hidden flex flex-shrink-0">
+              <IconButton size="icon" tone="muted" onClick={onSidebarClose} label={t("close")}>
+                <X className="xs-ic" data-size="lg" />
+              </IconButton>
+            </span>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              // In the drawer it closes the drawer, as the phone's X does;
-              // docking the folders is the folded column's expand button.
-              onClick={isFolderDrawer ? closeRailPeek : toggleSidebarCollapsed}
-              className={cn("hidden desk:flex h-8 w-8 flex-shrink-0", SIDEBAR_HEAD_BUTTON)}
-              data-testid="sidebar-collapse"
-              title={isCollapsed ? t("expand_tooltip") : t("collapse_tooltip")}
-            >
-              {/* The arrows point the way the column goes; the app's global RTL mirror turns them in RTL. */}
-              {isCollapsed ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
-            </Button>
+            <span className="hidden desk:flex flex-shrink-0">
+              <IconButton
+                size="icon"
+                tone="muted"
+                // In the drawer it closes the drawer, as the phone's X does;
+                // docking the folders is the folded column's expand button.
+                onClick={isFolderDrawer ? closeRailPeek : toggleSidebarCollapsed}
+                data-testid="sidebar-collapse"
+                label={isCollapsed ? t("expand_tooltip") : t("collapse_tooltip")}
+              >
+                {/* The arrows point the way the column goes; the app's global RTL mirror turns them in RTL. */}
+                {isCollapsed ? <ChevronsRight className="xs-ic" data-size="sm" /> : <ChevronsLeft className="xs-ic" data-size="sm" />}
+              </IconButton>
+            </span>
 
             {/* The account switcher heads the folders by default. With
                 Compose set to the sidebar it sits under the switcher, or in
@@ -2760,13 +2653,13 @@ function SidebarImpl({
             {!isCollapsed && !sidebarAccountSwitcher && composeHere && (
               <Button
                 onClick={onCompose}
-                variant="ghost"
-                className={cn("flex-1", SIDEBAR_COMPOSE)}
+                variant="primary"
+                className="flex-1 min-w-0 justify-start"
                 data-sidebar-compose=""
                 data-tour="compose-button"
                 title={t("compose_hint")}
+                leadingIcon={<PenSquare className="xs-ic" data-size="sm" />}
               >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">{t("compose")}</span>
               </Button>
             )}
@@ -2775,13 +2668,13 @@ function SidebarImpl({
             <div className="px-2 pb-2">
               <Button
                 onClick={onCompose}
-                variant="ghost"
-                className={cn("w-full", SIDEBAR_COMPOSE)}
+                variant="primary"
+                className="w-full min-w-0 justify-start"
                 data-sidebar-compose=""
                 data-tour="compose-button"
                 title={t("compose_hint")}
+                leadingIcon={<PenSquare className="xs-ic" data-size="sm" />}
               >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">{t("compose")}</span>
               </Button>
             </div>
@@ -2790,13 +2683,13 @@ function SidebarImpl({
             <div className={cn("flex justify-center pb-2", railLabels && "w-[calc(100%-13rem)]")}>
               <IconButton
                 onClick={onCompose}
-                className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
+                variant="primary"
                 data-sidebar-compose=""
                 data-tour="compose-button"
                 label={t("compose")}
                 title={t("compose_hint")}
               >
-                <PenSquare />
+                <PenSquare className="xs-ic" />
               </IconButton>
             </div>
           )}
@@ -2805,21 +2698,19 @@ function SidebarImpl({
 
       {mvShell && onCompose && (
         <div className={cn("pt-2 pb-3", isCollapsed ? "px-2" : "px-3")}>
-          <button
-            type="button"
+          <Button
             onClick={onCompose}
+            variant="primary"
+            size="lg"
             data-mv-compose=""
             data-tour="compose-button"
-            className={cn(
-              "flex items-center bg-[var(--mv-compose-bg)] text-[var(--mv-compose-fg)] hover:shadow-md transition-shadow",
-              isCollapsed ? "w-14 justify-center" : "max-w-full gap-[min(0.75rem,12px)] ps-[min(1rem,16px)] pe-[min(1.5rem,24px)]"
-            )}
+            className={isCollapsed ? "w-14 justify-center" : "max-w-full justify-start"}
             title={t("compose_hint")}
             aria-label={t("compose")}
+            leadingIcon={<Pencil className="xs-ic" data-size="lg" />}
           >
-            <Pencil className="w-6 h-6 flex-shrink-0" />
-            {!isCollapsed && <span className="min-w-0 truncate text-sm font-medium">{t("compose")}</span>}
-          </button>
+            {!isCollapsed && <span className="min-w-0 truncate">{t("compose")}</span>}
+          </Button>
         </div>
       )}
 
@@ -2829,20 +2720,24 @@ function SidebarImpl({
 
       {/* With the switcher off and several accounts, which one the folders are (settings-p3-19). */}
       {accountLine && (
-        <p data-testid="sidebar-account-line" className="px-4 pt-1 pb-1.5 text-xs text-muted-foreground truncate" title={accountLine}>
-          {accountLine}
-        </p>
+        <SidebarNavNote data-testid="sidebar-account-line" title={accountLine}>
+          <span className="xs-sidenav-lbl">{accountLine}</span>
+        </SidebarNavNote>
       )}
 
       {/* Mailbox List */}
       <RailLabelsContext.Provider value={railLabels}>
-      <nav
+      <SidebarNav
         ref={navRef}
-        aria-label={t("folders")}
+        label={t("folders")}
+        // The library's side navigation, composed from its parts (rows with
+        // their own expand, drag and drop, menus and counts).
+        folded={isCollapsed && !mvShell}
+        labels={railLabels}
         // Folded, the column scrolls on its own, never sideways, with a thin
         // scrollbar (globals.css) and the same gutter on both sides so the
         // icons stay centred under the buttons above and below it.
-        className={cn("flex-1 min-h-0 overflow-y-auto", isCollapsed && "overflow-x-hidden py-1 [scrollbar-gutter:stable_both-edges]")}
+        className={cn("flex-1 min-h-0 overflow-y-auto px-1", isCollapsed && "overflow-x-hidden py-1 [scrollbar-gutter:stable_both-edges]")}
         data-tour="sidebar"
         data-folder-nav=""
         data-folder-rail={isCollapsed && !mvShell ? "" : undefined}
@@ -2859,7 +2754,7 @@ function SidebarImpl({
               first
               status={unifiedProgress && (
                 <span
-                  className="ms-2 text-xs font-normal tabular-nums text-muted-foreground animate-pulse"
+                  className="xs-sidenav-status"
                   title={t("all_accounts_loading", unifiedProgress)}
                   data-testid="unified-accounts-loading"
                 >
@@ -2877,7 +2772,7 @@ function SidebarImpl({
                   return (
                     <SidebarRow
                       key={unifiedId}
-                      icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons, count.role)} />}
+                      icon={<Icon {...iconAttrs(isSelected, false, colorfulSidebarIcons, count.role)} />}
                       label={t(`unified_${count.role}`)}
                       testRole={count.role}
                       testName={`unified-${count.role}`}
@@ -2903,7 +2798,7 @@ function SidebarImpl({
                   return (
                     <SidebarRow
                       key={id}
-                      icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons)} />}
+                      icon={<Icon {...iconAttrs(isSelected, false, colorfulSidebarIcons)} />}
                       label={label}
                       testName={id}
                       testMailboxId={id}
@@ -2934,7 +2829,7 @@ function SidebarImpl({
                   settingsTitle={isActive ? t('settings') : undefined}
                   isCollapsed={isCollapsed}
                   first={!showUnified && account.id === connectedAccounts[0]?.id}
-                  icon={<User className="w-3.5 h-3.5 text-muted-foreground" />}
+                  icon={<User className="xs-ic" data-size="xs" />}
                 />
                 {((expanded && !isCollapsed) || isCollapsed) && (
                   <>
@@ -3032,7 +2927,7 @@ function SidebarImpl({
                         {mvFlat && node.role === 'inbox' && onOpenStarred && (
                           <SidebarRow
                             // Drawn like the "All starred" row it stands in for.
-                            icon={<Star className={getIconClass(!selectedKeyword && selectedMailbox === CROSS_VIEW_IDS.starred, false, colorfulSidebarIcons)} />}
+                            icon={<Star {...iconAttrs(!selectedKeyword && selectedMailbox === CROSS_VIEW_IDS.starred, false, colorfulSidebarIcons)} />}
                             label={t("mailboxes.starred")}
                             testName="mv-starred"
                             depth={0}
@@ -3047,8 +2942,8 @@ function SidebarImpl({
                     {mvFlat && (
                       <SidebarRow
                         icon={moreExpanded
-                          ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                          : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                          ? <ChevronUp className="xs-ic" />
+                          : <ChevronDown className="xs-ic" />}
                         label={moreExpanded ? t("show_fewer") : t("show_more")}
                         testName="mv-more"
                         depth={0}
@@ -3084,18 +2979,14 @@ function SidebarImpl({
 
         {mvFlat && !useMultiAccount && (
           <div data-mv-labels="">
-            <div className="flex items-center justify-between ps-[26px] pe-3 pt-4 pb-1">
-              <span className="text-base font-medium text-foreground">{t("labels")}</span>
+            <div className="xs-sidenav-hdrow ps-[18px] pe-2 pt-4 pb-1">
+              <span className="xs-sidenav-hd flex-1">{t("labels")}</span>
               {onCreateFolder && (
-                <button
-                  type="button"
-                  onClick={() => onCreateFolder()}
-                  className="grid place-items-center w-8 h-8 rounded-full text-foreground hover:bg-[var(--mv-nav-hover)] transition-colors"
-                  title={t("create_label")}
-                  aria-label={t("create_label")}
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
+                <span className="xs-sidenav-hd-actions">
+                  <IconButton size="icon" onClick={() => onCreateFolder()} label={t("create_label")}>
+                    <Plus className="xs-ic" />
+                  </IconButton>
+                </span>
               )}
             </div>
             {labelTree.map((node) => (
@@ -3126,13 +3017,13 @@ function SidebarImpl({
         {!tagsAboveShared && renderTags()}
 
         {!isCollapsed && <PluginSidebarSections mailboxId={selectedKeyword ? null : selectedMailbox || null} />}
-        {!isCollapsed && <PluginSlot name="sidebar-widget" className="border-t border-border" />}
-      </nav>
+        {!isCollapsed && <PluginSlot name="sidebar-widget" className="xs-sidenav-colfoot" />}
+      </SidebarNav>
       </RailLabelsContext.Provider>
 
       {/* Folded: the whole tree, subfolders included, one click away (p2-9). */}
       {isCollapsed && !mvShell && (
-        <div className="border-t border-border py-2">
+        <div className="xs-sidenav-colfoot py-2">
           <div className={cn("flex justify-center", railLabels && "w-[calc(100%-13rem)]")}>
             <IconButton
               ref={allFoldersRef}
@@ -3140,7 +3031,7 @@ function SidebarImpl({
               data-testid="folded-all-folders"
               onClick={() => setRailOpen(true)}
             >
-              <FolderSync />
+              <FolderSync className="xs-ic" />
             </IconButton>
           </div>
         </div>

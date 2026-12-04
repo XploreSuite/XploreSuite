@@ -101,37 +101,41 @@ describe('hovering the folded folder column (default layout)', () => {
 
   it('opens and folds the names at once, without sliding the icons through a width transition', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
-    expect(root().className).not.toContain('transition-none');
+    expect(root()).not.toHaveAttribute('data-snap');
     rest(20, 120);
-    expect(root().className.split(/\s+/)).toContain('transition-none');
+    expect(root()).toHaveAttribute('data-snap', '');
     fireEvent.mouseLeave(root());
     act(() => { vi.advanceTimersByTime(250); });
     expect(labelsShown()).toBe(false);
-    expect(root().className.split(/\s+/)).toEqual(expect.arrayContaining(['desk:w-12', 'transition-none']));
+    expect(root().className.split(/\s+/)).toContain('desk:w-12');
+    expect(root()).toHaveAttribute('data-snap', '');
     // Unfolding with » keeps its transition.
     act(() => { useUIStore.setState({ sidebarCollapsed: false } as never); });
-    expect(root().className).not.toContain('transition-none');
+    expect(root()).not.toHaveAttribute('data-snap');
   });
 
   it('keeps each icon where it was and puts the name and count after it', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
     const inbox = () => document.querySelector<HTMLElement>('[data-rail-key="inbox"] > button')!;
-    expect(inbox().className).toContain('justify-center');
+    // Centred in the folded square (library: .xs-sidenav[data-folded] .xs-sidenav-main).
+    expect(inbox()).not.toHaveAttribute('data-rail-labels');
+    expect(inbox().closest('nav')).toHaveAttribute('data-folded', '');
     expect(inbox().querySelector('[data-testid="rail-label"]')).toBeNull();
     expect(inbox().getAttribute('title')).toBe('name_unread_sub');
     rest(20, 120);
     // Centred in the folded square before; now padded by the same amount:
     // (min(folded width, 40px) - 16px) / 2, the folded width being this
     // column's less the 13rem it grew by.
-    expect(inbox().className).toContain('ps-[calc((min(100%-13rem,2.5rem)-1rem)/2)]');
-    expect(inbox().className).not.toContain('justify-center');
+    // (library: .xs-sidenav[data-folded][data-labels] .xs-sidenav-main)
+    expect(inbox()).toHaveAttribute('data-rail-labels', '');
+    expect(inbox().closest('nav')).toHaveAttribute('data-labels', '');
     expect(inbox().querySelector('[data-testid="rail-label"]')?.textContent).toBe('mailboxes.inbox');
     expect(inbox().querySelector('[data-testid="folder-counts"]')).not.toBeNull();
     // The name is on screen now: no tooltip repeating it, and no corner counter.
     expect(inbox().getAttribute('title')).toBeNull();
     expect(inbox().querySelector('[data-testid="folded-unread"]')).toBeNull();
     // The buttons above and below keep the folded column's width.
-    const head = screen.getByTestId('sidebar-collapse').parentElement!;
+    const head = screen.getByTestId('sidebar-collapse').closest('div')!;
     expect(head.className).toContain('w-[calc(100%-13rem)]');
     expect(screen.getByTestId('folded-all-folders').parentElement!.className).toContain('w-[calc(100%-13rem)]');
   });

@@ -119,12 +119,12 @@ describe('Sidebar shared account order', () => {
 
     fireEvent.dragStart(header('Alpha'), { dataTransfer: dt });
     fireEvent.dragOver(header('Charlie'), { dataTransfer: dt });
-    expect(block('Alpha').className).toContain('opacity-50');
-    expect(block('Charlie').className).toContain('border-b-2');
+    expect(block('Alpha')).toHaveAttribute('data-dragging', '');
+    expect(block('Charlie')).toHaveAttribute('data-drop-line', 'after');
 
     fireEvent.dragEnd(header('Alpha'), { dataTransfer: dt });
-    expect(block('Alpha').className).not.toContain('opacity-50');
-    expect(block('Charlie').className).not.toContain('border-b-2');
+    expect(block('Alpha')).not.toHaveAttribute('data-dragging');
+    expect(block('Charlie')).not.toHaveAttribute('data-drop-line');
     expect(useSettingsStore.getState().sharedMailAccountOrder).toEqual({});
   });
 
