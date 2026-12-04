@@ -33,6 +33,14 @@ export interface TimeGridSlotProps {
 }
 
 const slotId = (key: string, hour: number) => `${key}T${hour}`;
+
+/**
+ * Whether a `data-slot` value is a time-grid slot's id (`<day key>T<hour>`,
+ * e.g. 2026-10-14T9). The UI library's parts (Button, Input, ...) carry
+ * `data-slot` too, with their part name, so `[data-slot]` alone is not a slot.
+ */
+export const isTimeGridSlotId = (value: string | undefined): boolean =>
+  !!value && /^\d{4}-\d{2}-\d{2}T\d{1,2}$/.test(value);
 const everyDay = () => true;
 
 /**

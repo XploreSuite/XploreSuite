@@ -5,9 +5,10 @@ import { CalendarDayView } from '../calendar-day-view';
 import { useSettingsStore } from '@/stores/settings-store';
 import { fillHourHeight } from '@/hooks/use-display-hours';
 import type { CalendarEvent, Calendar } from '@/lib/jmap/types';
+import { timeGridSlots } from './time-grid-slots';
 
 /** The empty hour slots of the time grid (buttons inside the day cells). */
-const slots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-slot]'));
+const slots = () => timeGridSlots();
 
 const calendars = [{ id: 'cal-1', name: 'Work', color: '#123456' }] as unknown as Calendar[];
 

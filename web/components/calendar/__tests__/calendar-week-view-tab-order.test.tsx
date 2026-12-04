@@ -3,9 +3,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { CalendarWeekView } from '../calendar-week-view';
 import { CalendarDayView } from '../calendar-day-view';
 import type { Calendar, CalendarEvent } from '@/lib/jmap/types';
+import { timeGridSlots } from './time-grid-slots';
 
 /** The empty hour slots of the time grid (buttons inside the day cells). */
-const slots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-slot]'));
+const slots = () => timeGridSlots();
 
 // Tab in the week view walked into the events of the weeks loaded on
 // either side and scrolled the grid off its week.
