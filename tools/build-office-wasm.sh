@@ -32,10 +32,11 @@ RUSTFLAGS="$REMAP" CARGO_TARGET_DIR="$TARGET_DIR" cargo rustc -p ibis-office-app
   -C link-arg=-zstack-size=8388608
 
 WASM="$TARGET_DIR/wasm32-unknown-unknown/$PROFILE/ibis_office_app.wasm"
-wasm-bindgen "$WASM" --out-dir www/pkg --target web
+# XploreSuite: no function-name or producers section in the shipped wasm (debug sections are dropped by default: no --keep-debug).
+wasm-bindgen "$WASM" --out-dir www/pkg --target web --remove-name-section --remove-producers-section
 
 if [[ "$PROFILE" == release ]] && command -v wasm-opt >/dev/null; then
-  wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
+  wasm-opt -Oz --strip-debug --strip-producers --enable-bulk-memory --enable-nontrapping-float-to-int \
     www/pkg/ibis_office_app_bg.wasm -o www/pkg/ibis_office_app_bg.wasm
 fi
 
@@ -45,8 +46,8 @@ wc -c < www/pkg/ibis_office_app_bg.wasm | tr -d " " > www/pkg/ibis_office_app_bg
 [[ -x node_modules/.bin/tsc ]] || { echo "TypeScript is not installed; run: npm ci (in office)" >&2; exit 1; }
 printf "export const APP_VERSION = '%s';\n" "$(awk -F'\t' '$1 == "wasm" { sub(/\r$/, "", $2); print $2 }' crates/build-version.txt)" > www/build-info.ts
 node_modules/.bin/tsc -p www
-{ head -n 3 www/ibisoffice-host.ts; echo; grep -v '^// \(SPDX-License-Identifier\|Copyright (c)\|Additional terms\)' www/ibisoffice-host.d.ts; } > www/ibisoffice-host.d.ts.new
-mv www/ibisoffice-host.d.ts.new www/ibisoffice-host.d.ts
+{ head -n 3 www/office-host.ts; echo; grep -v '^// \(SPDX-License-Identifier\|Copyright (c)\|Additional terms\)' www/office-host.d.ts; } > www/office-host.d.ts.new
+mv www/office-host.d.ts.new www/office-host.d.ts
 
 ASSETS_DIR=$(CARGO_TARGET_DIR="$TARGET_DIR" cargo metadata --format-version 1 | python3 -c '
 import json, os, sys

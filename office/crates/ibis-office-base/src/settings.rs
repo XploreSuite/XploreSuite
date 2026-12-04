@@ -3,9 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The app's settings (ツール > 設定…): a few `key=value` lines kept in the
 //! user's application data directory (`~/Library/Application
-//! Support/ibisOffice/settings.txt` on macOS, `%APPDATA%\ibisOffice` on
+//! Support/<APP_DIR>/settings.txt` on macOS, `%APPDATA%\<APP_DIR>` on
 //! Windows), beside the recent files; in the browser, its localStorage
-//! (`ibisOffice.<key>`). `IBIS_SETTINGS_DIR` puts the file elsewhere (the
+//! (`xs-office.<key>`). `IBIS_SETTINGS_DIR` puts the file elsewhere (the
 //! scenario tests). A missing or unreadable file is no settings; a failed
 //! write is logged.
 
@@ -43,7 +43,7 @@ mod store {
         let base = env("APPDATA");
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let base = env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|home| home.join(".config")));
-        Some(base?.join("ibisOffice").join("settings.txt"))
+        Some(base?.join(crate::app_data::APP_DIR).join("settings.txt"))
     }
 
     fn read_disk(path: &Path) -> Vec<(String, String)> {
@@ -135,6 +135,11 @@ mod store {
         static CACHE: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
     }
 
+    /// The editor's keys in the page's localStorage: this before the setting's name, so they do not touch the host's.
+    /// XploreSuite: keys of earlier builds (under the upstream prefix) are moved to this one by the page before the editor
+    /// starts (`www/storage-migrate.ts`, which knows this prefix as `SETTINGS_PREFIX`).
+    const KEY_PREFIX: &str = "xs-office.";
+
     fn storage() -> Option<JsValue> {
         js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("localStorage")).ok() // host-lint-allow: not used when a host embeds the editor (`use_memory_only`).filter(|s| !s.is_undefined() && !s.is_null())
     }
@@ -153,7 +158,7 @@ mod store {
         if let Some(cached) = CACHE.with(|c| c.borrow().get(key).cloned()) {
             return cached;
         }
-        let value = call("getItem", &[&format!("ibisOffice.{key}")]).and_then(|v| v.as_string());
+        let value = call("getItem", &[&format!("{KEY_PREFIX}{key}")]).and_then(|v| v.as_string());
         CACHE.with(|c| {
             c.borrow_mut().insert(key.to_string(), value.clone());
         });
@@ -161,14 +166,14 @@ mod store {
     }
 
     pub(super) fn set(key: &str, value: &str) {
-        call("setItem", &[&format!("ibisOffice.{key}"), value]);
+        call("setItem", &[&format!("{KEY_PREFIX}{key}"), value]);
         CACHE.with(|c| {
             c.borrow_mut().insert(key.to_string(), Some(value.to_string()));
         });
     }
 
     pub(super) fn remove(key: &str) {
-        call("removeItem", &[&format!("ibisOffice.{key}")]);
+        call("removeItem", &[&format!("{KEY_PREFIX}{key}")]);
         CACHE.with(|c| {
             c.borrow_mut().insert(key.to_string(), None);
         });
@@ -186,7 +191,7 @@ pub fn use_memory_only() {
 }
 
 /// The settings that are kept in the browser's `localStorage` even when a host embeds the editor (K0037): the size of the host's file window and the place of its splitter. They
-/// are the editor's own (`ibisOffice.` before the name, so they do not touch the host's), and a host that opens the editor again in a new iframe each time (ibisWorks) would
+/// are the editor's own (`xs-office.` before the name, so they do not touch the host's), and a host that opens the editor again in a new iframe each time (ibisWorks) would
 /// otherwise lose them each time.
 const KEPT_WITH_A_HOST: &[&str] = &["dialog.host-file.width", "dialog.host-file.height", "dialog.host-file.split"];
 

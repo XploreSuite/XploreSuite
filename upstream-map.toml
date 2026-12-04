@@ -149,6 +149,11 @@ tag = "v0.8.10"
 commit = "c10a7d67cf775c201365317877e19057c05982cd"
 # forks/gpui-* are git submodules upstream; their diffs are re-rooted at forks/<name>/ first
 
+# Renamed here (no upstream product name in a file the browser loads); before the catch-all, the first match wins
+[[ibis-office.path]]
+upstream = "www/ibisoffice-host.ts"
+ours = "office/www/office-host.ts"
+
 [[ibis-office.path]]
 upstream = ""
 ours = "office/"

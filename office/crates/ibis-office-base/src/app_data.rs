@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Where the app keeps what is the user's (the recent files, AutoRecover, the backup and chart-template settings, ...):
 //! the user's application data directory (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows,
-//! `$XDG_DATA_HOME` or `~/.local/share` elsewhere), and `ibisOffice` under it.
+//! `$XDG_DATA_HOME` or `~/.local/share` elsewhere), and [`APP_DIR`] under it.
 //!
 //! The scenarios (built with the `scenarios` feature) never touch the user's own: they keep it all under
 //! `target/scenario-user-data` (todo-fix #83: the user's recent-files list had the scenarios' test files in it).
@@ -33,7 +33,12 @@ pub(crate) fn scenario_dir() -> Option<PathBuf> {
     None
 }
 
-/// The directory under which the app's own folder (`ibisOffice`) lies: where the user's data goes.
+/// The app's own folder under [`base`] (and under the settings' directory): the product name, from brand/brand.json
+/// (`ibis_doc_model::xploresuite_brand::APP_NAME`). XploreSuite: upstream named it after itself; XploreSuite ships the browser
+/// build only, which keeps nothing in folders (its settings are in localStorage, `settings.rs`), so no desktop folder is moved.
+pub const APP_DIR: &str = ibis_doc_model::xploresuite_brand::APP_NAME;
+
+/// The directory under which the app's own folder ([`APP_DIR`]) lies: where the user's data goes.
 pub fn base() -> Option<PathBuf> {
     if let Some(dir) = env("IBIS_DATA_DIR").or_else(scenario_dir) {
         return Some(dir);
@@ -47,12 +52,12 @@ pub fn base() -> Option<PathBuf> {
     base
 }
 
-/// Where the fonts downloaded by セットアップ (`ibis_office_shell::font_setup`) are kept: `ibisOffice/fonts` under [`base`], one
+/// Where the fonts downloaded by セットアップ (`ibis_office_shell::font_setup`) are kept: `<APP_DIR>/fonts` under [`base`], one
 /// folder for each font (`fonts/<id>/<font file>`, with its licence file beside it). Not the operating system's font folder: the
 /// fonts are the app's own (they are removed with the app's data, need no administrator and are not offered to other apps).
 #[cfg(not(target_family = "wasm"))]
 pub fn fonts_dir() -> Option<PathBuf> {
-    Some(base()?.join("ibisOffice").join("fonts"))
+    Some(base()?.join(APP_DIR).join("fonts"))
 }
 
 /// The font files in [`fonts_dir`] (`.ttf`, `.otf`, `.ttc` in the folder of each font), sorted. The app gives them to its text

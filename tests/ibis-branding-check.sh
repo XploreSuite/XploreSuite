@@ -66,7 +66,7 @@ PER_FILE_WWW = {
     ],
 }
 INTERNAL_WWW = [
-    (r"IbisOffice\w*|ibisOffice\w+|ibisoffice[-\w]*", "JS identifiers, the host API object, file names (ibisoffice-host.js), postMessage source 'ibisoffice'"),
+    (r"IbisOffice\w*|ibisOffice\w+|ibisoffice[-\w]*", "JS identifiers (window.ibisOffice* functions the wasm calls, IbisOffice* types)"),
     (r"ibisOffice\.", "localStorage key prefix"),
     (r"\$\{IBISOFFICE_[A-Z_]+\}", "a JS constant interpolated into a template literal (the reader sees its value, a protocol number)"),
 ]

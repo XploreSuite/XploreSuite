@@ -1,12 +1,12 @@
 #!/bin/sh
-# Package the ibis-office web build (office/www, made by
-# tools/build-office-wasm.sh) as a Stalwart Application bundle:
+# Package the office web build (office/www, made by
+# tools/build-office-wasm.sh) as an application bundle of the server:
 #   build/web/xploresuite-office.zip
-# Only runtime files go in (no .ts/.d.ts sources, tests or tsconfig).
+# Only runtime files go in (no .ts/.d.ts sources, tests or tsconfig), and no comments in the JavaScript.
 # Before zipping, tools/stage-office-resources.py stages the sounds and fonts the
 # app fetches on demand into www/assets/resources/ (no third-party fetch); after,
 # tools/add-notices-to-bundle.sh adds LICENSE, NOTICE and THIRD_PARTY_LICENSES.
-# Stalwart's limit is 100 MiB for the fetched (compressed) zip.
+# The server's limit is 100 MiB for the fetched (compressed) zip.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,21 +19,62 @@ VERSION=$(sed -n "s/^export const APP_VERSION = '\(.*\)';$/\1/p" "$WWW/build-inf
 python3 -I "$ROOT/tools/stage-office-resources.py"
 
 mkdir -p "$META"
-printf '{"id":"xploresuite-office","version":"%s"}\n' "$VERSION" >"$META/stalwart-app.json"
-# Stalwart answers any unknown path under an app prefix with index.html and
-# HTTP 200. The ibis loader treats a missing loader-manifest.json (404) as
-# "fetch the wasm as one file" but rejects a non-JSON one, so ship a manifest
-# that lists no parts and no font subsets: same behaviour as a 404.
-printf '{"schema":1,"app":"%s","files":[],"subsets":{"schema":0,"note":"No parts and no font subsets in this bundle: the loader fetches pkg/ibis_office_app_bg.wasm as one file. Present because Stalwart answers unknown paths under an app prefix with index.html (200), which the loader would reject as a non-JSON manifest."}}\n' "$VERSION" >"$META/loader-manifest.json"
+printf '{"id":"xploresuite-office","version":"%s"}\n' "$VERSION" >"$META/xploresuite-app.json"
+# The server answers any unknown path under an app prefix with index.html and
+# HTTP 200. The loader treats a missing loader-manifest.json (404) as "fetch
+# the wasm as one file" but rejects a non-JSON one, so ship a manifest that
+# lists no parts and no font subsets: same behaviour as a 404.
+printf '{"schema":1,"app":"%s","files":[],"subsets":{"schema":0,"note":"No parts and no font subsets in this bundle: the loader fetches pkg/ibis_office_app_bg.wasm as one file. Present because the server answers unknown paths under an app prefix with index.html (200), which the loader would reject as a non-JSON manifest."}}\n' "$VERSION" >"$META/loader-manifest.json"
+
+# Every JavaScript file of the bundle, without comments (licence banners included: the licences ship as LICENSE, NOTICE
+# and THIRD_PARTY_LICENSES at the zip root). tsc reads each file and writes it back without comments; it runs on copies in
+# a folder of their own, so that an import of ./x.js is not resolved to the x.ts beside it in www/. tsc puts "use strict"
+# at the top of a classic script (boot.js, xploresuite/*.js), which would change what it means: that line is taken away
+# again unless the file had it.
+TSC="$ROOT/office/node_modules/.bin/tsc"
+[ -x "$TSC" ] || { echo "TypeScript is not installed; run: npm ci (in office)"; exit 1; }
+JS_IN="$OUT/office-js-in"
+JS_OUT="$OUT/office-js"
+JS_LIST="$META/js-files.txt"
+(cd "$WWW" && { ls boot.js build-info.js chunked-fetch.js host-loader.js office-host.js main.js storage-migrate.js subset-fetch.js; \
+  find pkg assets xploresuite -type f -name '*.js'; } | LC_ALL=C sort) >"$JS_LIST"
+mkdir -p "$JS_IN" "$JS_OUT"
+while IFS= read -r f; do
+  mkdir -p "$JS_IN/$(dirname "$f")"
+  cp "$WWW/$f" "$JS_IN/$f"
+done <"$JS_LIST"
+(cd "$JS_IN" && xargs "$TSC" --allowJs --removeComments --noCheck --skipLibCheck --strict false --target esnext \
+  --module preserve --rootDir . --outDir "$JS_OUT" <"$JS_LIST")
+python3 -I - "$JS_IN" "$JS_OUT" "$JS_LIST" <<'PY'
+import os, re, sys
+src, out, listing = sys.argv[1:4]
+STRICT = re.compile(r"""\A\s*['"]use strict['"];?[ \t]*\r?\n?""")
+bad = []
+for f in open(listing, encoding="utf-8").read().split():
+    a, b = os.path.join(src, f), os.path.join(out, f)
+    text = open(b, encoding="utf-8").read()
+    if STRICT.match(text) and not STRICT.match(open(a, encoding="utf-8").read()):
+        text = STRICT.sub("", text, count=1)
+        with open(b + ".new", "w", encoding="utf-8") as w:
+            w.write(text)
+        os.replace(b + ".new", b)
+    if re.search(r"/\*!|@license|@preserve", text):
+        bad.append(f)
+    if os.path.getsize(b) == 0 and os.path.getsize(a) > 0:
+        bad.append(f + " (empty)")
+if bad:
+    sys.exit("package-office: comments left in " + ", ".join(bad))
+PY
 
 NEW="$OUT/xploresuite-office.zip.new"
 [ ! -e "$NEW" ] || { echo "$NEW exists from an earlier run; move it away first"; exit 1; }
-(cd "$WWW" && zip -q -9 -r "$NEW" index.html license.md boot.js build-info.js chunked-fetch.js \
-  host-loader.js ibisoffice-host.js main.js subset-fetch.js pkg assets xploresuite -x '*.d.ts' -x '*.DS_Store' -x '*.mark-sha256')
-zip -q -j "$NEW" "$META/stalwart-app.json" "$META/loader-manifest.json"
+(cd "$WWW" && zip -q -9 -r "$NEW" index.html license.md pkg assets xploresuite \
+  -x '*.js' -x '*.d.ts' -x '*.DS_Store' -x '*.mark-sha256')
+(cd "$JS_OUT" && zip -q -9 "$NEW" -@ <"$JS_LIST")
+zip -q -j "$NEW" "$META/xploresuite-app.json" "$META/loader-manifest.json"
 "$ROOT/tools/add-notices-to-bundle.sh" "$NEW"
 mv -f "$NEW" "$OUT/xploresuite-office.zip"
 
 SIZE=$(wc -c <"$OUT/xploresuite-office.zip" | tr -d ' ')
 echo "wrote $OUT/xploresuite-office.zip ($SIZE bytes, version $VERSION)"
-[ "$SIZE" -le 104857600 ] || { echo "WARNING: over Stalwart's 100 MiB MAX_APP_SIZE"; exit 1; }
+[ "$SIZE" -le 104857600 ] || { echo "WARNING: over the server's 100 MiB MAX_APP_SIZE"; exit 1; }

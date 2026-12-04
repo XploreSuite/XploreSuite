@@ -42,7 +42,7 @@ mkdir app && unzip -q ibisOffice-$V-Web.zip -d app
 
 On Windows PowerShell, compare `(Get-FileHash ibisOffice-$V-Web.zip -Algorithm SHA256).Hash` with the hash in the `.sha256` file (case-insensitive).
 
-The archive must contain `ibisoffice-host.js`, the file your page imports in the next section. List it with `unzip -l ibisOffice-$V-Web.zip`; an archive of an older version, from before the host interface, does not have it.
+The archive must contain `office-host.js`, the file your page imports in the next section. List it with `unzip -l ibisOffice-$V-Web.zip`; an archive of an older version, from before the host interface, does not have it.
 
 ## Install from npm
 
@@ -53,7 +53,7 @@ npm install @ibisjp/ibis-office          # or one line in package.json: "@ibisjp
 npx ibis-office-copy public/ibisoffice   # copies the editor into public/ibisoffice/<version>/
 ```
 
-Serve the copied folder as described in [Minimal setup](#minimal-setup). Your page imports `attachIframe` from `@ibisjp/ibis-office` (with a bundler or an import map), or from the copied folder's `ibisoffice-host.js`. To take a newer release, run `npm update @ibisjp/ibis-office` and `npx ibis-office-copy` again; a folder per version keeps the files cacheable. `--flat` copies into the folder itself. The package installs no scripts and `ibis-office-copy` uses only Node's standard library. It is under the same licence as the archive (see [Licence](#licence)).
+Serve the copied folder as described in [Minimal setup](#minimal-setup). Your page imports `attachIframe` from `@ibisjp/ibis-office` (with a bundler or an import map), or from the copied folder's `office-host.js`. To take a newer release, run `npm update @ibisjp/ibis-office` and `npx ibis-office-copy` again; a folder per version keeps the files cacheable. `--flat` copies into the folder itself. The package installs no scripts and `ibis-office-copy` uses only Node's standard library. It is under the same licence as the archive (see [Licence](#licence)).
 
 ## Minimal setup
 
@@ -67,7 +67,7 @@ The archive is the folder to serve, starting at its top:
 | `boot.js`, `main.js`, `host-loader.js`, `chunked-fetch.js`, `subset-fetch.js`, `build-info.js` | The loader. Keep them in the same directory as `index.html`. |
 | `pkg/` | The WebAssembly module (`ibis_office_app_bg.wasm`, tens of megabytes), its glue (`ibis_office_app.js`) and `ibis_office_app_bg.wasm.size` (the size the download's progress bar counts to). |
 | `assets/` | Icons and the borders of page frames (with `artborders/ECMA-NOTICE.txt`). |
-| `ibisoffice-host.js`, `ibisoffice-host.d.ts` | What your page imports: `attachIframe` and the types of the options, the functions and the events. |
+| `office-host.js`, `office-host.d.ts` | What your page imports: `attachIframe` and the types of the options, the functions and the events. |
 | `license.md` | The third-party licences of the browser version. |
 
 ### Where to put it
@@ -77,7 +77,7 @@ Put the unzipped folder anywhere your web server serves static files, and **serv
 ```text
 /ibisoffice/0.8.10/index.html
 /ibisoffice/0.8.10/main.js
-/ibisoffice/0.8.10/ibisoffice-host.js
+/ibisoffice/0.8.10/office-host.js
 /ibisoffice/0.8.10/pkg/ibis_office_app_bg.wasm
 ...
 ```
@@ -116,7 +116,7 @@ Your page puts the editor in an `iframe`, connects with `attachIframe` and gives
 <iframe id="office" src="/ibisoffice/0.8.10/index.html?host=1"
         style="width:100%; height:100vh; border:0"></iframe>
 <script type="module">
-  import { attachIframe } from '/ibisoffice/0.8.10/ibisoffice-host.js';
+  import { attachIframe } from '/ibisoffice/0.8.10/office-host.js';
 
   const handle = await attachIframe(document.getElementById('office'), {
     options: { locale: 'en', user: { name: 'Taro Yamada' }, ui: { closeButton: true, startWindow: false } },
@@ -144,7 +144,7 @@ A function you do not give is a feature you do not offer: without `listFolder` t
 
 ## Options and host interface reference
 
-The types are in `ibisoffice-host.d.ts`. This section lists them with their defaults.
+The types are in `office-host.d.ts`. This section lists them with their defaults.
 
 ### Options
 
@@ -219,7 +219,7 @@ Each one is optional and returns a `Promise`. A failure is `{ ok: false, reason,
 | `openUrl` | A link in a document, or Help > source code. You open a new tab and check the address (only `https:`, `http:` and `mailto:` are passed). | `{ url }` | `{ ok: true }` |
 | `printPdf` | Print. ibisOffice makes the PDF and hands it over. Without it the bridge opens the PDF in a new tab (off with `features.print: false`). | `{ name, bytes, tab }` (`tab`: the tab opened at the click, or `null`) | `{ ok: true }` |
 
-The shapes of folders and files in `listFolder` (`HostFolder`, `HostFileEntry`, `rootKind`) are in `ibisoffice-host.d.ts`.
+The shapes of folders and files in `listFolder` (`HostFolder`, `HostFileEntry`, `rootKind`) are in `office-host.d.ts`.
 
 ### Events (`onEvent`)
 
@@ -282,8 +282,8 @@ A value given from JavaScript wins over the same one in the URL.
 A `CustomEvent` is dispatched on `window` (or on `eventTarget`):
 
 ```js
-window.addEventListener('ibisoffice:close', () => { /* close the preview */ });
-window.addEventListener('ibisoffice:download', (e) => {
+window.addEventListener('xs-office:close', () => { /* close the preview */ });
+window.addEventListener('xs-office:download', (e) => {
   const { name, bytes, blob } = e.detail; // name: file name, bytes: Uint8Array, blob: Blob
 });
 ```
@@ -298,7 +298,7 @@ The parent window also receives a message:
 window.addEventListener('message', (e) => {
   if (e.origin !== 'https://ibisoffice.example.com') return; // the editor's own origin
   const m = e.data;
-  if (m?.source !== 'ibisoffice') return;
+  if (m?.source !== 'xs-office') return;
   if (m.type === 'close') { /* … */ }
   if (m.type === 'download') { /* m.name: string, m.bytes: ArrayBuffer */ }
 });
@@ -313,13 +313,13 @@ A page that embeds the browser version can also be the place where the files liv
 names and versions, and the host decides how to store them (its locks, its permissions, its sign-in). A host that gives no function leaves the
 editor as it was (the playground).
 
-Start the page with `?host=1` (the smallest page, the options, the functions and the events are listed [above](#minimal-setup)). The files of the Web archive for this are `ibisoffice-host.js` (the bridge, run on the host's page) and
-`ibisoffice-host.d.ts` (the types). Both ship in `ibisOffice-<version>-Web.zip`; use the ones of the version you serve.
+Start the page with `?host=1` (the smallest page, the options, the functions and the events are listed [above](#minimal-setup)). The files of the Web archive for this are `office-host.js` (the bridge, run on the host's page) and
+`office-host.d.ts` (the types). Both ship in `ibisOffice-<version>-Web.zip`; use the ones of the version you serve.
 
-In the host's repository, take `ibisoffice-host.js` and `ibisoffice-host.d.ts` out of the archive of the version you serve and keep them under the
+In the host's repository, take `office-host.js` and `office-host.d.ts` out of the archive of the version you serve and keep them under the
 same names in one folder (for example `src/office/vendor/`). Do not edit them; when you move to another version, replace both with that version's
 (the `.js` starts with the AGPL-3.0-only copyright notice, and the `.d.ts` has the same one). When `attachIframe` cannot connect it throws an
-`IbisOfficeConnectError` (exported by `ibisoffice-host.js`); tell the cause by its `reason` (`originMismatch`, `loaderTimeout`, `helloTimeout`,
+`IbisOfficeConnectError` (exported by `office-host.js`); tell the cause by its `reason` (`originMismatch`, `loaderTimeout`, `helloTimeout`,
 `connectTimeout`, `protocolMismatch`, `refused`), not by the message.
 
 - **Same origin as the host** (the page serves ibisOffice itself): the functions are handed over as they are and called directly. Nothing is

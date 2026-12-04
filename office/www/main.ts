@@ -18,7 +18,8 @@ import { installHostLoader, resolveOptionUrls, waitForEditor, type HostSession }
 import { APP_VERSION } from './build-info.js';
 import { loadChunkedWasm, readManifest, type ChunkedEnv, type Manifest } from './chunked-fetch.js';
 import { SubsetLoader, subsetsOf, type BlockStore } from './subset-fetch.js';
-import type { IbisOfficeEvent } from './ibisoffice-host.js';
+import type { IbisOfficeEvent } from './office-host.js';
+import { migrateLegacyStorage } from './storage-migrate.js';
 
 /** A file chosen by the user or loaded at startup. */
 interface PickedFile {
@@ -54,7 +55,7 @@ interface EmbedOptions {
    * given explicitly.
    */
   targetOrigin?: string;
-  /** Where the 'ibisoffice:close' and 'ibisoffice:download' events go (JavaScript only). Default: window. */
+  /** Where the 'xs-office:close' and 'xs-office:download' events go (JavaScript only). Default: window. */
   eventTarget?: EventTarget;
 }
 
@@ -153,10 +154,10 @@ function parentOrigin(option: string): string | null {
 
 /**
  * Called from Rust when the close or the download button is pressed: the
- * page that embeds the editor gets a CustomEvent ('ibisoffice:close', or
- * 'ibisoffice:download' with `{ name, bytes, blob }`) on `window` (or the
+ * page that embeds the editor gets a CustomEvent ('xs-office:close', or
+ * 'xs-office:download' with `{ name, bytes, blob }`) on `window` (or the
  * `eventTarget` given), and, in an iframe, a message to the parent window
- * (`{ source: 'ibisoffice', type: 'close' | 'download', name, bytes }`).
+ * (`{ source: 'xs-office', type: 'close' | 'download', name, bytes }`).
  */
 function embedAction(kind: string, name: string, bytes?: Uint8Array): void {
   if (hostSession) {
@@ -170,7 +171,7 @@ function embedAction(kind: string, name: string, bytes?: Uint8Array): void {
   }
   const options = embedOptions();
   const detail = kind === 'download' && bytes ? { name, bytes, blob: new Blob([bytes as BlobPart]) } : {};
-  (options.eventTarget ?? window).dispatchEvent(new CustomEvent(`ibisoffice:${kind}`, { detail }));
+  (options.eventTarget ?? window).dispatchEvent(new CustomEvent(`xs-office:${kind}`, { detail }));
   // host-lint-allow: the existing embedding protocol (web-embedding.md), sent only to the origin the page was told (`?origin=`); a page started for a host does not get here
   if (window.parent !== window) {
     const origin = parentOrigin(options.targetOrigin);
@@ -181,9 +182,9 @@ function embedAction(kind: string, name: string, bytes?: Uint8Array): void {
     // The parent gets its own copy of the bytes (transferred), so the event's listeners keep theirs.
     if (kind === 'download' && bytes) {
       const copy = bytes.slice().buffer;
-      window.parent.postMessage({ source: 'ibisoffice', type: kind, name, bytes: copy }, origin, [copy]); // host-lint-allow: the existing embedding protocol, to the named origin
+      window.parent.postMessage({ source: 'xs-office', type: kind, name, bytes: copy }, origin, [copy]); // host-lint-allow: the existing embedding protocol, to the named origin
     } else {
-      window.parent.postMessage({ source: 'ibisoffice', type: kind }, origin); // host-lint-allow: the existing embedding protocol, to the named origin
+      window.parent.postMessage({ source: 'xs-office', type: kind }, origin); // host-lint-allow: the existing embedding protocol, to the named origin
     }
   }
 }
@@ -318,9 +319,10 @@ function pickIcc(): Promise<PickedFile | null> {
  * The CMYK profile the user chose is kept in the browser's own IndexedDB (never a server), as a setting: it stays after the
  * page is closed. One record, 'cmyk-profile'.
  */
-function settingsDb(): Promise<IDBDatabase> {
+async function settingsDb(): Promise<IDBDatabase> {
+  await storageReady;
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('ibisoffice-settings', 1);
+    const open = indexedDB.open('xs-office-settings', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('files');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => resolve(open.result);
@@ -356,9 +358,10 @@ function iccLoad(): Promise<PickedFile | null> {
  */
 const FONT_CHUNK = 1024 * 1024;
 
-function fontsDb(): Promise<IDBDatabase> {
+async function fontsDb(): Promise<IDBDatabase> {
+  await storageReady;
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('ibisoffice-fonts', 1);
+    const open = indexedDB.open('xs-office-fonts', 1);
     open.onupgradeneeded = () => {
       open.result.createObjectStore('chunks');
       open.result.createObjectStore('fonts');
@@ -499,9 +502,10 @@ async function fontsLoad(): Promise<Uint8Array[]> {
  * The file the playground page picked (`?local=1`). It is handed over through
  * the browser's own IndexedDB, never a server, and deleted once read.
  */
-function localFile(): Promise<PickedFile | null> {
+async function localFile(): Promise<PickedFile | null> {
+  await storageReady;
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('ibisoffice-playground', 1);
+    const open = indexedDB.open('xs-office-playground', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('files');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
@@ -535,7 +539,31 @@ async function initialFile(): Promise<PickedFile | null> {
   return { name, bytes: new Uint8Array(await response.arrayBuffer()) };
 }
 
-/** Set when the page was started for a host (`?host=1`): `window.IbisOffice` is published here, before anything is awaited. */
+/**
+ * XploreSuite: what earlier builds kept in this browser (settings, downloaded fonts, the CMYK profile) moved to the names used
+ * now (storage-migrate.ts). Its localStorage part is done here, before anything reads a setting; every IndexedDB opener below
+ * waits for the rest. The editor does not wait longer than STORAGE_MOVE_WAIT_MS for it: a large copy goes on in the background
+ * (it never overwrites, and the old copy is deleted only when it is complete).
+ */
+const STORAGE_MOVE_WAIT_MS = 20_000;
+const storageReady: Promise<void> = (() => {
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage; // host-lint-allow: moves only the editor's own keys (their earlier names)
+  } catch {
+    // storage blocked
+  }
+  const moved = migrateLegacyStorage({
+    localStorage: storage,
+    indexedDB: typeof indexedDB === 'undefined' ? null : indexedDB,
+    keyRange: typeof IDBKeyRange === 'undefined' ? null : IDBKeyRange,
+    locks: navigator.locks ?? null,
+    warn: (message) => console.warn(message),
+  }).then(() => undefined);
+  return Promise.race([moved, new Promise<void>((resolve) => setTimeout(resolve, STORAGE_MOVE_WAIT_MS))]);
+})();
+
+/** Set when the page was started for a host (`?host=1`): `window.XploreSuiteOffice` is published here, before anything is awaited. */
 const hostLoader = installHostLoader(window, location.search);
 let hostSession: HostSession | null = null;
 
@@ -566,15 +594,15 @@ async function wasmSize(): Promise<number> {
 /** The blocks of the fonts the manifest lists (null: none, or the host turned font downloads off). Set by `fetchWasm` once the manifest is read. */
 let subsetLoader: SubsetLoader | null = null;
 
-/** The blocks fetched before, kept in IndexedDB by their SHA-256 (the store of the page: `ibisoffice-subsets`). */
+/** The blocks fetched before, kept in IndexedDB by their SHA-256 (the store of the page: `xs-office-subsets`). */
 function subsetStore(): BlockStore {
   const open = (): Promise<IDBDatabase> =>
-    new Promise((resolve, reject) => {
-      const request = indexedDB.open('ibisoffice-subsets', 1);
+    storageReady.then(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('xs-office-subsets', 1);
       request.onupgradeneeded = () => void request.result.createObjectStore('blocks');
       request.onerror = () => reject(request.error);
       request.onsuccess = () => resolve(request.result);
-    });
+    }));
   return {
     get: async (sha256) => {
       const db = await open();
@@ -686,7 +714,7 @@ function prefersJapanese(): boolean {
   if (!hostLoader) {
     // The page of a host shares its storage with the host: it is read only by the playground (host-lint-allow: not in host mode).
     try {
-      saved = localStorage.getItem('ibisoffice-lang'); // host-lint-allow: playground only
+      saved = localStorage.getItem('xs-office-lang'); // host-lint-allow: playground only
     } catch {
       // Storage may be blocked; fall back to the browser's language.
     }

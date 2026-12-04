@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-// Tests of the loader (host-loader.ts) and the bridge (ibisoffice-host.ts), in node with fake windows and iframes
+// Tests of the loader (host-loader.ts) and the bridge (office-host.ts), in node with fake windows and iframes
 // (scripts/test-web.sh). Both forms: same origin (direct calls) and another origin (hello and one MessageChannel port).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { installHostLoader, resolveOptionUrls, waitForEditor, isAllowedUrl, callTimeoutMs, type LoaderWindow, type LoaderHooks } from '../host-loader.js';
-import { attachIframe, IbisOfficeConnectError, IBISOFFICE_HOST_PROTOCOL, type IbisOfficeEvent, type IbisOfficeHost } from '../ibisoffice-host.js';
+import { attachIframe, IbisOfficeConnectError, OFFICE_HOST_PROTOCOL, type IbisOfficeEvent, type IbisOfficeHost } from '../office-host.js';
 
 type Listener = (event: { origin: string; source: unknown; data: unknown; ports: readonly MessagePort[] }) => void;
 
@@ -32,13 +32,13 @@ test('a page without ?host=1 is not a host page', () => {
   const { win } = fakeWindow();
   assert.equal(installHostLoader(win, '', {}), null);
   assert.equal(installHostLoader(win, '?host=0', {}), null);
-  assert.equal(win.IbisOffice, undefined);
+  assert.equal(win.XploreSuiteOffice, undefined);
 });
 
-test('the same origin form publishes IbisOffice and sends no message', () => {
+test('the same origin form publishes XploreSuiteOffice and sends no message', () => {
   const { win, posted, listeners } = fakeWindow();
   assert.ok(installHostLoader(win, '?host=1'));
-  assert.equal(win.IbisOffice?.protocol, IBISOFFICE_HOST_PROTOCOL);
+  assert.equal(win.XploreSuiteOffice?.protocol, OFFICE_HOST_PROTOCOL);
   assert.equal(posted.length, 0);
   assert.equal(listeners.length, 0);
 });
@@ -55,8 +55,8 @@ test('connect is accepted once; calls reach the host by reference; failures beco
     },
     listFolder: () => new Promise(() => undefined),
   };
-  const handle = await win.IbisOffice!.connect({ host, options: { locale: 'ja' }, onEvent: (e) => void events.push(e) });
-  await assert.rejects(win.IbisOffice!.connect({ host }), /already connected/);
+  const handle = await win.XploreSuiteOffice!.connect({ host, options: { locale: 'ja' }, onEvent: (e) => void events.push(e) });
+  await assert.rejects(win.XploreSuiteOffice!.connect({ host }), /already connected/);
   const session = await loader.session;
   assert.deepEqual([...session.capabilities].sort(), ['listFolder', 'renameFile', 'saveFile']);
   assert.equal(session.options.locale, 'ja');
@@ -91,7 +91,7 @@ test('calls of one method are one at a time', async () => {
       return { ok: true, version: 'v' };
     },
   };
-  await win.IbisOffice!.connect({ host });
+  await win.XploreSuiteOffice!.connect({ host });
   const session = await loader.session;
   const first = session.call('saveFile', {}, new ArrayBuffer(1));
   const second = session.call('saveFile', {}, new ArrayBuffer(1));
@@ -115,7 +115,7 @@ test('openUrl lets only https, http and mailto through (read with new URL)', asy
   const { win } = fakeWindow();
   const loader = installHostLoader(win, '?host=1')!;
   const opened: string[] = [];
-  await win.IbisOffice!.connect({ host: { openUrl: async (req) => (opened.push(req.url), { ok: true }) } });
+  await win.XploreSuiteOffice!.connect({ host: { openUrl: async (req) => (opened.push(req.url), { ok: true }) } });
   const session = await loader.session;
   assert.deepEqual(await session.call('openUrl', { url: 'https://example.com' }), { ok: true });
   const refused = (await session.call('openUrl', { url: 'javascript:alert(1)' })) as { ok: boolean };
@@ -133,7 +133,7 @@ test('timeouts: 60 s, 120 s for openFile, 600 s plus 2 s per MB for saves', () =
 test('load waits for the editor, checks its arguments (an ArrayBuffer of another world too), and the other operations pass through', async () => {
   const { win } = fakeWindow();
   const loader = installHostLoader(win, '?host=1')!;
-  const handle = await win.IbisOffice!.connect({ host: {} });
+  const handle = await win.XploreSuiteOffice!.connect({ host: {} });
   const log: string[] = [];
   const other = runInNewContext('new ArrayBuffer(4)') as ArrayBuffer;
   assert.ok(!(other instanceof ArrayBuffer), 'a buffer of another world is not an instance of ours');
@@ -158,7 +158,7 @@ test('an error before the host connects reaches it as an error event', async () 
   const loader = installHostLoader(win, '?host=1')!;
   loader.fail('no webgpu');
   const events: IbisOfficeEvent[] = [];
-  await win.IbisOffice!.connect({ host: {}, onEvent: (e) => void events.push(e) });
+  await win.XploreSuiteOffice!.connect({ host: {}, onEvent: (e) => void events.push(e) });
   assert.deepEqual(events, [{ type: 'error', message: 'no webgpu' }]);
 });
 
@@ -170,11 +170,11 @@ test('another origin: hello goes to the named origin only; no hello without orig
   assert.equal(a.posted.length, 1);
   assert.equal(a.posted[0].origin, 'https://host.example');
   assert.deepEqual((a.posted[0].message as { type: string; source: string; protocol: number }).type, 'hello');
-  assert.equal(a.win.IbisOffice, undefined, 'the same origin entry is not published');
+  assert.equal(a.win.XploreSuiteOffice, undefined, 'the same origin entry is not published');
   const b = fakeWindow();
   installHostLoader(b.win, '?host=1&origin=*');
   assert.equal(b.posted.length, 0);
-  assert.ok(b.win.IbisOffice);
+  assert.ok(b.win.XploreSuiteOffice);
 });
 
 test('another origin: connect from a wrong origin is ignored; the right one gets ready, then RPC both ways', async () => {
@@ -183,7 +183,7 @@ test('another origin: connect from a wrong origin is ignored; the right one gets
   const log: string[] = [];
   loader.setHooks(hooks(log));
   const channel = new MessageChannel();
-  const message = { source: 'ibisoffice-host', type: 'connect', protocol: 1, options: { locale: 'en' }, capabilities: ['saveFile'] };
+  const message = { source: 'xs-office-host', type: 'connect', protocol: 1, options: { locale: 'en' }, capabilities: ['saveFile'] };
   listeners[0]({ origin: 'https://evil.example', source: null, data: message, ports: [channel.port2] });
   let ready = false;
   const hostSide = new Promise<{ id: number; method: string; params: { bytes: ArrayBuffer } }>((resolve) => {
@@ -224,7 +224,7 @@ test('another origin: a different protocol is refused on the port', async () => 
   installHostLoader(win, '?host=1&origin=https%3A%2F%2Fhost.example');
   const channel = new MessageChannel();
   const got = new Promise<{ type: string }>((resolve) => (channel.port1.onmessage = (event: MessageEvent) => resolve(event.data as { type: string })));
-  listeners[0]({ origin: 'https://host.example', source: null, data: { source: 'ibisoffice-host', type: 'connect', protocol: 99 }, ports: [channel.port2] });
+  listeners[0]({ origin: 'https://host.example', source: null, data: { source: 'xs-office-host', type: 'connect', protocol: 99 }, ports: [channel.port2] });
   assert.equal((await got).type, 'error');
   channel.port1.close();
 });
@@ -235,12 +235,12 @@ function setGlobals(origin: string): void {
   (globalThis as unknown as { location: { origin: string } }).location = { origin };
 }
 
-test('bridge, same origin: waits for IbisOffice, checks the protocol, connects with the host and a bridge', async () => {
+test('bridge, same origin: waits for XploreSuiteOffice, checks the protocol, connects with the host and a bridge', async () => {
   setGlobals('https://host.example');
   const calls: unknown[] = [];
-  const iframe = { contentWindow: { location: { origin: 'https://host.example' } as { origin: string }, IbisOffice: undefined as unknown } };
+  const iframe = { contentWindow: { location: { origin: 'https://host.example' } as { origin: string }, XploreSuiteOffice: undefined as unknown } };
   setTimeout(() => {
-    iframe.contentWindow.IbisOffice = {
+    iframe.contentWindow.XploreSuiteOffice = {
       protocol: 1,
       ready: Promise.resolve(),
       connect: async (init: unknown) => (calls.push(init), { destroy: () => undefined }),
@@ -259,11 +259,11 @@ test('bridge, same origin: an iframe still on about:blank (origin "null") is wai
   setGlobals('https://host.example');
   const calls: unknown[] = [];
   const location = { href: 'about:blank', origin: 'null' };
-  const iframe = { contentWindow: { location, IbisOffice: undefined as unknown } };
+  const iframe = { contentWindow: { location, XploreSuiteOffice: undefined as unknown } };
   setTimeout(() => {
     location.href = 'https://host.example/index.html?host=1';
     location.origin = 'https://host.example';
-    iframe.contentWindow.IbisOffice = { protocol: 1, ready: Promise.resolve(), connect: async (init: unknown) => (calls.push(init), { destroy: () => undefined }) };
+    iframe.contentWindow.XploreSuiteOffice = { protocol: 1, ready: Promise.resolve(), connect: async (init: unknown) => (calls.push(init), { destroy: () => undefined }) };
   }, 80);
   assert.ok(await attachIframe(iframe as unknown as HTMLIFrameElement, { host: {} }));
   assert.equal(calls.length, 1);
@@ -296,7 +296,7 @@ test('bridge: a host that is a class instance keeps its prototype methods, bound
   }
   const calls: { host: IbisOfficeHost }[] = [];
   const loader = { protocol: 1, ready: Promise.resolve(), connect: async (init: { host: IbisOfficeHost }) => (calls.push(init), { destroy: () => undefined }) };
-  await attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, IbisOffice: loader } } as unknown as HTMLIFrameElement, { host: new Service() });
+  await attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, XploreSuiteOffice: loader } } as unknown as HTMLIFrameElement, { host: new Service() });
   const h = calls[0].host;
   assert.equal(typeof h.saveFile, 'function');
   assert.equal(typeof h.openUrl, 'function');
@@ -310,9 +310,9 @@ test('bridge, same origin: no default printPdf when printing is off; a different
   setGlobals('https://host.example');
   const calls: { host: IbisOfficeHost }[] = [];
   const loaderOf = (protocol: number) => ({ protocol, ready: Promise.resolve(), connect: async (init: { host: IbisOfficeHost }) => (calls.push(init), { destroy: () => undefined }) });
-  await attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, IbisOffice: loaderOf(1) } } as unknown as HTMLIFrameElement, { host: {}, options: { features: { print: false } } });
+  await attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, XploreSuiteOffice: loaderOf(1) } } as unknown as HTMLIFrameElement, { host: {}, options: { features: { print: false } } });
   assert.equal(calls[0].host.printPdf, undefined);
-  await assert.rejects(attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, IbisOffice: loaderOf(2) } } as unknown as HTMLIFrameElement, { host: {} }), (error: unknown) => error instanceof IbisOfficeConnectError && error.reason === 'protocolMismatch' && /protocol differs/.test(error.message));
+  await assert.rejects(attachIframe({ contentWindow: { location: { origin: 'https://host.example' }, XploreSuiteOffice: loaderOf(2) } } as unknown as HTMLIFrameElement, { host: {} }), (error: unknown) => error instanceof IbisOfficeConnectError && error.reason === 'protocolMismatch' && /protocol differs/.test(error.message));
   assert.equal(calls.length, 1, 'nothing was handed over');
   const foreign = {
     contentWindow: {
@@ -384,7 +384,7 @@ test('K0037: the recent files functions are capabilities; unsaved changes ask th
     listRecentFiles: async () => ({ ok: true, files: [{ name: 'a.docx', url: 'https://example.com/a' }] }),
     addRecentFile: async () => ({ ok: true }),
   };
-  await win.IbisOffice!.connect({ host });
+  await win.XploreSuiteOffice!.connect({ host });
   const session = await loader.session;
   assert.deepEqual([...session.capabilities].sort(), ['addRecentFile', 'listRecentFiles']);
   assert.deepEqual(await session.call('listRecentFiles', {}), { ok: true, files: [{ name: 'a.docx', url: 'https://example.com/a' }] });

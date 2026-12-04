@@ -83,7 +83,7 @@ impl Default for BackupSaveConfig {
 
 fn config_store_path() -> Option<PathBuf> {
     let base = crate::app_data::base();
-    Some(base?.join("ibisOffice").join("backup-save-config.tsv"))
+    Some(base?.join(crate::app_data::APP_DIR).join("backup-save-config.tsv"))
 }
 
 pub fn load_backup_save_config() -> BackupSaveConfig {

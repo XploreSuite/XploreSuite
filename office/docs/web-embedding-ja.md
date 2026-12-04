@@ -42,7 +42,7 @@ mkdir app && unzip -q ibisOffice-$V-Web.zip -d app
 
 Windows の PowerShell では、`(Get-FileHash ibisOffice-$V-Web.zip -Algorithm SHA256).Hash` の値を `.sha256` ファイルのハッシュと比べます（大文字小文字は区別しません）。
 
-アーカイブには、次の節でページから読み込む `ibisoffice-host.js` が入っている必要があります。`unzip -l ibisOffice-$V-Web.zip` で確かめてください。ホストのインターフェースより前の古い版のアーカイブには入っていません。
+アーカイブには、次の節でページから読み込む `office-host.js` が入っている必要があります。`unzip -l ibisOffice-$V-Web.zip` で確かめてください。ホストのインターフェースより前の古い版のアーカイブには入っていません。
 
 ## npm から入れる
 
@@ -53,7 +53,7 @@ npm install @ibisjp/ibis-office          # package.json に 1 行でも可："@i
 npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/<版>/ に写す
 ```
 
-写したフォルダーは「[最小限の設置](#最小限の設置)」のとおりに配信します。ページは `attachIframe` を `@ibisjp/ibis-office` から（バンドラーか import map で）、または写したフォルダーの `ibisoffice-host.js` から import します。新しいリリースを使うときは `npm update @ibisjp/ibis-office` のあと、もう一度 `npx ibis-office-copy` を実行します。版ごとのフォルダーにすると、長くキャッシュできます。`--flat` を付けると、指定したフォルダーにそのまま写します。パッケージはインストール時のスクリプトを持たず、`ibis-office-copy` は Node の標準だけを使います。ライセンスはアーカイブと同じです（「ライセンス」の節）。
+写したフォルダーは「[最小限の設置](#最小限の設置)」のとおりに配信します。ページは `attachIframe` を `@ibisjp/ibis-office` から（バンドラーか import map で）、または写したフォルダーの `office-host.js` から import します。新しいリリースを使うときは `npm update @ibisjp/ibis-office` のあと、もう一度 `npx ibis-office-copy` を実行します。版ごとのフォルダーにすると、長くキャッシュできます。`--flat` を付けると、指定したフォルダーにそのまま写します。パッケージはインストール時のスクリプトを持たず、`ibis-office-copy` は Node の標準だけを使います。ライセンスはアーカイブと同じです（「ライセンス」の節）。
 
 ## 最小限の設置
 
@@ -67,7 +67,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 | `boot.js`・`main.js`・`host-loader.js`・`chunked-fetch.js`・`subset-fetch.js`・`build-info.js` | ローダー。`index.html` と同じディレクトリに置きます。 |
 | `pkg/` | WebAssembly 本体（`ibis_office_app_bg.wasm`。数十 MB）、そのグルー（`ibis_office_app.js`）、`ibis_office_app_bg.wasm.size`（ダウンロードの進み具合の分母になる大きさ）。 |
 | `assets/` | アイコンと、ページ罫線の絵柄（`artborders/ECMA-NOTICE.txt` を含む）。 |
-| `ibisoffice-host.js`・`ibisoffice-host.d.ts` | ご自身のページが読み込むもの。`attachIframe` と、オプション・関数・イベントの型。 |
+| `office-host.js`・`office-host.d.ts` | ご自身のページが読み込むもの。`attachIframe` と、オプション・関数・イベントの型。 |
 | `license.md` | ブラウザー版の第三者ライセンス表示。 |
 
 ### 置く場所
@@ -77,7 +77,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 ```text
 /ibisoffice/0.8.10/index.html
 /ibisoffice/0.8.10/main.js
-/ibisoffice/0.8.10/ibisoffice-host.js
+/ibisoffice/0.8.10/office-host.js
 /ibisoffice/0.8.10/pkg/ibis_office_app_bg.wasm
 ...
 ```
@@ -116,7 +116,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 <iframe id="office" src="/ibisoffice/0.8.10/index.html?host=1"
         style="width:100%; height:100vh; border:0"></iframe>
 <script type="module">
-  import { attachIframe } from '/ibisoffice/0.8.10/ibisoffice-host.js';
+  import { attachIframe } from '/ibisoffice/0.8.10/office-host.js';
 
   const handle = await attachIframe(document.getElementById('office'), {
     options: { locale: 'ja', user: { name: '山田太郎' }, ui: { closeButton: true, startWindow: false } },
@@ -144,7 +144,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 
 ## オプションとホストのインターフェースの一覧
 
-型は `ibisoffice-host.d.ts` にあります。ここでは既定値と一緒に並べます。
+型は `office-host.d.ts` にあります。ここでは既定値と一緒に並べます。
 
 ### オプション
 
@@ -219,7 +219,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 | `openUrl` | 文書の中のリンクや、ヘルプ > ソースコードのとき。ホストが新しいタブで開き、アドレスを確かめます（渡すのは `https:`・`http:`・`mailto:` だけ）。 | `{ url }` | `{ ok: true }` |
 | `printPdf` | 印刷。ibisOffice が PDF を作って渡します。無ければ、ブリッジが PDF を新しいタブで開きます（`features.print: false` で止める）。 | `{ name, bytes, tab }`（`tab`：クリックで開いたタブ、または `null`） | `{ ok: true }` |
 
-`listFolder` が扱うフォルダーとファイルの形（`HostFolder`・`HostFileEntry`・`rootKind`）は `ibisoffice-host.d.ts` にあります。
+`listFolder` が扱うフォルダーとファイルの形（`HostFolder`・`HostFileEntry`・`rootKind`）は `office-host.d.ts` にあります。
 
 ### イベント（`onEvent`）
 
@@ -282,8 +282,8 @@ JavaScript で渡した値は、URL の同じ指定より優先されます。
 `window`（または `eventTarget`）に `CustomEvent` が届きます。
 
 ```js
-window.addEventListener('ibisoffice:close', () => { /* プレビューを閉じる */ });
-window.addEventListener('ibisoffice:download', (e) => {
+window.addEventListener('xs-office:close', () => { /* プレビューを閉じる */ });
+window.addEventListener('xs-office:download', (e) => {
   const { name, bytes, blob } = e.detail; // name: ファイル名、bytes: Uint8Array、blob: Blob
 });
 ```
@@ -298,7 +298,7 @@ window.addEventListener('ibisoffice:download', (e) => {
 window.addEventListener('message', (e) => {
   if (e.origin !== 'https://ibisoffice.example.com') return; // エディター側の origin
   const m = e.data;
-  if (m?.source !== 'ibisoffice') return;
+  if (m?.source !== 'xs-office') return;
   if (m.type === 'close') { /* … */ }
   if (m.type === 'download') { /* m.name: 文字列、m.bytes: ArrayBuffer */ }
 });
@@ -312,13 +312,13 @@ window.addEventListener('message', (e) => {
 ibisOffice に渡し、ibisOffice はその関数だけを呼びます。ibisOffice は、ホストの API・URL・アカウントを知りません。渡すのはバイト列・名前・版
 だけで、どう保存するか（ロック・権限・ログイン）はホストが決めます。関数を渡さないホストでは、これまでどおりの動き（プレイグラウンド）です。
 
-ページは `?host=1` を付けて起動します（最小のページ・オプション・関数・イベントは[上](#最小限の設置)にまとめました）。そのための Web のアーカイブのファイルは、`ibisoffice-host.js`（ホストのページで動くブリッジ）と
-`ibisoffice-host.d.ts`（型）です。どちらも `ibisOffice-<版>-Web.zip` に入っています。配信する版と同じ版のものを使ってください。
+ページは `?host=1` を付けて起動します（最小のページ・オプション・関数・イベントは[上](#最小限の設置)にまとめました）。そのための Web のアーカイブのファイルは、`office-host.js`（ホストのページで動くブリッジ）と
+`office-host.d.ts`（型）です。どちらも `ibisOffice-<版>-Web.zip` に入っています。配信する版と同じ版のものを使ってください。
 
-ホストのリポジトリには、使う版のアーカイブから `ibisoffice-host.js` と `ibisoffice-host.d.ts` を同じ名前のまま取り出し、同じフォルダ
+ホストのリポジトリには、使う版のアーカイブから `office-host.js` と `office-host.d.ts` を同じ名前のまま取り出し、同じフォルダ
 （例：`src/office/vendor/`）に置いて取り込みます。手で書き換えず、配信する版を上げるときに、2 つとも同じ版のものへ置き換えてください
 （`.js` の先頭に AGPL-3.0-only の著作権表示があり、`.d.ts` にも同じものが付いています）。`attachIframe` が接続できなかったとき
-は、`IbisOfficeConnectError`（`ibisoffice-host.js` から export）を投げます。メッセージの文字列ではなく `reason`（`originMismatch`・
+は、`IbisOfficeConnectError`（`office-host.js` から export）を投げます。メッセージの文字列ではなく `reason`（`originMismatch`・
 `loaderTimeout`・`helloTimeout`・`connectTimeout`・`protocolMismatch`・`refused`）で原因を区別できます。
 
 - **ホストと同じオリジン**（ibisOffice もそのページが配る）：関数をそのまま渡し、直接呼びます。postMessage は使いません。iframe には `sandbox`

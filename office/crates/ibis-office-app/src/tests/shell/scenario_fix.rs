@@ -6474,7 +6474,7 @@ fn fix83_scenarios_keep_user_data_apart() {
     assert_eq!(stamps(&real), before, "the user's own data directory is not touched");
     let base = crate::shell::app_data::base().expect("a data directory");
     assert!(base.starts_with(root.join("target")), "{base:?}");
-    assert!(base.join("ibisOffice/recent-files.txt").exists(), "the scenarios' recent files are kept there");
+    assert!(base.join(crate::shell::app_data::APP_DIR).join("recent-files.txt").exists(), "the scenarios' recent files are kept there");
 }
 
 /// todo-fix #75: ⌘W (and ファイル > 閉じる) closes the start window; the last window closing ends the app (on a Mac too).

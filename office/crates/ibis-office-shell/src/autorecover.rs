@@ -47,7 +47,7 @@ impl Default for AutoRecoverConfig {
 /// The default directory for AutoRecover files.
 pub(crate) fn default_autorecover_dir() -> PathBuf {
     let base = crate::app_data::base();
-    let dir = base.unwrap_or_else(|| PathBuf::from(".")).join("ibisOffice").join("AutoRecover");
+    let dir = base.unwrap_or_else(|| PathBuf::from(".")).join(crate::app_data::APP_DIR).join("AutoRecover");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
@@ -55,7 +55,7 @@ pub(crate) fn default_autorecover_dir() -> PathBuf {
 /// Where the config file is stored.
 fn config_store_path() -> Option<PathBuf> {
     let base = crate::app_data::base();
-    Some(base?.join("ibisOffice").join("autorecover-config.tsv"))
+    Some(base?.join(crate::app_data::APP_DIR).join("autorecover-config.tsv"))
 }
 
 /// Load configuration from disk, or return default.

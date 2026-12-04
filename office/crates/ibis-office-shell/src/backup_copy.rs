@@ -18,7 +18,7 @@ fn store_path() -> Option<PathBuf> {
         return None;
     }
     let base = crate::app_data::base();
-    Some(base?.join("ibisOffice").join("docx-backup.tsv"))
+    Some(base?.join(crate::app_data::APP_DIR).join("docx-backup.tsv"))
 }
 
 /// Whether a backup copy is made when a document is saved over a file.

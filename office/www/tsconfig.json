@@ -9,8 +9,10 @@
     "strict": true,
     "noEmitOnError": true,
     "skipLibCheck": true,
-    // ibisoffice-host.d.ts ships with the Web archive next to ibisoffice-host.js (the other .d.ts files are not used).
+    // XploreSuite: no comments in the shipped JS (licences: LICENSE, NOTICE and THIRD_PARTY_LICENSES in the bundle).
+    "removeComments": true,
+    // office-host.d.ts ships with the Web archive next to office-host.js (the other .d.ts files are not used).
     "declaration": true
   },
-  "files": ["main.ts", "boot.ts", "ibisoffice-host.ts"]
+  "files": ["main.ts", "boot.ts", "office-host.ts"]
 }

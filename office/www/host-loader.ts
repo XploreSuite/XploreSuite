@@ -6,12 +6,12 @@
 // editor's operations (`IbisOfficeHandle`). The editor itself (wasm) is reached through `LoaderHooks`, which main.ts fills in once it
 // runs; this file does not import the wasm, so it is tested on its own (www/test/).
 //
-// Two forms (see ibisoffice-host.ts and publish/docs/web-embedding.md):
-//   - same origin (no `origin=`): `window.IbisOffice.connect` receives the host's functions as they are and calls them directly;
+// Two forms (see office-host.ts and publish/docs/web-embedding.md):
+//   - same origin (no `origin=`): `window.XploreSuiteOffice.connect` receives the host's functions as they are and calls them directly;
 //   - another origin (`origin=<host origin>`): hello, then one MessageChannel port that carries requests and answers.
 // Nothing here knows of any one host or of any URL: the only things used are the functions the host handed over.
 import {
-  IBISOFFICE_HOST_PROTOCOL,
+  OFFICE_HOST_PROTOCOL,
   type HostDocument,
   type HostFailure,
   type IbisOfficeBridgeFunctions,
@@ -21,7 +21,7 @@ import {
   type IbisOfficeLoader,
   type IbisOfficeMount,
   type IbisOfficeOptions,
-} from './ibisoffice-host.js';
+} from './office-host.js';
 
 /** The editor's operations, set by main.ts when the wasm runs. The handle given to the host waits for them. */
 export interface LoaderHooks {
@@ -88,7 +88,7 @@ export interface LoaderWindow {
   addEventListener(type: 'message', listener: (event: { origin: string; source: unknown; data: unknown; ports: readonly MessagePort[] }) => void): void;
   /** Optional: the tests' fake windows have no such event. */
   addEventListener(type: 'beforeunload', listener: (event: { preventDefault(): void; returnValue: unknown }) => void): void;
-  IbisOffice?: IbisOfficeLoader;
+  XploreSuiteOffice?: IbisOfficeLoader;
 }
 
 export interface LoaderTuning {
@@ -294,12 +294,12 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
 
   if (!crossOrigin) {
     // ---- same origin: the host calls `connect` with its functions ----
-    win.IbisOffice = {
-      protocol: IBISOFFICE_HOST_PROTOCOL,
+    win.XploreSuiteOffice = {
+      protocol: OFFICE_HOST_PROTOCOL,
       ready: Promise.resolve(),
       // Direct embedding (the host in this very page): the editor fills the page, so the container is only the host's own handle on it.
       mount(_container: unknown, init: IbisOfficeMount): Promise<IbisOfficeHandle> {
-        return (win.IbisOffice as IbisOfficeLoader).connect(init);
+        return (win.XploreSuiteOffice as IbisOfficeLoader).connect(init);
       },
       connect(init: IbisOfficeMount & { bridge?: IbisOfficeBridgeFunctions }): Promise<IbisOfficeHandle> {
         if (connected) {
@@ -351,15 +351,15 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     // ---- another origin: hello, then one port ----
     win.addEventListener('message', (event) => {
       const data = event.data as { source?: string; type?: string; protocol?: number; options?: IbisOfficeOptions; capabilities?: string[] } | null;
-      if (event.origin !== origin || !data || typeof data !== 'object' || data.source !== 'ibisoffice-host' || data.type !== 'connect') {
+      if (event.origin !== origin || !data || typeof data !== 'object' || data.source !== 'xs-office-host' || data.type !== 'connect') {
         return;
       }
       const port = event.ports[0];
       if (!port || connected) {
         return;
       }
-      if (data.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-        port.postMessage({ type: 'error', message: `office: the protocol differs (host ${String(data.protocol)}, editor ${IBISOFFICE_HOST_PROTOCOL})` });
+      if (data.protocol !== OFFICE_HOST_PROTOCOL) {
+        port.postMessage({ type: 'error', message: `office: the protocol differs (host ${String(data.protocol)}, editor ${OFFICE_HOST_PROTOCOL})` });
         return;
       }
       connected = true;
@@ -439,7 +439,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     });
     // hello: to the page that embeds (the origin named by `origin=` only; never `*`).
     // host-lint-allow: the other-origin form's hello, sent to the origin named by `origin=` only (never `*`)
-    win.parent.postMessage({ source: 'ibisoffice', type: 'hello', protocol: IBISOFFICE_HOST_PROTOCOL, capabilities: ['load', 'setReadOnly', 'notify', 'snapshot', 'destroy'] }, origin);
+    win.parent.postMessage({ source: 'xs-office', type: 'hello', protocol: OFFICE_HOST_PROTOCOL, capabilities: ['load', 'setReadOnly', 'notify', 'snapshot', 'destroy'] }, origin);
   }
 
   return {

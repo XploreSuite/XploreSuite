@@ -16,7 +16,7 @@ pub(crate) const MAX_RECENT: usize = 20;
 /// Where the list is stored, if the user's data directory is known.
 fn store_path() -> Option<PathBuf> {
     let base = crate::app_data::base();
-    Some(base?.join("ibisOffice").join("recent-files.txt"))
+    Some(base?.join(crate::app_data::APP_DIR).join("recent-files.txt"))
 }
 
 /// The stored list; empty if there is none or it cannot be read.

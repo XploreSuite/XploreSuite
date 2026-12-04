@@ -144,7 +144,7 @@ fn rules_path() -> Option<std::path::PathBuf> {
         return None;
     }
     let base = crate::shell::app_data::base();
-    Some(base?.join("ibisOffice").join("error-check.tsv"))
+    Some(base?.join(crate::shell::app_data::APP_DIR).join("error-check.tsv"))
 }
 
 const KEYS: [&str; 10] = ["background", "number_as_text", "eval_error", "inconsistent_formula", "two_digit_year", "unlocked_formula", "empty_cell_reference", "formula_range", "calculated_column", "list_data_validation"];

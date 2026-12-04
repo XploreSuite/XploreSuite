@@ -48,7 +48,7 @@ pub struct ChartTemplatePanel {
 /// Returns the default directory where user chart templates are stored.
 pub(crate) fn default_chart_templates_dir() -> PathBuf {
     let base = crate::shell::app_data::base();
-    base.unwrap_or_else(|| PathBuf::from(".")).join("ibisOffice").join("ChartTemplates")
+    base.unwrap_or_else(|| PathBuf::from(".")).join(crate::shell::app_data::APP_DIR).join("ChartTemplates")
 }
 
 /// Lists all saved `.crtx` chart templates from the templates directory.

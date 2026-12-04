@@ -9,7 +9,7 @@
   let lang: string | null = null;
   if (!new URLSearchParams(location.search).has('host')) {
     try {
-      lang = localStorage.getItem('ibisoffice-lang'); // host-lint-allow: playground only
+      lang = localStorage.getItem('xs-office-lang'); // host-lint-allow: playground only
     } catch {
       // storage blocked
     }

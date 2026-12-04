@@ -313,7 +313,7 @@ fn store_path() -> Option<PathBuf> {
         return None;
     }
     let base = crate::app_data::base();
-    Some(base?.join("ibisOffice").join("autocorrect.tsv"))
+    Some(base?.join(crate::app_data::APP_DIR).join("autocorrect.tsv"))
 }
 
 fn parse(content: &str) -> AutoCorrect {

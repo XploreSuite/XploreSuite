@@ -4,14 +4,14 @@
 //
 // The host side of embedding ibisOffice: the types of the interface between the page that embeds the editor (the "host")
 // and ibisOffice, and the bridge (`attachIframe`) a host uses to connect an iframe that runs ibisOffice.
-// scripts/build-web.sh compiles this file to ibisoffice-host.js and ibisoffice-host.d.ts, which ship in the Web archive.
+// scripts/build-web.sh compiles this file to office-host.js and office-host.d.ts, which ship in the Web archive.
 // The loader inside the iframe (host-loader.ts, main.ts) speaks the other half of the protocol.
 // See publish/docs/web-embedding.md.
 //
 // This file knows nothing of any one host: the host is whatever page implements `IbisOfficeHost`.
 
 /** The version of the agreement between the host and ibisOffice. ibisOffice refuses a connection whose version differs. */
-export const IBISOFFICE_HOST_PROTOCOL = 1 as const;
+export const OFFICE_HOST_PROTOCOL = 1 as const;
 
 // ---------- Options (host -> ibisOffice) ----------
 
@@ -314,7 +314,7 @@ export interface IbisOfficeBridgeFunctions {
   printCancel(): void;
 }
 
-/** What the loader inside the iframe publishes as `window.IbisOffice` (same origin form). */
+/** What the loader inside the iframe publishes as `window.XploreSuiteOffice` (same origin form). */
 export interface IbisOfficeLoader {
   protocol: number;
   /** Resolves when the loader accepts connect (it does not wait for the wasm download). */
@@ -327,13 +327,13 @@ export interface IbisOfficeLoader {
 
 declare global {
   interface Window {
-    IbisOffice?: IbisOfficeLoader;
+    XploreSuiteOffice?: IbisOfficeLoader;
   }
 }
 
 /** Direct embedding: the loader (main.js) is in this very page. The editor fills the page; `container` is the element it is for. */
 export function mount(container: HTMLElement, init: IbisOfficeMount): Promise<IbisOfficeHandle> {
-  const loader = window.IbisOffice;
+  const loader = window.XploreSuiteOffice;
   if (!loader?.mount) {
     return Promise.reject(new Error('office: the loader (main.js, with ?host=1) is not in this page'));
   }
@@ -455,7 +455,7 @@ function prepareHost(host: IbisOfficeHost | undefined, options: IbisOfficeOption
 /** Why `attachIframe` could not connect. */
 export type ConnectErrorReason =
   | 'originMismatch'   // the iframe is not of the origin the call says (it went to another page, or it is not the same-origin form)
-  | 'loaderTimeout'    // the loader (index.html?host=1) did not publish window.IbisOffice, or did not become ready, in time
+  | 'loaderTimeout'    // the loader (index.html?host=1) did not publish window.XploreSuiteOffice, or did not become ready, in time
   | 'helloTimeout'     // another origin: no hello from the iframe in time
   | 'connectTimeout'   // another origin: the iframe did not answer connect in time
   | 'protocolMismatch' // the host and ibisOffice speak different versions of the interface
@@ -495,7 +495,7 @@ export async function attachIframe(iframe: HTMLIFrameElement, init: AttachIframe
 async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, timeoutMs: number): Promise<IbisOfficeHandle> {
   const deadline = Date.now() + timeoutMs;
   let loader: IbisOfficeLoader | undefined;
-  // The loader publishes window.IbisOffice before it waits for anything, so it is looked for until it is there (the iframe's 'load'
+  // The loader publishes window.XploreSuiteOffice before it waits for anything, so it is looked for until it is there (the iframe's 'load'
   // may have fired before this call, or be later than the script).
   for (;;) {
     const win = iframe.contentWindow;
@@ -514,7 +514,7 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
         if (!sameOrigin) {
           throw new IbisOfficeConnectError('originMismatch', 'office: the iframe is not of the same origin as the host');
         }
-        loader = (win as Window).IbisOffice;
+        loader = (win as Window).XploreSuiteOffice;
         if (loader) {
           break;
         }
@@ -525,8 +525,8 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
     }
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
-  if (loader.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-    throw new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, editor ${loader.protocol})`);
+  if (loader.protocol !== OFFICE_HOST_PROTOCOL) {
+    throw new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${loader.protocol})`);
   }
   const wait = timeoutPromise<never>(Math.max(1, deadline - Date.now()), new IbisOfficeConnectError('loaderTimeout', 'office: the loader did not become ready in time'));
   try {
@@ -567,13 +567,13 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
     }, timeoutMs);
     function onHello(event: MessageEvent): void {
       const data = event.data as { source?: string; type?: string; protocol?: number } | null;
-      if (event.origin !== officeOrigin || event.source !== iframe.contentWindow || !data || data.source !== 'ibisoffice' || data.type !== 'hello') {
+      if (event.origin !== officeOrigin || event.source !== iframe.contentWindow || !data || data.source !== 'xs-office' || data.type !== 'hello') {
         return;
       }
       clearTimeout(timer);
       window.removeEventListener('message', onHello);
-      if (data.protocol !== IBISOFFICE_HOST_PROTOCOL) {
-        reject(new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${IBISOFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
+      if (data.protocol !== OFFICE_HOST_PROTOCOL) {
+        reject(new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
       } else {
         resolve();
       }
@@ -606,7 +606,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
     setTimeout(() => port.removeEventListener('message', first), timeoutMs + 1000);
   });
   iframe.contentWindow?.postMessage(
-    { source: 'ibisoffice-host', type: 'connect', protocol: IBISOFFICE_HOST_PROTOCOL, options: init.options ?? {}, capabilities },
+    { source: 'xs-office-host', type: 'connect', protocol: OFFICE_HOST_PROTOCOL, options: init.options ?? {}, capabilities },
     officeOrigin,
     [channel.port2],
   );

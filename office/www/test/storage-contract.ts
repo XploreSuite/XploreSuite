@@ -5,7 +5,7 @@
 // What it looks at: the roots of listFolder(null), the ids and cursors being strings of at most 255 characters, a page of at most `limit`, the next pages
 // by nextCursor reaching an end without a repeat, the path starting with the root the folder belongs to, canWrite, and the slow continuation
 // (deferredCursor) that gives its own list. A SaaS copies this file into its tests and passes its adapter.
-import type { HostFailure, HostFolder, HostFolderListing, HostStorage } from '../ibisoffice-host.js';
+import type { HostFailure, HostFolder, HostFolderListing, HostStorage } from '../office-host.js';
 
 const MAX_ID = 255;
 const PAGE = 5;

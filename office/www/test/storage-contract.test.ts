@@ -5,7 +5,7 @@
 // cannot be written; and against broken ones, to show that it says so.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { HostFolder, HostFolderListing, HostStorage } from '../ibisoffice-host.js';
+import type { HostFolder, HostFolderListing, HostStorage } from '../office-host.js';
 import { verifyHostStorage } from './storage-contract.js';
 
 interface Node {
