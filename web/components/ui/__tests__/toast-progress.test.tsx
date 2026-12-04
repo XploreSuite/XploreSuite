@@ -23,6 +23,8 @@ describe('progress toasts', () => {
     let id = '';
     act(() => { id = toast.progress('Uploading...', { message: 'a.stl', progress: 0.25 }); });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+    // the bar is named by the toast's title (axe aria-progressbar-name)
+    expect(screen.getByRole('progressbar', { name: 'Uploading...' })).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(60_000); });
     expect(screen.getByText('Uploading...')).toBeInTheDocument();

@@ -368,6 +368,7 @@ export function ToastItem({ toast, onClose, held = false, stackHovered = false, 
         <div
           className="xs-toast-track"
           role="progressbar"
+          aria-labelledby={titleId}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={toast.progress == null ? undefined : Math.round(toast.progress * 100)}
