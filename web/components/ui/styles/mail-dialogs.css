@@ -15,3 +15,8 @@
 }
 .xs-note[data-state="error"] { border-color: var(--xs-c-bad-fg); }
 .xs-note[data-highlighted] { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* ---------- The reader view's article: the theme's text, links in the link colour ---------- */
+.xs-reading { color: var(--xs-c-text); }
+.xs-reading a { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; }
+.xs-reading a:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
