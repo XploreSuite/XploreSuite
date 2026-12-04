@@ -49,9 +49,9 @@ const EmailComposer = dynamic(
 const ThreadConversationView = lazyComponent(
   () => import("@/components/email/thread-conversation-view").then((m) => m.ThreadConversationView),
   // The shape a linked conversation shows while it loads.
-  <div className="flex flex-col h-full bg-background" aria-busy="true">
+  <AppSurface className="flex flex-col h-full" aria-busy="true">
     <MailConversationSkeleton />
-  </div>,
+  </AppSurface>,
 );
 const FilePreviewModal = lazyComponent(() => import("@/components/files/file-preview-modal").then((m) => m.FilePreviewModal));
 const WopiEditor = lazyComponent(() => import("@/components/files/wopi-editor").then((m) => m.WopiEditor));
@@ -153,7 +153,7 @@ import { jmapErrorType } from "@/lib/jmap/jmap-error";
 import { isFilterEmpty, isPluginMessageList, activeFilterCount, DEFAULT_SEARCH_FILTERS } from "@/lib/jmap/search-utils";
 import { SearchBox, type ContactSearchField } from "@/components/search/search-box";
 import { FilterPanelHost } from "@/components/search/filter-panel-host";
-import { SearchFilterPanel, SELECT_CLASS } from "@/components/search/search-filter-panel";
+import { SearchFilterPanel } from "@/components/search/search-filter-panel";
 import type { ContactSuggestion } from "@/lib/search-suggestions";
 import type { Attachment, SendEmailResult, UnifiedMailboxRole } from "@/lib/jmap/types";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
@@ -193,7 +193,7 @@ import { computeReplyThreadingHeaders } from "@/lib/email-threading";
 import { openMailImport } from "@/stores/mail-transfer-store";
 import { deliveryAddresses, resolveComposeAccountEmail } from "@/lib/reply-identity";
 import { useProMultiAccountIdentities } from "@/hooks/use-pro-multi-account-identities";
-import { Filter, X, Mail, MailOpen, PenSquare, CheckSquare, Square, AlertTriangle, ArrowLeft, RefreshCw, Reply, ReplyAll, Forward, Archive, Trash2, FolderInput, ShieldAlert, ShieldCheck, Folder, Upload, Star } from "@/components/icons";
+import { Filter, X, Mail, MailOpen, PenSquare, CheckSquare, Square, ArrowLeft, RefreshCw, Reply, ReplyAll, Forward, Archive, Trash2, FolderInput, ShieldAlert, ShieldCheck, Folder, Upload, Star } from "@/components/icons";
 import { useRegisterCommands } from "@/lib/command-registry";
 import { MoveToDialog, MoveToDialogHost, useMoveDialogStore } from "@/components/email/move-to-dialog";
 import { useDesktopWindowName } from "@/lib/desktop/window-name";
@@ -201,6 +201,13 @@ import { SearchResultCount } from "@/components/email/search-result-count";
 import { ResizeHandle } from "@/components/layout/resize-handle";
 import { withStableHandlers } from "@/components/ui/with-stable-handlers";
 import { Button } from "@/components/ui/button";
+import { AppSurface, BarButton, SkipLink, surfaceAttrs } from "@/components/ui/app-surface";
+import { Badge } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
+import { IconButton } from "@/components/ui/icon-button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { ToolbarButton, ToolbarSearchAction } from "@/components/ui/toolbar";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useTitleBadgeCount } from "@/hooks/use-title-badge";
@@ -6392,8 +6399,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   // The folder the advanced search runs in. Scopes the search only - it does
   // not navigate the mail list. `rerun` re-queries straight away when a search
   // is running; Mountain View's form waits for its Search button instead.
-  const renderSearchFolderSelect = (className: string, rerun: boolean) => (
-    <select
+  const renderSearchFolderSelect = (rerun: boolean) => (
+    <NativeSelect
+      size="sm"
+      wrapperClassName="w-full"
       aria-label={t('advanced_search.search_in')}
       value={searchMailboxId}
       onChange={(e) => {
@@ -6402,7 +6411,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         // otherwise just remember the scope for the next one.
         if (rerun && (searchQuery.trim() || !isFilterEmpty(searchFilters))) handleAdvancedSearch();
       }}
-      className={className}
     >
       <option value="">{t("advanced_search.all_folders_except_spam_trash")}</option>
       <option value={SEARCH_SCOPE_ALL_FOLDERS}>{t("advanced_search.all_folders")}</option>
@@ -6420,7 +6428,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           ))}
         </optgroup>
       ))}
-    </select>
+    </NativeSelect>
   );
 
   // The composer, rendered in the reading pane - or, under Mountain View on
@@ -6564,32 +6572,28 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
   return (
     <DragDropProvider>
-      <div ref={appRootRef} className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
+      <div ref={appRootRef} {...surfaceAttrs(mvShell ? "surface2" : "bg")} className={cn("xs-mailapp-pane flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
         {/* Rail and folders are many Tab stops: jump past them (WCAG 2.4.1). */}
-        <a
+        <SkipLink
           href="#message-list"
           onClick={(e) => {
             e.preventDefault();
             document.getElementById('message-list')?.focus();
           }}
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[70] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:outline-hidden"
         >
           {t('email_list.skip_to_list')}
-        </a>
+        </SkipLink>
         <AppTopBannerSlot />
         {refreshIndicator}
         {isRateLimited && rateLimitSecondsLeft !== null && (
-          <div className="flex items-center justify-center gap-2 bg-warning/10 border-b border-warning/30 text-warning text-sm py-1.5 px-4 flex-shrink-0">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>{tCommon('rate_limited_title')}</span>
-            <span className="text-warning/80">{tCommon('rate_limited_detail', { seconds: rateLimitSecondsLeft, appName })}</span>
-          </div>
+          <Banner variant="warning" className="flex-shrink-0" title={tCommon('rate_limited_title')}>
+            {tCommon('rate_limited_detail', { seconds: rateLimitSecondsLeft, appName })}
+          </Banner>
         )}
         {connectionLost && (
-          <div className="flex items-center justify-center gap-2 bg-destructive/10 border-b border-destructive/30 text-destructive text-sm py-1.5 px-4 flex-shrink-0">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin [animation-direction:reverse]" />
-            <span>{tCommon('reconnecting')}</span>
-          </div>
+          <Banner variant="danger" className="flex-shrink-0" icon={<Spinner size="sm" tone="current" />}>
+            {tCommon('reconnecting')}
+          </Banner>
         )}
         {mvShell && !fullscreenReading && (
           <MvTopBar
@@ -6620,7 +6624,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         {/* Desktop Navigation Rail (hidden when embedded inside Pro shell, and
             under Mountain View, whose header carries the app grid instead) */}
         {!isMobile && !isEmbedded && !mvShell && (
-          <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
+          <div {...surfaceAttrs("rail", "end")} className="xs-mailapp-pane w-14 flex flex-col flex-shrink-0">
             <StableNavigationRail
               collapsed
               onCompose={composePlacement === 'rail' ? () => void handleCompose() : undefined}
@@ -6673,12 +6677,12 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             // View it only has to lift the hover peek over the list: at 40 the
             // compose window, drawn later at the same level, stays on top.
             mvShell && "desk:z-40",
-            !isResizing && "transition-[width] duration-300",
+            "xs-mailapp-motion",
             isEmbedded
               ? (isMobile
                   ? cn(
                       "absolute inset-y-0 start-0 w-72 pt-[var(--app-top-inset)]",
-                      "transform transition-transform duration-300 ease-in-out",
+                      "transform",
                       // translate-x is physical, so RTL needs the opposite
                       // sign or the drawer slides off the wrong edge.
                       !sidebarOpen && "-translate-x-full rtl:translate-x-full"
@@ -6693,7 +6697,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   // start-0 rather than left-0: in RTL the drawer belongs on
                   // the right, matching the hamburger that opens it.
                   "max-desk:fixed max-desk:start-0 max-desk:top-[var(--drawer-top)] max-desk:bottom-0 max-desk:h-auto max-desk:w-72",
-                  "max-desk:transform max-desk:transition-transform max-desk:duration-300 max-desk:ease-in-out",
+                  "max-desk:transform",
                   !sidebarOpen && "max-desk:-translate-x-full max-desk:rtl:translate-x-full",
                   // Desktop: normal flow. translate-none, not translate-x-0:
                   // any translate makes this column the containing block of
@@ -6704,6 +6708,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             inlineApp && "hidden",
             fullscreenReading && "hidden"
           )}
+          data-motion={isResizing ? undefined : "slide"}
           style={!isMobile ? { width: sidebarCollapsed ? (mvShell ? 72 : 48) : sidebarWidth } : undefined}
         >
           <ErrorBoundary fallback={SidebarErrorFallback}>
@@ -6764,11 +6769,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             // Collapsed to no width under the reading pane: Tab must not walk
             // through its toolbar and rows, which nobody can see.
             inert={shouldCollapseListPane}
+            data-motion={isResizing ? undefined : "size"}
+            data-speed="base"
             className={cn(
-              "relative flex flex-col bg-background min-w-0",
+              "xs-mailapp-pane xs-mailapp-motion relative flex flex-col min-w-0",
               isHorizontalMailLayout
                 ? (shouldHideHorizontalViewerPane ? "desk:w-full desk:min-h-0" : "desk:w-full desk:h-auto")
-                : "h-full border-e border-border",
+                : "h-full border-e",
               // Mobile: full width, hidden when viewing email
               "max-desk:flex-1 max-desk:border-e-0 max-desk:border-b-0",
               isMobile && mobileView !== "list" && "max-desk:hidden",
@@ -6780,9 +6787,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               // Tablet/Desktop: fixed width with collapse animation
               !isHorizontalMailLayout && (shouldHideViewerPane ? "desk:flex-1 desk:border-e-0" : "desk:flex-shrink-0"),
               isHorizontalMailLayout && (shouldHideHorizontalViewerPane ? "desk:flex-1" : "desk:flex-shrink-0"),
-              isHorizontalMailLayout && !shouldHideHorizontalViewerPane && "desk:shadow-[0_8px_12px_-6px_rgba(0,0,0,0.18)] dark:desk:shadow-[0_8px_14px_-6px_rgba(0,0,0,0.55)]",
-              !isHorizontalMailLayout && "desk:shadow-sm",
-              !isResizing && "transition-all duration-200 ease-out",
+              // The hairline toward the reading pane below (the mock draws edges, not shadows).
+              isHorizontalMailLayout && !shouldHideHorizontalViewerPane && "desk:border-b",
               shouldCollapseListPane && "desk:w-0 desk:opacity-0 desk:overflow-hidden desk:border-e-0",
               fullscreenReading && "hidden"
             )}
@@ -6842,11 +6848,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 refresh already cover them on the list itself. */}
             {(!isMobile || mobileSearchOpen) && (
             <div className={cn(
-              "border-b border-border bg-background",
+              "xs-mailapp-pane border-b",
               isMobile && mobileSearchOpen && "fixed inset-0 z-50 overflow-y-auto pt-[var(--app-top-inset)]"
             )}>
               {isMobile && mobileSearchOpen && (
-                <div className="h-14 px-2 flex items-center border-b border-border">
+                <div className="xs-mailapp-pane h-14 px-2 flex items-center border-b">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -6856,7 +6862,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   >
                     <ArrowLeft className="h-5 w-5" />
                   </Button>
-                  <span className="font-medium truncate">{t('sidebar.search_placeholder')}</span>
+                  <Text weight="medium" truncate>{t('sidebar.search_placeholder')}</Text>
                 </div>
               )}
               {mvShell ? (
@@ -6914,8 +6920,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                       >
                         <Filter className="w-4 h-4" />
                         {!isAdvancedSearchOpen && activeFilterCount(searchFilters) > 0 && (
-                          <span className="absolute -top-1 -end-1 flex items-center justify-center w-4 h-4 text-[0.625rem] font-bold rounded-full bg-primary text-primary-foreground">
-                            {activeFilterCount(searchFilters)}
+                          <span className="absolute -top-2 -end-2">
+                            <Badge variant="count">{activeFilterCount(searchFilters)}</Badge>
                           </span>
                         )}
                       </ToolbarSearchAction>
@@ -6951,10 +6957,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                       onChange={setSearchFilters}
                       onSearch={() => { handleAdvancedSearch(); toggleAdvancedSearch(); }}
                       onClear={() => { clearSearchFilters(); if (client) advancedSearch(client); }}
-                      folderSelect={!isUnifiedView ? renderSearchFolderSelect(
-                        "w-full h-8 bg-transparent border-0 border-b border-border px-0 text-sm text-foreground focus:outline-none focus:border-b-2 focus:border-primary",
-                        false,
-                      ) : undefined}
+                      folderSelect={!isUnifiedView ? renderSearchFolderSelect(false) : undefined}
                     />
                   ) : (
                     <SearchFilterPanel
@@ -6971,7 +6974,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                         // On a phone the panel is full screen: the results are behind it.
                         setMobileSearchOpen(false);
                       }}
-                      folderSelect={!isUnifiedView ? renderSearchFolderSelect(SELECT_CLASS, true) : undefined}
+                      folderSelect={!isUnifiedView ? renderSearchFolderSelect(true) : undefined}
                     />
                   )}
                 </FilterPanelHost>
@@ -6980,15 +6983,17 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             )}
 
             {(searchQuery || !isFilterEmpty(searchFilters)) && !activeIsLoading && !isScheduledView && (
-              <div className="px-4 py-1.5 text-xs text-muted-foreground border-b border-border bg-muted/20">
-                <SearchResultCount emails={activeEmails} hasMore={activeHasMore} />
-              </div>
+              <AppSurface surface="surface2" edge="bottom" className="px-4 py-1.5">
+                <Text as="div" size="xs" tone="muted">
+                  <SearchResultCount emails={activeEmails} hasMore={activeHasMore} />
+                </Text>
+              </AppSurface>
             )}
 
             {isScheduledView && !activeIsLoading && (
-              <div className="px-4 py-1.5 text-xs text-muted-foreground border-b border-border bg-muted/20">
-                {t('email_list.scheduled_count', { count: scheduledTotal })}
-              </div>
+              <AppSurface surface="surface2" edge="bottom" className="px-4 py-1.5">
+                <Text as="div" size="xs" tone="muted">{t('email_list.scheduled_count', { count: scheduledTotal })}</Text>
+              </AppSurface>
             )}
 
             <div className="flex-1 min-h-0 flex flex-col">
@@ -7195,7 +7200,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             aria-label={t('shell.reading_pane')}
             data-pane="reader"
             className={cn(
-              "flex flex-col bg-background flex-1 min-w-0",
+              "xs-mailapp-pane flex flex-col flex-1 min-w-0",
               isHorizontalMailLayout ? "min-h-0" : "h-full",
               // Mobile: full screen overlay when active
               "max-desk:fixed max-desk:inset-0 max-desk:z-30",
@@ -7218,28 +7223,27 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             <>
             {/* Pending draft banner */}
             {pendingDraft && !dockedReply && (
-              <div className="flex items-center bg-primary/10 border-b border-primary/20" data-testid="continue-draft-bar">
-                <button
+              <AppSurface surface="sel" edge="bottom" className="flex items-center" data-testid="continue-draft-bar">
+                <BarButton
+                  size="lg"
                   onClick={() => {
                     setShowComposer(true);
                     if (isMobile) setActiveView('viewer');
                   }}
-                  className="flex flex-1 min-w-0 items-center gap-3 ps-4 pe-2 py-2.5 hover:bg-primary/15 transition-colors cursor-pointer text-start"
                 >
-                  <PenSquare className="w-4 h-4 text-primary shrink-0" />
+                  <PenSquare className="xs-ic" data-size="sm" data-tone="primary" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium text-primary">{t('email_composer.continue_draft')}</span>
+                    <Text size="sm" weight="medium" tone="primary">{t('email_composer.continue_draft')}</Text>
                     {pendingDraft.subject && (
-                      <span className="text-xs text-muted-foreground ms-2 truncate">{pendingDraft.subject}</span>
+                      <Text size="xs" tone="muted" className="ms-2">{pendingDraft.subject}</Text>
                     )}
                   </div>
-                </button>
+                </BarButton>
                 {/* Its own button, so the keyboard reaches it. Deletes the saved
                     draft too, with Undo instead of a question. */}
-                <button
-                  type="button"
-                  aria-label={tComposeUx('discard_draft')}
-                  title={tComposeUx('discard_draft')}
+                <IconButton
+                  label={tComposeUx('discard_draft')}
+                  tone="muted"
                   data-testid="continue-draft-discard"
                   onClick={() => {
                     const draft = pendingDraft;
@@ -7248,20 +7252,20 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                       if (draft.draftId) void handleDiscardDraft(draft.draftId, { accountId: draft.draftAccountId, localAccountId: draft.draftLocalAccountId });
                     }, { discarded: tComposeUx('draft_discarded'), undo: tComposeUx('undo') }, () => setPendingDraft(draft));
                   }}
-                  className="grid h-9 w-9 shrink-0 place-items-center me-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-primary/15 transition-colors"
+                  className="shrink-0 me-2"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                  <X className="xs-ic" data-size="sm" />
+                </IconButton>
+              </AppSurface>
             )}
             {/* Mobile Conversation View - shown when thread is selected on mobile */}
             {isMobile && !conversationThread && deepLinkPane === 'thread' ? (
               // A linked conversation on a phone, still loading: the shape the
               // page skeleton gave it.
-              <div className="flex flex-col h-full bg-background" aria-busy="true">
+              <AppSurface className="flex flex-col h-full" aria-busy="true">
                 <span role="status" className="sr-only">{t('threads.loading')}</span>
                 <MailConversationSkeleton />
-              </div>
+              </AppSurface>
             ) : isMobile && conversationThread ? (
               <ThreadConversationView
                 thread={conversationThread}
