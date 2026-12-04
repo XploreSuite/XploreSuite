@@ -219,10 +219,13 @@ run_rust() {
     local members
     # server crates first, then office crates (sorted within each)
     members="$(cd "$ROOT" && cargo metadata --format-version 1 --no-deps --offline 2>/dev/null \
-        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); ps=[p for p in m["packages"] if p["id"] in ids]; key=lambda p: (0 if "/server/" in p["manifest_path"] else 1, p["name"]); print("\n".join(p["name"] for p in sorted(ps, key=key)))')"
+        | python3 -I -c 'import json,sys; m=json.load(sys.stdin); ids=set(m["workspace_members"]); ps=[p for p in m["packages"] if p["id"] in ids]; key=lambda p: (0 if "/server/" in p["manifest_path"] else 1, p["name"]); print("\n".join(p["name"] + " " + p["manifest_path"].rsplit("/", 1)[0] for p in sorted(ps, key=key)))')"
+    # -p by path: a member's bare name can be ambiguous (server/crates/http vs the http crate)
+    echo "$members" > "$dir/members.txt"
+    members="$(awk '{print $1}' "$dir/members.txt")"
     [ -n "${XS_RUST_CRATES:-}" ] && members="$XS_RUST_CRATES"
     [ -n "$members" ] || { record rust FAIL 0 1 0 "cargo metadata failed"; return; }
-    local P=0 F=0 I=0 X=0 broken="" missing="" fixmiss="" c log rc cnt
+    local P=0 F=0 I=0 X=0 broken="" missing="" fixmiss="" c spec log rc cnt
     # RUST_MIN_STACK: ibis-m-lang's recursive evaluator overflows the default 2 MiB test-thread
     # stack in unoptimised (test) builds; 64 MiB lets it pass (its tests are fine in release)
     export CARGO_TARGET_DIR="$target" CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUST_MIN_STACK=67108864 \
@@ -231,6 +234,8 @@ run_rust() {
     mkdir -p "$target"
     for c in $members; do
         log="$dir/$c.log"
+        spec="$(awk -v n="$c" '$1 == n { print "path+file://" $2; exit }' "$dir/members.txt")"
+        spec="${spec:-$c}"
         # the debug test build of the whole workspace needs tens of GB: never go below the floor
         free="$(df -Pk "$target" | awk 'NR==2{print int($4/1048576)}')"
         if [ "$free" -lt "${XS_MIN_FREE_GB:-10}" ]; then
@@ -238,11 +243,11 @@ run_rust() {
             printf '  %-28s NOT RUN: %s GB free, below XS_MIN_FREE_GB=%s\n' "$c" "$free" "${XS_MIN_FREE_GB:-10}"
             continue
         fi
-        ( cd "$ROOT" && cargo test -p "$c" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
+        ( cd "$ROOT" && cargo test -p "$spec" --no-fail-fast -- ${args[@]+"${args[@]}"} ) >"$log" 2>&1; rc=$?
         if [ $rc -ne 0 ] && ! grep -q '^test result:' "$log" && grep -q "couldn't read .*No such file or directory" "$log"; then
             missing="$missing $c($(grep -c "couldn't read .*No such file" "$log"))"
-            ( cd "$ROOT" && cargo test -p "$c" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
-                && cargo test -p "$c" --doc ) >>"$log" 2>&1; rc=$?
+            ( cd "$ROOT" && cargo test -p "$spec" --no-fail-fast --test '*' -- ${args[@]+"${args[@]}"} \
+                && cargo test -p "$spec" --doc ) >>"$log" 2>&1; rc=$?
             grep -q '^test result:' "$log" || rc=0   # no integration/doc tests at all
         fi
         read -r p f i x <<<"$(rust_counts "$log")"
