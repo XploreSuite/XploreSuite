@@ -944,9 +944,55 @@ def t_web_bundle_caching(ctx):
     status, headers, _ = http_req(cfg, "GET", "/webmail/" + chunk.group(1).decode())
     check(status == 200 and "immutable" in headers.get("cache-control", ""), "%s -> %s %r" % (chunk.group(1), status, headers.get("cache-control")))
 
-    status, headers, _ = http_req(cfg, "GET", "/office/pkg/ibis_office_app_bg.wasm")
-    if status == 200:
-        check("immutable" not in headers.get("cache-control", ""), "the office WASM keeps its URL across releases; must revalidate")
+
+
+def t_office_bundle_delivery(ctx):
+    """The office bundle: content-hashed scripts and WebAssembly are cached for good; the page and
+    office-host.js revalidate; precompressed copies are sent to clients that accept them.
+
+    Owner report (2026-12-04): a new document took ~10 s at 170 ms RTT, the 93 MB WASM came without
+    Content-Encoding and two small scripts were fetched again on every open.
+    """
+    import gzip as _gzip
+    cfg = ctx.cfg
+    status, headers, page = http_req(cfg, "GET", "/office/index.html")
+    if status != 200 or b"<html" not in page.lower():
+        raise Skip("this binary embeds no office bundle: /office/index.html -> %s" % status)
+    check("no-cache" in headers.get("cache-control", ""), "/office/index.html must revalidate: %r" % headers.get("cache-control"))
+    main = re.search(rb'src="\./(main\.[0-9a-f]{16}\.js)"', page)
+    check(main, "index.html loads no content-hashed main.<hash>.js")
+    preloads = re.findall(rb'rel="modulepreload" href="\./([^"]+)"', page)
+    check(len(preloads) >= 3, "index.html preloads the module graph: %r" % preloads)
+    shell = re.search(rb'src="(xploresuite/xs-shell\.[0-9a-f]{16}\.js)"', page)
+    check(shell, "index.html loads no content-hashed xs-shell.<hash>.js")
+
+    for path in [main.group(1).decode(), shell.group(1).decode()]:
+        status, headers, _ = http_req(cfg, "GET", "/office/" + path)
+        cc = headers.get("cache-control", "")
+        check(status == 200 and "immutable" in cc, "/office/%s -> %s %r (want immutable)" % (path, status, cc))
+    status, headers, _ = http_req(cfg, "GET", "/office/office-host.js")
+    check(status == 200 and "immutable" not in headers.get("cache-control", ""), "office-host.js keeps its name: must revalidate")
+
+    _, _, main_js = http_req(cfg, "GET", "/office/" + main.group(1).decode())
+    wasm = re.search(rb"(pkg/ibis_office_app_bg\.[0-9a-f]{16}\.wasm)", main_js)
+    check(wasm, "main.js names no content-hashed WebAssembly")
+    url = "/office/" + wasm.group(1).decode()
+    status, headers, raw = http_req(cfg, "GET", url, headers={"Accept-Encoding": "identity"})
+    check(status == 200 and raw[:4] == b"\0asm", "identity %s -> %s" % (url, status))
+    check("content-encoding" not in headers, "identity request got Content-Encoding %r" % headers.get("content-encoding"))
+    check(headers.get("content-type") == "application/wasm", "WASM content-type %r" % headers.get("content-type"))
+    check("immutable" in headers.get("cache-control", ""), "the hashed WASM must be immutable: %r" % headers.get("cache-control"))
+    check("accept-encoding" in headers.get("vary", "").lower(), "Vary: Accept-Encoding missing: %r" % headers.get("vary"))
+    status, headers, br = http_req(cfg, "GET", url, headers={"Accept-Encoding": "gzip, deflate, br, zstd"})
+    check(status == 200 and headers.get("content-encoding") == "br", "br request -> %s %r" % (status, headers.get("content-encoding")))
+    check(len(br) < len(raw) * 0.5, "brotli copy %d of %d bytes" % (len(br), len(raw)))
+    br_etag = headers.get("etag")
+    status, headers, gz = http_req(cfg, "GET", url, headers={"Accept-Encoding": "gzip"})
+    check(status == 200 and headers.get("content-encoding") == "gzip", "gzip request -> %s %r" % (status, headers.get("content-encoding")))
+    check(_gzip.decompress(gz) == raw, "the gzip copy decodes to the WASM")
+    check(br_etag and headers.get("etag") and br_etag != headers.get("etag"), "each coding needs its own ETag: %r %r" % (br_etag, headers.get("etag")))
+    status, headers, body = http_req(cfg, "GET", url, headers={"Accept-Encoding": "br", "If-None-Match": br_etag})
+    check(status == 304 and not body, "If-None-Match with the brotli ETag -> %s (want 304)" % status)
 
 
 TESTS = [
@@ -963,6 +1009,7 @@ TESTS = [
     ("server_sockets_loopback_only", t_sockets_local_only),
     ("web_bundles_embedded_and_served", t_web_bundles),
     ("web_bundles_cache_revalidate", t_web_bundle_caching),
+    ("office_bundle_hashed_precompressed", t_office_bundle_delivery),
 ] + ops_push_tests.make_tests(sys.modules[__name__]) + [
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),

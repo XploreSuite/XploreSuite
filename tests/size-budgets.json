@@ -1,0 +1,11 @@
+{
+  "_note": "Bytes. Office WASM budgets follow the office-web profile + wasm-opt -Oz (tools/build-office-wasm.sh --release); raise a budget only with a reason in the commit message. Owner report 2026-12-04: 97,367,620 bytes served uncompressed.",
+  "office_wasm_raw": 50000000,
+  "office_wasm_br": 11000000,
+  "office_wasm_gz": 15000000,
+  "office_scripts_br": 150000,
+  "office_zip": 104857600,
+  "web_scripts_br_total": 12000000,
+  "web_script_br_max": 900000,
+  "web_zip": 104857600
+}
