@@ -86,6 +86,8 @@ pub struct WebApplications {
 
 pub struct AppRoutes {
     resources: AHashMap<String, Resource<PathBuf>>,
+    /// XploreSuite: the bundle's content hash, the validator (ETag) of every file it serves.
+    etag: Arc<str>,
     index_pages: AHashMap<String, Bytes>,
     oauth_client: Option<AppClientTemplate>,
     _bundle_dir: TempDir,
@@ -120,7 +122,44 @@ impl<T> Resource<T> {
 
 pub struct AppResource {
     pub resource: Resource<Bytes>,
-    pub no_cache: bool,
+    pub cache: AppCache,
+    /// The strong validator for `If-None-Match`: the same for every file of one bundle, so it
+    /// changes exactly when an upgrade can have changed the file.
+    pub etag: Arc<str>,
+    /// The bundle's content hash (the same for every file of one bundle).
+    pub bundle: Arc<str>,
+}
+
+/// XploreSuite: how long a browser may keep an application file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppCache {
+    /// The URL names its content (a hash in the file name): keep it for a year, never revalidate.
+    Immutable,
+    /// The URL stays the same across upgrades (pages, RSC payloads, branding tokens, the shell,
+    /// fonts, the office WASM): revalidate on every use (cheap: a 304 while the ETag matches).
+    /// Caching these as immutable kept the previous release's theme tokens in browsers after an
+    /// upgrade, so the new stylesheets referenced tokens the cached file did not define.
+    Revalidate,
+}
+
+/// Content-addressed paths of the shipped bundles: Next.js's chunks (`_next/static/`, hashed or
+/// under the build id) and the Lite build's hashed chunks (`_next/lite/<hex>.<ext>`; its loader
+/// `_next/lite/boot.js` is not hashed). Everything else keeps its URL across releases.
+pub fn app_cache_policy(path: &str) -> AppCache {
+    let hashed_lite = path
+        .strip_prefix("_next/lite/")
+        .and_then(|name| name.split_once('.'))
+        .is_some_and(|(stem, ext)| {
+            stem.len() >= 16
+                && stem.bytes().all(|b| b.is_ascii_hexdigit())
+                && !ext.is_empty()
+                && !ext.contains('/')
+        });
+    if path.starts_with("_next/static/") || hashed_lite {
+        AppCache::Immutable
+    } else {
+        AppCache::Revalidate
+    }
 }
 
 impl WebApplications {
@@ -253,7 +292,11 @@ impl WebApplications {
                         content_type: resource.content_type.clone(),
                         contents: page.clone(),
                     },
-                    no_cache: true,
+                    cache: AppCache::Revalidate,
+                    // The served page carries this server's edits (base href, client id), which
+                    // can change without the bundle changing: its own content is the validator.
+                    etag: format!("\"{}\"", BlobHash::generate(page).to_hex()).into(),
+                    bundle: routes.etag.clone(),
                 }));
             }
 
@@ -265,7 +308,13 @@ impl WebApplications {
                             content_type: resource.content_type.clone(),
                             contents: contents.into(),
                         },
-                        no_cache: is_index,
+                        cache: if is_index {
+                            AppCache::Revalidate
+                        } else {
+                            app_cache_policy(path)
+                        },
+                        etag: routes.etag.clone(),
+                        bundle: routes.etag.clone(),
                     })
                 })
                 .map_err(|err| {
@@ -557,8 +606,10 @@ impl WebApplicationManager {
             Path = CompactString::from(staging.path.to_string_lossy()),
         );
 
+        let etag: Arc<str> = format!("\"{}\"", BlobHash::generate(&bundle).to_hex()).into();
         Ok(AppRoutes {
             resources,
+            etag,
             index_pages: index
                 .map(|index| index_pages(&index, &self.prefixes, &self.index_meta))
                 .unwrap_or_default(),
@@ -901,3 +952,32 @@ fn is_scope_token(scope: &str) -> bool {
 #[rustfmt::skip]
 #[path = "../../../../../stalwart-tests/unit/common/src/manager/application/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod cache_policy_tests {
+    use super::{AppCache, app_cache_policy};
+
+    #[test]
+    fn only_content_addressed_paths_are_immutable() {
+        for path in ["_next/static/chunks/3w4l15_3md3-f.css", "_next/lite/00422fd05c940e10209e.js"] {
+            assert_eq!(app_cache_policy(path), AppCache::Immutable, "{path}");
+        }
+        for path in [
+            "branding/xploresuite/xs-tokens.css",
+            "branding/xploresuite/xs-shell.js",
+            "branding/xploresuite/xs-theme-boot.js",
+            "branding/xploresuite/fonts/inter/inter-latin-wght-normal.woff2",
+            "zh/mail/index.html",
+            "zh/mail/__next._tree.txt",
+            "manifest.webmanifest",
+            "sw.js",
+            "pkg/ibis_office_app_bg.wasm",
+            "xploresuite/xs-tokens.css",
+            "_next/staticx.js",
+            "_next/lite/boot.js",
+            "_next/lite/sub/00422fd05c940e10209e.js",
+        ] {
+            assert_eq!(app_cache_policy(path), AppCache::Revalidate, "{path}");
+        }
+    }
+}

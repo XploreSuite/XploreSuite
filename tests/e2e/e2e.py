@@ -906,6 +906,49 @@ def t_web_bundles(ctx):
     check(not missing, "not served: %s" % ", ".join(missing))
 
 
+def t_web_bundle_caching(ctx):
+    """Only content-addressed files are cached for good; the rest revalidates, so an upgrade is seen.
+
+    Releases before this sent every bundle file as immutable for a year, and browsers kept the
+    previous theme tokens (branding/xploresuite/xs-tokens.css) after an upgrade: the new
+    stylesheets then pointed at tokens the cached file lacked and the app lost its theme.
+    """
+    cfg = ctx.cfg
+    status, headers, page = http_req(cfg, "GET", "/webmail/")
+    if status != 200:
+        raise Skip("this binary embeds no web bundle: /webmail/ -> %s" % status)
+    check("no-cache" in headers.get("cache-control", ""), "/webmail/ cache-control %r" % headers.get("cache-control"))
+    check(headers.get("clear-site-data") == '"cache"', "a browser without the bundle cookie must clear its cache once: %r" % headers.get("clear-site-data"))
+    cookie = headers.get("set-cookie", "")
+    check(cookie.startswith("xs-bundle=") and "Path=/webmail/" in cookie, "bundle cookie %r" % cookie)
+    jar = cookie.split(";", 1)[0]
+    status, headers, _ = http_req(cfg, "GET", "/webmail/", headers={"Cookie": jar})
+    check(status == 200 and "clear-site-data" not in headers, "the cache is cleared again for a browser that has this bundle")
+
+    status, headers, tokens = http_req(cfg, "GET", "/webmail/branding/xploresuite/xs-tokens.css")
+    check(status == 200 and b"--xs-c-surface" in tokens, "xs-tokens.css -> %s" % status)
+    cc = headers.get("cache-control", "")
+    check("immutable" not in cc and "no-cache" in cc, "xs-tokens.css must revalidate, cache-control %r" % cc)
+    etag = headers.get("etag")
+    check(etag, "xs-tokens.css has no ETag")
+    status, headers, body = http_req(cfg, "GET", "/webmail/branding/xploresuite/xs-tokens.css", headers={"If-None-Match": etag})
+    check(status == 304 and not body, "If-None-Match with the current ETag -> %s (want 304)" % status)
+
+    # The Lite loader keeps its name across releases; the chunks it loads are named by their hash.
+    status, headers, boot = http_req(cfg, "GET", "/webmail/_next/lite/boot.js")
+    if status == 200:
+        check("immutable" not in headers.get("cache-control", ""), "_next/lite/boot.js must revalidate")
+    _, _, mail_page = http_req(cfg, "GET", "/webmail/en/mail/index.html")
+    chunk = re.search(rb'(_next/static/[^"\'\s]+\.(?:css|js))', mail_page)
+    check(chunk, "no _next/static file named in /webmail/en/mail/index.html")
+    status, headers, _ = http_req(cfg, "GET", "/webmail/" + chunk.group(1).decode())
+    check(status == 200 and "immutable" in headers.get("cache-control", ""), "%s -> %s %r" % (chunk.group(1), status, headers.get("cache-control")))
+
+    status, headers, _ = http_req(cfg, "GET", "/office/pkg/ibis_office_app_bg.wasm")
+    if status == 200:
+        check("immutable" not in headers.get("cache-control", ""), "the office WASM keeps its URL across releases; must revalidate")
+
+
 TESTS = [
     ("smtp_submission_auth_plain", t_smtp_submission_plain),
     ("smtp_submission_starttls_auth_login", t_smtp_submission_starttls_login),
@@ -919,6 +962,7 @@ TESTS = [
     ("oauth_pkce_wrong_verifier_rejected", t_oauth_pkce_wrong_verifier),
     ("server_sockets_loopback_only", t_sockets_local_only),
     ("web_bundles_embedded_and_served", t_web_bundles),
+    ("web_bundles_cache_revalidate", t_web_bundle_caching),
 ] + ops_push_tests.make_tests(sys.modules[__name__]) + [
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),

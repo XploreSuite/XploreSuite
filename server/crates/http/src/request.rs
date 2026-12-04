@@ -31,7 +31,7 @@ use common::{
     ipc::PushEvent,
     manager::{
         app_client::APP_CLIENT_DOCUMENT,
-        application::{AppClientDocument, Resource},
+        application::{AppCache, AppClientDocument, Resource},
     },
     network::{
         SessionData, SessionManager, SessionStream, forwarded::ClientIp, memory::MemoryClass,
@@ -920,11 +920,47 @@ impl ParseHttp for Server {
                     )
                     .await?
                 {
-                    let response = resource.resource.into_http_response();
-                    return Ok(if !resource.no_cache {
-                        response.with_immutable_cache()
+                    // XploreSuite: only content-addressed files are immutable; the rest is
+                    // revalidated against the bundle's ETag (304 until an upgrade changes it).
+                    let etag_matches = req
+                        .headers()
+                        .get(hyper::header::IF_NONE_MATCH)
+                        .and_then(|value| value.to_str().ok())
+                        .is_some_and(|value| {
+                            value.split(',').any(|tag| {
+                                let tag = tag.trim();
+                                tag == "*" || tag.trim_start_matches("W/") == &*resource.etag
+                            })
+                        });
+                    let is_page = resource.resource.content_type.starts_with("text/html");
+                    let mut response = if etag_matches {
+                        HttpResponse::new(StatusCode::NOT_MODIFIED)
                     } else {
-                        response.with_no_cache()
+                        resource.resource.into_http_response()
+                    }
+                    .with_header(hyper::header::ETAG, &*resource.etag);
+                    // Releases before this one sent every file as immutable for a year, so a
+                    // browser can still hold a previous bundle's tokens, shell or WASM under the
+                    // same URL. The first page of a new bundle in a browser clears its HTTP
+                    // cache once (Clear-Site-Data, before the page's files load) and remembers
+                    // the bundle in a cookie, so later pages skip it.
+                    // A matching ETag already proves a page of this release was loaded.
+                    if is_page && !etag_matches {
+                        if !bundle_cookie_matches(&req, &resource.bundle) {
+                            response = response
+                                .with_header("clear-site-data", "\"cache\"")
+                                .with_header(
+                                    hyper::header::SET_COOKIE,
+                                    format!(
+                                        "{BUNDLE_COOKIE}={}; Path=/{external}/; Max-Age=31536000; SameSite=Lax; HttpOnly",
+                                        resource.bundle.trim_matches('"')
+                                    ),
+                                );
+                        }
+                    }
+                    return Ok(match resource.cache {
+                        AppCache::Immutable => response.with_immutable_cache(),
+                        AppCache::Revalidate => response.with_no_cache(),
                     });
                 }
             }
@@ -1198,3 +1234,18 @@ fn pacc_domain(host: &str) -> &str {
 #[rustfmt::skip]
 #[path = "../../../../stalwart-tests/unit/http/src/request/tests.rs"]
 mod tests;
+
+/// XploreSuite: the cookie that names the application bundle a browser last loaded a page of.
+const BUNDLE_COOKIE: &str = "xs-bundle";
+
+/// The browser already loaded a page of this bundle (its `xs-bundle` cookie names `etag`).
+fn bundle_cookie_matches(req: &HttpRequest, etag: &str) -> bool {
+    let etag = etag.trim_matches('"');
+    req.headers()
+        .get_all(hyper::header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .any(|(name, value)| name == BUNDLE_COOKIE && value == etag)
+}
