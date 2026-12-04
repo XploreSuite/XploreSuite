@@ -248,16 +248,17 @@ impl Server {
         &self,
         client_id: &str,
     ) -> trc::Result<Result<Box<OAuthClient>, ClientRejection>> {
-        let Some(id) = self
-            .registry()
-            .primary_key(
-                ObjectType::OAuthClient.into(),
-                Property::ClientId,
-                client_id.as_bytes().to_vec(),
-            )
-            .await
-            .caused_by(trc::location!())?
-        else {
+        let mut id = self.registered_oauth_client_key(client_id).await?;
+        // XploreSuite: the web app's client was registered as `bulwark-webmail` before it became
+        // `xploresuite-web`. Either name finds the other's registration, so installs provisioned
+        // before the rename accept the new web bundle, and logins (refresh tokens) issued to the
+        // old name keep working after a re-provisioning.
+        if id.is_none()
+            && let Some(alias) = web_client_alias(client_id)
+        {
+            id = self.registered_oauth_client_key(alias).await?;
+        }
+        let Some(id) = id else {
             return Ok(Err(ClientRejection::Unknown));
         };
         let Some(client) = self
@@ -277,6 +278,33 @@ impl Server {
         } else {
             Ok(Ok(Box::new(client)))
         }
+    }
+
+    async fn registered_oauth_client_key(
+        &self,
+        client_id: &str,
+    ) -> trc::Result<Option<registry::types::id::ObjectId>> {
+        self.registry()
+            .primary_key(
+                ObjectType::OAuthClient.into(),
+                Property::ClientId,
+                client_id.as_bytes().to_vec(),
+            )
+            .await
+            .caused_by(trc::location!())
+    }
+}
+
+/// The web app's OAuth client id, and the id it had before the rename.
+pub const WEB_CLIENT_ID: &str = "xploresuite-web";
+pub const LEGACY_WEB_CLIENT_ID: &str = "bulwark-webmail";
+
+/// The other name of the web app's client, for either of its two names.
+pub fn web_client_alias(client_id: &str) -> Option<&'static str> {
+    match client_id {
+        WEB_CLIENT_ID => Some(LEGACY_WEB_CLIENT_ID),
+        LEGACY_WEB_CLIENT_ID => Some(WEB_CLIENT_ID),
+        _ => None,
     }
 }
 
@@ -453,3 +481,18 @@ impl ClientRejection {
 #[rustfmt::skip]
 #[path = "../../../../../../stalwart-tests/unit/common/src/auth/oauth/client/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod web_client_alias_tests {
+    use super::{LEGACY_WEB_CLIENT_ID, WEB_CLIENT_ID, web_client_alias};
+
+    #[test]
+    fn the_two_web_client_names_find_each_other_and_nothing_else() {
+        assert_eq!(web_client_alias(WEB_CLIENT_ID), Some(LEGACY_WEB_CLIENT_ID));
+        assert_eq!(web_client_alias(LEGACY_WEB_CLIENT_ID), Some(WEB_CLIENT_ID));
+        assert_eq!(web_client_alias("xploresuite-web "), None);
+        assert_eq!(web_client_alias("XPLORESUITE-WEB"), None);
+        assert_eq!(web_client_alias("bulwark-mobile"), None);
+        assert_eq!(web_client_alias(""), None);
+    }
+}
