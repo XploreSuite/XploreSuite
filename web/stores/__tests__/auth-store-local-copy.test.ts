@@ -29,8 +29,14 @@ let connectGate: Promise<void> = Promise.resolve();
 vi.mock('@/lib/jmap/client', () => {
   class JMAPClient {
     offlineOnly = false;
+    token: string | null = null;
     constructor(public serverUrl: string, public username: string, public password: string) {}
-    static withBearer() { throw new Error('not used'); }
+    static withBearer(serverUrl: string, token: string, username: string) {
+      const client = new JMAPClient(serverUrl, username, '');
+      client.token = token;
+      return client;
+    }
+    getBearerToken() { return this.token ? { accessToken: this.token, expiresAt: null } : null; }
     static fromOfflineSession(serverUrl: string, username: string) {
       offline.order.push('local client');
       const client = new JMAPClient(serverUrl, username, '');
@@ -44,7 +50,7 @@ vi.mock('@/lib/jmap/client', () => {
     async getIdentities() {
       return this.offlineOnly ? offline.localIdentities : [{ id: 'a', email: this.username, name: this.username, mayDelete: false }];
     }
-    getAuthHeader() { return 'Basic eA=='; }
+    getAuthHeader() { return this.token ? `Bearer ${this.token}` : 'Basic eA=='; }
     onConnectionChange() {}
     onRateLimit() {}
     getRateLimitRemainingMs() { return 0; }
@@ -62,7 +68,7 @@ vi.mock('@/lib/jmap/client', () => {
 });
 vi.mock('@/lib/stalwart/principal', () => ({ fetchPrincipalDisplayName: async () => null }));
 
-import { useAuthStore } from '@/stores/auth-store';
+import { useAuthStore, awaitsServerConnection } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
 import { useOfflineStore } from '@/lib/offline/state';
 
@@ -81,11 +87,14 @@ function makeAccount() {
 }
 
 let sessionAnswer: () => Response;
+let tokenAnswer: () => Response;
+const goodToken = () => new Response(JSON.stringify({ access_token: 'real-token', expires_in: 3600 }), { status: 200 });
 
 beforeAll(() => {
   vi.stubGlobal('fetch', vi.fn(async (input: unknown) => {
     const url = String(input);
     if (url.includes('/api/auth/session')) return sessionAnswer();
+    if (url.includes('/api/auth/token')) return tokenAnswer();
     if (url.includes('/api/config')) return new Response(JSON.stringify(createConfig()), { status: 200 });
     return new Response('{}', { status: 200 });
   }));
@@ -102,6 +111,7 @@ beforeEach(async () => {
   offline.localIdentities = Promise.resolve([]);
   connectGate = Promise.resolve();
   sessionAnswer = goodSession;
+  tokenAnswer = goodToken;
   useAccountStore.setState({ accounts: [ACCOUNT] as never, activeAccountId: ACCOUNT.id, defaultAccountId: ACCOUNT.id });
   useOfflineStore.setState({ enabled: [ACCOUNT.id], startedOffline: false });
   useAuthStore.setState({ client: null, isAuthenticated: false, activeAccountId: ACCOUNT.id, identities: [], primaryIdentity: null });
@@ -214,4 +224,45 @@ it('leaves the login path to a refused account, and keeps its data', async () =>
   expect(useAuthStore.getState().client).toBeNull();
   expect(useOfflineStore.getState().enabled).toEqual([ACCOUNT.id]);
   expect(offline.order).not.toContain('wipe');
+});
+
+// The admin console's gate reads these: on the local copy an OAuth login has no
+// bearer token yet, and that must read as "still connecting", not as a sign-in
+// that cannot open the console (admin/components/layout/ProtectedRoute.tsx).
+function useOAuthAccount() {
+  ACCOUNT = { ...ACCOUNT, authMode: 'oauth' as never };
+  useAccountStore.setState({ accounts: [ACCOUNT] as never, activeAccountId: ACCOUNT.id, defaultAccountId: ACCOUNT.id });
+}
+
+it('an OAuth login on its local copy awaits the server, then gets its token with the real connection', async () => {
+  useOAuthAccount();
+  let open: () => void = () => {};
+  connectGate = new Promise((resolve) => { open = resolve; });
+  await useAuthStore.getState().checkAuth();
+
+  expect(current()?.isOfflineOnly()).toBe(true);
+  expect(useAuthStore.getState().authMode).toBe('oauth');
+  expect(useAuthStore.getState().accessToken).toBeNull();
+  expect(awaitsServerConnection(useAuthStore.getState())).toBe(true);
+
+  open();
+  await vi.waitFor(() => expect(current()?.isOfflineOnly()).toBe(false));
+  expect(useAuthStore.getState().accessToken).toBe('real-token');
+  expect(awaitsServerConnection(useAuthStore.getState())).toBe(false);
+});
+
+it('an OAuth login that stays on its local copy (server unreachable) still awaits the server', async () => {
+  useOAuthAccount();
+  tokenAnswer = () => new Response('{}', { status: 503 });
+  offline.gone = true;
+  await useAuthStore.getState().checkAuth();
+  await vi.waitFor(() => expect(offline.order).toContain('startedOffline'));
+  expect(useAuthStore.getState().accessToken).toBeNull();
+  expect(awaitsServerConnection(useAuthStore.getState())).toBe(true);
+});
+
+it('a password login on its local copy does not await a token: it never gets one', async () => {
+  await useAuthStore.getState().checkAuth();
+  expect(current()?.isOfflineOnly()).toBe(true);
+  expect(awaitsServerConnection(useAuthStore.getState())).toBe(false);
 });

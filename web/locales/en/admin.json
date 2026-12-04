@@ -753,6 +753,8 @@
   "xs": {
     "adminNeedsToken": "This sign-in cannot open the admin console.",
     "adminNeedsTokenHint": "Sign in again with your account to manage the server.",
+    "adminServerUnreachable": "The server cannot be reached.",
+    "adminServerUnreachableHint": "The admin console opens as soon as the server answers again.",
     "cannotAdminister": "Your account cannot administer this server.",
     "cannotAdministerHint": "Sign in with an account that has administrator rights.",
     "consoleToolbar": "Console",

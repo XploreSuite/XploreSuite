@@ -308,6 +308,17 @@ function bearerStateOf(authMode: AuthState['authMode'], client: IJMAPClient | nu
   return { accessToken: bearer?.accessToken ?? null, tokenExpiresAt: bearer?.expiresAt ?? null };
 }
 
+/**
+ * Whether the login on screen is an OAuth login still answered from the device:
+ * its local copy while the real connect runs, or a start without the server.
+ * Its bearer token comes with the real connection, which replaces that client
+ * (swapInRealClient, reconnectOfflineClients); until then accessToken is null
+ * without that saying anything about the sign-in (the console's gate waits).
+ */
+export function awaitsServerConnection(state: Pick<AuthState, 'authMode' | 'client'>): boolean {
+  return state.authMode === 'oauth' && state.client instanceof JMAPClient && state.client.isOfflineOnly();
+}
+
 function getClientRateLimitState(client: IJMAPClient | null): Pick<AuthState, 'isRateLimited' | 'rateLimitUntil'> {
   if (!client) {
     return { isRateLimited: false, rateLimitUntil: null };
