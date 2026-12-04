@@ -465,6 +465,11 @@
         "app-ic-r": "0px",
         "app-ic-lift": "0px",
         "app-ic-act-scale": "1",
+        "rail-hover-bg": "var(--xs-c-rail-hover)",
+        "rail-collapsed-vis": "hidden",
+        "rail-w-mid": "var(--xs-rail-w)",
+        "rail-label-mid": "var(--xs-ui-rail-label)",
+        "rail-item-pad-mid": "var(--xs-ui-rail-item-pad)",
         "th-fg": "var(--xs-c-muted)",
         "badge-dot": "inline-block",
         "ghost-deco": "none",
@@ -761,6 +766,11 @@
         "app-ic-r": "0px",
         "app-ic-lift": "0px",
         "app-ic-act-scale": "1",
+        "rail-hover-bg": "var(--xs-c-rail-hover)",
+        "rail-collapsed-vis": "hidden",
+        "rail-w-mid": "var(--xs-rail-w)",
+        "rail-label-mid": "var(--xs-ui-rail-label)",
+        "rail-item-pad-mid": "var(--xs-ui-rail-item-pad)",
         "th-fg": "var(--xs-c-muted)",
         "badge-dot": "inline-block",
         "ghost-deco": "none",
@@ -1079,6 +1089,11 @@
         "app-ic-r": "14px",
         "app-ic-lift": "-1px",
         "app-ic-act-scale": "1.04",
+        "rail-hover-bg": "transparent",
+        "rail-collapsed-vis": "hidden",
+        "rail-w-mid": "var(--xs-rail-w)",
+        "rail-label-mid": "var(--xs-ui-rail-label)",
+        "rail-item-pad-mid": "var(--xs-ui-rail-item-pad)",
         "th-fg": "var(--xs-c-muted)",
         "badge-dot": "none",
         "ghost-deco": "none",
@@ -1377,6 +1392,11 @@
         "app-ic-r": "0px",
         "app-ic-lift": "0px",
         "app-ic-act-scale": "1",
+        "rail-hover-bg": "var(--xs-c-rail-hover)",
+        "rail-collapsed-vis": "visible",
+        "rail-w-mid": "var(--xs-rail-w)",
+        "rail-label-mid": "var(--xs-ui-rail-label)",
+        "rail-item-pad-mid": "var(--xs-ui-rail-item-pad)",
         "th-fg": "var(--xs-c-text)",
         "badge-dot": "inline-block",
         "ghost-deco": "none",
@@ -1673,6 +1693,11 @@
         "app-ic-r": "0px",
         "app-ic-lift": "0px",
         "app-ic-act-scale": "1",
+        "rail-hover-bg": "var(--xs-c-rail-hover)",
+        "rail-collapsed-vis": "visible",
+        "rail-w-mid": "60px",
+        "rail-label-mid": "none",
+        "rail-item-pad-mid": "8px 10px",
         "th-fg": "var(--xs-c-muted)",
         "badge-dot": "inline-block",
         "ghost-deco": "underline",
@@ -1775,21 +1800,21 @@
       "label": "Mail",
       "href": "/webmail/",
       "icon": "mail",
-      "accent": "red"
+      "accent": "saffron"
     },
     {
       "id": "calendar",
       "label": "Calendar",
       "href": "/webmail/calendar",
       "icon": "calendar",
-      "accent": "saffron"
+      "accent": "green"
     },
     {
       "id": "contacts",
       "label": "Contacts",
       "href": "/webmail/contacts",
       "icon": "contacts",
-      "accent": "saffron"
+      "accent": "green"
     },
     {
       "id": "files",
@@ -1810,14 +1835,14 @@
       "label": "Sheets",
       "href": "/webmail/files?office=sheets",
       "icon": "sheets",
-      "accent": "green"
+      "accent": "red"
     },
     {
       "id": "slides",
       "label": "Slides",
       "href": "/webmail/files?office=slides",
       "icon": "slides",
-      "accent": "green"
+      "accent": "red"
     },
     {
       "id": "account",
@@ -1831,6 +1856,13 @@
       "label": "Admin",
       "href": "/admin/",
       "icon": "admin",
+      "accent": "navy"
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "href": "/webmail/settings",
+      "icon": "settings",
       "accent": "navy"
     }
   ],
