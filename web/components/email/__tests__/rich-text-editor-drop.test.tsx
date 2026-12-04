@@ -5,6 +5,12 @@ import type { Editor } from '@tiptap/core';
 
 import { RichTextEditor } from '../rich-text-editor';
 
+// The image description dialog's checkbox is the library's (Radix), which measures itself with a
+// ResizeObserver; jsdom has none.
+if (typeof ResizeObserver === 'undefined') {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+}
+
 /** A drop from the desktop: the file plus its path as text, as Firefox sends it. */
 function fileDrop(file: File) {
   const text = `file:///C:/Users/me/Downloads/${file.name}`;

@@ -55,7 +55,9 @@ describe('formatting toolbar in a narrow composer', () => {
 
   it('moves what does not fit behind "More formatting", and shows it there', async () => {
     await setup();
-    await resize(561);
+    // Room for all but two groups at the office toolbar's sizes (30 px buttons, 2 px gap, 13 px
+    // separators: jsdom lays nothing out, so these are measureFormattingToolbar's fallbacks).
+    await resize(640);
 
     // The least used go first: undo, redo, clear formatting, then alignment.
     for (const name of ['undo', 'redo', 'clear-formatting', 'align-left', 'align-right']) expect(rowItem(name)).toBeNull();
