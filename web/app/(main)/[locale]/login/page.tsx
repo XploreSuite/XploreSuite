@@ -61,6 +61,7 @@ import { LoginSkeleton } from "@/components/boot-skeleton/login-skeleton";
 import { Block } from "@/components/boot-skeleton/kit";
 import { consumeSessionEnd, type SessionEndReason } from "@/lib/session-policy/sign-out-reason";
 import { XS_DIRECT_SIGN_IN, XsSignIn } from "@/components/xploresuite/xs-sign-in";
+import { XS_VERSION } from "@/components/xploresuite/xs-brand.generated";
 
 /** The domain of a complete address (`user@example.com`), or '' while it is still being typed. */
 function completeAddressDomain(username: string): string {
@@ -81,7 +82,8 @@ function findServerByDomain(servers: PublicJmapServerEntry[], email: string | un
   return servers.find((s) => (s.domains ?? []).some((d) => domainKey(d) === key));
 }
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "0.0.0";
+// XploreSuite: the version users see is the product's (brand/brand.json), not the web app's base.
+const APP_VERSION = XS_VERSION;
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
 
 /** Labels are keys under settings.appearance.theme. */

@@ -22,8 +22,8 @@ import { isDesktopApp } from '@/lib/desktop/bridge';
 import { IS_LITE } from '@/lib/lite';
 import { DesktopUpdateSettings } from './desktop-update-settings';
 import { XsAbout } from '@/components/xploresuite/xs-about'; // XploreSuite
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "0.0.0";
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
 const UPSTREAM_SOURCE_URL = "https://github.com/bulwarkmail/webmail";
 
@@ -111,7 +111,7 @@ export function AboutFooter() {
           <div className="min-w-0">
             <p className="text-xs font-medium text-foreground truncate">{branded ? appName : t('about.title')}</p>
             <p className="text-[0.6875rem] text-muted-foreground truncate">
-              v{APP_VERSION} <span className="text-muted-foreground">({GIT_COMMIT})</span>
+              v{XS_VERSION} <span className="text-muted-foreground">({GIT_COMMIT})</span>
               <VersionUpdateTag />
             </p>
           </div>

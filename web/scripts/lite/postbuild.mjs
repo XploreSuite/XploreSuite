@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  APP_MANIFEST_FILE, STALWART_BOOT_FILE, STALWART_DEFAULT_PREFIX, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
+  APP_MANIFEST_FILE, STALWART_BOOT_FILE, readProductVersion, STALWART_DEFAULT_PREFIX, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
   buildCaddyExample, buildConnectorCapabilities, buildHeaders, buildLiteConfig, buildLitePolicy, buildManifest, buildNginxExample, buildNotFoundShim, buildReadme, readNotFoundMessages, buildRedirects, buildRootRedirect,
   buildStalwartAppManifest, buildStalwartBootScript, buildStalwartEntry, buildStalwartManifest,buildStalwartReadme, buildZip, collectZipEntries, stalwartPrefixProblems, discoverBuiltLocales, discoverShellDirs, findSegmentPrefetchDirs, isMainModule, makeBuildId, moveShellScriptsToFiles, normalizeBasePath, parentOriginOf, parseLiteTarget, readConnectorTargets, resolveRepoRoot,
   withFrameGuard, withScriptHashCsp,
@@ -39,12 +39,7 @@ export function runPostbuild({ root = repoRoot, env = process.env, log = console
   if (locales.length === 0) throw new Error("[lite] no locale shells found under out/ (expected out/<locale>/mail/index.html)");
   const defaultLocale = (env.NEXT_PUBLIC_DEFAULT_LOCALE ?? "").trim() || "en";
 
-  let version = "0.0.0";
-  try {
-    version = readFileSync(join(root, "VERSION"), "utf8").trim();
-  } catch {
-    // no VERSION file
-  }
+  const version = readProductVersion(root);
   const commit = (env.GIT_COMMIT ?? "").trim().slice(0, 7) || "local";
   const buildId = (env.NEXT_PUBLIC_LITE_BUILD_ID ?? "").trim() || makeBuildId({ version, commit });
 

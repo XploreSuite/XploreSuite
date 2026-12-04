@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 // Endpoints answering anyone used to hand out what fingerprints an instance:
 // exact versions and pending advisories, memory figures, the installed
@@ -100,8 +101,9 @@ describe('endpoints for visitors who are not signed in', () => {
   });
 
   it('the connector probe follows loginShowVersion and still lists its targets', async () => {
+    // The product's version (brand/brand.json), not the base web app's.
     vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.9.0');
-    expect((await (await connectorCapabilities()).json()).version).toBe('1.9.0');
+    expect((await (await connectorCapabilities()).json()).version).toBe(XS_VERSION);
 
     config.values.loginShowVersion = false;
     const hidden = await (await connectorCapabilities()).json();

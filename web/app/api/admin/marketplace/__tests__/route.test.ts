@@ -152,17 +152,17 @@ describe('POST /api/admin/marketplace', () => {
     expect(registry.get('pretty-dates')).toMatchObject({ yanked: null });
   });
 
-  it('refuses a version this Bulwark is too new or too old for', async () => {
+  it('refuses a version this XploreSuite is too new or too old for', async () => {
     const bytes = await bundle({ ...MANIFEST, id: 'pretty-dates' });
     directory(bytes, { maxAppVersion: '1.14.0' });
     const tooNew = await install({ slug: 'pretty-dates', version: '1.0.0', type: 'plugin' });
     expect(tooNew.status).toBe(400);
-    expect((await tooNew.json()).error).toMatch(/up to 1\.14\.0/);
+    expect((await tooNew.json()).error).toBe('Version 1.0.0 is for an older version of XploreSuite');
 
     directory(bytes, { minAppVersion: '2.0.0' });
     const tooOld = await install({ slug: 'pretty-dates', version: '1.0.0', type: 'plugin' });
     expect(tooOld.status).toBe(400);
-    expect((await tooOld.json()).error).toMatch(/Needs Bulwark 2\.0\.0/);
+    expect((await tooOld.json()).error).toBe('Needs a newer version of XploreSuite');
     expect(registry.size).toBe(0);
   });
 

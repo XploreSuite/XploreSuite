@@ -38,8 +38,6 @@ import {
 import { offerToTurnOnPlugins, pluginsOffForUsers, turnOnNote, type TurnOnOutcome } from './turn-on-plugins';
 import { pluginTypeLabel } from './plugin-type-label';
 
-const CURRENT_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0';
-
 interface SearchResult {
   data: MarketplaceListing[];
   meta: { page: number; perPage: number; total: number };
@@ -975,9 +973,9 @@ function ExtensionCard({
           <Badge
             tone="warning"
             icon={<AlertTriangle className="w-3 h-3" />}
-            title={`No published version runs on Bulwark v${CURRENT_APP_VERSION}. Open the details to see what the newest version needs.`}
+            title="No published version runs on this version of XploreSuite. Open the details to see what the newest version needs."
           >
-            Not for v{CURRENT_APP_VERSION}
+            Not for this version
           </Badge>
         ) : (
           <Button

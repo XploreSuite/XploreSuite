@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { configManager } from '@/lib/admin/config-manager';
 import { isNoThirdPartyTrafficOn } from '@/lib/admin/third-party-mode';
 import { TARGET_NAMES } from '@/lib/connector/registry';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 /**
  * What a connector asks an instance about itself.
@@ -37,9 +38,9 @@ export async function GET() {
     {
       product: 'xploresuite-web',
       appName:
-        configManager.get<string>('appName', '') || process.env.NEXT_PUBLIC_APP_NAME || 'Bulwark',
+        configManager.get<string>('appName', '') || process.env.NEXT_PUBLIC_APP_NAME || 'XploreSuite Mail',
       version: configManager.get<boolean>('loginShowVersion', true)
-        ? process.env.NEXT_PUBLIC_APP_VERSION || null
+        ? XS_VERSION || null
         : null,
       connectorPath: '/connector',
       targets: TARGET_NAMES,

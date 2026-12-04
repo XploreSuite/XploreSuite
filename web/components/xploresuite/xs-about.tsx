@@ -10,9 +10,8 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "@/components/icons";
-import { XS_NAME, XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+import { XS_NAME, XS_PRODUCT, XS_VERSION } from "@/components/xploresuite/xs-brand.generated";
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "0.0.0";
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
 
 interface Credit { name: string; role: string; license: string; url: string; note?: string }
@@ -40,7 +39,7 @@ export function XsAbout() {
       <div>
         <p className="font-medium text-foreground">{XS_PRODUCT}</p>
         <p className="text-xs text-muted-foreground">
-          v{APP_VERSION} <span>({GIT_COMMIT})</span>
+          v{XS_VERSION} <span>({GIT_COMMIT})</span>
         </p>
       </div>
       <p className="text-muted-foreground">

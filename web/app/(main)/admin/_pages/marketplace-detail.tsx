@@ -423,7 +423,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
                 onClick={() => handleInstall(preview.version)}
                 disabled={!!busy || !canInstallPreview}
                 title={!previewFits
-                  ? `v${preview.version} needs Bulwark ${preview.minAppVersion ?? 'any'}${preview.maxAppVersion ? ` to ${preview.maxAppVersion}` : ' or later'}. You are running v${CURRENT_APP_VERSION}.`
+                  ? `v${preview.version} does not run on this version of XploreSuite.`
                   : preview.yanked ? 'This version was withdrawn by its publisher; you will be asked to confirm.' : undefined}
               >
                 {busy === `install:${preview.version}` ? <Loader2 className="h-4 w-4 animate-spin" /> : previewDirection > 0 ? <ArrowUpCircle className="h-4 w-4" /> : <Download className="h-4 w-4" />}
@@ -499,8 +499,8 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
           </Notice>
         )}
         {preview && !previewFits && (
-          <Notice tone="warning" title={preview.maxAppVersion && compareVersions(CURRENT_APP_VERSION, preview.maxAppVersion) > 0 ? 'This version is for an older Bulwark' : 'Update Bulwark to install this version'}>
-            v{preview.version} needs Bulwark {preview.minAppVersion ?? 'any version'}{preview.maxAppVersion ? ` up to ${preview.maxAppVersion}` : ' or later'}. You are running v{CURRENT_APP_VERSION}.
+          <Notice tone="warning" title={preview.maxAppVersion && compareVersions(CURRENT_APP_VERSION, preview.maxAppVersion) > 0 ? 'This version is for an older XploreSuite' : 'Update XploreSuite to install this version'}>
+            v{preview.version} does not run on this version of XploreSuite.
             {!preview.yanked && ext.latest && ext.latest.version !== preview.version && (
               <> <button type="button" className="underline" onClick={() => pick(ext.latest!.version)}>v{ext.latest.version}</button> runs here.</>
             )}
@@ -508,7 +508,7 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
         )}
         {!ext.latest && !preview && (
           <Notice tone="warning" title="No version runs on this webmail">
-            {ext.newestVersion ? `The newest, v${ext.newestVersion}, needs Bulwark ${ext.newestMinAppVersion ?? 'a newer version'}.` : 'Nothing has been published yet.'}
+            {ext.newestVersion ? `The newest, v${ext.newestVersion}, needs a newer version of XploreSuite.` : 'Nothing has been published yet.'}
           </Notice>
         )}
         {bundle.error && (
@@ -585,7 +585,6 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
                 <tr className="border-b border-border">
                   <th className={thClass}>Version</th>
                   <th className={thClass}>Released</th>
-                  <th className={thClass}>Needs Bulwark</th>
                   <th className={thClass}>Size</th>
                   <th className={thClass}>Status</th>
                   <th className={cn(thClass, 'text-end')}><span className="sr-only">Actions</span></th>
@@ -615,15 +614,12 @@ export function MarketplaceDetailPage({ slug }: { slug: string }) {
                         )}
                       </td>
                       <td className={cn(tdClass, 'whitespace-nowrap text-xs text-muted-foreground')}>{fmtDate(v.publishedAt)}</td>
-                      <td className={cn(tdClass, 'whitespace-nowrap text-xs text-muted-foreground')}>
-                        {v.minAppVersion ?? 'any'}{v.maxAppVersion ? ` to ${v.maxAppVersion}` : v.minAppVersion ? '+' : ''}
-                      </td>
                       <td className={cn(tdClass, 'whitespace-nowrap text-xs text-muted-foreground')}>{fmtSize(v.size)}</td>
                       <td className={cn(tdClass, 'text-xs')}>
                         <div className="flex flex-col items-start gap-1">
                           {isInstalled && <span className="inline-flex items-center gap-1 text-success"><Check className="h-3 w-3" /> Installed</span>}
                           {v.yanked && <span className="inline-flex items-center gap-1 text-warning" title={v.yanked.reason ?? undefined}><AlertTriangle className="h-3 w-3" /> Withdrawn</span>}
-                          {!runs && <span className="text-muted-foreground">Not for v{CURRENT_APP_VERSION}</span>}
+                          {!runs && <span className="text-muted-foreground">Not for this version of XploreSuite</span>}
                           {kept && !isInstalled && <span className="inline-flex items-center gap-1 text-muted-foreground"><RotateCcw className="h-3 w-3" /> Kept here</span>}
                         </div>
                       </td>

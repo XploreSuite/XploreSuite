@@ -9,8 +9,7 @@ import { replaceWindowLocation } from '@/lib/browser-navigation';
 import { productName } from '@/lib/product-name';
 import { CONNECTOR_SURFACES } from '@/lib/boot-skeleton/surfaces';
 import { RouteSkeleton } from '@/components/boot-skeleton/route-skeleton';
-
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 /**
  * Resolves a connector link and sends the browser to the real surface.
@@ -67,7 +66,7 @@ export function ConnectorClient({ target }: { target: string }) {
       <Shell>
         <h1 className="text-xl font-medium text-foreground">{t('unknown_title', { name })}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {t('unknown_body', { name, version: APP_VERSION || '?' })}
+          {t('unknown_body', { name, version: XS_VERSION || '?' })}
         </p>
         <Actions name={name} />
       </Shell>

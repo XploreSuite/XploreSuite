@@ -215,13 +215,13 @@ export async function POST(request: NextRequest) {
     }
     if (APP_VERSION && meta.minAppVersion && compareVersions(APP_VERSION, meta.minAppVersion) < 0) {
       return NextResponse.json(
-        { error: `Needs Bulwark ${meta.minAppVersion} or later (this is ${APP_VERSION})` },
+        { error: 'Needs a newer version of XploreSuite' },
         { status: 400 },
       );
     }
     if (APP_VERSION && meta.maxAppVersion && compareVersions(APP_VERSION, meta.maxAppVersion) > 0) {
       return NextResponse.json(
-        { error: `Version ${version} supports Bulwark up to ${meta.maxAppVersion} (this is ${APP_VERSION})` },
+        { error: `Version ${version} is for an older version of XploreSuite` },
         { status: 400 },
       );
     }

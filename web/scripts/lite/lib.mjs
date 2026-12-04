@@ -1760,6 +1760,27 @@ ${scriptTag}
 `;
 }
 
+/**
+ * The version the bundle shows: XploreSuite's (brand/brand.json "version", which
+ * tools/apply-brand.py writes into components/xploresuite/xs-brand.generated.ts as
+ * XS_VERSION), not the base web app's VERSION file. Falls back to VERSION, then
+ * "0.0.0", only in a checkout without the generated file.
+ */
+export function readProductVersion(root) {
+  try {
+    const generated = readFileSync(join(root, "components", "xploresuite", "xs-brand.generated.ts"), "utf8");
+    const found = /export const XS_VERSION = "([^"]+)"/.exec(generated);
+    if (found) return found[1];
+  } catch {
+    // no generated brand file
+  }
+  try {
+    return readFileSync(join(root, "VERSION"), "utf8").trim() || "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
 /** The name of the bundle manifest at the root of an Application zip. */
 export const APP_MANIFEST_FILE = "xploresuite-app.json";
 
