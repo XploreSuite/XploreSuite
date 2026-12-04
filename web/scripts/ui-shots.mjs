@@ -43,6 +43,21 @@ async function withPage(width, fn) {
   }
 }
 
+// Clip screenshot of an element (not locator.screenshot: that waits for "stable", which a spinner or
+// shimmer inside the element can keep from happening). Taller than the viewport: full-page clip.
+async function shotOf(page, loc, pad) {
+  await loc.scrollIntoViewIfNeeded().catch(() => {});
+  const box = await loc.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
+  });
+  await page.screenshot({
+    path: out,
+    fullPage: true,
+    clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + 2 * pad, height: box.height + 2 * pad },
+  });
+}
+
 async function gallery() {
   const base = args.base || "http://127.0.0.1:3077";
   const locale = args.locale || "en";
@@ -59,11 +74,9 @@ async function gallery() {
     await page.waitForTimeout(Number(args.wait || 400));
     if (args.full) {
       await page.screenshot({ path: out, fullPage: true });
-    } else if (args.only && !args.view) {
-      const cell = page.locator(`[data-cell^="${args.only.split(",")[0]}--"]`).first();
-      await cell.screenshot({ path: out });
     } else {
-      await page.locator(".xs-gal-main").screenshot({ path: out });
+      const sel = args.only && !args.view ? `[data-cell^="${args.only.split(",")[0]}--"]` : ".xs-gal-main";
+      await shotOf(page, page.locator(sel).first(), 0);
     }
   });
   console.log(out);
@@ -74,7 +87,7 @@ async function mock() {
   const theme = Number(args.theme || 1);
   const dark = args.mode === "dark";
   await withPage(args.width || 1500, async (page) => {
-    await page.goto("file://" + file, { waitUntil: "networkidle", timeout: 120000 });
+    await page.goto("file://" + file, { waitUntil: "load", timeout: 120000 });
     await page.evaluate(() => document.fonts.ready);
     const mockSel = `#style-${theme} .mock${dark ? ".dark" : ":not(.dark)"}`;
     if (args.open) {
@@ -83,10 +96,8 @@ async function mock() {
       await page.waitForTimeout(600);
     }
     const target = args.selector ? page.locator(`${mockSel} ${args.selector}`).nth(Number(args.index || 0)) : page.locator(mockSel);
-    const box = await target.boundingBox();
-    if (!box) throw new Error(`no element for ${args.selector} in ${mockSel}`);
-    const pad = Number(args.pad ?? 8);
-    await page.screenshot({ path: out, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + 2 * pad, height: box.height + 2 * pad } });
+    if ((await target.count()) === 0) throw new Error(`no element for ${args.selector} in ${mockSel}`);
+    await shotOf(page, target, Number(args.pad ?? 8));
   });
   console.log(out);
 }
