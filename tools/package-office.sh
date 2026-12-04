@@ -15,11 +15,15 @@ OUT="$ROOT/build/web"
 META="$OUT/office-meta"
 VERSION=$(sed -n "s/^export const APP_VERSION = '\(.*\)';$/\1/p" "$WWW/build-info.js")
 [ -n "$VERSION" ] || { echo "cannot read APP_VERSION from $WWW/build-info.js"; exit 1; }
+# The bundle's version (its manifest) is the product's: brand/brand.json "version". VERSION above, the editor's own, stays
+# in loader-manifest.json, which the loader compares with the editor it runs.
+PRODUCT_VERSION=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$ROOT/brand/brand.json")
+[ -n "$PRODUCT_VERSION" ] || { echo "cannot read version from brand/brand.json"; exit 1; }
 
 python3 -I "$ROOT/tools/stage-office-resources.py"
 
 mkdir -p "$META"
-printf '{"id":"xploresuite-office","version":"%s"}\n' "$VERSION" >"$META/xploresuite-app.json"
+printf '{"id":"xploresuite-office","version":"%s"}\n' "$PRODUCT_VERSION" >"$META/xploresuite-app.json"
 # The server answers any unknown path under an app prefix with index.html and
 # HTTP 200. The loader treats a missing loader-manifest.json (404) as "fetch
 # the wasm as one file" but rejects a non-JSON one, so ship a manifest that
@@ -76,5 +80,5 @@ zip -q -j "$NEW" "$META/xploresuite-app.json" "$META/loader-manifest.json"
 mv -f "$NEW" "$OUT/xploresuite-office.zip"
 
 SIZE=$(wc -c <"$OUT/xploresuite-office.zip" | tr -d ' ')
-echo "wrote $OUT/xploresuite-office.zip ($SIZE bytes, version $VERSION)"
+echo "wrote $OUT/xploresuite-office.zip ($SIZE bytes, version $PRODUCT_VERSION, editor $VERSION)"
 [ "$SIZE" -le 104857600 ] || { echo "WARNING: over the server's 100 MiB MAX_APP_SIZE"; exit 1; }

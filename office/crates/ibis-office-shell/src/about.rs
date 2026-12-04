@@ -69,6 +69,12 @@ fn offer_update_again(_cx: &mut App) {
     crate::update::offer_again(_cx);
 }
 
+/// XploreSuite: the product's version line, as the About dialog shows it (brand/brand.json "version", generated into
+/// `ibis_doc_model::xploresuite_brand::VERSION`). The editor's own version (`version_line`) is not shown.
+pub fn product_version_line() -> String {
+    i18n::format("about.version", &[("version", &ibis_doc_model::xploresuite_brand::VERSION)])
+}
+
 /// The version line, as shown.
 pub fn version_line() -> String {
     i18n::format("about.version", &[("version", &env!("IBIS_VERSION"))])
@@ -83,6 +89,7 @@ fn about_body(cx: &App) -> Div {
         .justify_center()
         .gap_2()
         .child(crate::xploresuite::about_brand()) // XploreSuite
+        .child(div().id("about-version").text_size(px(12.)).text_color(theme.muted_foreground).child(product_version_line())) // XploreSuite: the product's version
         // XploreSuite: no ibisOffice logo and no ibisOffice version here; the credit below is the one ibisOffice mention.
         // A newer version was found at start-up: a link-like button (no frame, no underline) asks the question again.
         .when(update_available(), |d| {

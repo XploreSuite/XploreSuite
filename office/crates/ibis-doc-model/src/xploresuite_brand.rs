@@ -3,7 +3,10 @@
 //! The product name for every layer below the window (ibis-doc-model is the lowest crate the formats, the
 //! base and the shell share): the application name written into saved files (docProps/app.xml Application,
 //! core.xml's default creator, ODF meta:generator, HTML generator, the XLS writer's user) and the `{app}`
-//! of the UI text tables (ibis-office-base/i18n).
+//! of the UI text tables (ibis-office-base/i18n), and the product's version.
 
 /// tokens.name
 pub const APP_NAME: &str = "XploreSuite";
+
+/// tokens.version: the product's version (the editor's About dialog; the office bundle's manifest, tools/package-office.sh).
+pub const VERSION: &str = "0.1.0";
