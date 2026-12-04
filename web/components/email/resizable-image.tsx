@@ -8,6 +8,7 @@ import { useRemoteContentHeldBackAnywhere } from "@/hooks/use-third-party-mode";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
 import { TRANSPARENT_BLOCKED_PIXEL } from "@/lib/email-sanitization";
 import { proxiedResourceUrl } from "@/lib/remote-content-proxy";
+import { Button } from "@/components/ui/button";
 
 export interface ResizableImageOptions {
   /** Open the alt text dialog for the image at this position. */
@@ -94,7 +95,8 @@ function ResizableImageView({ node, updateAttributes, selected, extension, getPo
   return (
     <NodeViewWrapper as="span" className="inline-block relative" draggable data-drag-handle>
       <span
-        className={`relative inline-block group ${selected ? "ring-2 ring-primary rounded" : ""}`}
+        className="xs-reader-img relative inline-block group"
+        data-selected={selected ? "" : undefined}
         style={style}
       >
         <img
@@ -108,7 +110,9 @@ function ResizableImageView({ node, updateAttributes, selected, extension, getPo
         />
         {undescribed && onEditAlt && addAltLabel && !selected && (
           // Optional, never in the way: pasting or dropping an image asks nothing.
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             type="button"
             contentEditable={false}
             data-testid="image-alt-add"
@@ -118,15 +122,17 @@ function ResizableImageView({ node, updateAttributes, selected, extension, getPo
               const pos = typeof getPos === "function" ? getPos() : undefined;
               if (typeof pos === "number") onEditAlt(pos);
             }}
-            className="absolute bottom-1 start-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-foreground shadow border border-border hover:bg-background"
+            className="absolute bottom-1 start-1"
           >
             {addAltLabel}
-          </button>
+          </Button>
         )}
         {selected && onEditAlt && (
           // Edit what the image says to screen readers. Reachable with Tab
           // while the image is selected, and from the toolbar.
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             type="button"
             contentEditable={false}
             data-testid="image-alt-edit"
@@ -136,28 +142,28 @@ function ResizableImageView({ node, updateAttributes, selected, extension, getPo
               const pos = typeof getPos === "function" ? getPos() : undefined;
               if (typeof pos === "number") onEditAlt(pos);
             }}
-            className="absolute top-1 start-1 rounded bg-background/90 px-1.5 py-0.5 text-xs font-medium text-foreground shadow border border-border"
+            className="absolute top-1 start-1"
           >
             {node.attrs.alt === "" ? "ALT ∅" : "ALT"}
             <span className="sr-only">{editAltLabel}</span>
-          </button>
+          </Button>
         )}
         {selected && (
           <>
             {/* Resize handle: right */}
             <span
               onMouseDown={(e) => onMouseDown(e, "right")}
-              className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-8 bg-primary rounded cursor-ew-resize"
+              className="xs-reader-img-handle absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-8 cursor-ew-resize"
             />
             {/* Resize handle: left */}
             <span
               onMouseDown={(e) => onMouseDown(e, "left")}
-              className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-8 bg-primary rounded cursor-ew-resize"
+              className="xs-reader-img-handle absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-8 cursor-ew-resize"
             />
             {/* Resize handle: bottom-right corner */}
             <span
               onMouseDown={(e) => onMouseDown(e, "bottom-right")}
-              className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-primary rounded cursor-nwse-resize"
+              className="xs-reader-img-handle absolute -bottom-1.5 -right-1.5 w-3 h-3 cursor-nwse-resize"
             />
           </>
         )}

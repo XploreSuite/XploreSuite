@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Badge } from "@/components/ui/badge";
+import { Text } from "@/components/ui/text";
 import { Mail, Tag } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { Email, Identity } from '@/lib/jmap/types';
@@ -78,33 +80,27 @@ export function EmailIdentityBadge({
     // Compact view for email list
     if (displayTag) {
       return (
-        <div
-          className={cn(
-            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs',
-            'bg-primary/10 text-primary',
-            className
-          )}
+        <Badge
+          variant="info"
+          className={className}
           title={t('sub_address_tag', { tag: displayTag })}
         >
-          <Tag className="w-3 h-3" />
-          <span className="font-mono">{subAddressDelimiter}{displayTag}</span>
-        </div>
+          <Tag className="xs-ic" data-size="xs" />
+          <Text mono>{subAddressDelimiter}{displayTag}</Text>
+        </Badge>
       );
     }
 
     if (matchingIdentity && showIdentityName) {
       return (
-        <div
-          className={cn(
-            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs',
-            'bg-secondary text-muted-foreground',
-            className
-          )}
+        <Badge
+          variant="secondary"
+          className={className}
           title={t('identity_name', { name: matchingIdentity.name })}
         >
-          <Mail className="w-3 h-3" />
+          <Mail className="xs-ic" data-size="xs" />
           <span className="truncate max-w-[100px]">{matchingIdentity.name}</span>
-        </div>
+        </Badge>
       );
     }
 
@@ -120,18 +116,14 @@ export function EmailIdentityBadge({
     <div className={cn('inline-flex items-center gap-2', className)}>
       {/* Sub-address tag badge */}
       {displayTag && (
-        <div
-          className={cn(
-            'inline-flex items-center gap-1 px-2 py-0.5 rounded-md',
-            'bg-primary/10 text-primary border border-primary/20',
-            'text-xs font-semibold'
-          )}
+        <Badge
+          variant="info"
           title={t('sub_address_tag', { tag: displayTag })}
           aria-label={t('sub_address_tag', { tag: displayTag })}
         >
-          <Tag className="w-3 h-3" />
-          <span className="font-mono">{subAddressDelimiter}{displayTag}</span>
-        </div>
+          <Tag className="xs-ic" data-size="xs" />
+          <Text mono>{subAddressDelimiter}{displayTag}</Text>
+        </Badge>
       )}
 
     </div>

@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { MailCheck, Loader2, CheckCircle, X } from '@/components/icons';
+import { MailCheck, CheckCircle, X } from '@/components/icons';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { ReaderNotice } from '@/components/ui/reader';
+import { Spinner } from '@/components/ui/spinner';
+import { Text } from '@/components/ui/text';
 
 interface ReadReceiptBannerProps {
   /** Address that requested the receipt (Disposition-Notification-To). */
@@ -17,38 +21,28 @@ export function ReadReceiptBanner({ requestedBy, onSend, onIgnore }: ReadReceipt
   const t = useTranslations('email_viewer.read_receipt');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
-  // Matches the host's "External Content" banner row: a round tinted icon chip,
-  // a small muted label, a foreground message, and neutral bordered actions.
+  // One notice of the reader's notice strip, as the "External Content" one:
+  // the library's ReaderNotice (round tinted tile, label, message, actions).
   if (state === 'sent') {
-    return (
-      <div className="flex items-center gap-3 py-1">
-        <div className="w-10 h-10 rounded-full bg-success/15 text-success flex items-center justify-center flex-shrink-0 shadow-sm">
-          <CheckCircle className="w-5 h-5" />
-        </div>
-        <span className="text-sm text-muted-foreground">{t('sent')}</span>
-      </div>
-    );
+    return <ReaderNotice tone="ok" icon={<CheckCircle />} title={t('sent')} className="items-center" />;
   }
 
   return (
-    <div className="flex items-start gap-3 py-1">
-      <div className="w-10 h-10 rounded-full bg-info/15 text-info flex items-center justify-center flex-shrink-0 shadow-sm">
-        <MailCheck className="w-5 h-5" />
-      </div>
-      <div className="flex-1 min-w-0 space-y-2">
-        <div>
-          <div className="text-[0.6875rem] font-semibold text-muted-foreground">
-            Read receipt
-          </div>
-          <div className="text-sm font-medium text-foreground break-words">
-            {t('prompt')}
-          </div>
-          <div className="text-xs text-muted-foreground break-all">
-            Requested by <span className="text-foreground">{requestedBy}</span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <button
+    <ReaderNotice
+      tone="info"
+      icon={<MailCheck />}
+      label="Read receipt"
+      title={t('prompt')}
+      description={
+        <span className="break-all">
+          Requested by <Text tone="default">{requestedBy}</Text>
+        </span>
+      }
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={async () => {
               setState('sending');
               try {
@@ -59,20 +53,15 @@ export function ReadReceiptBanner({ requestedBy, onSend, onIgnore }: ReadReceipt
               }
             }}
             disabled={state === 'sending'}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px] disabled:opacity-50 disabled:cursor-not-allowed"
+            leadingIcon={state === 'sending' ? <Spinner size="sm" tone="current" /> : <MailCheck className="xs-ic" />}
           >
-            {state === 'sending' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MailCheck className="w-3.5 h-3.5" />}
             {t('send')}
-          </button>
-          <button
-            onClick={onIgnore}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]"
-          >
-            <X className="w-3.5 h-3.5" />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onIgnore} leadingIcon={<X className="xs-ic" />}>
             {t('ignore')}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    />
   );
 }

@@ -2,8 +2,10 @@
 
 import { useId, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, ShieldAlert } from '@/components/icons';
+import { ShieldAlert } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { DialogPanel } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { reportEmailsAsPhishing, undoPhishingReports, type PhishingReportOutcome } from '@/lib/phishing-report-flow';
 import { usePhishingReportStore } from '@/stores/phishing-report-store';
@@ -91,45 +93,38 @@ export function PhishingReportHost() {
   return (
     <ModalWindow title={t('confirm_title')} onClose={cancel}>
       <div
-        data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-center justify-center bg-scrim p-4 backdrop-blur-[1px] animate-in fade-in duration-150"
+        data-modal-backdrop="" className="xs-scrim fixed inset-0 z-[100000] flex items-center justify-center p-4"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) cancel();
         }}
         onKeyDown={onKeyDown}
       >
-        <div
+        <DialogPanel
           ref={dialogRef}
           role="alertdialog"
-          aria-modal="true"
-          aria-labelledby={`${id}-title`}
-          aria-describedby={`${id}-message`}
-          aria-busy={busy || undefined}
-          data-testid="phishing-report-dialog"
-          className="w-full max-w-md overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-xl animate-in zoom-in-95 duration-200"
-        >
-          <div className="px-5 pt-5 sm:px-6 sm:pt-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">{t('confirm_title')}</h2>
-                <p id={`${id}-message`} className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {t('confirm_message', { address: pending.addresses.join(', '), count })}
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 sm:px-6">
-            <Button variant="outline" onClick={cancel} disabled={busy} data-testid="phishing-report-cancel">
-              {t('cancel')}
-            </Button>
-            <Button variant="destructive" onClick={() => void confirm()} disabled={busy} data-testid="phishing-report-confirm">
-              {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              {busy ? t('sending') : t('confirm')}
-            </Button>
-          </div>
-        </div>
+          titleId={`${id}-title`}
+          descriptionId={`${id}-message`}
+          testId="phishing-report-dialog"
+          showClose={false}
+          icon={(
+            <span className="xs-dialog-mark" data-tone="danger" aria-hidden="true">
+              <ShieldAlert />
+            </span>
+          )}
+          title={t('confirm_title')}
+          description={<span className="[overflow-wrap:anywhere]">{t('confirm_message', { address: pending.addresses.join(', '), count })}</span>}
+          footer={(
+            <>
+              <Button variant="outline" onClick={cancel} disabled={busy} data-testid="phishing-report-cancel">
+                {t('cancel')}
+              </Button>
+              <Button variant="destructive" onClick={() => void confirm()} disabled={busy} aria-busy={busy || undefined} data-testid="phishing-report-confirm"
+                leadingIcon={busy ? <Spinner size="sm" tone="current" /> : undefined}>
+                {busy ? t('sending') : t('confirm')}
+              </Button>
+            </>
+          )}
+        />
       </div>
     </ModalWindow>
   );
