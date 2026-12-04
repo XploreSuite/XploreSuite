@@ -88,6 +88,8 @@
 .xs-btn[data-variant="inverse"] { color: var(--xs-c-top-fg); }
 .xs-btn[data-variant="inverse"]:hover:not(:disabled) { background: var(--xs-c-top-hover); }
 .xs-btn[data-variant="inverse"]:focus-visible { outline-color: var(--xs-c-focus-top); }
+.xs-btn:is([data-variant="inverse"], [data-variant="inverse-danger"]), .xs-icon-btn[data-surface="top"] { --focus-ring-color: var(--xs-c-focus-top); }
+.xs-icon-btn[data-surface="rail"] { --focus-ring-color: var(--xs-c-rail-focus); }
 .xs-btn[data-variant="inverse-danger"] { color: var(--xs-c-top-fg); }
 .xs-btn[data-variant="inverse-danger"]:hover:not(:disabled) { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
 

@@ -56,6 +56,11 @@
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px;
 }
 
+/* The app's global keyboard ring (app/accessibility.css, !important so Settings > Accessibility can
+ * thicken it) paints in --focus-ring-color: inside a theme scope it must be that scope's focus colour,
+ * and on the top bar / app rail their own (set --focus-ring-color where the surface changes). */
+.xs-scope, .xs-root { --focus-ring-color: var(--xs-c-focus); }
+
 /* The keyboard focus ring shared by every interactive part (2px focus colour, 2px offset) */
 .xs-focus:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 

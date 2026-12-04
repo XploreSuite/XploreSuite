@@ -19,7 +19,7 @@ export default defineConfig({
     // `npm run test:e2e`). Unit tests of the web app and of the console
     // (admin/**, co-located __tests__) are both collected by the default include.
     // admin/features/xs*/__tests__/*.test.mjs are node:test files (`node --test`, run-all xs-unit).
-    exclude: ['integration/**', 'examples/**', 'repos/**', '**/node_modules/**', '.next/**', 'out/**', 'scripts/lite/smoke/**', 'scripts/perf-guard/**', 'scripts/a11y-guard/**', 'scripts/boot-skeleton-guard/**', 'e2e/**', 'admin/features/xs*/__tests__/*.test.mjs'],
+    exclude: ['integration/**', 'examples/**', 'repos/**', '**/node_modules/**', '.next/**', 'out/**', 'scripts/lite/smoke/**', 'scripts/perf-guard/**', 'scripts/a11y-guard/**', 'scripts/boot-skeleton-guard/**', 'e2e/**', 'e2e-ui/**', 'admin/features/xs*/__tests__/*.test.mjs'],
     // The default node_modules/.vitest-cache sits inside the tree Turbopack
     // watches, so every test run made a running `next dev` rebuild and reload
     // the open page about once a second.
