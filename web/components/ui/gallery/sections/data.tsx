@@ -51,7 +51,7 @@ const MSGS = [
 function MailList({ withMeta }: { withMeta?: boolean }) {
   const [sel, setSel] = React.useState("m1");
   return (
-    <div style={{ background: "var(--xs-c-surface)", maxWidth: 380, border: "1px solid var(--xs-c-border)" }}>
+    <div style={{ background: "var(--xs-c-surface)", width: 300 }}>
       <ListHeader title="Inbox" count={12} countLabel="12 messages" onFilter={() => {}} />
       <ListRows mode="buttons" label="Messages">
         {MSGS.map((m) => (
@@ -155,7 +155,7 @@ function TableDemo() {
   return (
     <Specimens>
       <Specimen label="Quote table, as in the mock" wide>
-        <div style={{ maxWidth: 640 }}>
+        <div style={{ width: 538 }}>
           <Table caption="Quote lines" captionHidden columns={COLUMNS} rows={LINES} rowKey={(r) => r.item} />
         </div>
       </Specimen>
