@@ -61,6 +61,7 @@ export const SERVER_STATE_ALLOWLIST: AllowedState[] = [
   { site: 'lib/bimi/lookup.ts#shared', class: 'cache', why: 'BIMI records and logos, 24 h / 6 h / 10 min' },
   { site: 'lib/bimi/roots.ts#parsed', class: 'per-process', why: 'pinned root certificates parsed once' },
   { site: 'lib/demo/demo-utils.ts#demoIdCounter', class: 'per-process', why: 'demo mode ids, no real data' },
+  { site: 'lib/number-format.ts#current', class: 'per-process', why: 'browser-side copy of the Number format setting (stores/settings-store.ts sets it); the server never sets it, so its formatters stay on \'auto\'' },
   { site: 'lib/oauth/discovery.ts#metadataCache', class: 'cache', why: 'OAuth/OIDC discovery documents, 10 min' },
   { site: 'lib/oauth/discovery.ts#negativeCache', class: 'cache', why: 'failed discovery, 15 s back-off' },
   { site: 'lib/oauth/discovery.ts#issuerFindingsLogged', class: 'per-process', why: 'issuer findings of the sign-in discovery, logged once per process' },
