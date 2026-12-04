@@ -19,6 +19,8 @@ export interface TextProps extends React.HTMLAttributes<HTMLElement> {
   truncate?: boolean;
   /** The theme's mono font (a verification code, an address in a warning). */
   mono?: boolean;
+  /** With as="time": the machine-readable date. */
+  dateTime?: string;
   /** The element to render. Default span. */
   as?: "span" | "p" | "div" | "small" | "strong" | "label" | "time" | "h2" | "h3" | "h4" | "dt" | "dd" | "li";
 }

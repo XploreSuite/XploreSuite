@@ -139,7 +139,7 @@ function MessageCardActions({ className, ...props }: React.HTMLAttributes<HTMLDi
 
 /* ------------------------------------------------------------------ MessageAttachment */
 
-export interface MessageAttachmentProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+export interface MessageAttachmentProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "name"> {
   /** The file type's icon. */
   icon?: React.ReactNode;
   name: React.ReactNode;

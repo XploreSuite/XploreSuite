@@ -171,7 +171,7 @@ function SmartCardThumbs({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return <div className={cn("xs-smart-thumbs", className)} {...props} />;
 }
 
-export interface SmartCardChoiceProps extends Omit<ButtonProps, "variant" | "size" | "leadingIcon"> {
+export interface SmartCardChoiceProps extends Omit<ButtonProps, "variant" | "size" | "leadingIcon" | "tone"> {
   /** The answer's tone: ok (Accept), warn (Maybe), bad (Decline). */
   tone: "ok" | "warn" | "bad";
   /** The answer given: aria-pressed, drawn in its tone. */
