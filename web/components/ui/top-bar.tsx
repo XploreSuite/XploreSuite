@@ -14,7 +14,7 @@ import { withBasePath } from "@/lib/browser-navigation";
 import { AvatarFace, avatarInitials } from "./avatar";
 import { AppIcon } from "./app-icons";
 import { AppSwitcher, type AppSwitcherApp } from "./app-switcher";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, MenuPanel } from "./dropdown-menu";
 import { getThemeState, setModePreference, subscribeTheme, type XsMode, type XsModePreference } from "./theme/theme-runtime";
 
 const ic = { className: "xs-ic", "aria-hidden": true } as const;
@@ -163,7 +163,7 @@ interface AccountMenuModel {
 }
 
 /**
- * The account menu drawn statically (role="menu" markup, the open state) for the gallery and for
+ * The account menu drawn statically (the library MenuPanel, the open state) for the gallery and for
  * screenshots; the TopBar itself opens the same content in a DropdownMenu.
  */
 export function AccountMenuPanel({ user, labels = TOP_BAR_LABELS, preference = "system", settingsHref = "/settings", className }: Partial<AccountMenuModel> & { user: TopBarUser; className?: string }) {
@@ -173,7 +173,7 @@ export function AccountMenuPanel({ user, labels = TOP_BAR_LABELS, preference = "
     ["dark", labels.dark, <IconMoon key="d" {...ic} data-size="sm" />],
   ];
   return (
-    <div role="menu" aria-label={labels.account} className={cn("xs-acct", className)}>
+    <MenuPanel label={labels.account} className={cn("xs-acct", className)}>
       <div className="xs-acct-who">
         <AccountAvatar user={user} size="lg" />
         <span>
@@ -204,7 +204,7 @@ export function AccountMenuPanel({ user, labels = TOP_BAR_LABELS, preference = "
         <IconLogOut {...ic} />
         {labels.signOut}
       </div>
-    </div>
+    </MenuPanel>
   );
 }
 
