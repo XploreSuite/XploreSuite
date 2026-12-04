@@ -11,6 +11,7 @@
 //   - another origin (`origin=<host origin>`): hello, then one MessageChannel port that carries requests and answers.
 // Nothing here knows of any one host or of any URL: the only things used are the functions the host handed over.
 import {
+  EDITOR_CAPABILITIES,
   OFFICE_HOST_PROTOCOL,
   type HostDocument,
   type HostFailure,
@@ -29,6 +30,10 @@ export interface LoaderHooks {
   setReadOnly(readOnly: boolean, message?: string): void;
   notify(notice: { level: 'info' | 'warn' | 'error'; message: string; id?: string } | null): void;
   snapshot(): Promise<{ name: string; bytes: ArrayBuffer }>;
+  /** Runs a control of the host's header (the `chrome` event's ids). */
+  command(id: string): void;
+  /** The host renamed the file. */
+  setName(name: string): void;
 }
 
 /** What the editor (Rust) calls: the host's functions as a session. */
@@ -265,6 +270,19 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     async snapshot(): Promise<{ name: string; bytes: ArrayBuffer }> {
       return (await whenHooks()).snapshot();
     },
+    command(id: string): void {
+      // An id is a short token ('undo', 'pane:notes', 'slideshow:fromStart'); anything else is ignored.
+      if (typeof id !== 'string' || id.length === 0 || id.length > 200) {
+        return;
+      }
+      void whenHooks().then((h) => h.command(id));
+    },
+    setName(name: string): void {
+      if (typeof name !== 'string' || name.trim() === '' || name.length > 255) {
+        return;
+      }
+      void whenHooks().then((h) => h.setName(name));
+    },
   };
 
   // Unsaved changes: closing the tab (⌘W and Ctrl+W are the browser's, a page does not get them) or leaving the page asks the browser's own question (K0037).
@@ -399,6 +417,10 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
                   ? Promise.resolve(operations.notify((p.notice as never) ?? null))
                   : m.method === 'snapshot'
                     ? operations.snapshot()
+                    : m.method === 'command'
+                      ? Promise.resolve(operations.command(p.id as string))
+                      : m.method === 'setName'
+                        ? Promise.resolve(operations.setName(p.name as string))
                     : m.method === 'destroy'
                       ? Promise.resolve(void (current?.close(), (current = null), (sendError = null), port.close()))
                       : Promise.reject(new Error(`no such operation: ${m.method}`));
@@ -439,7 +461,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     });
     // hello: to the page that embeds (the origin named by `origin=` only; never `*`).
     // host-lint-allow: the other-origin form's hello, sent to the origin named by `origin=` only (never `*`)
-    win.parent.postMessage({ source: 'xs-office', type: 'hello', protocol: OFFICE_HOST_PROTOCOL, capabilities: ['load', 'setReadOnly', 'notify', 'snapshot', 'destroy'] }, origin);
+    win.parent.postMessage({ source: 'xs-office', type: 'hello', protocol: OFFICE_HOST_PROTOCOL, capabilities: [...EDITOR_CAPABILITIES] }, origin);
   }
 
   return {

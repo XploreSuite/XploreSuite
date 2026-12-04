@@ -1068,6 +1068,11 @@ pub trait FormatEditor {
         None
     }
 
+    /// XploreSuite: `title_mode_button` as data for the host's header (`chrome_state.rs`), with the button's own handlers.
+    fn title_mode_control(_editor: &SlideEditor) -> Option<crate::chrome_state::ModeControl> {
+        None
+    }
+
     // ----- The theme's colours (see `shell/theme_colors.rs`) ---------------------
     // The dialog of the palettes and the editor of a custom palette are shell's, one for every format. The theme itself is
     // the format's (a workbook's is in its workbook part, a document applies it to its flow), and so is the draft's place.
@@ -1537,6 +1542,7 @@ pub trait FormatDriver: Sync {
     fn extra_dialogs(&self, _editor: &mut SlideEditor, _cx: &mut Context<SlideEditor>) -> Vec<ExtraDialog>;
     fn sidebar_blocked_by_dialog(&self, _editor: &SlideEditor) -> bool;
     fn title_mode_button(&self, _editor: &SlideEditor, _weak: &WeakEntity<SlideEditor>, _icon_only: bool) -> Option<AnyElement>;
+    fn title_mode_control(&self, _editor: &SlideEditor) -> Option<crate::chrome_state::ModeControl>;
     fn theme_panel<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a crate::theme_panel::ThemePanel>;
     fn theme_panel_open(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn theme_panel_apply(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
@@ -2095,6 +2101,9 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     }
     fn title_mode_button(&self, _editor: &SlideEditor, _weak: &WeakEntity<SlideEditor>, _icon_only: bool) -> Option<AnyElement> {
         F::title_mode_button(_editor, _weak, _icon_only)
+    }
+    fn title_mode_control(&self, _editor: &SlideEditor) -> Option<crate::chrome_state::ModeControl> {
+        F::title_mode_control(_editor)
     }
     fn theme_panel<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a crate::theme_panel::ThemePanel> {
         F::theme_panel(_editor)

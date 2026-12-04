@@ -13,6 +13,9 @@ import init, {
   host_snapshot,
   host_snapshot_name,
   host_editor_ready,
+  host_command,
+  host_set_name,
+  host_layout,
 } from './pkg/ibis_office_app.js';
 import { installHostLoader, resolveOptionUrls, waitForEditor, type HostSession } from './host-loader.js';
 import { APP_VERSION } from './build-info.js';
@@ -101,6 +104,8 @@ declare global {
     ibisOfficeHostCall: (method: string, params: Record<string, unknown>, bytes?: Uint8Array) => Promise<unknown>;
     /** Called from Rust (host mode): a notice to the host (`bytes` for 'download'). */
     ibisOfficeHostEvent: (event: Record<string, unknown>, bytes?: Uint8Array) => void;
+    /** XploreSuite: the painted layers of the editor's chrome (`host_layout`). */
+    XploreSuiteOfficeLayout?: () => Record<string, { x: number; y: number; w: number; h: number }>;
   }
 }
 
@@ -572,25 +577,6 @@ const statusText = document.getElementById('status-text');
 const progress = document.getElementById('progress');
 const progressFill = progress?.firstElementChild as HTMLElement | null;
 
-/**
- * The wasm's uncompressed size, written next to it by build-web.sh, or 0.
- */
-async function wasmSize(): Promise<number> {
-  try {
-    const response = await fetch(new URL('./pkg/ibis_office_app_bg.wasm.size', import.meta.url));
-    return response.ok ? Number((await response.text()).trim()) || 0 : 0;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * Download the app's wasm, filling the progress bar against its size: the
- * size build-web.sh wrote (the bytes the browser hands over are the
- * uncompressed ones, while a server that compresses, as GitHub Pages does,
- * counts the compressed ones in Content-Length), else Content-Length when the
- * transfer is not compressed. The bar stays hidden when neither is known.
- */
 /** The blocks of the fonts the manifest lists (null: none, or the host turned font downloads off). Set by `fetchWasm` once the manifest is read. */
 let subsetLoader: SubsetLoader | null = null;
 
@@ -630,6 +616,22 @@ function subsetStore(): BlockStore {
 }
 
 async function fetchWasm(): Promise<Response> {
+  // XploreSuite: the module is fetched at once, beside the manifest (one round trip, not two), and its response goes to
+  // WebAssembly.instantiateStreaming untouched: the browser compiles while the bytes arrive (gzip/brotli decoded by the
+  // network stack) and keeps the compiled code with the cached response, so a later start skips the compilation. A
+  // response rebuilt from the bytes (to count them for the progress bar) would lose both, so the bar sweeps instead.
+  const url = new URL('./pkg/ibis_office_app_bg.wasm', import.meta.url);
+  const abort = new AbortController();
+  const plain = fetch(url, { signal: abort.signal });
+  plain.catch(() => undefined);
+  if (progress) {
+    progress.style.display = 'block';
+    progress.classList.add('starting');
+  }
+  if (progressFill) {
+    progressFill.style.transition = 'none';
+    progressFill.style.width = '100%';
+  }
   const chunkedEnv: ChunkedEnv = {
     fetch: (input, init) => fetch(input, init),
     subtle: globalThis.crypto?.subtle,
@@ -662,50 +664,14 @@ async function fetchWasm(): Promise<Response> {
   }
   const chunked = await loadChunkedWasm(chunkedEnv, { manifest });
   if (chunked) {
+    abort.abort();
     return chunked;
   }
-  const url = new URL('./pkg/ibis_office_app_bg.wasm', import.meta.url);
-  const [response, size] = await Promise.all([fetch(url), wasmSize()]);
+  const response = await plain;
   if (!response.ok) {
     throw new Error(`${url.pathname}: HTTP ${response.status}`);
   }
-  const compressed = response.headers.has('Content-Encoding');
-  const total = size > 0 ? size : compressed ? 0 : Number(response.headers.get('Content-Length'));
-  if (!response.body || !(total > 0)) {
-    return response;
-  }
-  if (progress) {
-    progress.style.display = 'block';
-  }
-  const reader = response.body.getReader();
-  const chunks: BlobPart[] = [];
-  let loaded = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    chunks.push(value);
-    loaded += value.length;
-    if (progressFill) {
-      progressFill.style.width = `${Math.min(100, (loaded / total) * 100)}%`;
-    }
-  }
-  // Downloaded; compiling and starting the app can take a few more seconds.
-  // Fill the bar right away (the download may end short of Content-Length
-  // by a few bytes, and the bar's transition would lag behind).
-  if (progressFill) {
-    progressFill.style.transition = 'none';
-    progressFill.style.width = '100%';
-  }
-  progress?.classList.add('starting');
-  if (statusText) {
-    statusText.textContent = ja ? 'XploreSuite を起動しています…' : 'Starting XploreSuite…';
-  }
-  // Let the browser paint the full bar and the new text before the page
-  // gets busy compiling and starting the app.
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  return new Response(new Blob(chunks), { headers: { 'Content-Type': 'application/wasm' } });
+  return response;
 }
 
 /** Japanese when the viewer chose it on the playground page, or when the browser prefers it. */
@@ -841,6 +807,8 @@ if (!('gpu' in navigator)) {
     }
     await run(base, file?.name, file?.bytes);
     status?.remove();
+    // XploreSuite: where the editor painted its menu bar, toolbar, status bar and desk (CSS px of the canvas; the colour test reads it).
+    window.XploreSuiteOfficeLayout = (): Record<string, { x: number; y: number; w: number; h: number }> => JSON.parse(host_layout()) as Record<string, { x: number; y: number; w: number; h: number }>;
     if (hostLoader && hostSession) {
       // `run` returns before the editor window exists (it opens when the GPU is ready): `ready` means load is accepted, so wait for it.
       await waitForEditor(host_editor_ready, ja ? 'エディターの準備が間に合いませんでした' : 'The editor did not become ready in time');
@@ -852,6 +820,8 @@ if (!('gpu' in navigator)) {
           const bytes = host_snapshot();
           return { name: host_snapshot_name(), bytes: bytes.slice().buffer as ArrayBuffer };
         },
+        command: (id) => void host_command(id),
+        setName: (name) => host_set_name(name),
       });
       hostSession.event({ type: 'ready' });
     }

@@ -1146,8 +1146,19 @@ impl FormatEditor for Document {
         if !editor.is_header_footer_editing() {
             return None;
         }
-        let close: crate::shell::chrome::Handler = std::rc::Rc::new(|this: &mut SlideEditor, _: &mut Window, cx: &mut Context<SlideEditor>| this.leave_header_footer_editing(cx));
-        Some(crate::shell::chrome::close_mode_button("docx-header-footer-close", "docx.header-footer.close", weak, &close))
+        Some(crate::shell::chrome::close_mode_button("docx-header-footer-close", "docx.header-footer.close", weak, &header_footer_close()))
+    }
+
+    /// XploreSuite: the same button for the host's header (`closeMode`).
+    fn title_mode_control(editor: &SlideEditor) -> Option<crate::shell::chrome_state::ModeControl> {
+        editor.is_header_footer_editing().then(|| crate::shell::chrome_state::ModeControl {
+            id: "closeMode",
+            label: crate::shell::i18n::text("docx.header-footer.close"),
+            icon: "close",
+            enabled: true,
+            handler: header_footer_close(),
+            menu: Vec::new(),
+        })
     }
 
     /// The page in view is the current one (for the status bar).
@@ -1850,3 +1861,7 @@ impl SlideEditor {
     }
 }
 
+/// 「ヘッダーとフッターを閉じる」: the caret back in the body (the title row's button and the host's header's `closeMode`).
+fn header_footer_close() -> crate::shell::chrome::Handler {
+    std::rc::Rc::new(|this: &mut SlideEditor, _: &mut Window, cx: &mut Context<SlideEditor>| this.leave_header_footer_editing(cx))
+}

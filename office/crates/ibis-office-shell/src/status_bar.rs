@@ -109,6 +109,7 @@ impl SlideEditor {
             .bg(theme.title_bar)
             .border_t_1()
             .border_color(theme.title_bar_border)
+            .child(crate::chrome_state::layer("statusBar"))
             .child(crate::editor::bounds_observer({
                 let layout = layout.clone();
                 move |bounds, window, _| {

@@ -28,6 +28,8 @@ export interface IbisOfficeOptions {
     downloadButton?: boolean; // default false. Pressed, it sends the download event (the existing ?download=1).
     fontSetupPrompt?: boolean; // default true (the existing ?fd)
     startWindow?: boolean; // default true. false: no start view (スタート画面) while there is no document (the window is blank until load), and no start window item in the menus.
+    /** Default true. false: the editor draws no title row (start view or document, any width); the host draws its controls from the `chrome` event and runs them with `command`. */
+    titleRow?: boolean;
   };
   /** Narrows the features down. An item left out is true (usable). */
   features?: {
@@ -67,7 +69,7 @@ export interface IbisOfficeOptions {
      */
     fontListUrl?: string;
   };
-  /** The host's start view: a page that runs ibisOffice with no document (its 'Open...' is the host's file window). The logo at the left end of the menu bar opens it in a new tab (through openUrl). Absent: the logo does nothing. */
+  /** The host's start view: a page that runs ibisOffice with no document (its 'Open...' is the host's file window). Kept for compatibility: the menu bar has no logo that opens it (XploreSuite). */
   startUrl?: string;
 }
 
@@ -275,6 +277,31 @@ export interface IbisOfficeHost {
   printPdf?(req: { name: string; bytes: ArrayBuffer; tab: WindowProxy | null }): Promise<{ ok: true } | HostFailure>;
 }
 
+// ---------- The header's controls (ibisOffice -> host, `chrome`) ----------
+
+/** One control the editor's title row had, for the host's header (`ui.titleRow: false`). */
+export interface ChromeControl {
+  /** Stable id; the host maps it to its own icon. 'closeMode': close a document's header and footer, a workbook's design mode. */
+  id: 'undo' | 'redo' | 'slideshow' | 'closeMaster' | 'closeMode' | 'draw' | 'comments' | 'sidebar' | `pane:${string}`;
+  /** The editor's own label/tooltip text, already in the UI language (e.g. "Slide Show", "Show Comments"). */
+  label: string;
+  /** Material symbol name the editor uses (fallback icon hint for unknown ids). */
+  icon: string;
+  enabled: boolean;
+  /** Toggles: whether it is on (comments shown, sidebar shown, pane shown). Absent for actions. */
+  on?: boolean;
+  /** A split button's menu (slide show: 'slideshow:fromStart', 'slideshow:fromCurrent', ...). */
+  menu?: { id: string; label: string; enabled: boolean }[];
+}
+
+export interface ChromeState {
+  kind: 'docx' | 'xlsx' | 'pptx';
+  /** Left group, in order: undo, redo, then slideshow | closeMaster | closeMode. */
+  primary: ChromeControl[];
+  /** Right group, in order: draw, comments, the format's own panes (pane:navigation, pane:notes), sidebar. */
+  secondary: ChromeControl[];
+}
+
 // ---------- Notices (ibisOffice -> host; no answer) ----------
 
 export type IbisOfficeEvent =
@@ -285,6 +312,7 @@ export type IbisOfficeEvent =
   | { type: 'saved'; trigger: 'user' | 'auto' | 'close' } // saved (the host's saveFile returned ok)
   | { type: 'closeRequested' } // the close button (the question about unsaved changes is done)
   | { type: 'download'; name: string; bytes: ArrayBuffer } // the download button (existing)
+  | { type: 'chrome'; state: ChromeState } // the header's controls changed (after loaded, then on each change; at most once a frame)
   | { type: 'error'; message: string }; // a failure to start or load
 
 // ---------- What ibisOffice offers (host -> ibisOffice) ----------
@@ -300,7 +328,17 @@ export interface IbisOfficeHandle {
   snapshot(): Promise<{ name: string; bytes: ArrayBuffer }>;
   /** Clean up (call before removing the iframe). */
   destroy(): void;
+  /**
+   * Runs a control of the `chrome` event (or an item of its menu) as the title row's button did. Unknown or disabled ids are ignored.
+   * Optional: an editor without the 'command' capability has none.
+   */
+  command?(id: string): void;
+  /** The host renamed the file: the editor's document name and window title follow (the version is unchanged). Optional ('setName'). */
+  setName?(name: string): void;
 }
+
+/** What the editor offers beyond load/setReadOnly/notify/snapshot/destroy (advertised in hello; the same-origin handle has them). */
+export const EDITOR_CAPABILITIES = ['load', 'setReadOnly', 'notify', 'snapshot', 'destroy', 'command', 'setName'] as const;
 
 export interface IbisOfficeMount {
   options?: IbisOfficeOptions;
@@ -558,6 +596,7 @@ interface PortResponse {
 async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, officeOrigin: string, timeoutMs: number): Promise<IbisOfficeHandle> {
   const { host, print } = prepareHost(init.host, init.options);
   const capabilities = HOST_METHODS.filter((name) => typeof host[name] === 'function');
+  let editorCapabilities: string[] = [];
 
   // 1. hello from the iframe (only its own window, from the origin it is served from).
   await new Promise<void>((resolve, reject) => {
@@ -566,12 +605,13 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
       reject(new IbisOfficeConnectError('helloTimeout', 'office: no hello from the iframe in time'));
     }, timeoutMs);
     function onHello(event: MessageEvent): void {
-      const data = event.data as { source?: string; type?: string; protocol?: number } | null;
+      const data = event.data as { source?: string; type?: string; protocol?: number; capabilities?: unknown } | null;
       if (event.origin !== officeOrigin || event.source !== iframe.contentWindow || !data || data.source !== 'xs-office' || data.type !== 'hello') {
         return;
       }
       clearTimeout(timer);
       window.removeEventListener('message', onHello);
+      editorCapabilities = Array.isArray(data.capabilities) ? data.capabilities.filter((c): c is string => typeof c === 'string') : [];
       if (data.protocol !== OFFICE_HOST_PROTOCOL) {
         reject(new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
       } else {
@@ -695,6 +735,9 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
     setReadOnly: (readOnly, message) => void request('setReadOnly', { readOnly, message }).catch(console.error),
     notify: (notice) => void request('notify', { notice }).catch(console.error),
     snapshot: () => request('snapshot', {}, [], 600000),
+    // An older editor without them: the handle has no such method (the host checks before it draws the controls).
+    ...(editorCapabilities.includes('command') ? { command: (id: string) => void request('command', { id: String(id) }).catch(console.error) } : {}),
+    ...(editorCapabilities.includes('setName') ? { setName: (name: string) => void request('setName', { name: String(name) }).catch(console.error) } : {}),
     destroy: () => {
       if (destroyed) {
         return;

@@ -75,6 +75,8 @@ pub mod comments;
 #[cfg(not(target_family = "wasm"))]
 pub mod open_guard;
 pub mod chrome;
+pub mod chrome_state; // XploreSuite: the title row's controls for the host's header
+pub mod ui_fonts; // XploreSuite: the theme's UI font, fetched as TTF
 pub mod links;
 pub mod dialog;
 pub mod color_palette;

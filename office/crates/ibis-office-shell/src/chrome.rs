@@ -1373,16 +1373,6 @@ pub(crate) fn hover_row_actions(index: usize, entries: Vec<MenuEntry>, editor: &
         .child(Dropdown::with_button("row-actions",button,entries,false,index,editor).reveal_on_hover("row-actions")).into_any_element()
 }
 
-/// One logo renderer for the start panel and all editing menu bars.
-pub(crate) fn brand_logo(id:&'static str,height:f32,full_width:bool)->Stateful<Div>{
-    let root=div().id(id).relative().flex_none();
-    let root=if full_width{root.w_full().aspect_ratio(LOGO_ASPECT)}else{root.w(px(height*LOGO_ASPECT)).h(px(height))};
-    let root=root.child(img(app_logo_for_height(height)).absolute().inset_0().size_full().object_fit(ObjectFit::Contain));
-    #[cfg(all(feature="scenarios",any(target_os="macos",target_os="linux",windows)))]
-    let root=super::scenario::button_probe::observe_control(root,id.into());
-    root
-}
-
 /// The ibisOffice logo (the mark and the name, logo/ibisOffice_logo.svg) as
 /// the start view's title row shows it: its height in pixels, and its width
 /// over its height. The SVG's own size is this size (99.25×22): GPUI draws
@@ -2226,6 +2216,7 @@ impl SlideEditor {
                 .pt(px(2.))
                 .pb(px(6.))
                 .bg(rgb(APP_BG))
+                .child(crate::chrome_state::layer("toolbar"))
                 // The swipe stretches past an end and springs back, as `UIScrollView` does (K0065, `gpui-base`'s `ScrollBounce`).
                 .child(gpui_kit::base::ScrollBounce::new("toolbar-bounce", &scroll, div().id("toolbar-scroll").flex().w_full().overflow_x_scroll().no_bounce().track_scroll(&scroll).child(div().flex().flex_none().min_w_full().px(px(8.)).child(bar.flex_none()))).axis(Axis::Horizontal).enabled(true).touch_only())
                 .child(shadows)
@@ -2246,7 +2237,7 @@ impl SlideEditor {
                 .children(render_window_controls(window, &editor))
                 .into_any_element();
         }
-        div().pl(px(mac_inset)).pr(px(8.)).pt(px(2.)).pb(px(6.)).flex_shrink_0().bg(rgb(APP_BG)).child(bar).into_any_element()
+        div().relative().pl(px(mac_inset)).pr(px(8.)).pt(px(2.)).pb(px(6.)).flex_shrink_0().bg(rgb(APP_BG)).child(crate::chrome_state::layer("toolbar")).child(bar).into_any_element()
     }
 
     /// The sidebar, right of the document: the panel, under the tabs the

@@ -963,7 +963,6 @@ mod web {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use gpui_kit::component::theme::Theme;
     use gpui_kit::web::{CanvasFontFallback, WebBackendPreference, WebPlatform};
     use gpui_kit::*;
     use wasm_bindgen::prelude::*;
@@ -1034,6 +1033,26 @@ mod web {
         }
     }
 
+    /// XploreSuite: the host's header runs one of the editor's controls (`IbisOfficeHandle.command`; the ids of the `chrome` event).
+    /// False when the id is unknown or the control is disabled now.
+    #[wasm_bindgen]
+    pub fn host_command(id: String) -> bool {
+        with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_command(&id, window, cx))).flatten().unwrap_or(false)
+    }
+
+    /// XploreSuite: the host renamed the file (`IbisOfficeHandle.setName`).
+    #[wasm_bindgen]
+    pub fn host_set_name(name: String) {
+        with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_set_name(&name, window, cx)));
+    }
+
+    /// XploreSuite: where the menu bar, the toolbar, the status bar and the desk were painted last, in CSS px of the canvas (JSON;
+    /// the colour test samples these layers).
+    #[wasm_bindgen]
+    pub fn host_layout() -> String {
+        crate::shell::chrome_state::layers_json()
+    }
+
     /// The file name of `host_snapshot`.
     #[wasm_bindgen]
     pub fn host_snapshot_name() -> String {
@@ -1086,6 +1105,9 @@ mod web {
         crate::export::set_web_text_system(platform.text_system());
         let http_client = Arc::new(platform.fetch_http_client());
         // The art page borders' pictures are fetched from the same place.
+        if let Some(base) = asset_base.as_deref() {
+            crate::shell::ui_fonts::set_asset_base(base);
+        }
         crate::docx::art_border::set_web_source(asset_base.clone().unwrap_or_default(), http_client.clone());
         crate::render::web_image::set_http_client(http_client.clone());
         let app = Application::with_platform(platform)
@@ -1099,10 +1121,8 @@ mod web {
                 .add_fonts(vec![Cow::Borrowed(UI_FONT)])
                 .expect("failed to load the UI font");
             super::init(cx);
-            // XploreSuite: the brand's UI font (tokens.fonts.ui) when its font is in the text system, else the bundled IBM Plex Sans.
-            let loaded = cx.text_system().all_font_names();
-            let loaded: Vec<&str> = loaded.iter().map(String::as_str).collect();
-            Theme::global_mut(cx).font_family = crate::shell::xploresuite::ui_font_family(&loaded, "IBM Plex Sans").to_string().into();
+            // XploreSuite: the chosen theme's UI font (fetched from the bundle's assets/ui-fonts/ as TTF), the bundled IBM Plex Sans until it comes.
+            crate::shell::ui_fonts::ensure(cx);
             // The blocks of the fonts the page's manifest lists (GitHub issue #157, stage 2): the fonts are known before a document opens, the base block of each comes behind.
             crate::shell::web::load_subset_blocks(cx, Vec::new(), true);
             let blank = (document.is_none() && initial_jtd.is_none()).then(crate::shell::web::new_kind_of_address).flatten();

@@ -364,8 +364,6 @@ pub struct SlideEditor {
     pub status_layout: std::rc::Rc<std::cell::Cell<[f32; 3]>>,
     /// Where the zoom percentage button of the status bar was painted (for the scenarios to press it).
     pub(crate) zoom_controls_bounds: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
-    /// The menu bar's logo (it opens the start window), where it was last drawn.
-    pub logo_bounds: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// Where the title row's Draw button was drawn (the menu hangs from it: `dropdown_list::below_button`).
     /// The keys of the menu bar (Alt, F10): Windows and Linux.
     pub bar_keys: crate::bar_keys::BarKeys,
@@ -818,7 +816,6 @@ impl SlideEditor {
             status_layout: Default::default(),
             zoom_trigger_bounds: Default::default(),
             zoom_controls_bounds: Default::default(),
-            logo_bounds: Default::default(),
             draw_button_bounds: Default::default(),
             bar_keys: Default::default(),
             _zoom_subscription: zoom_subscription,
@@ -4017,6 +4014,7 @@ impl SlideEditor {
         // A host that embeds the editor is told when the unsaved-changes mark changes (the browser version too: it has no table of
         // open documents, but it has hosts).
         self.host_sync_dirty();
+        crate::chrome_state::clear_layers();
         self.sync_context_menus(cx);
         #[cfg(not(target_family = "wasm"))]
         self.advance_window_switcher(window, cx);
@@ -4035,7 +4033,8 @@ impl SlideEditor {
                 let _ = self.render_sidebar(window, cx);
             }
             // Windows and Linux: the start window's menus below the title row (macOS has them in the system's menu bar).
-            let d = d.child(self.render_title_row(window, cx));
+            // XploreSuite: a host that draws its own header (`ui.titleRow: false`) gets no title row here either.
+            let d = d.when(crate::chrome_state::title_row_shown(), |d| d.child(self.render_title_row(window, cx)));
             // A window under 720 px has the menus at its bottom, below the start view (K0061, `narrow_layout.rs`).
             let at_bottom = crate::narrow_layout::bars_at_bottom(self, window);
             let d = d.when(crate::start_menu::shows_bar() && !at_bottom, |d| d.child(self.render_menu_bar(window, cx)));
@@ -4055,7 +4054,7 @@ impl SlideEditor {
         let focus = with_format!(self, chrome_hidden(self));
         let show_menu_bar = self.show_menu_bar;
         let show_toolbar = self.show_toolbar;
-        let show_title_row = !self.is_read_only() || show_menu_bar || {
+        let show_title_row = crate::chrome_state::title_row_shown() && (!self.is_read_only() || show_menu_bar || {
             #[cfg(target_arch = "wasm32")]
             {
                 crate::embed::show_close() || crate::embed::show_download()
@@ -4064,7 +4063,7 @@ impl SlideEditor {
             {
                 true
             }
-        };
+        });
         let sidebar = if focus || self.grid_only {
             self.right_pane = Default::default();
             None
@@ -4072,6 +4071,8 @@ impl SlideEditor {
             self.render_sidebar(window, cx)
         };
         self.body_width = f32::from(window.viewport_size().width) - paddings_total_of(window) - crate::safe_area::current()[0] - crate::safe_area::current()[2] - if sidebar.is_some() { self.sidebar_width.max(crate::chrome::SIDEBAR_WIDTH) } else { 0.0 };
+        // XploreSuite: the host's header follows the title row's controls (after the sidebar: its toggle reads what was drawn).
+        self.host_sync_chrome();
         let body = with_format!(self, render_body(self, window, cx));
         // K0089: a row of the body that goes under the toolbar in a narrow touch window (the worksheet's formula bar); it is drawn after the body, which leaves it out.
         let bottom_row = if at_bottom && !focus { with_format!(self, render_bottom_row(self, window, cx)) } else { None };
@@ -4088,7 +4089,7 @@ impl SlideEditor {
                     .flex_1()
                     .min_h_0()
                     // Text input goes to the format (shell/input.rs).
-                    .child(div().relative().flex().flex_col().flex_1().min_w_0().min_h_0().child(body).child(crate::input::input_region(cx)))
+                    .child(div().relative().flex().flex_col().flex_1().min_w_0().min_h_0().child(crate::chrome_state::layer("desk")).child(body).child(crate::input::input_region(cx)))
                     .children(sidebar),
             )
             .when(!focus && (bottom_bars || !at_bottom), |d| d.child(self.render_status_bar(at_bottom, cx)))
@@ -4522,7 +4523,6 @@ impl SlideEditor {
                 zoom_slider: _,
                 status_layout: _,
                 zoom_controls_bounds: _,
-                logo_bounds: _,
                 bar_keys: _,
                 draw_button_bounds: _,
                 zoom_trigger_bounds: _,

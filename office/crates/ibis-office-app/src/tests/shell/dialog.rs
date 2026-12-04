@@ -210,16 +210,6 @@ fn move_resize_and_close() {
     assert!(s.document() == original_doc, "the document remains unchanged");
     assert_eq!(s.selection(), original_selection, "moving and resizing the dialog does not select document text");
     s.screenshot("dialog-minimum-width");
-    // The menu bar logo (Start) is an explicit exception to modal blocking.
-    let original_windows = s.with_app(|app| app.windows().into_iter().map(|w| w.window_id()).collect::<Vec<_>>());
-    let windows = original_windows.len();
-    // The logo of the menu bar opens the start window (the title bar's icon is only a mark).
-    let logo = s.with(|e, _| e.logo_bounds.get().expect("menu bar logo"));
-    s.click((f32::from(logo.center().x), f32::from(logo.center().y)));
-    assert_eq!(s.window_count(), windows + 1, "Start (the logo) remains available while a dialog is open");
-    let new_window = s.with_app(|app| app.windows().into_iter().find(|w| !original_windows.contains(&w.window_id())).expect("new Start window"));
-    s.close_window(new_window);
-    assert_eq!(s.window_count(), windows);
     close_via_cross(&mut s);
     let para = first_paragraph(&mut s);
     s.click_text(FlowPos::new(para, 1));

@@ -313,9 +313,8 @@ impl SlideEditor {
         if self.interaction_layer().is_confirmation() { return true; }
         if !self.dialog_is_modal() { return true; }
         if self.dialog.bounds.is_some_and(|b| b.contains(&position)) { return true; }
-        // Native title row: window dragging and window controls remain available, and so does the logo, which opens the start window.
+        // Native title row: window dragging and window controls remain available.
         if position.y < px(36.) { return true; }
-        if self.logo_bounds.get().is_some_and(|b| b.contains(&position)) { return true; }
         if self.workspace_bounds.is_some_and(|b| b.contains(&position)) { return true; }
         self.zoom_controls_bounds.get().is_some_and(|b| b.contains(&position))
     }

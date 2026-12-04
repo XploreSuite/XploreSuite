@@ -1283,12 +1283,19 @@ impl FormatEditor for Workbook {
         if !editor.is_design_mode_active() {
             return None;
         }
-        let close: crate::shell::chrome::Handler = std::rc::Rc::new(|this: &mut SlideEditor, _: &mut Window, cx: &mut Context<SlideEditor>| {
-            if this.is_design_mode_active() {
-                this.toggle_design_mode(cx);
-            }
-        });
-        Some(crate::shell::chrome::close_mode_button("xlsx-design-mode-close", "xlsx.design-mode.close", weak, &close))
+        Some(crate::shell::chrome::close_mode_button("xlsx-design-mode-close", "xlsx.design-mode.close", weak, &design_mode_close()))
+    }
+
+    /// XploreSuite: the same button for the host's header (`closeMode`).
+    fn title_mode_control(editor: &SlideEditor) -> Option<crate::shell::chrome_state::ModeControl> {
+        editor.is_design_mode_active().then(|| crate::shell::chrome_state::ModeControl {
+            id: "closeMode",
+            label: crate::shell::i18n::text("xlsx.design-mode.close"),
+            icon: "close",
+            enabled: true,
+            handler: design_mode_close(),
+            menu: Vec::new(),
+        })
     }
 
     /// The title bar's コメントを追加 (⌥⌘M): open the threaded comment panel on the selected cell.
@@ -1880,3 +1887,12 @@ impl SlideEditor {
 }
 
 pub(crate) mod formula_layout;
+
+/// 「デザイン モードを閉じる」: leaves the design mode (the title row's button and the host's header's `closeMode`).
+fn design_mode_close() -> crate::shell::chrome::Handler {
+    std::rc::Rc::new(|this: &mut SlideEditor, _: &mut Window, cx: &mut Context<SlideEditor>| {
+        if this.is_design_mode_active() {
+            this.toggle_design_mode(cx);
+        }
+    })
+}

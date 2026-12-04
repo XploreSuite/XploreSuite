@@ -31,7 +31,16 @@ impl SlideEditor {
     /// The title row's button of the presentation screen: the one that closes the mode being in (slide master, notes
     /// master, handout master, notes formatting), else the slide show's.
     pub(crate) fn render_slideshow_or_close_button(&self, editor: &WeakEntity<SlideEditor>, icon_only: bool) -> AnyElement {
-        let close_mode: Option<(&'static str, Handler)> = if self.is_master_view() {
+        match self.close_mode() {
+            Some((label, close)) => self.render_close_mode_button(editor, label, close),
+            None => self.render_slideshow_button(editor, icon_only),
+        }
+    }
+
+    /// The mode being in that the title row's button closes (slide master, notes master, handout master, notes formatting): its
+    /// label and what closes it; `None` outside them (the button is the slide show's).
+    fn close_mode(&self) -> Option<(&'static str, Handler)> {
+        if self.is_master_view() {
             Some(("pptx.master-view.close-master-view", Rc::new(|this: &mut SlideEditor, window, cx| this.close_master_view(window, cx))))
         } else if self.is_page_view() {
             // The notes master closes as the slide master does; the notes page and the handout master are "format editing".
@@ -39,10 +48,54 @@ impl SlideEditor {
             Some((label, Rc::new(|this: &mut SlideEditor, window, cx| this.close_notes_format(window, cx))))
         } else {
             None
-        };
-        match close_mode {
-            Some((label, close)) => self.render_close_mode_button(editor, label, close),
-            None => self.render_slideshow_button(editor, icon_only),
+        }
+    }
+
+    /// The slide show's pill's left half: from the current slide.
+    fn slideshow_start() -> Handler {
+        Rc::new(|this: &mut SlideEditor, window, cx| this.start_slideshow(window, cx))
+    }
+
+    /// The ways to start of the pill's ▾, each with the id the host's header gives it (XploreSuite: `chrome_state.rs`).
+    fn slideshow_menu(&self) -> Vec<(String, MenuEntry)> {
+        let start = Self::slideshow_start();
+        let from_start: Handler = Rc::new(|this: &mut SlideEditor, window, cx| {
+            this.select_first_show_slide(window, cx);
+            this.start_slideshow(window, cx);
+        });
+        let mut items: Vec<(String, MenuEntry)> = vec![
+            ("slideshow:fromStart".into(), MenuItem::tr("slideshow.from-start").icon("play_arrow").shortcut("⇧⌘↩").on(move |e, w, c| from_start(e, w, c)).into()),
+            ("slideshow:fromCurrent".into(), MenuItem::tr("slideshow.from-current").icon("slideshow").shortcut("⌘↩").on(move |e, w, c| start(e, w, c)).into()),
+            ("slideshow:presenter".into(), MenuItem::tr("slideshow.presenter").icon("co_present").shortcut("⌥⌘↩").on(|e, w, c| e.start_presenter_view(w, c)).into()),
+        ];
+        let custom_shows = self.presentation().custom_shows.clone();
+        if !custom_shows.is_empty() {
+            let mut sub_items: Vec<MenuEntry> = Vec::new();
+            for cs in custom_shows {
+                let id = cs.id;
+                sub_items.push(MenuItem::new("slideshow.custom-show-item", cs.name).icon("filter_none").on(move |e, w, c| e.start_custom_slideshow(id, w, c)).into());
+            }
+            items.push(("slideshow:custom".into(), Submenu::tr("slideshow.custom-shows", "filter_none", sub_items).into()));
+        }
+        items.push(("separator".into(), MenuEntry::Separator));
+        items.push(("slideshow:rehearse".into(), MenuItem::tr("slideshow.rehearse-timings").icon("schedule").on(|e, w, c| e.start_rehearsal(w, c)).into()));
+        items.push(("slideshow:settings".into(), MenuItem::tr("slideshow.settings").icon("settings").on(|e, w, c| e.open_show_panel(w, c)).into()));
+        items
+    }
+
+    /// XploreSuite: the title row's button as data for the host's header: `closeMaster` while a master or the notes formatting is
+    /// open, else `slideshow` with its menu; the same handlers as the buttons.
+    pub(crate) fn slideshow_or_close_control(&self) -> crate::shell::chrome_state::ModeControl {
+        match self.close_mode() {
+            Some((label, close)) => crate::shell::chrome_state::ModeControl { id: "closeMaster", label: crate::shell::i18n::text(label), icon: "close", enabled: true, handler: close, menu: Vec::new() },
+            None => crate::shell::chrome_state::ModeControl {
+                id: "slideshow",
+                label: crate::shell::i18n::text("_shell.slide-show"),
+                icon: "slideshow",
+                enabled: !self.loading,
+                handler: Self::slideshow_start(),
+                menu: self.slideshow_menu(),
+            },
         }
     }
 
@@ -53,32 +106,8 @@ impl SlideEditor {
 
     pub(crate) fn render_slideshow_button(&self, editor: &WeakEntity<SlideEditor>, icon_only: bool) -> AnyElement {
         let disabled = self.loading;
-        let start: Handler = Rc::new(|this: &mut SlideEditor, window, cx| this.start_slideshow(window, cx));
-        let from_start: Handler = Rc::new(|this: &mut SlideEditor, window, cx| {
-            this.select_first_show_slide(window, cx);
-            this.start_slideshow(window, cx);
-        });
-        let mut items: Vec<MenuEntry> = vec![
-            MenuItem::tr("slideshow.from-start").icon("play_arrow").shortcut("⇧⌘↩").on(move |e, w, c| from_start(e, w, c)).into(),
-            MenuItem::tr("slideshow.from-current").icon("slideshow").shortcut("⌘↩").on({
-                let start = start.clone();
-                move |e, w, c| start(e, w, c)
-            })
-            .into(),
-            MenuItem::tr("slideshow.presenter").icon("co_present").shortcut("⌥⌘↩").on(|e, w, c| e.start_presenter_view(w, c)).into(),
-        ];
-        let custom_shows = self.presentation().custom_shows.clone();
-        if !custom_shows.is_empty() {
-            let mut sub_items: Vec<MenuEntry> = Vec::new();
-            for cs in custom_shows {
-                let id = cs.id;
-                sub_items.push(MenuItem::new("slideshow.custom-show-item", cs.name).icon("filter_none").on(move |e, w, c| e.start_custom_slideshow(id, w, c)).into());
-            }
-            items.push(Submenu::tr("slideshow.custom-shows", "filter_none", sub_items).into());
-        }
-        items.push(MenuEntry::Separator);
-        items.push(MenuItem::tr("slideshow.rehearse-timings").icon("schedule").on(|e, w, c| e.start_rehearsal(w, c)).into());
-        items.push(MenuItem::tr("slideshow.settings").icon("settings").on(|e, w, c| e.open_show_panel(w, c)).into());
+        let start = Self::slideshow_start();
+        let items: Vec<MenuEntry> = self.slideshow_menu().into_iter().map(|(_, entry)| entry).collect();
         let theme_border = rgb(0x747775);
         let caret_editor = editor.clone();
         if icon_only {

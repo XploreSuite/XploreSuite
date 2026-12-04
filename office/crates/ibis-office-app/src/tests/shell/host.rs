@@ -740,32 +740,23 @@ fn source_and_links() {
 }
 
 fn logo_opens_start_url() {
-    // K0037: with a host the logo opens the host's startUrl through the host's openUrl; without a startUrl it does nothing.
+    // XploreSuite: the menu bar has no app logo in any mode (the upstream mark is not ours), with or without the host's startUrl.
     let host = MemoryHost::new();
     let options = HostOptions { start_url: Some("https://example.com/office-start".into()), ..HostOptions::default() };
     host::install(Rc::new(host.clone()), HostCapabilities::all(), options);
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
     s.size(1200., 800.);
-    let _ = crate::shell::external::take_launched();
-    {
-        let _probe = crate::shell::scenario::button_probe::Probe::new();
-        s.update(|_, _, cx| cx.notify());
-        crate::shell::scenario::button_probe::click(&mut s, "editor-app-logo");
-        s.settle();
-    }
-    assert_eq!(host.opened_urls(), vec!["https://example.com/office-start".to_string()]);
-    assert!(crate::shell::external::take_launched().is_empty(), "the host opens it, not this machine");
-    host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
-    {
+    for options in [None, Some(HostOptions::default())] {
+        if let Some(options) = options {
+            host::install(Rc::new(host.clone()), HostCapabilities::all(), options);
+        }
         let _probe = crate::shell::scenario::button_probe::Probe::new();
         s.update(|_, _, cx| cx.notify());
         s.settle();
-        // No startUrl: the logo is a picture, not a button (no highlight under the pointer, nothing to click).
-        assert!(!crate::shell::scenario::button_probe::all().iter().any(|id| id == "editor-app-logo"), "no button for the logo");
+        assert!(!crate::shell::scenario::button_probe::all().iter().any(|id| id == "editor-app-logo"), "no logo in the menu bar");
     }
-    assert_eq!(host.opened_urls().len(), 1, "no startUrl: the logo does nothing");
-    assert!(crate::shell::external::take_launched().is_empty());
+    assert!(host.opened_urls().is_empty());
     host::uninstall();
 }
 

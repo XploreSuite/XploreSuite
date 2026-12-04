@@ -300,6 +300,8 @@ pub enum HostEvent {
     Saved(SaveTrigger),
     CloseRequested,
     Error(String),
+    /// XploreSuite: the header's controls changed (`chrome_state.rs`; the `chrome` event of build/office-perf/CONTRACT.md).
+    Chrome(crate::chrome_state::ChromeState),
 }
 
 /// One of the files opened lately, as the host keeps them (`listRecentFiles`, `addRecentFile`): the name shown and the address that opens it (the host opens it, in a new tab, through `openUrl`).
@@ -414,6 +416,9 @@ pub struct HostOptions {
     pub font_download: bool,
     /// `watermark`: text over the document on the screen (not saved in the file).
     pub watermark: Option<Watermark>,
+    /// XploreSuite: `ui.titleRow` (default on). Off: the editor draws no title row (start view or document, any width); its controls
+    /// are the host's (the `chrome` event, `IbisOfficeHandle.command` and `setName`).
+    pub title_row: bool,
 }
 
 /// The host's watermark.
@@ -435,7 +440,7 @@ impl Watermark {
 
 impl Default for HostOptions {
     fn default() -> Self {
-        Self { local_files: true, export: None, open_links: true, source_url: None, start_url: None, start_window: true, resource_list_url: None, font_list_url: None, user_name: None, dark: None, font_download: true, watermark: None }
+        Self { local_files: true, export: None, open_links: true, source_url: None, start_url: None, start_window: true, resource_list_url: None, font_list_url: None, user_name: None, dark: None, font_download: true, watermark: None, title_row: true }
     }
 }
 
@@ -588,6 +593,8 @@ struct MemoryState {
     calls: Vec<String>,
     printed: Vec<(String, Vec<u8>)>,
     events: Vec<HostEvent>,
+    /// XploreSuite: the `chrome` events, kept apart (they follow every frame's state; the other events' lists stay as they were).
+    chrome: Vec<crate::chrome_state::ChromeState>,
     opened_urls: Vec<String>,
     recent: Vec<RecentFile>,
     opened: Vec<String>,
@@ -694,6 +701,11 @@ impl MemoryHost {
 
     pub fn events(&self) -> Vec<HostEvent> {
         self.state.borrow().events.clone()
+    }
+
+    /// The `chrome` states sent, in order.
+    pub fn chrome_events(&self) -> Vec<crate::chrome_state::ChromeState> {
+        self.state.borrow().chrome.clone()
     }
 
     pub fn opened_urls(&self) -> Vec<String> {
@@ -985,7 +997,10 @@ impl HostBridge for MemoryHost {
     }
 
     fn emit(&self, event: HostEvent) {
-        self.state.borrow_mut().events.push(event);
+        match event {
+            HostEvent::Chrome(state) => self.state.borrow_mut().chrome.push(state),
+            event => self.state.borrow_mut().events.push(event),
+        }
     }
 }
 
@@ -1243,6 +1258,39 @@ mod js_host {
                     set(&object, "type", "error");
                     set(&object, "message", message.as_str());
                 }
+                HostEvent::Chrome(state) => {
+                    set(&object, "type", "chrome");
+                    let controls = |list: &[crate::chrome_state::ChromeControl]| -> Array {
+                        list.iter()
+                            .map(|c| {
+                                let o = Object::new();
+                                set(&o, "id", c.id.as_str());
+                                set(&o, "label", c.label.as_str());
+                                set(&o, "icon", c.icon.as_str());
+                                set(&o, "enabled", c.enabled);
+                                if let Some(on) = c.on {
+                                    set(&o, "on", on);
+                                }
+                                if !c.menu.is_empty() {
+                                    let menu: Array = c.menu.iter().map(|m| {
+                                        let item = Object::new();
+                                        set(&item, "id", m.id.as_str());
+                                        set(&item, "label", m.label.as_str());
+                                        set(&item, "enabled", m.enabled);
+                                        JsValue::from(item)
+                                    }).collect();
+                                    set(&o, "menu", menu);
+                                }
+                                JsValue::from(o)
+                            })
+                            .collect()
+                    };
+                    let body = Object::new();
+                    set(&body, "kind", state.kind);
+                    set(&body, "primary", controls(&state.primary));
+                    set(&body, "secondary", controls(&state.secondary));
+                    set(&object, "state", body);
+                }
             }
             host_event_js(&object, None);
         }
@@ -1287,6 +1335,9 @@ mod js_host {
         if ui.is_object() {
             if let Some(start) = get_bool(&ui, "startWindow") {
                 result.start_window = start;
+            }
+            if let Some(row) = get_bool(&ui, "titleRow") {
+                result.title_row = row;
             }
         }
         let resources = get(options, "resources");

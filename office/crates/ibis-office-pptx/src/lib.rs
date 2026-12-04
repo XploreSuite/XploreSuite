@@ -492,6 +492,10 @@ impl FormatEditor for Presentation {
         Some(editor.render_slideshow_or_close_button(weak, icon_only))
     }
 
+    fn title_mode_control(editor: &SlideEditor) -> Option<crate::shell::chrome_state::ModeControl> {
+        Some(editor.slideshow_or_close_control())
+    }
+
     fn dialog_background_panel(editor: &mut SlideEditor, child_key: Option<&'static str>, cx: &mut Context<SlideEditor>) -> Option<crate::shell::chrome::SidebarPanel> {
         let retain_animation = child_key == Some("animation_options_panel") && editor.pptx().is_some_and(|s| s.animation_pane);
         if retain_animation { editor.animation_pane(cx) } else { None }

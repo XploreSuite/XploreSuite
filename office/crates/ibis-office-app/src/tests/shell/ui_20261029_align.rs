@@ -56,18 +56,15 @@ fn menu_bar_hover() {
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.update(|_, _, cx| cx.notify());
         s.settle();
-        let logo = buttons::bounds("editor-app-logo").unwrap_or_else(|| panic!("{kind:?}: no logo; drawn: {:?}", buttons::all()));
+        // XploreSuite: no app logo at the bar's left end; File is the first item.
+        assert!(buttons::bounds("editor-app-logo").is_none(), "{kind:?}: no logo in the menu bar");
         let file = buttons::bounds("menu-button-menu.file").unwrap_or_else(|| panic!("{kind:?}: no File; drawn: {:?}", buttons::all()));
-        s.hover((f32::from(logo.center().x), f32::from(logo.center().y)));
-        s.screenshot(&format!("menu-hover-logo-{kind:?}"));
         s.hover((f32::from(file.center().x), f32::from(file.center().y)));
         s.screenshot(&format!("menu-hover-file-{kind:?}"));
-        assert_eq!(f32::from(logo.size.height), MENU_BAR_BUTTON_HEIGHT, "{kind:?} logo hover height");
-        assert_eq!(logo.size.height, file.size.height, "{kind:?} logo and File hover heights");
-        assert_eq!(logo.origin.y, file.origin.y, "{kind:?} logo and File hover tops");
+        assert_eq!(f32::from(file.size.height), MENU_BAR_BUTTON_HEIGHT, "{kind:?} File hover height");
     }
 }
-/// The format's icon in the title bar is only a mark: it is not a button (the start window opens from the logo).
+/// The format's icon in the title bar is only a mark: it is not a button.
 fn title_icon_is_not_a_button() {
     for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
         let _probe = buttons::Probe::new();
@@ -76,7 +73,7 @@ fn title_icon_is_not_a_button() {
         s.update(|_, _, cx| cx.notify());
         s.settle();
         assert!(buttons::bounds("start-window").is_none(), "{kind:?}: the title bar icon is not a button; drawn: {:?}", buttons::all());
-        assert!(buttons::bounds("editor-app-logo").is_some(), "{kind:?}: the logo is still a button");
+        assert!(buttons::bounds("editor-app-logo").is_none(), "{kind:?}: no logo in the menu bar");
     }
 }
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

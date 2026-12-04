@@ -26,6 +26,8 @@ const hooks = (log: string[] = []): LoaderHooks => ({
   setReadOnly: (readOnly, message) => void log.push(`ro ${String(readOnly)} ${String(message)}`),
   notify: (notice) => void log.push(`notify ${notice ? notice.level : 'none'}`),
   snapshot: async () => ({ name: 'a.docx', bytes: new ArrayBuffer(3) }),
+  command: (id) => void log.push(`command ${id}`),
+  setName: (name) => void log.push(`name ${name}`),
 });
 
 test('a page without ?host=1 is not a host page', () => {
@@ -360,9 +362,42 @@ test('bridge, another origin: hello, connect, then calls both ways through the p
   await handle.load({ name: 'c.pptx', bytes: new ArrayBuffer(7), version: 'q' });
   assert.ok(log.some((l) => l.startsWith('load c.pptx q')));
   assert.equal((await handle.snapshot()).name, 'a.docx');
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.deepEqual(events, [{ type: 'dirty', dirty: true }]);
+  // XploreSuite: the header's controls (hello advertised 'command' and 'setName'), and the chrome event back.
+  assert.equal(typeof handle.command, 'function');
+  assert.equal(typeof handle.setName, 'function');
+  handle.command?.('slideshow:fromStart');
+  handle.setName?.('Renamed deck.pptx');
+  const chrome: IbisOfficeEvent = { type: 'chrome', state: { kind: 'pptx', primary: [{ id: 'undo', label: 'Undo', icon: 'undo', enabled: false }], secondary: [{ id: 'sidebar', label: 'Show Sidebar', icon: 'dock_to_left', enabled: true, on: false }] } };
+  session.event(chrome);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(log.includes('command slideshow:fromStart'), log.join('|'));
+  assert.ok(log.includes('name Renamed deck.pptx'), log.join('|'));
+  assert.deepEqual(events, [{ type: 'dirty', dirty: true }, chrome]);
   handle.destroy();
+});
+
+test('XploreSuite: the same origin handle runs header commands and renames through the hooks; bad arguments are dropped', async () => {
+  const { win } = fakeWindow();
+  const loader = installHostLoader(win, '?host=1')!;
+  const log: string[] = [];
+  const handle = await win.XploreSuiteOffice!.connect({ host: {} });
+  // Before the editor runs the calls wait for it.
+  handle.command?.('undo');
+  handle.setName?.('a.docx');
+  handle.command?.('' as string);
+  handle.command?.(42 as unknown as string);
+  handle.setName?.('   ');
+  handle.setName?.('x'.repeat(300));
+  loader.setHooks(hooks(log));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(log, ['command undo', 'name a.docx']);
+});
+
+test('XploreSuite: hello advertises command and setName', () => {
+  const a = fakeWindow();
+  installHostLoader(a.win, '?host=1&origin=https%3A%2F%2Fhost.example');
+  const hello = a.posted[0].message as { capabilities: string[] };
+  assert.ok(hello.capabilities.includes('command') && hello.capabilities.includes('setName'));
 });
 
 test('waitForEditor waits until the editor window exists, and gives up after the time (B-2)', async () => {

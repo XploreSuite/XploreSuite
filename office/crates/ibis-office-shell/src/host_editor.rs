@@ -73,6 +73,8 @@ pub struct EditorHost {
     pub notices: Vec<HostNotice>,
     /// The file window (`host_file_dialog.rs`), while it is open.
     pub dialog: Option<crate::host_file_dialog::HostFileDialogState>,
+    /// XploreSuite: the header's controls the host was last told (`chrome_state.rs`); cleared by `load`, so a `chrome` event follows each `loaded`.
+    pub chrome_sent: Option<crate::chrome_state::ChromeState>,
 }
 
 /// The editor of the (one) window, if there is one: what the browser's exports act on.
@@ -115,6 +117,7 @@ impl SlideEditor {
             ibis_formats::Kind::Pdf => "pdf",
         };
         host::emit(HostEvent::Loaded { name, kind });
+        self.host.chrome_sent = None;
         self.host_remember_recent(cx);
         cx.notify();
         Ok(())

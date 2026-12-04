@@ -476,8 +476,6 @@ pub(crate) const DRAW_IX: usize = usize::MAX - 1;
 const MORE_WIDTH: f32 = 24.0;
 /// Room left at the right end of the bar.
 const BAR_TRAILING: f32 = 8.0;
-/// The logo's height in the bar (the old `28 * 0.8 * 0.8`: it stays as it was).
-const LOGO_HEIGHT_IN_BAR: f32 = 28. * 0.8 * 0.8;
 /// How long a note shows in the bar, in seconds.
 const NOTICE_SECONDS: u64 = 5;
 /// A context menu that appears fades in this long, in milliseconds (spec 4.1).
@@ -486,14 +484,12 @@ const FADE_MS: u64 = 280;
 /// The width of the thin line between the static menus and the context menus (1 and a margin of 4 each side).
 const GROUP_LINE_WIDTH: f32 = 9.0;
 
-/// The room at the bar's left: the logo's padding when the logo shows, else 8.
-fn bar_leading(show_logo: bool) -> f32 {
-    if show_logo { (8. + 12. - 2. * MENU_BAR_BUTTON_PADDING).max(0.) } else { 8. }
-}
+/// The room at the bar's left. XploreSuite: the bar has no app logo at its left end (the upstream mark is not ours; the host's
+/// header carries the product), so the menus start 8 px in.
+const BAR_LEADING: f32 = 8.;
 
 /// Where the parts of the bar go (`SlideEditor::bar_layout`).
 pub(crate) struct BarLayout {
-    show_logo: bool,
     leading: f32,
     /// The indices (into the bar's menus) that show, and those folded into the ▾, each in the bar's order.
     pub(crate) visible: Vec<usize>,
@@ -829,7 +825,6 @@ impl SlideEditor {
         let menus = self.bar_menu_ids();
         let layout = self.bar_layout_menus(&menus, window);
         let open_ix = self.open_menu.as_ref().map(|o| o.ix);
-        let logo_height = LOGO_HEIGHT_IN_BAR;
         let dark = crate::palette::is_dark();
         // The Help menu stands with the others, at the left (the user's decision, 2026-11-08); it is still the first folded into the ▾.
         let main: Vec<usize> = layout.visible.clone();
@@ -902,36 +897,13 @@ impl SlideEditor {
         let muted: Hsla = rgb(crate::chrome::TEXT_SECONDARY).into();
         let scrolls = self.bars_scroll(window);
         let bar = h_flex()
+            .relative()
             .h(px(28.))
             .flex_shrink_0()
             .pl(px(layout.leading))
             .items_center()
             .bg(rgb(APP_BG))
-            .when(layout.show_logo, |bar| {
-                bar.child(div().relative().child({
-                    // The logo opens the start window: a modal dialog leaves it available (`dialog_allows_pointer`).
-                    let bounds = self.logo_bounds.clone();
-                    crate::editor::bounds_observer(move |b, _, _| bounds.set(Some(b)))
-                }).child({
-                    let logo = menu_bar_button("editor-app-logo".into()).child(crate::chrome::brand_logo("editor-app-logo-image", logo_height, false));
-                    // With a host (ibisWorks) the logo opens the start view the host gave (`startUrl`) in a new tab; a host without one
-                    // has a logo that does nothing (no cursor, no tooltip). K0037.
-                    if crate::host::is_connected() {
-                        match crate::host::options().start_url {
-                            Some(url) => logo.cursor_pointer().tooltip(crate::i18n::text("shell.start-window")).on_click(cx.listener(move |_, _, _, cx| crate::external::open_url(&url, cx))).into_any_element(),
-                            // No start view: the logo is only a picture, not a button (no highlight under the pointer, no click; K0037).
-                            None => div().h(px(MENU_BAR_BUTTON_HEIGHT)).px(px(MENU_BAR_BUTTON_PADDING)).flex().items_center().child(crate::chrome::brand_logo("editor-app-logo-image", logo_height, false)).into_any_element(),
-                        }
-                    } else {
-                        #[cfg(not(target_arch = "wasm32"))]
-                        let logo = logo.cursor_pointer().tooltip(crate::i18n::text("shell.start-window")).on_click(cx.listener(|_, _, _, cx| crate::app::open_editor(None, None, cx)));
-                        // The Web version has one editor in a page: the start view is this page in another tab (K0016).
-                        #[cfg(target_arch = "wasm32")]
-                        let logo = logo.cursor_pointer().tooltip(crate::i18n::text("shell.start-window")).on_click(cx.listener(|_, _, _, _| crate::web::open_in_new_tab("")));
-                        logo.into_any_element()
-                    }
-                }))
-            })
+            .child(crate::chrome_state::layer("menuBar"))
             .children(main.iter().copied().flat_map(|ix| {
                 let mut parts: Vec<AnyElement> = Vec::new();
                 if Some(ix) == first_context {
@@ -988,7 +960,7 @@ impl SlideEditor {
             .into_any_element()
     }
 
-    /// Where the bar's parts go at this window's width: whether the logo shows, the room at its left, and which menus of
+    /// Where the bar's parts go at this window's width: the room at its left, and which menus of
     /// `items` show and which are folded into the ▾.
     pub(crate) fn bar_layout(&self, items: &[(BarMenu, Vec<MenuEntry>)], window: &Window) -> BarLayout {
         let menus: Vec<BarMenu> = items.iter().map(|(m, _)| *m).collect();
@@ -998,14 +970,11 @@ impl SlideEditor {
     pub(crate) fn bar_layout_menus(&self, menus: &[BarMenu], window: &Window) -> BarLayout {
         let slots = bar_slots(menus, self.kind(), window);
         let viewport = f32::from(window.viewport_size().width);
-        let total: f32 = slots.iter().map(|s| s.width).sum();
-        let logo_width = LOGO_HEIGHT_IN_BAR * crate::chrome::LOGO_ASPECT + 2.0 * MENU_BAR_BUTTON_PADDING;
-        let show_logo = viewport >= 8. + total + 16. + LOGO_HEIGHT_IN_BAR * crate::chrome::LOGO_ASPECT + 12.;
-        let leading = bar_leading(show_logo);
-        let available = viewport - leading - if show_logo { logo_width } else { 0.0 } - BAR_TRAILING;
+        let leading = BAR_LEADING;
+        let available = viewport - leading - BAR_TRAILING;
         // A touch device's narrow window scrolls the bar sideways: nothing is folded into the ▾ (K0061).
         let (visible, hidden) = if self.bars_scroll(window) { ((0..slots.len()).collect(), Vec::new()) } else { overflow_split(&slots, available, MORE_WIDTH) };
-        BarLayout { show_logo, leading, visible, hidden }
+        BarLayout { leading, visible, hidden }
     }
 
     /// The Draw button of the title row: a round icon button that opens the Ink panel (the same on the three screens; K0004).
