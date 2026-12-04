@@ -105,9 +105,10 @@
 .xs-sidenav-glyph > .xs-ic[data-tint="junk"] { color: var(--xs-c-bad-fg); }
 .xs-sidenav-glyph > .xs-ic:is([data-tint="archive"], [data-tint="shared"], [data-tint="scheduled"]) { color: var(--xs-c-link); }
 .xs-sidenav-glyph > .xs-ic:is([data-tint="important"], [data-tint="memos"]) { color: var(--xs-c-warn-fg); }
-/* a tag drawn in the tag's own colour (a user colour class sets `color`) */
+/* a tag drawn in the tag's own colour (a user colour class on it or its wrapper sets `color`) */
 .xs-sidenav-swatch[data-from="color"] { background: currentColor; }
-.xs-sidenav-glyph > .xs-ic[data-from="color"] { color: inherit; fill: currentColor; }
+.xs-sidenav-tagic { display: grid; place-items: center; }
+.xs-sidenav-tagic > .xs-ic { fill: currentColor; }
 .xs-sidenav-muted { flex: none; color: var(--xs-c-muted); }
 
 /* counts beside the row: unread (bold, unread colour) / total (muted) */
