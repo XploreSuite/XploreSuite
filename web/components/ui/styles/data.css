@@ -119,6 +119,8 @@ button.xs-chip:active:not(:disabled) { transform: scale(var(--xs-press-scale)); 
 .xs-chip:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 .xs-chip[aria-pressed="true"] { background: var(--xs-c-sel); border-color: var(--xs-c-primary); }
 .xs-chip[aria-pressed="true"]:hover:not(:disabled) { background: var(--xs-c-sel); }
+/* A chip that fails validation (a required tag picker left empty): the field's invalid border, with the error text beside it. */
+.xs-chip[data-invalid], .xs-field[data-invalid] .xs-chip { border-color: var(--xs-c-bad-fg); }
 .xs-chip > .xs-chip-check { color: var(--xs-c-link); }
 .xs-chip[data-removable] { padding-inline-end: 3px; }
 .xs-chip-remove {
