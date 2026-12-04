@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  acquireEditor, buildEditorOptions, canPrewarm, discardEditor, editorFrameState, prewarmEditor, setHostModuleLoaderForTest,
+  type EditorCallbacks, type IbisEvent, type IbisHandle,
+} from '../xs-office-frame-pool';
+
+interface Attached {
+  iframe: HTMLIFrameElement;
+  init: { onEvent(e: IbisEvent): void; host: Record<string, (req: unknown) => Promise<unknown>>; options: Record<string, unknown> };
+  handle: IbisHandle & { load: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; command: ReturnType<typeof vi.fn> };
+}
+
+let attached: Attached[] = [];
+const options = buildEditorOptions({ userName: 'Anita', downloadsOff: false });
+
+function callbacks(): EditorCallbacks & { events: IbisEvent[] } {
+  const events: IbisEvent[] = [];
+  return {
+    events,
+    onEvent: (e) => events.push(e),
+    host: {
+      saveFile: vi.fn(async () => ({ ok: true as const, version: 'v2' })),
+      saveFileAs: vi.fn(async () => ({ ok: false as const, reason: 'other' as const })),
+      renameFile: vi.fn(async () => ({ ok: true as const, name: 'n', version: 'v' })),
+      openUrl: vi.fn(async () => ({ ok: true as const })),
+    },
+  };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+let seen = 0;
+/** The next editor that attaches, told it is ready. */
+async function started(): Promise<Attached> {
+  for (let i = 0; i < 50 && attached.length <= seen; i++) await flush();
+  seen = attached.length;
+  const a = attached[attached.length - 1];
+  a.init.onEvent({ type: 'ready' });
+  return a;
+}
+
+beforeEach(() => {
+  attached = [];
+  seen = 0;
+  setHostModuleLoaderForTest(async () => ({
+    attachIframe: async (iframe: HTMLIFrameElement, init: Record<string, unknown>) => {
+      const handle = {
+        load: vi.fn(async () => undefined),
+        setReadOnly: vi.fn(),
+        notify: vi.fn(),
+        snapshot: vi.fn(async () => ({ name: 'x', bytes: new ArrayBuffer(1) })),
+        destroy: vi.fn(),
+        command: vi.fn(),
+        setName: vi.fn(),
+      };
+      attached.push({ iframe, init: init as unknown as Attached['init'], handle });
+      return handle;
+    },
+  }));
+});
+afterEach(() => setHostModuleLoaderForTest(null));
+
+describe('the warm editor', () => {
+  it('starts one iframe, outside React, hidden until shown; the editor gets titleRow:false and no download button', async () => {
+    const p = acquireEditor(options, callbacks());
+    const a = await started();
+    const lease = await p;
+    expect(document.querySelectorAll('iframe[data-testid=xs-office-frame]')).toHaveLength(1);
+    expect(a.iframe.parentElement).toBe(document.body);
+    expect(a.iframe.getAttribute('aria-hidden')).toBe('true');
+    expect(a.init.options.ui).toMatchObject({ titleRow: false, downloadButton: false });
+    const slot = document.createElement('div');
+    document.body.appendChild(slot);
+    lease.show(slot);
+    expect(a.iframe.dataset.shown).toBe('1');
+    expect(a.iframe.hasAttribute('inert')).toBe(false);
+    lease.release();
+    expect(a.iframe.dataset.shown).toBe('0');
+    expect(editorFrameState()).toBe('ready');
+  });
+
+  it('is reused for the next document (no second iframe, no second attach), and never moved', async () => {
+    const p1 = acquireEditor(options, callbacks());
+    const a = await started();
+    const l1 = await p1;
+    l1.release();
+    const l2 = await acquireEditor(options, callbacks());
+    expect(attached).toHaveLength(1);
+    expect(l2.iframe).toBe(a.iframe);
+    await l2.handle.load({ name: 'b.docx', bytes: new ArrayBuffer(1), version: 'v' });
+    expect(a.handle.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('delivers events and host calls to the current document only', async () => {
+    const c1 = callbacks();
+    const p1 = acquireEditor(options, c1);
+    const a = await started();
+    const l1 = await p1;
+    const c2 = callbacks();
+    const l2 = await acquireEditor(options, c2); // ends the first lease
+    expect(l1.active).toBe(false);
+    a.init.onEvent({ type: 'dirty', dirty: true });
+    expect(c1.events.filter((e) => e.type === 'dirty')).toHaveLength(0);
+    expect(c2.events).toContainEqual({ type: 'dirty', dirty: true });
+    await a.init.host.saveFile({ bytes: new ArrayBuffer(1), baseVersion: 'v', trigger: 'user' });
+    expect(c1.host.saveFile).not.toHaveBeenCalled();
+    expect(c2.host.saveFile).toHaveBeenCalledTimes(1);
+    await expect(l1.handle.load({ name: 'x', bytes: new ArrayBuffer(1), version: 'v' })).rejects.toThrow(/ended/);
+    l1.handle.command?.('undo');
+    expect(a.handle.command).not.toHaveBeenCalled();
+    l2.handle.command?.('undo');
+    expect(a.handle.command).toHaveBeenCalledWith('undo');
+    l2.release();
+    const r = await a.init.host.saveFile({ bytes: new ArrayBuffer(1), baseVersion: 'v', trigger: 'user' });
+    expect(r).toMatchObject({ ok: false });
+  });
+
+  it('a released editor with unsaved changes is discarded; the next document gets a fresh one', async () => {
+    const p1 = acquireEditor(options, callbacks());
+    const a = await started();
+    (await p1).release({ discard: true });
+    expect(a.handle.destroy).toHaveBeenCalled();
+    expect(a.iframe.isConnected).toBe(false);
+    const p2 = acquireEditor(options, callbacks());
+    const b = await started();
+    await p2;
+    expect(b.iframe).not.toBe(a.iframe);
+  });
+
+  it('an editor that fails to start rejects, and Try again starts a new one', async () => {
+    const p1 = acquireEditor(options, callbacks());
+    for (let i = 0; i < 50 && attached.length === 0; i++) await flush();
+    seen = 1;
+    attached[0].init.onEvent({ type: 'error', message: 'Could not start: no GPU' });
+    await expect(p1).rejects.toThrow(/no GPU/);
+    expect(editorFrameState()).toBe('broken');
+    const p2 = acquireEditor(options, callbacks());
+    await started();
+    await expect(p2).resolves.toBeTruthy();
+    expect(attached).toHaveLength(2);
+  });
+
+  it('an editor that reloads on its own (a crash) tells the document and is replaced', async () => {
+    const c = callbacks();
+    const p = acquireEditor(options, c);
+    const a = await started();
+    await p;
+    a.iframe.dispatchEvent(new Event('load'));
+    a.iframe.dispatchEvent(new Event('load'));
+    expect(c.events).toContainEqual({ type: 'error', message: 'The editor stopped unexpectedly.' });
+    expect(editorFrameState()).toBe('broken');
+  });
+
+  it('other options (another user, downloads now off) start another editor', async () => {
+    const p1 = acquireEditor(options, callbacks());
+    const a = await started();
+    (await p1).release();
+    const p2 = acquireEditor(buildEditorOptions({ userName: 'Rahul', downloadsOff: true }), callbacks());
+    const b = await started();
+    await p2;
+    expect(b.iframe).not.toBe(a.iframe);
+    expect(a.iframe.isConnected).toBe(false);
+  });
+
+  it('an aborted acquire (the document closed while the editor started) leaves the editor warm and unleased', async () => {
+    const ac = new AbortController();
+    const p = acquireEditor(options, callbacks(), ac.signal);
+    ac.abort();
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' });
+    await started();
+    expect(editorFrameState()).toBe('ready');
+  });
+
+  it('prewarm starts it ahead, once', async () => {
+    discardEditor();
+    const nav = { connection: { effectiveType: '4g' }, deviceMemory: 8 } as unknown as Navigator;
+    expect(prewarmEditor(options, nav)).toBe(true);
+    expect(prewarmEditor(options, nav)).toBe(true);
+    await flush(); await flush();
+    expect(attached).toHaveLength(1);
+  });
+});
+
+describe('canPrewarm', () => {
+  const nav = (o: object) => o as unknown as Navigator;
+  it.each([
+    [{ connection: { saveData: true } }, false],
+    [{ connection: { effectiveType: '2g' } }, false],
+    [{ connection: { effectiveType: 'slow-2g' } }, false],
+    [{ deviceMemory: 2 }, false],
+    [{ connection: { effectiveType: '4g' }, deviceMemory: 8 }, true],
+    [{}, true],
+  ])('%j -> %s', (n, want) => {
+    expect(canPrewarm(nav(n))).toBe(want);
+  });
+});
