@@ -7,7 +7,7 @@
 use super::value::ValueEncoder;
 use crate::proto::writer::{LenHint, ProtoWriter};
 
-const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
+const SERVER_VERSION: &str = trc::brand_version!();
 const SDK_NAME: &str = "stalwart";
 const SDK_LANGUAGE: &str = "rust";
 const SCOPE_NAME: &str = "stalwart";

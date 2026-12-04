@@ -573,7 +573,7 @@ impl OpsState {
             "node": {
                 "id": self.node_id,
                 "hostname": self.hostname,
-                "version": env!("CARGO_PKG_VERSION"),
+                "version": trc::brand_version!(),
                 "startedAt": self.started_at,
                 "uptime": now.saturating_sub(self.started_at),
             },

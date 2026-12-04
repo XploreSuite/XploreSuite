@@ -94,10 +94,9 @@ pub mod telemetry;
 pub use psl;
 
 pub static VERSION_PRIVATE: &str = env!("CARGO_PKG_VERSION");
-pub static VERSION_PUBLIC: &str = "1.0.0";
 
-pub static USER_AGENT: &str = concat!(trc::brand_name!(), "/1.0.0");
-pub static DAEMON_NAME: &str = concat!(trc::brand_name!(), " v", env!("CARGO_PKG_VERSION"),);
+pub static USER_AGENT: &str = concat!(trc::brand_name!(), "/", trc::brand_version!());
+pub static DAEMON_NAME: &str = concat!(trc::brand_name!(), " v", trc::brand_version!());
 pub static PROD_ID: &str = concat!("-//", trc::brand_vendor!(), "//", trc::brand_name!(), " Server//EN");
 
 /*

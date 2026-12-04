@@ -48,10 +48,10 @@ pub struct IpcReceivers {
 const HELP: &str = concat!(
     trc::brand_name!(),
     " Server v",
-    env!("CARGO_PKG_VERSION"),
+    trc::brand_version!(),
     r#"
 
-Usage: stalwart [OPTIONS]
+Usage: xploresuite [OPTIONS]
 
 Options:
   -c, --config <PATH>              Start server with the specified configuration file
@@ -106,7 +106,7 @@ impl BootManager {
                         std::process::exit(0);
                     }
                     ("version" | "V", _) => {
-                        println!("{}", env!("CARGO_PKG_VERSION"));
+                        println!("{} {}", trc::brand_name!(), trc::brand_version!());
                         std::process::exit(0);
                     }
                     ("config" | "c", Some(value)) => {
@@ -218,7 +218,7 @@ impl BootManager {
                             "No configuration file was found. Port {} is open for initial setup.",
                             recovery_mode_addr().port()
                         ),
-                        Version = env!("CARGO_PKG_VERSION"),
+                        Version = trc::brand_version!(),
                     );
                 } else if bootstrap.registry.is_recovery_mode() {
                     trc::event!(
@@ -228,13 +228,13 @@ impl BootManager {
                             recovery_mode_addr().port()
                         ),
                         Hostname = CompactString::from(bootstrap.registry.local_hostname()),
-                        Version = env!("CARGO_PKG_VERSION"),
+                        Version = trc::brand_version!(),
                     );
                 } else {
                     trc::event!(
                         Server(trc::ServerEvent::Startup),
                         Hostname = CompactString::from(bootstrap.registry.local_hostname()),
-                        Version = env!("CARGO_PKG_VERSION"),
+                        Version = trc::brand_version!(),
                     );
                 }
 

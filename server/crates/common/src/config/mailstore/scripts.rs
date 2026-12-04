@@ -5,7 +5,6 @@
  */
 
 use crate::{
-    VERSION_PUBLIC,
     config::mailstore::limits::EmailLimits,
     expr::if_block::{BootstrapExprExt, IfBlock},
     scripts::{
@@ -104,7 +103,7 @@ impl Scripting {
             .with_vacation_default_subject(untrusted.default_subject)
             .with_vacation_subject_prefix(untrusted.default_subject_prefix)
             .with_env_variable("name", concat!(trc::brand_name!(), " Server"))
-            .with_env_variable("version", VERSION_PUBLIC)
+            .with_env_variable("version", trc::brand_version!())
             .with_env_variable("location", "MS")
             .with_env_variable("phase", "during");
 
@@ -145,6 +144,8 @@ impl Scripting {
             ])
             .with_capability(Capability::Expressions)
             .with_capability(Capability::While)
+            .with_env_variable("name", concat!(trc::brand_name!(), " Server"))
+            .with_env_variable("version", trc::brand_version!())
             .with_max_variable_size(trusted.max_var_size as usize)
             .with_max_header_size(10240)
             .with_valid_notification_uri("mailto")

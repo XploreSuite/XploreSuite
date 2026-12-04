@@ -5,7 +5,6 @@
  */
 
 use encodify::base64::STANDARD;
-use std::env;
 use std::io::{self, Write};
 use store::write::serialize::RawValue;
 use store::write::{AnyClass, AnyKey, BatchBuilder, ValueClass};
@@ -14,7 +13,7 @@ use store::{IterateParams, Shape, Store, Subspace};
 const HELP: &str = concat!(
     trc::brand_name!(),
     " Server v",
-    env!("CARGO_PKG_VERSION"),
+    trc::brand_version!(),
     r#" Data Store CLI
 
 Enter commands (type 'help' for available commands).
