@@ -9,10 +9,12 @@
     <link rel="icon" href="xploresuite/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="xploresuite/apple-touch-icon.png" />
     <link rel="manifest" href="xploresuite/manifest.webmanifest" />
+    <!-- XploreSuite: the theme tokens (--xs-*) before first paint; the shell finds this link and adds no second one. -->
+    <link rel="stylesheet" href="xploresuite/xs-tokens.css" data-xs-tokens="" />
     <script src="xploresuite/xs-shell.js" defer data-app="docs"></script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 100vw; height: 100vh; overflow: hidden; background: #fff; }
+      html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--xs-c-bg, #fff); }
       /* gpui_web draws the whole window into one canvas appended to <body>. */
       body > canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
       /* XploreSuite: the canvas (and the loading text) fill the window below the 48px bar; gpui_web sizes the editor
@@ -20,10 +22,10 @@
       body > canvas { top: var(--xs-bar-h, 48px) !important; height: calc(100% - var(--xs-bar-h, 48px)) !important; }
       #status { top: var(--xs-bar-h, 48px) !important; }
       #status { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-                gap: 12px; font: 14px system-ui, sans-serif; color: #555; pointer-events: none; }
+                gap: 12px; font: 14px/1.4 var(--xs-font-ui, system-ui, sans-serif); color: var(--xs-c-muted, #555); pointer-events: none; }
       /* Download progress of the app; shown once the size (Content-Length) is known. */
-      #progress { display: none; width: min(320px, 70vw); height: 4px; border-radius: 2px; background: #e3e7ee; overflow: hidden; }
-      #progress > div { position: relative; width: 0; height: 100%; background: #1a5fd6; transition: width .1s linear; overflow: hidden; }
+      #progress { display: none; width: min(320px, 70vw); height: 4px; border-radius: 2px; background: var(--xs-c-ctrl-soft, #e3e7ee); overflow: hidden; }
+      #progress > div { position: relative; width: 0; height: 100%; background: var(--xs-c-primary, #1a5fd6); transition: width .1s linear; overflow: hidden; }
       /* Downloaded and starting: a light sweeps to the right over the full bar
          (moved with transform, so it keeps running while the page is busy). */
       #progress.starting > div::after {
@@ -32,6 +34,7 @@
         animation: ibis-sweep 1.2s linear infinite;
       }
       @keyframes ibis-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { #progress.starting > div::after { animation: none; } }
     </style>
   </head>
   <body>

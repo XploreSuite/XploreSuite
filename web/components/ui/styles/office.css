@@ -90,9 +90,10 @@
 .xs-dd[aria-expanded="true"], .xs-dd[data-state="open"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
 .xs-dd[aria-expanded="true"] > .xs-ic, .xs-dd[data-state="open"] > .xs-ic { transform: rotate(180deg); }
 .xs-dd:disabled { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); cursor: not-allowed; }
-.xs-dd[data-width="font"] { width: 136px; }
-.xs-dd[data-width="size"] { width: 56px; }
-.xs-dd[data-width="style"] { width: 128px; }
+/* content-sized like the mock; a long name is cut, not the toolbar */
+.xs-dd[data-width="font"] { max-width: 168px; }
+.xs-dd[data-width="size"] { min-width: 48px; }
+.xs-dd[data-width="style"] { min-width: 112px; max-width: 168px; }
 /* an inline dropdown panel (gallery, previews): the library menu, placed under its trigger */
 .xs-dd-wrap { position: relative; display: inline-flex; flex: none; }
 .xs-dd-wrap > .xs-menu { position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 5; min-width: 180px; }
