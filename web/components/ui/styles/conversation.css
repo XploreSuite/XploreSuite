@@ -142,10 +142,19 @@
 .xs-smart-text { margin: 0; color: var(--xs-c-muted); font-size: 12px; line-height: var(--xs-ui-prose-lh); }
 .xs-smart-text[data-note] { font-style: italic; }
 .xs-smart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 2px; }
+/* an answer of a set (Accept / Maybe / Decline): its tone on hover, filled in its tone when chosen */
+.xs-btn.xs-smart-choice[data-choice="ok"]:hover:not(:disabled) { color: var(--xs-c-ok-fg); }
+.xs-btn.xs-smart-choice[data-choice="warn"]:hover:not(:disabled) { color: var(--xs-c-warn-fg); }
+.xs-btn.xs-smart-choice[data-choice="bad"]:hover:not(:disabled) { color: var(--xs-c-bad-fg); }
+.xs-btn.xs-smart-choice[data-choice="ok"][aria-pressed="true"] { background: var(--xs-c-ok-bg); color: var(--xs-c-ok-fg); border-color: var(--xs-c-ok-fg); }
+.xs-btn.xs-smart-choice[data-choice="warn"][aria-pressed="true"] { background: var(--xs-c-warn-bg); color: var(--xs-c-warn-fg); border-color: var(--xs-c-warn-fg); }
+.xs-btn.xs-smart-choice[data-choice="bad"][aria-pressed="true"] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg); }
 .xs-smart-actions-sep { width: 1px; height: 20px; margin-inline: 4px; background: var(--xs-c-border); }
 .xs-smart-thumbs { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
 .xs-smart-thumb { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control); background: var(--xs-c-surface); }
 .xs-smart-link-host { color: var(--xs-c-muted); overflow-wrap: anywhere; }
+/* a link button whose host wraps under its label instead of being cut */
+.xs-smart-actions .xs-btn[data-wrap] { white-space: normal; text-align: start; row-gap: 0; padding-block: 4px; }
 /* a collapsed card is one button (Enter / Space unfold it) */
 .xs-smart[role="button"] { cursor: pointer; transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
 .xs-smart[role="button"]:hover { background: var(--xs-c-hover); }
