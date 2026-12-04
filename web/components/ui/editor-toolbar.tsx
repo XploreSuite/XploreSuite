@@ -22,13 +22,18 @@
 import * as React from "react";
 import { popoverFitHeight, popoverShift } from "@/lib/popover-shift";
 import { cn } from "@/lib/cn";
+import { MenuPanel } from "@/components/ui/dropdown-menu";
+import { PopoverPanel } from "@/components/ui/popover";
 
 // ------------------------------------------------------------------------------------------ ToolbarPopover
+
+/** menu: the library's MenuPanel (a list of choices); dialog: a PopoverPanel (a grid picker, a panel). */
+export type ToolbarPopoverRole = "menu" | "dialog";
 
 export interface ToolbarPopoverProps {
   /** Accessible name ("Font size"). */
   label: string;
-  role: "menu" | "dialog";
+  role: ToolbarPopoverRole;
   /** Arrange the leading `[data-grid-item]` entries in rows of this many. */
   columns?: number;
   onClose: () => void;
@@ -124,22 +129,25 @@ export function ToolbarPopover({ label, role, columns, onClose, triggerRef, clas
     list[next]?.focus();
   };
 
-  return (
-    <div
-      ref={ref}
-      role={role}
-      aria-label={label}
-      data-slot="toolbar-popover"
-      onKeyDown={onKeyDown}
-      // Focus moving out (a click elsewhere, a screen reader jump) closes it.
-      onBlur={(e) => {
-        const to = e.relatedTarget as Node | null;
-        if (to && !ref.current?.contains(to) && !triggerRef.current?.contains(to)) close(false);
-      }}
-      className={cn("xs-menu xs-tbpop", className)}
-    >
+  const common = {
+    ref,
+    "data-slot": "toolbar-popover",
+    onKeyDown,
+    // Focus moving out (a click elsewhere, a screen reader jump) closes it.
+    onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+      const to = e.relatedTarget as Node | null;
+      if (to && !ref.current?.contains(to) && !triggerRef.current?.contains(to)) close(false);
+    },
+  };
+  // A menu is the library's menu panel; a picker or panel is a popover card on the same surface.
+  return role === "dialog" ? (
+    <PopoverPanel {...common} aria-label={label} className={cn("xs-tbpop w-auto p-1.5", className)}>
       {children}
-    </div>
+    </PopoverPanel>
+  ) : (
+    <MenuPanel {...common} label={label} className={cn("xs-tbpop", className)}>
+      {children}
+    </MenuPanel>
   );
 }
 

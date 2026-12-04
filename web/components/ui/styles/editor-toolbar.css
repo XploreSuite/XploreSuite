@@ -74,3 +74,6 @@
 @media (prefers-reduced-motion: reduce) {
   .xs-swatch:hover, .xs-swatch:focus-visible { transform: none; }
 }
+
+/* The editor (toolbar + writing area): a body that failed validation (aria-invalid on the text too) */
+.xs-editor[data-invalid] { outline: 2px solid var(--xs-c-bad-fg); outline-offset: -2px; border-radius: var(--xs-r-control); }
