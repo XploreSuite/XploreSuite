@@ -20,6 +20,10 @@
 #                  missing; XS_EGRESS_SOURCE_ONLY=1 checks the source only, e.g. in CI before a build)
 #   design-tokens  tests/check-design-tokens.py: no hard-coded colours, fonts or motion outside the
 #                  component library and generated token files
+#   ui-library     tests/check-ui-library.py: every visible part renders from web/components/ui (no
+#                  raw styled controls, no own colours/radii/shadows/type/motion, no second control
+#                  implementations); report-only, fails only for offenders in a migrated area
+#                  (tests/ui-library-strict.txt); its unit tests; JSON backlog in the log folder
 #   brand          tests/brand-check.sh: no Stalwart/Bulwark/ibisOffice/... a user can see in the locale
 #                  catalogs (all languages), the built bundles and a live 127.0.0.1 session with dev
 #                  instance A (live checks SKIPPED, not passed, when it isn't running)
@@ -71,7 +75,7 @@ export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, 
 export NO_COLOR=1
 unset FORCE_COLOR
 
-ALL="licence xs-unit port-tool egress design-tokens brand rust office-brand office-host web-unit web-e2e protocol-e2e office-live"
+ALL="licence xs-unit port-tool egress design-tokens ui-library brand rust office-brand office-host web-unit web-e2e protocol-e2e office-live"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -170,6 +174,23 @@ run_design_tokens() {
     local line v a; line="$(grep -E '^design-tokens: [0-9]+ violations' "$log" | tail -1)"
     v="$(echo "$line" | awk '{print $2}')"; a="$(echo "$line" | awk '{print $4}')"
     [ $rc -eq 0 ] && record design-tokens PASS 1 0 0 "${a:-0} allowlisted" || record design-tokens FAIL 0 "${v:-1}" 0 "see $log"
+}
+
+# ------------------------------------------------------------------------------- ui-library
+# Report-only until an area is listed in tests/ui-library-strict.txt; then its offenders fail.
+run_ui_library() {
+    local log="$LOGS/ui-library.log" ulog="$LOGS/ui-library-unit.log" rc urc line n s up uf
+    if [ ! -f "$ROOT/tests/check-ui-library.py" ]; then record ui-library FAIL 0 1 0 "tests/check-ui-library.py missing"; return; fi
+    ( cd "$ROOT" && python3 -I -m unittest discover -s tests -p 'test_check_ui_library.py' ) >"$ulog" 2>&1; urc=$?
+    up="$(sed -n 's/^Ran \([0-9]*\) test.*/\1/p' "$ulog" | tail -1)"; uf=0; [ $urc -ne 0 ] && uf=1
+    python3 -I "$ROOT/tests/check-ui-library.py" --json "$LOGS/ui-library.json" >"$log" 2>&1; rc=$?
+    line="$(grep -E '^ui-library: [0-9]+ offenders' "$log" | tail -1)"
+    n="$(echo "$line" | awk '{print $2}')"; s="$(echo "$line" | awk '{print $6}')"
+    if [ $rc -eq 0 ] && [ $urc -eq 0 ]; then
+        record ui-library PASS "$((${up:-0} + 1))" 0 0 "${n:-?} offenders (report-only; strict areas: ${s:-0}); $LOGS/ui-library.json"
+    else
+        record ui-library FAIL "${up:-0}" "$(( uf + (rc != 0) ))" 0 "${s:-?} offenders in strict areas or a broken allowlist; see $log $ulog"
+    fi
 }
 
 # ------------------------------------------------------------------------------------ brand
@@ -407,6 +428,7 @@ for s in $ALL; do
         port-tool) run_port_tool ;;
         egress) run_egress ;;
         design-tokens) run_design_tokens ;;
+        ui-library) run_ui_library ;;
         brand) run_brand ;;
         rust) run_rust ;;
         office-brand) run_office_brand ;;

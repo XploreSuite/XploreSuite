@@ -21,7 +21,7 @@ env:
 
 jobs:
   gates:
-    name: gates (licence, upstream map, port tool, egress source, design tokens)
+    name: gates (licence, upstream map, port tool, egress source, design tokens, ui library)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
           cargo fetch --locked   # one workspace: server/ and office/
           (cd web && npm ci --ignore-scripts --no-audit --no-fund)
           (cd office && npm ci --ignore-scripts --no-audit --no-fund)
-      - run: tests/run-all.sh --only licence,port-tool,egress,design-tokens
+      - run: tests/run-all.sh --only licence,port-tool,egress,design-tokens,ui-library
         env:
           XS_EGRESS_SOURCE_ONLY: "1"   # no artifacts are built in this job
 

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Areas that are migrated onto the component library (web/components/ui). Any offender of
+# tests/check-ui-library.py in an area listed here fails the gate (exit 1), so a migrated area
+# cannot slide back. One area id per line:
+#   mail calendar contacts files office settings dashboard admin auth setup layout shared
+# Target end state: every area listed, 0 offenders everywhere.

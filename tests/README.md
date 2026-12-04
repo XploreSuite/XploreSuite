@@ -18,6 +18,7 @@ CI runs the same sections: `.github/workflows/ci.yml`.
 | `port-tool` | `port-tool-test.sh`: upstream-map path mapping both ways; `tools/port-upstream.sh` dry run, clean apply at mapped paths, merge-by-hand files, conflict rollback (stash + `.conflicts.diff`) on a synthetic mirror under `build/port-tool-test/` | git |
 | `egress` | `egress-check.sh`: no third-party hosts in runtime code or built artifacts | a build for the artifact part |
 | `design-tokens` | `check-design-tokens.py`: no hard-coded colours, font families or motion outside the component library and generated token files | python3 |
+| `ui-library` | `check-ui-library.py` (+ its unit tests `test_check_ui_library.py`): every visible part of web/ and the office host page (`office/www`) renders from the one component library `web/components/ui`: no raw styled `<button>`/`<input>`/`<select>`/`<textarea>`/`<dialog>`/role=dialog\|menu\|listbox containers or third-party UI primitives outside it, no own colours, radii, shadows, type, rings or motion (Tailwind look classes, style objects, CSS), no second control implementations. Report-only per area (mail, calendar, contacts, files, office, settings, dashboard, admin, auth, setup, layout, shared); an area listed in `ui-library-strict.txt` fails on any offender. Target: 0 everywhere | python3 |
 | `brand` | `brand-check.sh` (`brand_check.py`): no Stalwart/Bulwark/ibisOffice name, in any letter case, a user or their browser can see (text, storage keys, cookies, DOM names, events, globals; camelCase code identifiers excepted) in the locale catalogs (`web/locales`, every language), the built bundles (`build/web/*.zip`) and a live 127.0.0.1 session with dev instance A (live checks SKIPPED, not passed, when it is not running) | python3; a build for the bundle part; dev instance A for the live part |
 | `rust` | `cargo test` of every crate of the one Cargo workspace (`server/` crates, then `office/` crates), one crate at a time with `CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 -j 4`, stopping before a crate when free disk is below `XS_MIN_FREE_GB` (reported NOT RUN, section fails). Office crates whose unit tests embed test data that is not in ibisOffice's public repository are reported as `upstream-missing-fixtures` (their integration and doc tests still run) | Rust; macOS (GPUI's Linux backend needs X11/Wayland dev packages); disk |
 | `office-brand` | `ibis-branding-check.sh`: no ibisOffice name or logo outside the editor's About in the built wasm, the `www` JS and the UI text tables; saved .docx/.xlsx/.pptx name XploreSuite (one native `cargo test -p ibis-formats --lib xploresuite_`) | a WASM build for the wasm part; Rust |
@@ -68,6 +69,18 @@ Individual scripts:
   Negative tests (each must FAIL): `--artifacts quarantine/sel-webui-download`,
   `quarantine/sel-webui-download` (dir mode) and the raw upstream WebUI mirror in dir mode. The
   stripped WebUI worktree (`xploresuite-upstream/worktrees/webui-strip-v2.1.2-*`) must pass.
+- `check-ui-library.py`: the one-component-library gate. `python3 -I tests/check-ui-library.py`
+  prints every offender as `path:line: rule: detail` (rules `raw-element`, `own-look`,
+  `upstream-ui-import`) and a summary per area and rule; `--summary` prints the counts only,
+  `--json FILE` writes the machine-readable backlog, `--strict AREA[,AREA]` (or the area listed in
+  `tests/ui-library-strict.txt`) makes offenders in that migrated area fail (exit 1). Layout
+  utilities (flex, grid, gap, padding, margin, sizes, position, overflow ...) are allowed: the
+  library owns the look, screens own the layout. The script header lists every rule, the exact
+  utility lists, what is skipped and why, and the chosen upstream implementations.
+  `tests/ui-library-allowlist.txt` (same format as the design-tokens allowlist) is only for data
+  (user-chosen colours, email content, paper output); nothing under `web/admin` may be listed and
+  unused entries are reported. Add an area to `ui-library-strict.txt` in the same commit that
+  migrates it.
 - `deps-license-check.py`: every Rust crate and npm package we ship must have a licence on the
   allow-list (cargo-deny style; `--self-test` checks the SPDX evaluator).
 - `port-tool-test.sh`: see above.
