@@ -4,11 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Email, Mailbox } from "@/lib/jmap/types";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from "@/components/ui/context-menu";
+import { PickerRow, PickerStaticRow } from "@/components/ui/picker-row";
+import { Separator } from "@/components/ui/separator";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import {
   Archive,
   Ban,
   ChevronLeft,
-  ChevronRight,
   File,
   Filter,
   Folder,
@@ -26,7 +29,7 @@ import {
   UserPlus,
 } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
-import { buildMailboxTree, cn, generateUUID, type MailboxNode } from "@/lib/utils";
+import { buildMailboxTree, generateUUID, type MailboxNode } from "@/lib/utils";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import { sortFolderTree } from "@/lib/move-menu";
 import { useAuthStore } from "@/stores/auth-store";
@@ -290,7 +293,7 @@ function SenderRuleMenuItems({
   const text = useQuickRuleText();
   const state = useSenderRuleList(target);
   const note = (key: string, testId: string) => (
-    <div className="px-3 py-1.5 text-xs text-muted-foreground" data-testid={testId}>{t(key)}</div>
+    <Text as="div" size="xs" tone="muted" className="px-3 py-1.5" data-testid={testId}>{t(key)}</Text>
   );
 
   if (state.state === "loading") return note("rules.loading", "rules:add-sender:loading");
@@ -389,9 +392,9 @@ function ContextRulesContent({
   return (
     <div className="max-w-[22rem]">
       {locked && (
-        <div className="px-3 py-1.5 text-xs text-muted-foreground" data-testid="rules:opaque-hint">
+        <Text as="div" size="xs" tone="muted" className="px-3 py-1.5" data-testid="rules:opaque-hint">
           {t("rules.opaque_hint")}
-        </div>
+        </Text>
       )}
       {hasSenders && (
         <ContextMenuSubMenu
@@ -438,20 +441,17 @@ function ContextRulesContent({
       {hasSenders && model.tags.length > 0 && (
         <ContextMenuSubMenu icon={Tag} label={t("rules.tag_with")} disabled={locked} testId="rules:tag">
           {model.tags.map((tag) => (
-            <button
+            <PickerRow
               key={tag.id}
-              role="menuitem"
-              type="button"
               data-testid={`rules:tag:${tag.id}`}
+              icon={<SwatchDot paletteClassName={tag.dot} />}
               onClick={(e) => {
                 e.stopPropagation();
                 act(() => model.run({ kind: "tag", tagId: tag.id, tagName: tag.name }));
               }}
-              className="w-full px-3 py-1.5 text-sm text-start flex items-center gap-2 hover:bg-muted focus:outline-none focus:bg-muted"
             >
-              <span className={cn("w-3 h-3 rounded-full flex-shrink-0", tag.dot)} />
-              <span className="flex-1 truncate">{tag.name}</span>
-            </button>
+              {tag.name}
+            </PickerRow>
           ))}
         </ContextMenuSubMenu>
       )}
@@ -582,31 +582,22 @@ function PanelButton({
   testId?: string;
   onClick: () => void;
 }) {
-  const mobile = variant === "mobile";
   return (
-    <button
-      role="menuitem"
-      type="button"
+    <PickerRow
+      size={variant === "mobile" ? "touch" : "md"}
+      depth={depth}
+      icon={<Icon className="xs-ic" />}
+      hint={hint}
+      danger={destructive}
+      chevron={chevron}
       disabled={disabled}
       title={title}
       data-testid={testId}
       aria-haspopup={chevron ? "menu" : undefined}
       onClick={onClick}
-      className={cn(
-        "w-full text-sm text-start flex items-center",
-        mobile ? "px-4 py-3 min-h-[44px] gap-3" : "px-3 py-1.5 gap-2",
-        disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-muted",
-        destructive && !disabled ? "text-destructive" : "text-foreground",
-      )}
-      style={depth > 0 ? { paddingInlineStart: `${(mobile ? 1 : 0.75) + depth}rem` } : undefined}
     >
-      <Icon className={cn("flex-shrink-0", mobile ? "w-5 h-5" : "w-4 h-4")} />
-      <span className="flex-1 min-w-0">
-        <span className="block truncate">{label}</span>
-        {hint && <span className="block text-xs text-muted-foreground whitespace-normal">{hint}</span>}
-      </span>
-      {chevron && <ChevronRight className={cn("text-muted-foreground flex-shrink-0", mobile ? "w-4 h-4" : "w-3 h-3")} />}
-    </button>
+      {label}
+    </PickerRow>
   );
 }
 
@@ -627,9 +618,9 @@ function SenderRulePanelItems({
   const text = useQuickRuleText();
   const state = useSenderRuleList(target);
   const note = (key: string) => (
-    <div className={cn("text-xs text-muted-foreground", variant === "mobile" ? "px-4 py-2" : "px-3 py-1.5")}>
+    <Text as="div" size="xs" tone="muted" className={variant === "mobile" ? "px-4 py-2" : "px-3 py-1.5"}>
       {t(key)}
-    </div>
+    </Text>
   );
 
   if (state.state === "loading") return note("rules.loading");
@@ -705,7 +696,7 @@ function PanelContent({
       return (
         <>
           {back}
-          <div className="h-px bg-border my-1" />
+          <Separator className="my-1" />
           <SenderRulePanelItems
             target={target}
             senders={senders}
@@ -720,22 +711,17 @@ function PanelContent({
       return (
         <>
           {back}
-          <div className="h-px bg-border my-1" />
+          <Separator className="my-1" />
           {model.tags.map((tag) => (
-            <button
+            <PickerRow
               key={tag.id}
-              role="menuitem"
-              type="button"
+              size={variant === "mobile" ? "touch" : "md"}
               data-testid={`rules:tag:${tag.id}`}
+              icon={<SwatchDot paletteClassName={tag.dot} size={variant === "mobile" ? "lg" : "md"} />}
               onClick={() => act(() => model.run({ kind: "tag", tagId: tag.id, tagName: tag.name }))}
-              className={cn(
-                "w-full text-sm text-start flex items-center hover:bg-muted text-foreground",
-                variant === "mobile" ? "px-4 py-3 min-h-[44px] gap-3" : "px-3 py-1.5 gap-2",
-              )}
             >
-              <span className={cn("w-3 h-3 rounded-full flex-shrink-0", tag.dot)} />
-              <span className="flex-1 truncate">{tag.name}</span>
-            </button>
+              {tag.name}
+            </PickerRow>
           ))}
         </>
       );
@@ -756,16 +742,9 @@ function PanelContent({
               onClick={() => act(() => model.moveTo(kind, node))}
             />
           ) : (
-            <div
-              className={cn(
-                "text-sm flex items-center text-muted-foreground",
-                variant === "mobile" ? "px-4 py-3 min-h-[44px] gap-3" : "px-3 py-1.5 gap-2",
-              )}
-              style={depth > 0 ? { paddingInlineStart: `${(variant === "mobile" ? 1 : 0.75) + depth}rem` } : undefined}
-            >
-              <Icon className={cn("flex-shrink-0", variant === "mobile" ? "w-5 h-5" : "w-4 h-4")} />
-              <span className="truncate">{label}</span>
-            </div>
+            <PickerStaticRow size={variant === "mobile" ? "touch" : "md"} depth={depth} icon={<Icon className="xs-ic" />}>
+              {label}
+            </PickerStaticRow>
           )}
           {node.children.length > 0 && render(node.children, depth + 1)}
         </div>
@@ -774,9 +753,9 @@ function PanelContent({
     return (
       <>
         {back}
-        <div className="h-px bg-border my-1" />
+        <Separator className="my-1" />
         {render(model.tree)}
-        <div className="h-px bg-border my-1" />
+        <Separator className="my-1" />
         <PanelButton
           variant={variant}
           icon={FolderPlus}
@@ -791,12 +770,15 @@ function PanelContent({
   return (
     <>
       {locked && (
-        <div
-          className={cn("text-xs text-muted-foreground", variant === "mobile" ? "px-4 py-2" : "px-3 py-1.5")}
+        <Text
+          as="div"
+          size="xs"
+          tone="muted"
+          className={variant === "mobile" ? "px-4 py-2" : "px-3 py-1.5"}
           data-testid="rules:opaque-hint"
         >
           {t("rules.opaque_hint")}
-        </div>
+        </Text>
       )}
       {hasSenders && (
         <PanelButton
@@ -880,7 +862,7 @@ function PanelContent({
           onClick={() => act(() => model.junk && model.run({ kind: "block", junk: toRuleMailbox(target.mailboxes, model.junk) }))}
         />
       )}
-      {(hasSenders || subject.listId) && <div className="h-px bg-border my-1" />}
+      {(hasSenders || subject.listId) && <Separator className="my-1" />}
       <PanelButton
         variant={variant}
         icon={Plus}
@@ -957,7 +939,7 @@ function FolderRulesContent({
 
   const folderName = localizeMailboxName(mailbox.role, mailbox.name, (k) => tSidebar(`mailboxes.${k}`));
   const note = (key: string, testId: string) => (
-    <div className="px-3 py-1.5 text-xs text-muted-foreground" data-testid={testId}>{t(key)}</div>
+    <Text as="div" size="xs" tone="muted" className="px-3 py-1.5" data-testid={testId}>{t(key)}</Text>
   );
 
   return (
