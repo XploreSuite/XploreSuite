@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 
 export interface LinkDialogProps {
   isOpen: boolean;
@@ -45,7 +46,6 @@ export function LinkDialog({ isOpen, onClose, onSubmit, defaultText, defaultHref
   const address = href.trim().replace(/ +/g, (run) => "%20".repeat(run.length));
   const error = /\s/.test(address) ? t("link_invalid") : null;
   const canSubmit = address.length > 0 && !error;
-  const errorId = `${id}-error`;
 
   const submit = (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -93,12 +93,10 @@ export function LinkDialog({ isOpen, onClose, onSubmit, defaultText, defaultHref
       }
     >
       <div className="mt-4 space-y-3">
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-text`} className="block text-sm font-medium text-foreground">{t("link_text")}</label>
+        <Field label={t("link_text")}>
           <Input id={`${id}-text`} ref={textRef} type="text" value={text} onChange={(e) => setText(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-href`} className="block text-sm font-medium text-foreground">{t("link")}</label>
+        </Field>
+        <Field label={t("link")} error={error || undefined}>
           <Input
             id={`${id}-href`}
             ref={hrefRef}
@@ -106,16 +104,8 @@ export function LinkDialog({ isOpen, onClose, onSubmit, defaultText, defaultHref
             value={href}
             onChange={(e) => setHref(e.target.value)}
             placeholder={t("link_address")}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
-            className={error ? "border-destructive focus-visible:border-destructive" : undefined}
           />
-          {error && (
-            <p id={errorId} role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
+        </Field>
       </div>
     </Dialog>
   );

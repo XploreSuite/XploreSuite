@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Copy, Download } from "@/components/icons";
+import { Banner } from "@/components/ui/banner";
+import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { PaneSpinner } from "@/components/ui/spinner";
@@ -95,20 +97,20 @@ export function ViewSourceDialog({ isOpen, onClose, blobId, client, accountId, o
       {source.status === "loading" ? (
         <PaneSpinner label={t("source_loading")} className="min-h-40" />
       ) : source.status === "error" ? (
-        <p role="alert" className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <Banner variant="danger" layout="callout" role="alert" className="mt-4">
           {t("source_load_failed")}
-        </p>
+        </Banner>
       ) : (
         <>
           {truncated && (
-            <p className="mt-4 text-sm text-muted-foreground">
+            <Text as="p" tone="muted" className="mt-4">
               {t("source_truncated", { size: formatFileSize(SOURCE_DISPLAY_LIMIT) })}
-            </p>
+            </Text>
           )}
           <pre
             dir="ltr"
             data-testid="email-source"
-            className="mt-4 text-xs font-mono text-foreground whitespace-pre-wrap break-words bg-muted/30 border border-border rounded-lg p-4"
+            className="xs-codeblock mt-4"
           >
             {truncated ? text.slice(0, SOURCE_DISPLAY_LIMIT) : text}
           </pre>

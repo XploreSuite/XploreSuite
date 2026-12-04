@@ -33,6 +33,9 @@
 .xs-tag-remove:hover { background: var(--xs-c-hover); }
 .xs-tag-remove:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; }
 
+/* A row of tags clipped to one line (list rows): the tag's text size, so the row's 1lh is a tag's line */
+.xs-tag-row { font-size: 11.5px; line-height: 1.45; }
+
 /* ---------- Codes and source ---------- */
 .xs-text-mono { font-family: var(--xs-font-mono); }
 .xs-code {
@@ -62,3 +65,8 @@
 }
 .xs-note[data-state="error"] { border-color: var(--xs-c-bad-fg); }
 .xs-note[data-highlighted] { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* ---------- Text read on its own (the reader view): links in the theme's link colour, underlined ---------- */
+.xs-reading { color: var(--xs-c-text); }
+.xs-reading a { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; }
+.xs-reading a:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }

@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { CheckboxField } from "@/components/ui/checkbox";
 
 interface ImageAltDialogProps {
   isOpen: boolean;
@@ -67,29 +69,24 @@ export function ImageAltDialog({ isOpen, currentAlt, src, onSave, onClose }: Ima
     >
       {src && (
         // A data: or blob: preview of the image being described.
-        <img src={src} alt="" className="mt-4 max-h-32 max-w-full rounded border border-border object-contain" />
+        <img src={src} alt="" className="mt-4 max-h-32 max-w-full border object-contain" />
       )}
-      <label htmlFor={`${id}-alt`} className="mt-4 block text-sm font-medium text-foreground">
-        {t("label")}
-      </label>
-      <Input
-        id={`${id}-alt`}
-        ref={inputRef}
-        type="text"
-        value={decorative ? "" : text}
-        disabled={decorative}
-        onChange={(e) => setText(e.target.value)}
-        className="mt-1.5"
-      />
-      <label className="mt-3 flex items-center gap-2 text-sm text-foreground">
-        <input
-          type="checkbox"
-          checked={decorative}
-          onChange={(e) => setDecorative(e.target.checked)}
-          className="h-4 w-4"
+      <Field label={t("label")} className="mt-4">
+        <Input
+          id={`${id}-alt`}
+          ref={inputRef}
+          type="text"
+          value={decorative ? "" : text}
+          disabled={decorative}
+          onChange={(e) => setText(e.target.value)}
         />
-        {t("decorative")}
-      </label>
+      </Field>
+      <CheckboxField
+        className="mt-3"
+        checked={decorative}
+        onCheckedChange={(v) => setDecorative(v === true)}
+        label={t("decorative")}
+      />
     </Dialog>
   );
 }

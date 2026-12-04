@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 
 /** Only a picture on the web: https, a host, and nothing that could run. */
 export function pictureAddress(raw: string): string | null {
@@ -45,8 +46,6 @@ export function ImageUrlDialog({ isOpen, onClose, onSubmit }: {
 
   const src = pictureAddress(address);
   const error = touched && address.trim() && !src ? t("invalid") : null;
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
 
   const submit = (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -79,8 +78,7 @@ export function ImageUrlDialog({ isOpen, onClose, onSubmit }: {
       }
     >
       <div className="mt-4 space-y-3">
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-src`} className="block text-sm font-medium text-foreground">{t("address")}</label>
+        <Field label={t("address")} hint={t("address_hint")} error={error || undefined}>
           <Input
             id={`${id}-src`}
             ref={addressRef}
@@ -89,21 +87,11 @@ export function ImageUrlDialog({ isOpen, onClose, onSubmit }: {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             onBlur={() => setTouched(true)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[error ? errorId : null, hintId].filter(Boolean).join(" ")}
-            className={error ? "border-destructive focus-visible:border-destructive" : undefined}
           />
-          <p id={hintId} className="text-xs text-muted-foreground">{t("address_hint")}</p>
-          {error && (
-            <p id={errorId} role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-alt`} className="block text-sm font-medium text-foreground">{t("description")}</label>
+        </Field>
+        <Field label={t("description")}>
           <Input id={`${id}-alt`} type="text" value={alt} onChange={(e) => setAlt(e.target.value)} />
-        </div>
+        </Field>
       </div>
     </Dialog>
   );

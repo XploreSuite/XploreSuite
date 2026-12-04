@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { Text } from "@/components/ui/text";
 import { useSettingsStore } from "@/stores/settings-store";
 import { schedulePresets } from "@/lib/schedule-presets";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 /** `date` as a datetime-local input value, in local time. */
 export function formatLocalDateTimeInput(date: Date): string {
@@ -115,33 +117,32 @@ export function ScheduleSendDialog({
       {/* One click for the usual times; the field below takes any other. */}
       <div className="mb-4 flex flex-col">
         {schedulePresets().map((preset) => (
-          <button
+          <Button
             key={preset.key}
             type="button"
+            variant="ghost"
             onClick={() => scheduleAt(formatLocalDateTimeInput(preset.date))}
             disabled={disabled}
-            className="flex items-center justify-between gap-3 rounded-md px-3 py-2 max-md:min-h-11 text-start text-sm hover:bg-muted focus-visible:outline-hidden disabled:opacity-50"
+            className="w-full justify-between gap-3 max-md:min-h-11 text-start"
           >
             <span>{t(`schedule_preset.${preset.key}`)}</span>
-            <span className="text-muted-foreground">
+            <Text tone="muted">
               {formatDateTime(preset.date, timeFormat, { weekday: "short", month: "short", day: "numeric" })}
-            </span>
-          </button>
+            </Text>
+          </Button>
         ))}
       </div>
-      <Input
-        ref={fieldRef}
-        type="datetime-local"
-        aria-label={heading}
-        aria-invalid={!!error}
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setError("");
-        }}
-        className={cn(error && "border-destructive")}
-      />
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+      <Field label={heading} hideLabel error={error || undefined}>
+        <Input
+          ref={fieldRef}
+          type="datetime-local"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError("");
+          }}
+        />
+      </Field>
     </Dialog>
   );
 }

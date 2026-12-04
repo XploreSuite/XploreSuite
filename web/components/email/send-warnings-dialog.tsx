@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { Text } from "@/components/ui/text";
 
 /** Something the composer asks about before a message goes out. */
 export type SendWarning =
@@ -52,12 +54,12 @@ export function SendWarningsDialog({ warnings, onBack, onSendAnyway, scheduling 
   const placeholderChips = (matches: string[]) => (
     <ul className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={t("placeholder_warning.found")}>
       {matches.slice(0, 5).map((p) => (
-        <li key={p} className="max-w-full truncate rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">{p}</li>
+        <li key={p} className="xs-code max-w-full truncate px-2 py-0.5">{p}</li>
       ))}
       {matches.length > 5 && (
-        <li className="text-xs text-muted-foreground">
+        <Text as="li" size="xs" tone="muted">
           {t("placeholder_warning.more", { count: matches.length - 5 })}
-        </li>
+        </Text>
       )}
     </ul>
   );
@@ -99,10 +101,10 @@ export function SendWarningsDialog({ warnings, onBack, onSendAnyway, scheduling 
   } else {
     title = tSend(scheduling ? "schedule_warnings_title" : "warnings_title");
     body = (
-      <ul className="mt-3 space-y-2 text-sm text-foreground" data-testid="send-warnings-list">
+      <ul className="mt-3 space-y-2" data-testid="send-warnings-list">
         {items.map((w) => (
           <li key={w.kind} className="flex gap-2">
-            <span aria-hidden="true" className="text-muted-foreground">•</span>
+            <Text aria-hidden="true" tone="muted">•</Text>
             <div className="min-w-0">
               {w.kind === "subject" && tSend("warning_subject")}
               {w.kind === "text" && tSend("warning_text")}
@@ -143,15 +145,12 @@ export function SendWarningsDialog({ warnings, onBack, onSendAnyway, scheduling 
     >
       {body}
       {single && HAS_SETTING.has(single.kind) && (
-        <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
-            checked={dontAskAgain}
-            onChange={(e) => setDontAskAgain(e.target.checked)}
-            className="rounded border-input"
-          />
-          {single.kind === "subject" ? t("empty_subject.dont_ask_again") : t("placeholder_warning.dont_ask_again")}
-        </label>
+        <CheckboxField
+          className="mt-4"
+          checked={dontAskAgain}
+          onCheckedChange={(v) => setDontAskAgain(v === true)}
+          label={single.kind === "subject" ? t("empty_subject.dont_ask_again") : t("placeholder_warning.dont_ask_again")}
+        />
       )}
     </Dialog>
   );

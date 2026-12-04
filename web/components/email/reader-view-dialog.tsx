@@ -68,7 +68,7 @@ export function ReaderViewDialog({ isOpen, onClose, title, description, html, la
               onPause={readAloud.pause}
               onResume={readAloud.resume}
               onStop={readAloud.stop}
-              className="rounded-md border"
+              className="border"
             />
           )
         )}
@@ -76,7 +76,7 @@ export function ReaderViewDialog({ isOpen, onClose, title, description, html, la
           ref={articleRef}
           lang={lang ?? undefined}
           dir="auto"
-          className="text-foreground [&_a]:text-primary [&_a]:underline"
+          className="xs-reading"
           style={{
             fontSize: reading.plainFontSize(18),
             lineHeight: 1.7,
