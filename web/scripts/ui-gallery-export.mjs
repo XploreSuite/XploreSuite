@@ -54,9 +54,21 @@ try {
   await page.goto(`${base}/${args.locale || "en"}/ui?view=matrix&theme=calm-indigo&mode=light`, { waitUntil: "load", timeout: 300000 });
   await page.waitForSelector("[data-gallery-ready]", { timeout: 300000 });
   await page.waitForTimeout(1500);
-  body = await page.evaluate(() => {
+  body = await page.evaluate(async () => {
     const root = document.querySelector(".xs-gal").cloneNode(true);
     root.querySelectorAll("script").forEach((s) => s.remove());
+    // the export is one file: same-origin images (the logo mark, app marks) become data: URLs
+    const cache = new Map();
+    for (const img of root.querySelectorAll("img[src]")) {
+      const url = new URL(img.getAttribute("src"), location.href);
+      if (url.origin !== location.origin) continue;
+      if (!cache.has(url.href)) {
+        const blob = await (await fetch(url.href)).blob();
+        cache.set(url.href, await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }));
+      }
+      img.setAttribute("src", cache.get(url.href));
+      img.removeAttribute("srcset");
+    }
     // the live header controls need React; the export puts its own in their place
     root.querySelector(".xs-gal-head").innerHTML = "<!--controls-->";
     return root.outerHTML;
@@ -64,6 +76,16 @@ try {
 } finally {
   await browser.close();
 }
+
+// Each inlined image once: <img data-xs-src="n"> plus one map the page script fills in at load
+// (the logo mark appears in hundreds of cells).
+const imgData = [];
+body = body.replace(/src="(data:[^"]+)"/g, (_, d) => {
+  let i = imgData.indexOf(d);
+  if (i < 0) i = imgData.push(d) - 1;
+  return `data-xs-src="${i}"`;
+});
+const imgScript = `(function(){var D=${JSON.stringify(imgData)};document.querySelectorAll('img[data-xs-src]').forEach(function(i){i.src=D[+i.getAttribute('data-xs-src')]})})();`;
 
 const THEMES = [
   ["calm-indigo", "Calm Indigo"],
@@ -123,6 +145,7 @@ body { margin: 0; }
 </head>
 <body>
 ${body.replace("<!--controls-->", controls).replace('<main class="xs-gal-main">', `<main class="xs-gal-main">`).replace(/<\/main>/, `${cmp}</main>`)}
+<script>${imgScript}</script>
 <script>${script}</script>
 </body>
 </html>
