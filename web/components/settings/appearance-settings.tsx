@@ -6,7 +6,6 @@ import { useSettingsStore, type Density } from '@/stores/settings-store';
 import { SettingsSection, SettingItem, RadioGroup } from './settings-section';
 import { Button } from '@/components/ui/button';
 import { ChevronRight } from '@/components/icons';
-import { ThemesSettings } from './themes-settings';
 // XploreSuite: the five product themes (brand/brand.json), synced per user; the library ThemePicker.
 import { ThemePicker } from '@/components/ui/theme-picker';
 import { XS_THEMES } from '@/components/ui/theme/themes.generated';
@@ -83,7 +82,7 @@ export function AppearanceSettings() {
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const pauseAnimatedImages = useSettingsStore((s) => s.pauseAnimatedImages);
   const tA11y = useTranslations('settings.accessibility');
-  const { isSettingLocked, isSettingHidden, getColorModePolicy, isFeatureEnabled } = usePolicyStore();
+  const { isSettingLocked, isSettingHidden, getColorModePolicy } = usePolicyStore();
   const { themeId, userThemeId, locked, org, chooseTheme, clearChoice } = useXsThemeStore();
   const orgThemeName = org.defaultTheme ? XS_THEMES.find((x) => x.id === org.defaultTheme)?.name : undefined;
   const isAdmin = useStalwartAdmin();
@@ -91,7 +90,7 @@ export function AppearanceSettings() {
   return (
     <>
       {/* The product's name, not "your webmail" (desktop-p3-16). */}
-      <SettingsSection id="theme" title={t('title')} description={tWords('appearance_description', { appName })}>
+      <SettingsSection id="theme" title={tSet('theme_title')} description={tWords('appearance_description', { appName })}>
         <SettingItem label={t('theme.label')} description={t('theme.description')} locked={getColorModePolicy().locked}>
           <RadioGroup
             value={theme}
@@ -129,7 +128,8 @@ export function AppearanceSettings() {
             </Button>
           </SettingItem>
         )}
-        {isFeatureEnabled('themesEnabled') && <ThemesSettings embedded />}
+        {/* XploreSuite: one theme picker. Upstream's own Themes grid (ThemesSettings, themesEnabled)
+            is not drawn here; the suite's five themes above replace it. */}
       </SettingsSection>
 
       <SettingsSection id="text" title={t('sections.text')}>

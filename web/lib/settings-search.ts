@@ -163,7 +163,6 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
   appearance: [
     { label: 'settings.appearance.theme.label', synonyms: syn2('dark_mode') },
     { label: 'xs_appearance.picker_label' },
-    { label: 'settings.themes.title' },
     { label: 'settings.appearance.sections.text' },
     { label: 'settings.appearance.list_density.label' },
     { label: 'settings.accessibility.reduce_motion.label' },

@@ -8828,6 +8828,7 @@
       }
     },
     "appearance": {
+      "theme_title": "Theme",
       "org_label": "Organisation default",
       "org_description": "As an admin you can set a default theme for everyone, and lock it, in the Admin console.",
       "org_button": "Open Admin console"
