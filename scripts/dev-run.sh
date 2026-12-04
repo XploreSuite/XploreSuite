@@ -1,7 +1,7 @@
 #!/bin/sh
 # Start / stop the local XploreSuite dev stack (the real server binary, no mocks).
 #
-#   scripts/dev-run.sh start a     # instance A: set-up server (mail, webmail, office) on :8080
+#   scripts/dev-run.sh start a     # instance A: set-up server (mail, webmail, office) on :8080 (XS_DEV_HTTP_PORT)
 #   scripts/dev-run.sh start b     # instance B: setup wizard on :18080
 #   scripts/dev-run.sh fresh b     # move instance B's data aside (quarantine/run-attic/), start the wizard again
 #   scripts/dev-run.sh stop a|b
@@ -21,9 +21,14 @@ RUN="$ROOT/run"
 CREDS="$RUN/credentials.env"
 
 [ -x "$BIN" ] || { echo "missing $BIN (run ./build.sh)"; exit 1; }
-[ -f "$CREDS" ] || { echo "missing $CREDS"; exit 1; }
-# shellcheck disable=SC1090
-. "$CREDS"
+# credentials are needed to start (recovery admin of a first bootstrap); stop/status work without
+# them, e.g. the first `provision-dev.py --fresh` on a new machine stops an instance that never ran
+if [ -f "$CREDS" ]; then
+  # shellcheck disable=SC1090
+  . "$CREDS"
+elif [ "${1:-}" = start ] || [ "${1:-}" = fresh ]; then
+  echo "missing $CREDS"; exit 1
+fi
 
 inst=${2:-a}
 case "$inst" in
@@ -37,8 +42,11 @@ case "$inst" in
      fi
      # URLs in the JMAP session / OAuth metadata point at the plain-HTTP
      # listener, which browsers treat as a secure context on localhost.
-     export STALWART_PUBLIC_URL=http://localhost:8080
-     export STALWART_RECOVERY_MODE_PORT=8080 ;;
+     # XS_DEV_HTTP_PORT (default 8080): another port when this instance is reached through an
+     # SSH tunnel from a machine whose own localhost:8080 is taken (scripts/provision-dev.py
+     # moves the HTTP listener and registers the OAuth redirect for the same port).
+     export STALWART_PUBLIC_URL="http://localhost:${XS_DEV_HTTP_PORT:-8080}"
+     export STALWART_RECOVERY_MODE_PORT="${XS_DEV_HTTP_PORT:-8080}" ;;
   b) DIR="$RUN/instance-b"; PIDF="$RUN/instance-b.pid"; LOG="$RUN/logs/instance-b.out"
      # No pinned admin: the wizard prints its own temporary password to the log,
      # exactly as a real first install does.

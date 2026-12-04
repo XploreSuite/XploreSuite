@@ -18,7 +18,7 @@ const PW_CANDIDATES = [
 ];
 const { chromium } = require(PW_CANDIDATES.find((p) => fs.existsSync(p)));
 
-const A = 'http://localhost:8080';
+const A = `http://localhost:${process.env.XS_DEV_HTTP_PORT || 8080}`;
 const B = 'http://localhost:18080';
 const OUT = path.join(ROOT, 'run/screens', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
 fs.mkdirSync(OUT, { recursive: true });

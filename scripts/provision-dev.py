@@ -40,7 +40,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = os.path.join(ROOT, "run")
 A = os.path.join(RUN, "instance-a")
 CREDS = os.path.join(RUN, "credentials.env")
-BASE = "http://127.0.0.1:8080"
+# Instance A's HTTP port (XS_DEV_HTTP_PORT, default 8080; dev-run.sh reads the same variable): a
+# second machine whose instance is reached through an SSH tunnel uses another port, so that the
+# browser's origin (http://localhost:<port>) matches the server's public URL and OAuth redirect.
+HTTP_PORT = int(os.environ.get("XS_DEV_HTTP_PORT", "8080"))
+PUBLIC = f"http://localhost:{HTTP_PORT}"
+BASE = f"http://127.0.0.1:{HTTP_PORT}"
 DOMAIN = "xploresuite.local"
 OFFICE_FIXTURES = os.path.join(ROOT, "office")
 USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
@@ -187,6 +192,10 @@ def fresh():
     if not os.path.exists(os.path.join(A, "config.json")):
         raise SystemExit("provision: bootstrap did not write run/instance-a/config.json")
     dev_run("start", "a")
+    global BASE
+    configured = BASE
+    if HTTP_PORT != 8080:
+        BASE = "http://127.0.0.1:8080"  # the configured server's default HTTP listener, moved below
     wait_up()
     time.sleep(3)
     # macOS only lets an unprivileged process bind ports below 1024 on the wildcard
@@ -199,14 +208,20 @@ def fresh():
         bind = {}
         for addr in li.get("bind", {}):
             host, port = addr.rsplit(":", 1)
-            bind[f"{host}:{int(port) + PORT_OFFSET}" if int(port) < 1024 else addr] = True
+            if int(port) < 1024:
+                bind[f"{host}:{int(port) + PORT_OFFSET}"] = True
+            elif int(port) == 8080 and HTTP_PORT != 8080:
+                bind[f"{host}:{HTTP_PORT}"] = True
+            else:
+                bind[addr] = True
         if bind != li.get("bind"):
             update[li["id"]] = {"bind": bind}
     if update:
         jmap(adm, [["x:NetworkListener/set", {"update": update}, "u"]])
-        log(f"moved {len(update)} privileged-port listener(s) to port + {PORT_OFFSET} on 127.0.0.1")
+        log(f"moved {len(update)} listener(s): privileged ports to port + {PORT_OFFSET}, HTTP to {HTTP_PORT}, on 127.0.0.1")
         dev_run("stop", "a")
         wait_down(os.path.join(RUN, "instance-a.pid"))
+        BASE = configured
         dev_run("start", "a")
         wait_up()
         time.sleep(3)
@@ -267,8 +282,8 @@ def apps_and_users(creds, create_users):
     # <meta name="oauth-client-id">. The one web app signs in once, on /webmail/oauth/callback,
     # whichever prefix it was opened under.
     wanted = [{"clientId": "bulwark-webmail", "description": "XploreSuite",
-               "redirectUris": {"http://localhost:8080/webmail/oauth/callback": True},
-               "postLogoutRedirectUris": {"http://localhost:8080/webmail/": True},
+               "redirectUris": {f"{PUBLIC}/webmail/oauth/callback": True},
+               "postLogoutRedirectUris": {f"{PUBLIC}/webmail/": True},
                "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]
     # clients registered by an earlier version of this script under their document URL
     # and the client of the separate admin app of earlier builds

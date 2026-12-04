@@ -23,7 +23,7 @@ const PW = [path.join(ROOT, 'build/bulwark-brand-src/node_modules/playwright'), 
   .find((p) => fs.existsSync(p));
 if (!PW) { console.error('SKIP: no Playwright (build the web app first: tools/build-web.sh)'); process.exit(2); }
 const { chromium } = require(PW);
-const BASE = 'http://localhost:8080';
+const BASE = `http://localhost:${process.env.XS_DEV_HTTP_PORT || 8080}`;
 const OUT = path.join(ROOT, 'build/e2e-office', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
 fs.mkdirSync(OUT, { recursive: true });
 const HEADED = process.argv.includes('--headed');
