@@ -1,6 +1,7 @@
 #!/bin/sh
 # Package the office web build (office/www, made by
-# tools/build-office-wasm.sh) as an application bundle of the server:
+# tools/build-office-wasm.sh) as an application bundle of the server (content-hashed and precompressed by
+# tools/bundle-finish.mjs):
 #   build/web/xploresuite-office.zip
 # Only runtime files go in (no .ts/.d.ts sources, tests or tsconfig), and no comments in the JavaScript.
 # Before zipping, tools/stage-office-resources.py stages the sounds and fonts the
@@ -70,12 +71,27 @@ if bad:
     sys.exit("package-office: comments left in " + ", ".join(bad))
 PY
 
+# The bundle's files, staged in a fresh folder (nothing is deleted; old stages stay under office-stage/):
+# the runtime files of www/, the JavaScript without comments over them, and the two manifests.
+STAGE="$OUT/office-stage/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+mkdir -p "$STAGE"
+TOPS="index.html license.md pkg assets xploresuite"
+[ -d "$WWW/templates" ] && TOPS="$TOPS templates"
+# shellcheck disable=SC2086
+(cd "$WWW" && find $TOPS -type f ! -name '*.js' ! -name '*.d.ts' ! -name '.DS_Store' ! -name '*.mark-sha256' -print0 \
+  | xargs -0 -I{} sh -c 'mkdir -p "$1/$(dirname "$2")" && cp -p "$2" "$1/$2"' _ "$STAGE" {})
+(cd "$JS_OUT" && while IFS= read -r f; do mkdir -p "$STAGE/$(dirname "$f")"; cp -p "$f" "$STAGE/$f"; done <"$JS_LIST")
+cp -p "$META/xploresuite-app.json" "$META/loader-manifest.json" "$STAGE/"
+# Content-hashed names for the scripts, styles and the WebAssembly (kept a year by browsers; the page is
+# revalidated), module preloads in the page, and .br/.gz beside every compressible file (sent with
+# Content-Encoding). office-host.js keeps its name: the web app imports it by that name.
+node "$ROOT/tools/bundle-finish.mjs" "$STAGE" --hash --keep office-host.js --preload index.html --precompress \
+  --report "$META/bundle-finish.json"
+
 NEW="$OUT/xploresuite-office.zip.new"
 [ ! -e "$NEW" ] || { echo "$NEW exists from an earlier run; move it away first"; exit 1; }
-(cd "$WWW" && zip -q -9 -r "$NEW" index.html license.md pkg assets xploresuite \
-  -x '*.js' -x '*.d.ts' -x '*.DS_Store' -x '*.mark-sha256')
-(cd "$JS_OUT" && zip -q -9 "$NEW" -@ <"$JS_LIST")
-zip -q -j "$NEW" "$META/xploresuite-app.json" "$META/loader-manifest.json"
+# Already compressed members (.br, .gz, the precompressed copies) are stored, not deflated again.
+(cd "$STAGE" && zip -q -9 -r -n .br:.gz:.png:.ogg:.woff2:.jpg "$NEW" .)
 "$ROOT/tools/add-notices-to-bundle.sh" "$NEW"
 mv -f "$NEW" "$OUT/xploresuite-office.zip"
 

@@ -105,7 +105,15 @@ tail -3 "$LOGS/webmail-brand-build.log"
 ZIP="$SRC/bulwark-lite-stalwart.zip"
 [ -f "$ZIP" ] || { echo "no zip at $ZIP"; exit 1; }
 unzip -p "$ZIP" xploresuite-app.json >/dev/null || { echo "zip has no xploresuite-app.json"; exit 1; }
-cp "$ZIP" "$OUT/xploresuite-web.zip.new"
+# Brotli copies (.br) beside every compressible file of at least 1 KiB (pages, RSC payloads, scripts,
+# styles), sent with Content-Encoding: br to browsers that accept it (tools/bundle-finish.mjs). Brotli
+# only: gzip copies too would bring the zip near the 100 MiB limit. Staged in a fresh folder.
+[ ! -e "$OUT/xploresuite-web.zip.new" ] || { echo "$OUT/xploresuite-web.zip.new exists from an earlier run; move it away first"; exit 1; }
+WSTAGE="$OUT/web-stage/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+mkdir -p "$WSTAGE"
+unzip -q "$ZIP" -d "$WSTAGE"
+"$NODE_BIN/node" "$ROOT/tools/bundle-finish.mjs" "$WSTAGE" --precompress --codings br --report "$OUT/web-bundle-finish.json"
+(cd "$WSTAGE" && zip -q -9 -r -n .br:.png:.jpg:.woff2:.mp3:.pdf:.xlsx "$OUT/xploresuite-web.zip.new" .)
 "$ROOT/tools/add-notices-to-bundle.sh" "$OUT/xploresuite-web.zip.new"
 mv -f "$OUT/xploresuite-web.zip.new" "$OUT/xploresuite-web.zip"
 
