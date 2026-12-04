@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { describe, it, expect, afterEach } from 'vitest';
 import { snapshotHostTheme, themeSnapshotToCSS, type ThemeSnapshot } from '../plugin-sandbox/host-theme';
 
@@ -43,6 +45,20 @@ describe('host-theme', () => {
       expect(snapshot.dark).toBe(true);
       expect(snapshot.vars['--color-background']).toBe('#0a0a0a');
       expect(snapshot.fontFamily).toBeTruthy();
+    });
+
+    it('carries every theme token the kit Button and Input are styled with', () => {
+      // The plugin kit renders the app's own Button and Input inside the frame, so each
+      // --xs-* token they read has to reach the frame or the control loses its colours.
+      const root = path.resolve(__dirname, '../..');
+      const sources = ['components/ui/button.tsx', 'components/ui/input.tsx', 'components/ui/control-styles.ts']
+        .map((f) => readFileSync(path.join(root, f), 'utf8'))
+        .join('\n');
+      const used = [...new Set(sources.match(/--xs-[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [])];
+      expect(used).toContain('--xs-c-primary');
+      for (const token of used) document.documentElement.style.setProperty(token, '1px');
+      const snapshot = snapshotHostTheme();
+      expect(used.filter((token) => snapshot.vars[token] === undefined)).toEqual([]);
     });
   });
 });
