@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { CheckboxField } from "@/components/ui/checkbox";
 import { Text } from "@/components/ui/text";
+import { Code } from "@/components/ui/code";
 
 /** Something the composer asks about before a message goes out. */
 export type SendWarning =
@@ -54,7 +55,7 @@ export function SendWarningsDialog({ warnings, onBack, onSendAnyway, scheduling 
   const placeholderChips = (matches: string[]) => (
     <ul className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={t("placeholder_warning.found")}>
       {matches.slice(0, 5).map((p) => (
-        <li key={p} className="xs-code max-w-full truncate px-2 py-0.5">{p}</li>
+        <li key={p} className="max-w-full truncate"><Code className="px-2 py-0.5">{p}</Code></li>
       ))}
       {matches.length > 5 && (
         <Text as="li" size="xs" tone="muted">

@@ -4,7 +4,9 @@ import { useState, useRef, useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { AlertTriangle, CheckCircle, Loader2 } from "@/components/icons";
+import { Banner } from "@/components/ui/banner";
+import { Text } from "@/components/ui/text";
+import { Textarea } from "@/components/ui/textarea";
 import { useDiscardChanges } from "@/components/settings/use-discard-changes";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
@@ -110,17 +112,11 @@ export function SieveEditorModal({
           <Button
             variant="outline"
             onClick={handleValidate}
+            loading={isValidating}
             disabled={isValidating || !script.trim()}
             className="me-auto"
           >
-            {isValidating ? (
-              <>
-                <Loader2 className="w-4 h-4 me-2 animate-spin" />
-                {t("validating")}
-              </>
-            ) : (
-              t("validate")
-            )}
+            {isValidating ? t("validating") : t("validate")}
           </Button>
           <Button variant="outline" onClick={() => void requestClose()}>
             {t("cancel")}
@@ -132,26 +128,20 @@ export function SieveEditorModal({
       }
     >
         <div className="pt-4 flex-1 min-h-0 flex flex-col space-y-4">
-          <div className="flex items-start gap-2 p-3 rounded-md bg-warning/10 border border-warning/20 text-sm text-warning">
-            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <p>{t("warning")}</p>
-          </div>
+          <Banner variant="warning" layout="callout">{t("warning")}</Banner>
 
-          <div className="flex-1 min-h-[16rem] h-[50vh] flex border border-border rounded-md overflow-hidden">
+          <div className="flex-1 min-h-[16rem] h-[50vh] flex gap-1 overflow-hidden">
             <div
-              className="w-10 flex-shrink-0 bg-muted border-e border-border py-2 text-end pe-2 select-none overflow-hidden"
+              className="w-10 flex-shrink-0 py-[9px] text-end pe-2 select-none overflow-hidden"
               aria-hidden="true"
             >
               {Array.from({ length: lineCount }, (_, i) => (
-                <div
-                  key={i}
-                  className="text-xs text-muted-foreground leading-[1.5rem]"
-                >
+                <Text as="div" key={i} size="xs" tone="muted" mono numeric className="leading-[1.5rem]">
                   {i + 1}
-                </div>
+                </Text>
               ))}
             </div>
-            <textarea
+            <Textarea
               ref={textareaRef}
               value={script}
               onChange={(e) => {
@@ -159,39 +149,25 @@ export function SieveEditorModal({
                 setValidationResult(null);
               }}
               onKeyDown={handleKeyDown}
-              className="flex-1 bg-background text-foreground font-mono text-sm p-2 resize-none focus:outline-none leading-[1.5rem]"
+              className="xs-text flex-1 h-full py-2 resize-none leading-[1.5rem]"
+              data-mono=""
               spellCheck={false}
               aria-label={t("script_content")}
             />
           </div>
 
           {validationResult && (
-            <div
-              className={`flex items-start gap-2 p-3 rounded-md text-sm ${
-                validationResult.isValid
-                  ? "bg-success/10 border border-success/20 text-success"
-                  : "bg-destructive/10 border border-destructive/20 text-destructive"
-              }`}
-            >
-              {validationResult.isValid ? (
-                <>
-                  <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <p>{t("valid")}</p>
-                </>
-              ) : (
-                <>
-                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">{t("invalid")}</p>
-                    {validationResult.errors?.map((err, i) => (
-                      <p key={i} className="mt-1 font-mono text-xs">
-                        {err}
-                      </p>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            validationResult.isValid ? (
+              <Banner variant="success" layout="callout" role="status">{t("valid")}</Banner>
+            ) : (
+              <Banner variant="danger" layout="callout" role="alert" title={t("invalid")}>
+                {validationResult.errors?.map((err, i) => (
+                  <Text as="p" key={i} size="xs" mono className="mt-1">
+                    {err}
+                  </Text>
+                ))}
+              </Banner>
+            )
           )}
         </div>
 

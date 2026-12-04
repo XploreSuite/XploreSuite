@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Copy, Download } from "@/components/icons";
 import { Banner } from "@/components/ui/banner";
 import { Text } from "@/components/ui/text";
+import { Code } from "@/components/ui/code";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { PaneSpinner } from "@/components/ui/spinner";
@@ -107,13 +108,14 @@ export function ViewSourceDialog({ isOpen, onClose, blobId, client, accountId, o
               {t("source_truncated", { size: formatFileSize(SOURCE_DISPLAY_LIMIT) })}
             </Text>
           )}
-          <pre
+          <Code
+            block
             dir="ltr"
             data-testid="email-source"
-            className="xs-codeblock mt-4"
+            className="mt-4"
           >
             {truncated ? text.slice(0, SOURCE_DISPLAY_LIMIT) : text}
-          </pre>
+          </Code>
         </>
       )}
     </Dialog>

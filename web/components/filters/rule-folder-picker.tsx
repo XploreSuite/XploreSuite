@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "@/components/icons";
 import { ContextMenu } from "@/components/ui/context-menu";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { MoveFolderList, moveMailboxIcon, useMoveMenu } from "@/components/email/move-target-list";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { localizeMailboxName } from "@/lib/mailbox-label";
@@ -55,8 +57,9 @@ export function RuleFolderPicker({ mailboxes, value, missingLabel, onPick, inval
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="field"
         aria-haspopup="menu"
         aria-expanded={menu.contextMenu.isOpen}
         aria-label={t("move_to_folder")}
@@ -67,18 +70,14 @@ export function RuleFolderPicker({ mailboxes, value, missingLabel, onPick, inval
         data-value={value}
         title={label || undefined}
         onClick={(e) => menu.openContextMenuFrom(e.currentTarget, null, "start")}
-        className={cn(
-          "flex items-center gap-2 px-2.5 py-1.5 text-sm text-start rounded-md bg-muted border border-border text-foreground transition-colors duration-150 cursor-pointer hover:border-muted-foreground",
-          invalid && "border-destructive",
-          className,
-        )}
+        className={cn("gap-2 text-start", className)}
       >
-        {label && <Icon className="w-4 h-4 flex-shrink-0 text-muted-foreground" />}
-        <span className={cn("min-w-0 flex-1 truncate", !label && "text-muted-foreground")} dir="auto">
+        {label && <Icon className="xs-ic" data-size="sm" aria-hidden="true" />}
+        <Text tone={label ? undefined : "muted"} truncate className="flex-1" dir="auto">
           {label || t("move_to_folder")}
-        </span>
-        <ChevronDown className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-      </button>
+        </Text>
+        <ChevronDown className="xs-ic" data-size="sm" aria-hidden="true" />
+      </Button>
       <ContextMenu
         ref={menu.menuRef}
         isOpen={menu.contextMenu.isOpen}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useId } from "react";
 import { useTranslations } from "next-intl";
 import { ShieldCheck, Search, Trash2, Plus } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
+import { Text } from "@/components/ui/text";
 import { PaneSpinner, Spinner } from "@/components/ui/spinner";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useContactStore, useTrustedSendersInBook } from "@/stores/contact-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { toast } from "@/stores/toast-store";
 import { UNDO_TOAST_DURATION } from "@/lib/email-action-toast";
-import { cn } from "@/lib/utils";
 import { OrgLockedNote } from "@/components/settings/org-locked-note";
 
 interface TrustedSendersModalProps {
@@ -32,6 +34,7 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
   const tLock = useTranslations("remote_content_lock");
   const tNotifications = useTranslations("notifications");
   const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
 
   const { trustedSenders, addTrustedSender, removeTrustedSender, trustedSendersAddressBook } = useSettingsStore();
   const {
@@ -165,12 +168,13 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
   const addRow = isAdding ? (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <input
+        <Input
           ref={inputRef}
           type="email"
           placeholder={t("add_placeholder")}
           aria-label={t("add_placeholder")}
           aria-invalid={!!emailError}
+          aria-describedby={emailError ? `${errorId}` : undefined}
           value={newEmail}
           onChange={(e) => {
             setNewEmail(e.target.value);
@@ -182,17 +186,14 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
               void handleAddSender();
             }
           }}
-          className={cn(
-            "flex-1 min-w-0 px-3 py-2 text-sm bg-background border rounded-md focus:outline-hidden",
-            emailError ? "border-destructive" : "border-border"
-          )}
+          className="flex-1 min-w-0"
         />
         <Button size="sm" onClick={() => void handleAddSender()} disabled={isSubmitting}>
           {isSubmitting ? <Spinner size="sm" /> : t("add_button")}
         </Button>
       </div>
       {emailError && (
-        <p className="text-xs text-destructive">{emailError}</p>
+        <p id={errorId} className="xs-error">{emailError}</p>
       )}
     </div>
   ) : (
@@ -211,25 +212,20 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
       title={t("modal_title")}
       dirty={isAdding && newEmail.trim() !== ""}
       className="max-h-[60vh]"
-      bodyClassName="px-0 pb-0 mt-4 border-y border-border"
+      bodyClassName="px-0 pb-0 mt-4 border-y"
       footer={readOnly
-        ? <div className="w-full pt-4"><OrgLockedNote /><p className="mt-1 text-xs text-muted-foreground">{tLock("trusted_senders_note")}</p></div>
+        ? <div className="w-full pt-4"><OrgLockedNote /><Text as="p" size="xs" tone="muted" className="mt-1">{tLock("trusted_senders_note")}</Text></div>
         : !isLoading && (!isEmpty || isAdding) ? <div className="w-full pt-4">{addRow}</div> : undefined}
     >
       {/* Search (only when 5+ senders) */}
       {showSearch && (
-        <div className="px-6 py-3 border-b border-border">
-          <div className="relative">
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder={t("search_placeholder")}
-              aria-label={t("search_placeholder")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-9 pe-3 py-2 text-sm bg-muted border border-border rounded-md focus:outline-hidden"
-            />
-          </div>
+        <div className="px-6 py-3 border-b">
+          <SearchField
+            placeholder={t("search_placeholder")}
+            aria-label={t("search_placeholder")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
       )}
 
@@ -253,21 +249,22 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
       ) : filteredSenders.length === 0 ? (
         <EmptyState compact icon={Search} title={t("no_results")} />
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y">
           {filteredSenders.map((email) => (
             <li
               key={email}
-              className="flex items-center gap-3 px-6 py-3 hover:bg-muted/50 transition-colors group"
+              className="flex items-center gap-3 px-6 py-3 group"
             >
               <Avatar email={email} size="sm" />
-              <span className="flex-1 text-sm text-foreground truncate" title={email}>
+              <span className="flex-1 truncate" title={email}>
                 {email}
               </span>
               <IconButton
                 label={`${t("remove")} ${email}`}
                 title={t("remove")}
                 onClick={() => void handleRemoveSender(email)}
-                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                tone="danger"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
               >
                 <Trash2 />
               </IconButton>
