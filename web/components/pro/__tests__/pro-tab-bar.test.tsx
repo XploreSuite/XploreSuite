@@ -170,7 +170,7 @@ describe('ProTabBar (per-pane strip)', () => {
         onClose={() => {}}
       />,
     );
-    expect(container.querySelector('.bg-primary')).not.toBeNull();
+    expect(container.querySelector('[data-focused]')).not.toBeNull();
     rerender(
       <ProTabBar
         paneId="main"
@@ -181,7 +181,7 @@ describe('ProTabBar (per-pane strip)', () => {
         onClose={() => {}}
       />,
     );
-    expect(container.querySelector('.bg-primary')).toBeNull();
+    expect(container.querySelector('[data-focused]')).toBeNull();
   });
 });
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type WheelEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Mail, Calendar, ListTodo, BookUser, HardDrive, Settings, PenSquare, MailOpen, Folder, Search, X, type AppIcon } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { Mail, Calendar, ListTodo, BookUser, HardDrive, Settings, PenSquare, MailOpen, Folder, Search, type AppIcon } from "@/components/icons";
 import { useRestoredTabTitles } from "@/hooks/use-restored-tab-titles";
+import { PaneTab, PaneTabStrip } from "@/components/ui/pane-tabs";
 import { useProTabStore, type ProTab, type ProTabKind, type ProPaneId } from "@/stores/pro-tab-store";
 import { EMAIL_SOURCES_DRAG_MIME, parseEmailSourcesPayload, type EmailDragSource } from "@/lib/email-drag-payload";
 import {
@@ -254,16 +254,11 @@ export function ProTabBar({
   };
 
   return (
-    <div
+    <PaneTabStrip
       ref={stripRef}
       onWheel={handleStripWheel}
-      className={cn(
-        "relative flex items-stretch h-9 bg-secondary px-1 overflow-x-auto scroll-hidden flex-shrink-0",
-        isPayloadDragOver && "bg-primary/10",
-        className,
-      )}
-      style={{ borderBottom: '1px solid var(--color-border)' }}
-      role="tablist"
+      dropOver={isPayloadDragOver}
+      className={className}
       data-pane-strip={paneId}
       data-window-top-row
       onDragLeave={handleStripDragLeave}
@@ -271,16 +266,18 @@ export function ProTabBar({
       {tabs.map((tab, index) => {
         const Icon = TAB_ICONS[tab.kind];
         const isActive = tab.id === activeTabId;
-        const isFocusedActive = isActive && isFocused;
         const label = tab.title ?? tSidebar(tab.labelKey);
-        const showBefore = dropIndicator?.targetId === tab.id && dropIndicator.edge === "before";
-        const showAfter = dropIndicator?.targetId === tab.id && dropIndicator.edge === "after";
+        const drop = dropIndicator?.targetId === tab.id ? dropIndicator.edge : null;
         return (
-          <div
+          <PaneTab
             key={tab.id}
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={isActive ? 0 : -1}
+            label={label}
+            icon={<Icon className="xs-ic" aria-hidden="true" />}
+            selected={isActive}
+            focused={isFocused}
+            drop={drop}
+            onClose={tab.closeable ? () => onClose(tab.id) : undefined}
+            closeLabel={tSidebar("close")}
             aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
             onKeyDown={(e) => handleTabKeyDown(e, tab, index)}
             data-tab-id={tab.id}
@@ -297,72 +294,7 @@ export function ProTabBar({
             onDragOver={(e) => handleTabDragOver(e, tab)}
             onDrop={(e) => handleTabDrop(e, tab)}
             onDragEnd={handleDragEnd}
-            className={cn(
-              "group relative flex items-center gap-1.5 px-3 h-9 text-sm cursor-pointer select-none transition-colors",
-              "min-w-24 flex-1 basis-0 max-w-[200px]",
-              "border-e border-border first:border-s",
-              isActive
-                ? "bg-background text-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              isFocusedActive && "font-medium",
-            )}
-            style={
-              isActive
-                ? { borderRightColor: 'var(--color-border)', borderLeftColor: 'var(--color-border)' }
-                : undefined
-            }
-          >
-            <Icon className={cn("w-4 h-4 flex-shrink-0", isFocusedActive && "text-primary")} />
-            <span className="truncate flex-1 min-w-0" title={label}>{label}</span>
-
-            {tab.closeable && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClose(tab.id);
-                }}
-                className={cn(
-                  "ms-1 items-center justify-center w-4 h-4 rounded-sm transition-colors flex-shrink-0",
-                  "text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground",
-                  // Takes no room until wanted: in a full strip the label needs it.
-                  isActive ? "flex" : "hidden group-hover:flex",
-                )}
-                aria-label={tSidebar("close")}
-                tabIndex={isActive ? 0 : -1}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-
-            {isActive && (
-              <span
-                className="absolute left-0 right-0 -bottom-px h-px bg-background"
-                aria-hidden="true"
-              />
-            )}
-            {/* Focused pane affordance: the active tab of the focused pane
-                carries an accent top edge, so it's always visible which side
-                of a split the next click/open will affect. */}
-            {isFocusedActive && (
-              <span
-                className="absolute left-0 right-0 top-0 h-0.5 bg-primary"
-                aria-hidden="true"
-              />
-            )}
-
-            {showBefore && (
-              <span
-                className="pointer-events-none absolute top-1 bottom-1 start-0 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 bg-primary rounded-full"
-                aria-hidden="true"
-              />
-            )}
-            {showAfter && (
-              <span
-                className="pointer-events-none absolute top-1 bottom-1 end-0 w-0.5 translate-x-1/2 rtl:-translate-x-1/2 bg-primary rounded-full"
-                aria-hidden="true"
-              />
-            )}
-          </div>
+          />
         );
       })}
 
@@ -373,6 +305,6 @@ export function ProTabBar({
         onDrop={handleStripEndDrop}
         aria-hidden="true"
       />
-    </div>
+    </PaneTabStrip>
   );
 }
