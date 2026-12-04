@@ -205,7 +205,7 @@ export function ThreadEmailItem({
           <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <span className={cn(LIST_COLUMN_CLASS.from, 'flex items-center gap-2 ps-9')}>
-                <span className="xs-row-from min-w-0">
+                <span className="xs-row-from min-w-0 truncate">
                   {senderName}
                 </span>
               </span>
@@ -213,7 +213,7 @@ export function ThreadEmailItem({
                 {showTagChips && tagIds.length > 0 && (
                   <span className={ROW_TAG_GROUP_CLASS}>
                     {tagIds.map((id) => (
-                      <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
+                      <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} />
                     ))}
                   </span>
                 )}
@@ -283,7 +283,7 @@ export function ThreadEmailItem({
         <div className="flex-1 min-w-0">
           {/* Single line: Sender, indicators, preview, date */}
           <div className="flex items-center gap-2">
-            <span className="xs-row-from flex-1 min-w-0 max-w-[150px]">
+            <span className="xs-row-from flex-1 min-w-0 max-w-[150px] truncate">
               {senderName}
             </span>
 
@@ -294,7 +294,7 @@ export function ThreadEmailItem({
             {showTagChips && tagIds.length > 0 && (
               <span className={ROW_TAG_GROUP_CLASS}>
                 {tagIds.map((id) => (
-                  <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
+                  <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} />
                 ))}
               </span>
             )}
