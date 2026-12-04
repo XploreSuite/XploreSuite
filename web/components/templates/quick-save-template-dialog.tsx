@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
 import { validateTemplateName } from '@/lib/template-utils';
 
 interface QuickSaveTemplateDialogProps {
@@ -63,7 +64,7 @@ export function QuickSaveTemplateDialog({ defaultName, onSave, onEditDetails, on
       }
     >
       <div className="mt-4">
-        <label htmlFor={fieldId} className="text-sm font-medium text-foreground">{tSend('template_name')}</label>
+        <Label htmlFor={fieldId}>{tSend('template_name')}</Label>
         <Input
           id={fieldId}
           value={name}
@@ -71,15 +72,15 @@ export function QuickSaveTemplateDialog({ defaultName, onSave, onEditDetails, on
             setName(e.target.value);
             if (error) setError(null);
           }}
-          className={cn('mt-1', error && 'border-destructive')}
+          className="mt-1"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${fieldId}-error` : undefined}
           autoFocus
         />
         {error && (
-          <p id={`${fieldId}-error`} className="text-xs text-destructive mt-1">
+          <Text as="p" id={`${fieldId}-error`} size="xs" tone="bad" className="mt-1">
             {tSettings(`validation.${error}`)}
-          </p>
+          </Text>
         )}
       </div>
     </Dialog>

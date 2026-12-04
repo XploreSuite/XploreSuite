@@ -8,10 +8,12 @@ export function TemplateBodyPreview({ template }: { template: Pick<EmailTemplate
   if (template.isHTML) {
     return (
       <div
-        className="max-h-60 overflow-auto text-sm break-words text-foreground"
+        className="xs-text max-h-60 overflow-auto break-words"
+        data-size="sm"
+        data-tone="default"
         dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(template.body || '') }}
       />
     );
   }
-  return <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground">{template.body}</pre>;
+  return <pre className="xs-text max-h-60 overflow-auto whitespace-pre-wrap break-words" data-size="sm" data-tone="default">{template.body}</pre>;
 }

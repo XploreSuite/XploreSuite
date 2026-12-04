@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
 import { useDiscardChanges } from '@/components/settings/use-discard-changes';
 import { substitutePlaceholders, isBuiltInPlaceholder, getPlaceholderDefaults } from '@/lib/template-utils';
 import { sanitizeEmailHtml } from '@/lib/email-sanitization';
@@ -77,12 +80,12 @@ export function PlaceholderFillModal({
         <div className="space-y-4 pt-4">
           {placeholders.map((p) => (
             <div key={p}>
-              <label htmlFor={`placeholder-${p}`} className="text-sm font-medium text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-primary">{`{{${p}}}`}</span>
+              <Label htmlFor={`placeholder-${p}`} className="flex items-center gap-2">
+                <code className="xs-text xs-text-mono" data-size="xs" data-tone="primary">{`{{${p}}}`}</code>
                 {isBuiltInPlaceholder(p) && (
-                  <span className="text-xs text-muted-foreground">{t(`placeholders.${p}`)}</span>
+                  <Text size="xs" tone="muted" weight="regular">{t(`placeholders.${p}`)}</Text>
                 )}
-              </label>
+              </Label>
               <Input
                 id={`placeholder-${p}`}
                 value={values[p]}
@@ -97,12 +100,12 @@ export function PlaceholderFillModal({
           ))}
 
           {preview && (
-            <div className="pt-4 border-t border-border">
-              <p className="text-xs font-medium text-muted-foreground mb-2">{t('preview')}</p>
-              <div className="text-sm text-foreground whitespace-pre-wrap p-3 rounded-md bg-muted/50 border border-border max-h-32 overflow-y-auto">
+            <div className="pt-4 border-t">
+              <Text as="p" size="xs" tone="muted" weight="medium" className="mb-2">{t('preview')}</Text>
+              <Card className="xs-text whitespace-pre-wrap p-3 max-h-32 overflow-y-auto" data-size="sm" data-tone="default">
                 {/* The body may come from an imported file or a synced blob; it is markup in the app document here. */}
                 {template.isHTML ? <div dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(preview) }}></div> : preview}
-              </div>
+              </Card>
             </div>
           )}
         </div>
