@@ -17,7 +17,7 @@
   border-radius: var(--xs-r-btn);
   background: transparent;
   color: var(--xs-c-text);
-  font: inherit; font-weight: var(--xs-btn-weight); line-height: 1.2;
+  font: inherit; font-size: var(--xs-fs); font-weight: var(--xs-btn-weight); line-height: 1.2;
   white-space: nowrap; text-decoration: none;
   cursor: pointer; user-select: none;
   -webkit-tap-highlight-color: transparent;
