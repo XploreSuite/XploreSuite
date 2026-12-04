@@ -213,7 +213,7 @@ th[data-numeric] .xs-th-sort { flex-direction: row-reverse; }
 .xs-skel-line {
   display: block; height: 12px; width: 100%; border-radius: var(--xs-r-badge);
   background: linear-gradient(90deg, var(--xs-c-skel) 0%, var(--xs-c-skel-hi) 50%, var(--xs-c-skel) 100%) 0 0 / 200% 100%;
-  animation: xs-shimmer 1.2s linear infinite;
+  animation: xs-shimmer var(--xs-loop-sweep) linear infinite;
 }
 .xs-skel-line[data-shape="title"] { height: 22px; width: 70%; }
 .xs-skel-line[data-shape="avatar"] { width: 32px; height: 32px; border-radius: 50%; flex: none; }
@@ -237,7 +237,7 @@ th[data-numeric] .xs-th-sort { flex-direction: row-reverse; }
   background: var(--xs-c-primary);
   transition: width var(--xs-dur-slow) var(--xs-ease-standard);
 }
-.xs-progress[data-indeterminate] .xs-progress-bar { width: 40%; animation: xs-progress-indeterminate 1.4s var(--xs-ease-standard) infinite; }
+.xs-progress[data-indeterminate] .xs-progress-bar { width: 40%; animation: xs-progress-indeterminate var(--xs-loop-sweep) var(--xs-ease-standard) infinite; }
 .xs-progress:is([data-tone="ok"]) .xs-progress-bar { background: var(--xs-c-ok-fg); }
 .xs-progress:is([data-tone="warn"]) .xs-progress-bar { background: var(--xs-c-warn-fg); }
 .xs-progress:is([data-tone="bad"]) .xs-progress-bar { background: var(--xs-c-bad-fg); }
@@ -256,7 +256,7 @@ th[data-numeric] .xs-th-sort { flex-direction: row-reverse; }
 .xs-ring-wrap > .xs-ring-text { position: absolute; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* the spinner: a track and a quarter arc in the surrounding colour */
-.xs-spinner { flex: none; animation: xs-spin 800ms linear infinite; }
+.xs-spinner { flex: none; animation: xs-spin var(--xs-loop-spin) linear infinite; }
 .xs-spinner > .xs-spinner-track { stroke: currentColor; opacity: .2; }
 .xs-spinner > .xs-spinner-arc { stroke: currentColor; stroke-linecap: round; }
 .xs-pane-spinner { display: flex; flex: 1; align-items: center; justify-content: center; height: 100%; padding: calc(var(--xs-pad) * 2); }

@@ -59,7 +59,7 @@
 .xs-btn[data-variant="danger-ghost"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
 
 .xs-btn[data-variant="link"] {
-  min-height: 0; padding: 0; border: 0; border-radius: 2px;
+  min-height: 0; padding: 0; border: 0; border-radius: var(--xs-ui-mark-r);
   color: var(--xs-c-link); font-weight: inherit;
   text-decoration: underline; text-underline-offset: 3px;
 }
@@ -116,7 +116,7 @@
 .xs-btn[data-loading] > .xs-btn-spinner {
   width: 14px; height: 14px; border-radius: 50%; flex: none;
   border: 2px solid currentColor; border-inline-end-color: transparent;
-  animation: xs-spin 700ms linear infinite;
+  animation: xs-spin var(--xs-loop-spin) linear infinite;
 }
 
 /* the chevron of a menu button turns when its menu is open */

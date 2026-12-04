@@ -120,7 +120,7 @@
 .xs-fx-i { flex: none; font-style: italic; font-weight: 600; color: var(--xs-c-muted); user-select: none; }
 .xs-fx-val {
   flex: 1; min-width: 0; height: auto; padding: 1px 2px;
-  border: 0; border-radius: 2px; background: transparent; color: var(--xs-c-text);
+  border: 0; border-radius: var(--xs-ui-mark-r); background: transparent; color: var(--xs-c-text);
   font-family: var(--xs-font-mono); font-size: 12.5px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   outline: 0;
@@ -190,7 +190,7 @@
 }
 /* a sheet's own colour (set by the workbook), as a strip at the bottom */
 .xs-sheettab[data-colour]::after {
-  content: ""; position: absolute; inset-inline: 8px; bottom: 3px; height: 3px; border-radius: 2px;
+  content: ""; position: absolute; inset-inline: 8px; bottom: 3px; height: 3px; border-radius: var(--xs-ui-mark-r);
   background: var(--xs-sheettab-c);
 }
 .xs-sheettab[data-hidden-sheet] { font-style: italic; }
@@ -208,5 +208,5 @@
 /* ---------------------------------------------------------------- the office editor host page (office/www) */
 /* The loading screen around the WASM canvas: the theme's ground and progress colours. */
 .xs-office-status { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font: 14px/1.4 var(--xs-font-ui); color: var(--xs-c-muted); background: var(--xs-c-bg); }
-.xs-office-progress { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: var(--xs-c-ctrl-soft); overflow: hidden; }
+.xs-office-progress { width: min(320px, 70vw); height: 4px; border-radius: var(--xs-ui-mark-r); background: var(--xs-c-ctrl-soft); overflow: hidden; }
 .xs-office-progress > div { height: 100%; background: var(--xs-c-primary); }

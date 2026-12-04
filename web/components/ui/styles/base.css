@@ -35,7 +35,7 @@
 .xs-num { font-variant-numeric: tabular-nums; }
 .xs-prose { line-height: var(--xs-ui-prose-lh); max-width: 66ch; }
 .xs-prose p { margin: 0 0 calc(var(--xs-pad) - 2px); }
-.xs-link { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; border-radius: 2px; }
+.xs-link { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--xs-ui-mark-r); }
 .xs-link:hover { text-decoration-thickness: 2px; }
 .xs-link:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 

@@ -104,7 +104,7 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-search > .xs-input::-webkit-search-cancel-button { display: none; }
 .xs-search > .xs-ic { position: absolute; inset-inline-start: 10px; color: var(--xs-c-muted); pointer-events: none; }
 .xs-search > .xs-icon-btn { position: absolute; inset-inline-end: 3px; width: 28px; height: 28px; color: var(--xs-c-muted); }
-.xs-search > kbd { position: absolute; inset-inline-end: 8px; font: 600 11px/1 var(--xs-font-ui); color: var(--xs-c-muted); border: 1px solid var(--xs-c-ctrl-soft); border-radius: 4px; padding: 3px 5px; pointer-events: none; }
+.xs-search > kbd { position: absolute; inset-inline-end: 8px; font: 600 11px/1 var(--xs-font-ui); color: var(--xs-c-muted); border: 1px solid var(--xs-c-ctrl-soft); border-radius: var(--xs-r-check); padding: 3px 5px; pointer-events: none; }
 
 /* Checkbox and Radio: the mock's .chk, a styled native input (keyboard and forms for free) */
 .xs-check { display: inline-flex; align-items: flex-start; gap: 10px; cursor: pointer; min-height: 24px; color: var(--xs-c-text); }
@@ -435,11 +435,11 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 }
 .xs-otp:hover > .xs-otp-box { border-color: var(--xs-c-text); }
 .xs-otp-box[data-active] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
-.xs-otp-box[data-active]:empty::after { content: ""; width: 1.5px; height: 20px; background: var(--xs-c-text); animation: xs-caret 1s steps(1) infinite; }
+.xs-otp-box[data-active]:empty::after { content: ""; width: 1.5px; height: 20px; background: var(--xs-c-text); animation: xs-caret var(--xs-loop-caret) steps(1) infinite; }
 @keyframes xs-caret { 50% { opacity: 0; } }
 .xs-otp[data-invalid] > .xs-otp-box { border-color: var(--xs-c-bad-fg); }
 .xs-otp[data-disabled] > .xs-otp-box { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); }
-.xs-otp-sep { align-self: center; color: var(--xs-c-muted); width: 8px; height: 2px; background: currentColor; border-radius: 1px; }
+.xs-otp-sep { align-self: center; color: var(--xs-c-muted); width: 8px; height: 2px; background: currentColor; border-radius: var(--xs-ui-mark-r); }
 
 /* FileDrop extras: the zone is a button; the list rows carry a remove button */
 button.xs-filedrop { width: 100%; font: inherit; }

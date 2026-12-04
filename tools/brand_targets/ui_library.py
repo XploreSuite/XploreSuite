@@ -49,6 +49,9 @@ def css(ctx):
         " * --xs-ui-<key>: the component library's per-theme structural values. .xs-scope[data-xs-theme]",
         " * [data-xs-mode]: a whole theme on one element (matrix view, theme picker previews). */",
     ]
+    loops = ctx.tokens.get("motion", {}).get("loops", {})
+    out.append("/* endless indicator loops, the same in every theme (brand.json motion.loops) */")
+    out.append(_block(":root", {f"--xs-loop-{k}": f"{v}ms" for k, v in loops.items() if not k.startswith("$")}))
     for t in th.list:
         tid = t["id"]
         comp = {f"--xs-ui-{k}": v for k, v in t.get("components", {}).items()}

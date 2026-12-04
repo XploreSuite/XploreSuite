@@ -20,7 +20,7 @@
 .xs-gal-cells { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .xs-gal[data-view="matrix"] .xs-gal-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1700px) { .xs-gal[data-view="matrix"] .xs-gal-section:not([data-wide]) .xs-gal-cells { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.xs-gal-cell { border: 1px solid var(--xs-c-frame); border-radius: 10px; overflow: hidden; min-width: 0; }
+.xs-gal-cell { border: 1px solid var(--xs-c-frame); border-radius: var(--xs-r-frame); overflow: hidden; min-width: 0; }
 .xs-gal-cell > .xs-gal-cell-label { display: flex; justify-content: space-between; gap: 8px; padding: 4px 10px; font: 600 11px/1.6 var(--xs-font-ui); color: var(--xs-c-muted); background: var(--xs-c-surface2); border-bottom: 1px solid var(--xs-c-border); }
 .xs-gal-cell > .xs-scope { padding: 16px; }
 .xs-gal-specimens { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: flex-start; }

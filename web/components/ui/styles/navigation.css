@@ -214,7 +214,7 @@ a.xs-crumb-link:hover, button.xs-crumb-link:hover { background: var(--xs-c-hover
 .xs-stepper[data-orientation="horizontal"] > .xs-step:last-child { flex: 0 1 auto; }
 /* the connector to the next step */
 .xs-stepper[data-orientation="horizontal"] > .xs-step:not(:last-child)::after {
-  content: ""; flex: 1 1 24px; min-width: 16px; height: 2px; border-radius: 2px;
+  content: ""; flex: 1 1 24px; min-width: 16px; height: 2px; border-radius: var(--xs-ui-mark-r);
   background: var(--xs-c-ctrl-soft);
   transition: background-color var(--xs-dur-slow) var(--xs-ease-standard);
 }
@@ -222,7 +222,7 @@ a.xs-crumb-link:hover, button.xs-crumb-link:hover { background: var(--xs-c-hover
 .xs-stepper[data-orientation="vertical"] > .xs-step { align-items: flex-start; padding-block-end: 20px; }
 .xs-stepper[data-orientation="vertical"] > .xs-step:last-child { padding-block-end: 0; }
 .xs-stepper[data-orientation="vertical"] > .xs-step:not(:last-child)::after {
-  content: ""; position: absolute; inset-inline-start: 13px; top: 32px; bottom: 4px; width: 2px; border-radius: 2px;
+  content: ""; position: absolute; inset-inline-start: 13px; top: 32px; bottom: 4px; width: 2px; border-radius: var(--xs-ui-mark-r);
   background: var(--xs-c-ctrl-soft);
   transition: background-color var(--xs-dur-slow) var(--xs-ease-standard);
 }
