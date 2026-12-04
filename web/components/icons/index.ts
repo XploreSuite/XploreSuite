@@ -128,6 +128,10 @@ export {
   IconFilePlus as FilePlus,
   IconFileSpreadsheet as FileSpreadsheet,
   IconFileText as FileText,
+  // XploreSuite office toolbars: number formats and AutoSum.
+  IconCurrencyRupee as IndianRupee,
+  IconPercentage as Percent,
+  IconSum as Sigma,
   IconVideo as FileVideo,
   IconFilter as Filter,
   IconFish as Fish,
