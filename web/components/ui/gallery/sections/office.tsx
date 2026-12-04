@@ -30,11 +30,12 @@ const ic = { className: "xs-ic", "aria-hidden": true } as const;
 /** The UI font of the theme scope this demo renders in (the mock's font dropdown shows it). */
 function useScopeFont(ref: React.RefObject<HTMLElement | null>): string {
   const [font, setFont] = React.useState("Inter");
+  // Every render: the gallery reads its URL after mount and re-themes the scope without remounting.
   React.useLayoutEffect(() => {
     const id = ref.current?.closest("[data-xs-theme]")?.getAttribute("data-xs-theme");
     const info = XS_THEMES.find((t) => t.id === id);
-    if (info) setFont(info.fonts.ui);
-  }, [ref]);
+    if (info && info.fonts.ui !== font) setFont(info.fonts.ui);
+  });
   return font;
 }
 
