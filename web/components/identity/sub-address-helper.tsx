@@ -4,7 +4,10 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { popoverShift } from '@/lib/popover-shift';
 import { useTranslations } from 'next-intl';
 import { Plus, Tag, X } from '@/components/icons';
-import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
+import { PopoverPanel } from '@/components/ui/popover';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useIdentityStore } from '@/stores/identity-store';
@@ -39,6 +42,7 @@ export function SubAddressHelper({
   hideTrigger = false,
 }: SubAddressHelperProps) {
   const t = useTranslations('identities.sub_address');
+  const tCommon = useTranslations('common');
   const [ownOpen, setOwnOpen] = useState(false);
   const isOpen = open ?? ownOpen;
   const setIsOpen = (next: boolean) => {
@@ -160,9 +164,9 @@ export function SubAddressHelper({
 
       {/* Popover */}
       {isOpen && (
-        <div
+        <PopoverPanel
           ref={popoverRef}
-          role="dialog"
+          data-state="open"
           aria-label={t('popover_title')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -170,23 +174,16 @@ export function SubAddressHelper({
               setIsOpen(false);
             }
           }}
-          className={cn(
-            'absolute top-full end-0 mt-1 z-50',
-            'bg-background border border-border rounded-lg shadow-lg',
-            'w-80 max-w-[calc(100vw-1rem)] p-4 animate-in fade-in zoom-in-95 duration-150'
-          )}
+          className="absolute top-full end-0 mt-1 z-50 w-80 max-w-[calc(100vw-1rem)] p-4"
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-foreground">
+            <Text as="h3" size="sm" weight="semibold" tone="default">
               {t('popover_title')}
-            </h3>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            </Text>
+            <IconButton label={tCommon('close')} tone="muted" onClick={() => setIsOpen(false)}>
+              <X className="xs-ic" aria-hidden />
+            </IconButton>
           </div>
 
           {/* Tag Input */}
@@ -196,7 +193,7 @@ export function SubAddressHelper({
               value={tag}
               onChange={(e) => handleTagChange(e.target.value)}
               placeholder={t('tag_input_placeholder')}
-              className={cn(error && 'border-destructive')}
+              aria-invalid={error ? true : undefined}
               autoFocus
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && tag && !error) {
@@ -206,35 +203,37 @@ export function SubAddressHelper({
               }}
             />
             {error && (
-              <p className="text-xs text-destructive mt-1">{error}</p>
+              <Text as="p" size="xs" tone="bad" className="mt-1">{error}</Text>
             )}
           </div>
 
           {/* Preview */}
-          <div className="mb-3 p-2 bg-muted rounded text-sm">
-            <div className="text-xs text-muted-foreground mb-1">
+          <Card ground="sunken" className="xs-text mb-3 p-2" data-size="sm">
+            <Text as="div" size="xs" tone="muted" className="mb-1">
               {t('preview_label')}
-            </div>
-            <div className="font-mono text-foreground break-all">
+            </Text>
+            <Text as="div" tone="default" className="xs-text-mono break-all">
               {preview}
-            </div>
-          </div>
+            </Text>
+          </Card>
 
           {/* Recent Tags */}
           {subAddress.recentTags.length > 0 && (
             <div className="mb-3">
-              <div className="text-xs text-muted-foreground mb-2">
+              <Text as="div" size="xs" tone="muted" className="mb-2">
                 {t('recent_tags')}
-              </div>
+              </Text>
               <div className="flex flex-wrap gap-1">
                 {subAddress.recentTags.slice(0, 5).map((recentTag) => (
-                  <button
+                  <Button
                     key={recentTag}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleSelectTag(recentTag)}
-                    className="px-2 py-1 text-xs rounded bg-secondary hover:bg-accent text-foreground transition-colors"
                   >
                     {recentTag}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -243,27 +242,29 @@ export function SubAddressHelper({
           {/* Suggested Tags */}
           {suggestions.length > 0 && (
             <div className="mb-3">
-              <div className="text-xs text-muted-foreground mb-2">
+              <Text as="div" size="xs" tone="muted" className="mb-2">
                 {t('suggested_tags')}
-              </div>
+              </Text>
               <div className="flex flex-wrap gap-1">
                 {suggestions.map((suggestion) => (
-                  <button
+                  <Button
                     key={suggestion}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => handleSelectTag(suggestion)}
-                    className="px-2 py-1 text-xs rounded bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
                   >
                     {suggestion}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
           )}
 
           {/* Help Text */}
-          <div className="mb-3 text-xs text-muted-foreground">
+          <Text as="div" size="xs" tone="muted" className="mb-3">
             {t('help_text', { delimiter: subAddressDelimiter })}
-          </div>
+          </Text>
 
           {/* Use Address Button */}
           <Button
@@ -274,7 +275,7 @@ export function SubAddressHelper({
           >
             {t('use_address')}
           </Button>
-        </div>
+        </PopoverPanel>
       )}
     </div>
   );
