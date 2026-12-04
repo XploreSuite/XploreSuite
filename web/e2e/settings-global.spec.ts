@@ -145,8 +145,9 @@ test.describe("one theme preference", () => {
     await doc.emulateMedia({ colorScheme: "light" });
     await doc.goto("/webmail/en/files?office=docs");
     await expect(sharedBar(doc)).toBeVisible({ timeout: 30_000 });
-    const docLoads: string[] = [];
-    doc.on("framenavigated", (frame) => { if (frame === doc.mainFrame()) docLoads.push(frame.url()); });
+    // A marker on the document's window survives everything but a reload. (Not "framenavigated":
+    // Playwright fires it for same-document history changes too, which the Files page makes.)
+    await doc.evaluate(() => { (window as unknown as { __xsNoReload?: boolean }).__xsNoReload = true; });
 
     await page.goto("/webmail/en/settings/appearance");
     const picker = page.getByTestId("xs-theme-picker");
@@ -160,7 +161,7 @@ test.describe("one theme preference", () => {
 
     await picker.getByRole("radio", { name: /Calm Indigo/ }).click();
     await expect(doc.locator("html")).toHaveAttribute("data-xs-theme", "calm-indigo");
-    expect(docLoads, "the document tab was not reloaded").toEqual([]);
+    expect(await doc.evaluate(() => (window as unknown as { __xsNoReload?: boolean }).__xsNoReload), "the document tab was not reloaded").toBe(true);
     await restoreTheme(doc);
     await doc.close();
   });
