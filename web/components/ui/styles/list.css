@@ -1,2 +1,128 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * XploreSuite component library: list rows of the real mail list (ListRow parts: flags, checkbox, swipe, hover actions). See base.css for the conventions. */
+/*
+ * The real message list's rows: ListRow layout="free" rowRole="row" inside the list's treegrid
+ * (components/email/thread-list-item.tsx). The row keeps ListRow's look (fill, hover, selection mark,
+ * focus ring, unread weight, press); these are the parts a full mail row adds:
+ *   <div class="xs-row" role="row" data-layout="free" [data-unread="true|false"] [data-checked] [data-read-fill]>
+ *     <span class="xs-row-dot" data-place="avatar|line">            unread dot beside the avatar / on the line
+ *     <span class="xs-row-swatch" style="--xs-swatch: <account colour>">
+ *     <div class="xs-row-swipe" data-action="archive|delete|markRead|star|spam" [data-commit]>
+ *     <div class="xs-row-slide" [data-moving]>                     the part that follows a swipe
+ *     <div class="xs-row-actions">                                  hover actions on the row's own fill
+ *     <span class="xs-row-mark">!</span>                            high importance
+ *     <span class="xs-row-folder"> / Badge                          the source folder chip
+ *     <div class="xs-row-children">                                 an unfolded conversation's messages
+ */
+.xs-row[role="row"] { margin: 0; padding: 0; overflow: hidden; }
+/* rows that state "read" in data (data-unread="false") read as read */
+.xs-row[data-unread="false"] .xs-row-from { font-weight: 500; }
+.xs-row[data-unread="false"] .xs-row-subj { font-weight: 400; }
+.xs-row[data-unread="false"] .xs-row-dot { transform: scale(0); }
+.xs-row[data-unread="true"] .xs-row-time { color: var(--xs-c-text); font-weight: 600; }
+/* ticked for a batch action: the selection fill and a halo inside the edge */
+.xs-row[data-checked] { background: var(--xs-c-sel); box-shadow: inset 0 0 0 2px var(--xs-c-focus-halo), var(--xs-ui-sel-mark); }
+.xs-row[data-checked]:hover { background: var(--xs-c-sel); }
+/* the one-line Gmail-like layout: read rows sit on the sunken ground, unread on the surface */
+.xs-row[data-read-fill]:not([data-unread="true"], [data-checked], [aria-current="true"], [aria-selected="true"]) { background: var(--xs-c-surface2); }
+.xs-row[data-read-fill]:not([data-unread="true"], [data-checked], [aria-current="true"], [aria-selected="true"]):hover { background: var(--xs-c-hover); }
+
+/* a row tinted by its tag or account (data-tinted + the palette's tint class, a user-chosen colour)
+ * keeps the tint, also when open or ticked (the selection mark and the tick halo still show) */
+.xs-row[data-tinted], .xs-row[data-tinted]:is(:hover, [data-checked], [aria-current="true"], [aria-selected="true"]) { background: revert-layer; }
+
+/* the floating hover actions: a small raised bar */
+.xs-row-actions-float { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); box-shadow: var(--xs-shadow-pop); background: var(--xs-c-surface); }
+
+.xs-row-dot[data-place] { position: absolute; display: block; translate: 0 -50%; }
+.xs-row-dot[data-place="avatar"] { inset-inline-start: -10px; top: 50%; }
+.xs-row-dot[data-place="line"] { inset-inline-start: 2px; top: calc(var(--density-item-py, var(--xs-row-py)) + 10px); }
+
+.xs-row-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--xs-swatch, var(--xs-c-ctrl)); }
+
+.xs-row-swipe {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; padding-inline: 20px;
+  color: var(--xs-c-on-primary); background: var(--xs-c-primary);
+}
+.xs-row-swipe[data-action="archive"] { background: var(--xs-c-ok-fg); color: var(--xs-c-surface); }
+.xs-row-swipe[data-action="delete"] { background: var(--xs-c-bad-fg); color: var(--xs-c-surface); }
+.xs-row-swipe[data-action="markRead"] { background: var(--xs-c-link); color: var(--xs-c-surface); }
+.xs-row-swipe:is([data-action="star"], [data-action="spam"]) { background: var(--xs-c-warn-fg); color: var(--xs-c-surface); }
+.xs-row-swipe .xs-ic { width: 20px; height: 20px; scale: 0.9; opacity: 0.8; transition: scale var(--xs-dur-fast) var(--xs-ease-standard), opacity var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-row-swipe[data-commit] .xs-ic { scale: 1.1; opacity: 1; }
+.xs-row-slide { position: relative; z-index: 1; background: inherit; transition: transform var(--xs-dur-base) var(--xs-ease-exit); }
+.xs-row-slide[data-moving] { transition: none; }
+
+/* the hover actions sit over the row's end on the row's own fill */
+.xs-row-actions { background: var(--xs-c-hover); }
+.xs-row:is([aria-current="true"], [aria-selected="true"], [data-checked]) .xs-row-actions { background: var(--xs-c-sel); }
+.xs-row-actions[data-tinted] { background: revert-layer; }
+
+.xs-row-mark { display: inline-block; width: 8px; text-align: center; font-weight: 700; line-height: 1; color: var(--xs-c-bad-fg); }
+
+/* an unfolded conversation's messages, on the sunken ground, sliding open */
+.xs-row-children { background: var(--xs-c-surface2); animation: xs-view-in var(--xs-dur-base) var(--xs-ease-enter) both; }
+.xs-row-children-status { display: flex; align-items: center; justify-content: center; gap: 8px; padding-block: 16px; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); }
+
+/* the expand toggle on a conversation's avatar: a small round button on the surface */
+.xs-row-expand {
+  display: inline-grid; place-items: center; padding: 2px;
+  border: 1px solid var(--xs-c-border); border-radius: 50%;
+  background: var(--xs-c-surface); color: var(--xs-c-muted); cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard), scale var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-row-expand[data-bare] { border-color: transparent; background: transparent; border-radius: var(--xs-r-badge); padding: 5px; }
+.xs-row-expand:hover { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-row-expand:active { scale: var(--xs-press-scale); }
+.xs-row-expand:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-row-expand .xs-ic { width: 12px; height: 12px; }
+.xs-row-expand[data-bare] .xs-ic { width: 14px; height: 14px; }
+
+/* the row's action button for pointers that cannot hover (a bordered icon button on the surface) */
+.xs-row-more { background: var(--xs-c-surface); box-shadow: inset 0 0 0 1px var(--xs-c-border); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-row-slide, .xs-row-swipe .xs-ic, .xs-row-expand { transition: none; }
+  .xs-row-children { animation: none; }
+}
+
+/*
+ * The message list pane around the rows (components/email/email-list.tsx):
+ *   <div class="xs-list-pane">                     the scrolling pane (surface, its own ring inside)
+ *     <div class="xs-list-busy"><span class="xs-list-busy-pill">   the "Loading" veil over old rows
+ *     <div class="xs-list-grid" [data-dim]>         the treegrid; dimmed while a new folder loads
+ *     <p class="xs-list-note">                       a one-line note in the list ("No unread mail")
+ *     <div class="xs-list-foot" [data-end]>          loading more / the end of the list
+ *     <nav class="xs-list-pager">                    the paged list's previous / next
+ *   <div class="xs-selbar-wrap" [data-open]> <div class="xs-selbar" [data-sub]>   the batch bar
+ */
+.xs-list-pane { background: var(--xs-c-surface); outline: none; }
+.xs-list-pane:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-list-busy { background: color-mix(in srgb, var(--xs-c-surface) 50%, transparent); animation: xs-fade-in var(--xs-dur-fast) var(--xs-ease-enter) both; }
+.xs-list-busy-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+  border: 1px solid var(--xs-c-border); border-radius: 999px; box-shadow: var(--xs-shadow-pop);
+  background: var(--xs-c-surface); color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px);
+}
+.xs-list-grid { transition: opacity var(--xs-dur-base) var(--xs-ease-standard); }
+.xs-list-grid[data-dim] { opacity: 0.5; }
+.xs-list-note { margin: 0; border-bottom: 1px solid var(--xs-ui-row-sep); color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); }
+.xs-list-foot { display: flex; align-items: center; gap: 8px; color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); }
+.xs-list-foot[data-end] { border-top: 1px solid var(--xs-c-border); }
+.xs-list-pager { border-top: 1px solid var(--xs-c-border); font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }
+
+.xs-selbar-wrap { overflow: hidden; transition: max-height var(--xs-dur-slow) var(--xs-ease-standard), opacity var(--xs-dur-slow) var(--xs-ease-standard); }
+.xs-selbar-wrap:not([data-open]) { opacity: 0; }
+.xs-selbar { background: var(--xs-c-sel); border-bottom: 1px solid var(--xs-c-border); color: var(--xs-c-text); }
+.xs-selbar[data-sub] { background: var(--xs-c-hover); font-size: calc(var(--xs-fs) - 1px); }
+.xs-selbar > * { animation: xs-view-in var(--xs-dur-slow) var(--xs-ease-enter) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-list-busy, .xs-selbar > * { animation: none; }
+  .xs-list-grid, .xs-selbar-wrap { transition: none; }
+}
+
+/* one row's place in the (virtual) list: the theme's list inset at the sides and its row gap below
+ * (Calm Indigo and Friendly Rounded: rounded rows floating in the pane; Crisp Grid, Bold Navy: flush) */
+.xs-row-slot { padding: 0 var(--xs-list-inset) var(--xs-ui-row-gap); }

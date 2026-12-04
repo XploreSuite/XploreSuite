@@ -153,8 +153,8 @@ ListRows.displayName = "ListRows";
 /* ------------------------------------------------------------------ ListRow */
 
 export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "title" | "onSelect"> {
-  /** First line: the sender, the contact, the file name. */
-  from: React.ReactNode;
+  /** First line: the sender, the contact, the file name (unused in free layout). */
+  from?: React.ReactNode;
   /** Second line (bold when unread): the subject. */
   subject?: React.ReactNode;
   /** Third line, muted: the snippet. */
@@ -179,6 +179,26 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
   linkComponent?: React.ElementType;
   /** Called when the row is activated (click, Enter, Space). */
   onSelect?: () => void;
+  /**
+   * "free": the screen lays the row's parts out itself (children, with the xs-row-* parts and
+   * ListRowParts); the row keeps its look (fill, hover, selection, focus ring, unread weight, press).
+   */
+  layout?: "free";
+  /**
+   * "row": a row of a (tree)grid the list around it manages (role="row", the caller passes its ARIA
+   * and keyboard props); not an option, link or button. Selection then reads aria-selected/aria-current.
+   */
+  rowRole?: "row";
+  /** Ticked for a batch action: the selection fill and a ring inside the edge. */
+  checked?: boolean;
+  /** Held down (a long press on touch): the hover fill, pressed in. */
+  pressed?: boolean;
+  /** Being dragged: faded. */
+  dragging?: boolean;
+  /** Read rows on the sunken ground (the one-line Gmail-like layout marks unread by fill and weight). */
+  readFill?: boolean;
+  /** The row's parts in free layout. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -188,11 +208,14 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
  */
 const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
   (
-    { from, subject, snippet, time, dateTime, meta, leading, unread, unreadLabel = "unread", selected, disabled, href, linkComponent, onSelect, onClick, className, ...props },
+    {
+      from, subject, snippet, time, dateTime, meta, leading, unread, unreadLabel = "unread", selected, disabled, href, linkComponent, onSelect, onClick,
+      layout, rowRole, checked, pressed, dragging, readFill, children, className, ...props
+    },
     ref,
   ) => {
     const { mode } = React.useContext(RowsContext);
-    const body = (
+    const body = layout === "free" ? children : (
       <>
         <span className="xs-row-dot" aria-hidden="true" />
         {leading ? <span className="xs-row-lead">{leading}</span> : null}
@@ -216,7 +239,12 @@ const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
       "data-slot": "list-row",
       "data-xs-row": "",
       "data-unread": unread ? "" : undefined,
-      "data-leading": leading ? "" : undefined,
+      "data-leading": leading && layout !== "free" ? "" : undefined,
+      "data-layout": layout,
+      "data-checked": checked ? "" : undefined,
+      "data-pressed": pressed ? "" : undefined,
+      "data-dragging": dragging ? "" : undefined,
+      "data-read-fill": readFill ? "" : undefined,
       className: cn("xs-row focus-inset", className),
       onClick: (e: React.MouseEvent<HTMLElement>) => {
         if (disabled) {
@@ -228,6 +256,13 @@ const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
       },
       ...props,
     };
+    if (rowRole === "row") {
+      return (
+        <div ref={ref as React.Ref<HTMLDivElement>} role="row" aria-disabled={disabled || undefined} {...common}>
+          {body}
+        </div>
+      );
+    }
     if (mode === "listbox") {
       return (
         <div
