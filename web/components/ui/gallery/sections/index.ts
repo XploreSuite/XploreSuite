@@ -9,5 +9,9 @@ import { sections as data } from "./data";
 import { sections as overlays } from "./overlays";
 import { sections as navigation } from "./navigation";
 import { sections as office } from "./office";
+import { sections as listParts } from "./list-parts";
+import { sections as listToolbars } from "./list-toolbars";
+import { sections as listPickers } from "./list-pickers";
+import { sections as panes } from "./panes";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes];

@@ -33,11 +33,58 @@
 .xs-heading[data-level="4"] { font-size: calc(var(--xs-fs) + 1px); }
 .xs-text-muted { color: var(--xs-c-muted); }
 .xs-num { font-variant-numeric: tabular-nums; }
+/* Text roles (Text component, text.tsx): size, tone and weight from the theme, never a screen's own */
+.xs-text { font-family: inherit; }
+.xs-text[data-size="xs"] { font-size: 12px; line-height: 1.4; }
+.xs-text[data-size="sm"] { font-size: calc(var(--xs-fs) - 1px); line-height: 1.45; }
+.xs-text[data-size="md"] { font-size: var(--xs-fs); line-height: 1.45; }
+.xs-text[data-size="lg"] { font-size: calc(var(--xs-fs) + 3px); line-height: 1.3; }
+.xs-text[data-tone="default"] { color: var(--xs-c-text); }
+.xs-text[data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-text[data-tone="subtle"] { color: var(--xs-c-ctrl); }
+.xs-text[data-tone="primary"] { color: var(--xs-c-link); }
+.xs-text[data-tone="danger"] { color: var(--xs-c-bad-fg); }
+.xs-text[data-tone="ok"] { color: var(--xs-c-ok-fg); }
+.xs-text[data-tone="warn"] { color: var(--xs-c-warn-fg); }
+.xs-text[data-tone="info"] { color: var(--xs-c-link); }
+.xs-text[data-weight="regular"] { font-weight: 400; }
+.xs-text[data-weight="medium"] { font-weight: 500; }
+.xs-text[data-weight="semibold"] { font-weight: 600; }
+.xs-text[data-weight="bold"] { font-weight: 700; }
+.xs-text[data-numeric] { font-variant-numeric: tabular-nums; }
+.xs-text[data-truncate] { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xs-prose { line-height: var(--xs-ui-prose-lh); max-width: 66ch; }
 .xs-prose p { margin: 0 0 calc(var(--xs-pad) - 2px); }
 .xs-link { color: var(--xs-c-link); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--xs-ui-mark-r); }
 .xs-link:hover { text-decoration-thickness: 2px; }
 .xs-link:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+/* Text roles a screen puts on its own words (never a size or colour of its own): the small line
+ * under a value (the field hint's size), strong text, the status colours in words, mono for codes,
+ * an inline code and a block of source (headers, a script). */
+.xs-text-small { font-size: 12px; }
+.xs-text-strong { font-weight: 600; }
+.xs-text-bad { color: var(--xs-c-bad-fg); }
+.xs-text-warn { color: var(--xs-c-warn-fg); }
+.xs-text-ok { color: var(--xs-c-ok-fg); }
+.xs-text-accent { color: var(--xs-c-link); }
+.xs-text-mono { font-family: var(--xs-font-mono); }
+.xs-code {
+  font-family: var(--xs-font-mono); font-size: 12px;
+  padding: 0 4px; border-radius: var(--xs-r-check);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+}
+.xs-codeblock {
+  margin: 0; padding: var(--xs-pad);
+  font-family: var(--xs-font-mono); font-size: 12px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+}
+/* A plain bordered list of rows (a summary, a list of files): hairlines between rows. */
+.xs-divided { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); }
+.xs-divided > * + * { border-top: 1px solid var(--xs-c-border); }
+/* Highlighted words (a search match inside a snippet). */
+.xs-mark { background: var(--xs-c-warn-bg); color: inherit; border-radius: var(--xs-ui-mark-r); }
 
 /* Icons: one outline style; the stroke width is the theme's. */
 .xs-ic {
