@@ -95,7 +95,7 @@ const cases: Array<[string, () => Promise<Response>]> = [
   ['pairing redeem', async () => (await import('@/app/api/auth/pair/redeem/route')).POST(post('/api/auth/pair/redeem', { pairing_code: CODE }))],
   ['pairing status', async () => (await import('@/app/api/auth/pair/status/route')).GET(get(`/api/auth/pair/status?id=${'b'.repeat(32)}`))],
   ['pairing token proxy', async () => (await import('@/app/api/auth/pair/token/route')).POST(post('/api/auth/pair/token', 'grant_type=refresh_token&refresh_token=sealed', { ...SAME_ORIGIN, 'content-type': 'application/x-www-form-urlencoded' }))],
-  ['auth context, a body that is not JSON (it carries the Authorization value)', async () => (await import('@/app/api/auth/stalwart-context/route')).POST(post('/api/auth/stalwart-context', GARBLED_BODY))],
+  ['auth context, a body that is not JSON (it carries the Authorization value)', async () => (await import('@/app/api/auth/xploresuite-context/route')).POST(post('/api/auth/xploresuite-context', GARBLED_BODY))],
   ['SSO start, a body that is not JSON', async () => (await import('@/app/api/auth/sso/start/route')).POST(post('/api/auth/sso/start', GARBLED_BODY))],
 ];
 

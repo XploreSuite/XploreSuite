@@ -20,12 +20,12 @@ vi.mock('@/lib/oauth/token-exchange', async (importOriginal) => ({
   exchangeCodeForTokens: async () => ({ access_token: 'AT', refresh_token: 'RT', expires_in: 3600 }),
 }));
 vi.mock('@/lib/auth/stalwart-password-login', () => ({
-  STALWART_LOOPBACK_REDIRECT_URI: 'http://127.0.0.1/bulwark-webmail/callback',
+  STALWART_LOOPBACK_REDIRECT_URI: 'http://127.0.0.1/xploresuite-web/callback',
   stalwartPasswordLogin: async () => ({
     ok: true,
     tokens: { access_token: 'AT', refresh_token: 'RT', expires_in: 3600 },
     tokenEndpoint: 'https://mail.example.org/auth/token',
-    clientId: 'bulwark-webmail',
+    clientId: 'xploresuite-web',
   }),
   stalwartDefaultClientId: async (_serverUrl: string, clientId: string) => clientId,
 }));
@@ -76,7 +76,7 @@ function withSlot(fields: Record<string, unknown>, slot: string): string {
 
 const ROUTES: Array<[string, string, Record<string, unknown>]> = [
   ['POST /api/auth/session', '@/app/api/auth/session/route', { serverUrl: SERVER, username: USER, password: 'pw' }],
-  ['POST /api/auth/stalwart-context', '@/app/api/auth/stalwart-context/route', { serverUrl: SERVER, username: USER, authHeader: BASIC }],
+  ['POST /api/auth/xploresuite-context', '@/app/api/auth/xploresuite-context/route', { serverUrl: SERVER, username: USER, authHeader: BASIC }],
   ['POST /api/auth/token', '@/app/api/auth/token/route', { code: 'c', code_verifier: 'v'.repeat(43), redirect_uri: 'https://webmail.example/en/auth/callback' }],
   ['POST /api/auth/totp-token-exchange', '@/app/api/auth/totp-token-exchange/route', { serverUrl: SERVER, username: USER, password: 'pw', totp: '123456' }],
 ];
@@ -105,9 +105,9 @@ describe('a slot that is not a whole number', () => {
     expect([...jar.keys()]).toEqual([]);
   });
 
-  it('POST /api/auth/stalwart-context leaves no cookie that signing out everywhere does not clear', async () => {
-    const { POST } = await import('@/app/api/auth/stalwart-context/route');
-    await POST(new NextRequest('https://webmail.example/api/auth/stalwart-context', {
+  it('POST /api/auth/xploresuite-context leaves no cookie that signing out everywhere does not clear', async () => {
+    const { POST } = await import('@/app/api/auth/xploresuite-context/route');
+    await POST(new NextRequest('https://webmail.example/api/auth/xploresuite-context', {
       method: 'POST',
       headers: SAME_ORIGIN,
       body: JSON.stringify({ serverUrl: SERVER, username: USER, authHeader: BASIC, slot: 2.25 }),

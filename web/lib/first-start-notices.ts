@@ -26,7 +26,7 @@ interface NoticeState {
 const useNotices = create<NoticeState>(() => ({ queue: [] }));
 
 function doneKeyOf(notice: Pick<FirstStartNotice, 'id' | 'doneKey'>): string {
-  return notice.doneKey ?? `bulwark-notice-done:${notice.id}`;
+  return notice.doneKey ?? `xploresuite-notice-done:${notice.id}`;
 }
 
 function isDone(notice: Pick<FirstStartNotice, 'id' | 'doneKey'>): boolean {

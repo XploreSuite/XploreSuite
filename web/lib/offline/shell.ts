@@ -4,6 +4,7 @@
  * keeps mail on this device, and to drop them when none does.
  */
 
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { apiFetch, withBasePath } from '@/lib/browser-navigation';
 import { currentBuildId, SW_SCOPE } from '@/lib/app-update';
 import { activeServiceWorker } from '@/lib/sw-register';
@@ -78,7 +79,7 @@ export async function deleteShellCaches(): Promise<void> {
   if (typeof caches === 'undefined') return;
   try {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith('bulwark-shell-')).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key.startsWith('xploresuite-shell-') || key.startsWith(`${LEGACY_PREFIX}-shell-`)).map((key) => caches.delete(key)));
   } catch {
     /* no Cache API */
   }

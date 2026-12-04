@@ -374,7 +374,7 @@ export const SANDBOX_PRIVILEGED_PATH = '/plugin-sandbox-privileged';
  * the document is served on the plugin origin (frame-origin.ts). proxy.ts
  * hands it to the route in the request header of the same name.
  */
-export const HOST_ORIGIN_META = 'bulwark-host-origin';
+export const HOST_ORIGIN_META = 'xploresuite-host-origin';
 export const HOST_ORIGIN_HEADER = 'x-plugin-host-origin';
 
 /**
@@ -387,6 +387,6 @@ export const HOST_ORIGIN_HEADER = 'x-plugin-host-origin';
  */
 export const FRAME_BUNDLE_SIGNATURE_PREFIX = 'bulwark-privileged-frame-bundle-v1\n';
 /** `<meta name>` of the sandbox document with the server's Ed25519 public key (base64, raw). */
-export const BUNDLE_KEY_META = 'bulwark-bundle-key';
+export const BUNDLE_KEY_META = 'xploresuite-bundle-key';
 /** Response header of the bundle route with that signature (base64). */
 export const FRAME_SIGNATURE_HEADER = 'X-Bundle-Frame-Signature';

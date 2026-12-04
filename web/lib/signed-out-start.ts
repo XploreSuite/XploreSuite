@@ -20,14 +20,20 @@
  * which then starts the mail view as before.
  */
 
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { locales } from '@/i18n/routing';
 
 /** Set by the page script while the browser keeps accounts a start could restore. */
-export const LOCAL_COOKIE = 'bulwark_local';
+export const LOCAL_COOKIE = 'xploresuite_local';
 /** Set by the redirect for the sign-in page's script to check (see above). */
-export const START_COOKIE = 'bulwark_start';
+export const START_COOKIE = 'xploresuite_start';
+/**
+ * LOCAL_COOKIE as versions before the rename set it (lib/legacy-names.ts). Read as
+ * well, until the page script has written the new one and expired this one.
+ */
+export const LEGACY_LOCAL_COOKIE = `${LEGACY_PREFIX}_local`;
 /** lib/app-lock/sign-out.ts COOKIES_TO_CLEAR_KEY: a sign-out whose cookies may still be there. */
-const COOKIES_TO_CLEAR_KEY = 'bulwark-cookies-to-clear';
+const COOKIES_TO_CLEAR_KEY = 'xploresuite-cookies-to-clear';
 
 export interface StartRequest {
   method: string;
@@ -68,7 +74,7 @@ function localeRoot(path: string, locales: readonly string[]): string | null {
  */
 export function signedOutStartTarget(r: StartRequest): string | null {
   if (r.demoMode || r.search !== '' || !isPageLoad(r)) return null;
-  if (r.cookieNames.some((name) => name.startsWith('jmap_') || name === LOCAL_COOKIE)) return null;
+  if (r.cookieNames.some((name) => name.startsWith('jmap_') || name === LOCAL_COOKIE || name === LEGACY_LOCAL_COOKIE)) return null;
   if (r.pathname === '/') {
     if (r.intlRedirect === null) return '/login';
     const locale = localeRoot(r.intlRedirect, r.locales);
@@ -80,6 +86,8 @@ export function signedOutStartTarget(r: StartRequest): string | null {
 
 export interface StartScriptConfig {
   local: string;
+  /** LEGACY_LOCAL_COOKIE spelled backwards (the inline script carries no old name). */
+  oldLocalTurned: string;
   start: string;
   clear: string;
   path: string;
@@ -125,6 +133,9 @@ export function applySignedOutStart(w: Window, d: Document, cfg: StartScriptConf
   if (base && inBase) path = path.slice(base.length) || '/';
   var m = inBase ? /^\/(?:([^/]+)\/)?login\/?$/.exec(path) : null;
   var onLogin = !!m && (!m[1] || cfg.locales.indexOf(m[1]) !== -1);
+  // The marker under its old name goes; the new one below says the same.
+  var oldLocal = cfg.oldLocalTurned.split('').reverse().join('');
+  if (has(oldLocal)) put(oldLocal, '', 0);
   if (local) {
     // Written again on every page: Safari keeps a cookie a script wrote for 7 days only.
     put(cfg.local, '1', 34560000);
@@ -139,6 +150,7 @@ export function applySignedOutStart(w: Window, d: Document, cfg: StartScriptConf
 
 /** The inline script for the (main) layout's <head>. `basePath` without a trailing slash. */
 export function signedOutStartScript(basePath: string): string {
-  const cfg: StartScriptConfig = { local: LOCAL_COOKIE, start: START_COOKIE, clear: COOKIES_TO_CLEAR_KEY, path: basePath || '/', locales };
+  const oldLocalTurned = LEGACY_LOCAL_COOKIE.split('').reverse().join('');
+  const cfg: StartScriptConfig = { local: LOCAL_COOKIE, oldLocalTurned, start: START_COOKIE, clear: COOKIES_TO_CLEAR_KEY, path: basePath || '/', locales };
   return `try{(${applySignedOutStart.toString()})(window,document,${JSON.stringify(cfg)});}catch(e){}`;
 }

@@ -6,7 +6,7 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // message opens in the app.
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const PREFS = {
   archiveEnabled: true,
   archiveMode: 'month',
@@ -72,7 +72,7 @@ function worker(opts: {
     },
   });
   const click = (action: string, extra: Record<string, unknown> = {}, data: Record<string, unknown> = ONE_MESSAGE) =>
-    loaded.dispatch('notificationclick', { action, ...extra, notification: { data, tag: 'bulwark-mail:a', close() {} } });
+    loaded.dispatch('notificationclick', { action, ...extra, notification: { data, tag: 'xploresuite-mail:a', close() {} } });
   const posts = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
   return { ...loaded, click, openWindow, fetch, posts };
 }
@@ -428,7 +428,7 @@ describe('Background Sync', () => {
     const one = tab('one', []);
     const two = tab('two', []);
     const w = worker({ caches: await cachesWith(), clients: [one, two] });
-    await w.dispatch('sync', { tag: 'bulwark-outbox' });
+    await w.dispatch('sync', { tag: 'xploresuite-outbox' });
     expect(one.messages).toEqual([{ kind: 'outbox-flush' }]);
     expect(two.messages).toEqual([{ kind: 'outbox-flush' }]);
   });
@@ -442,6 +442,6 @@ describe('Background Sync', () => {
 
   it('settles with no tab open', async () => {
     const w = worker({ caches: await cachesWith(), clients: [] });
-    await expect(w.dispatch('sync', { tag: 'bulwark-outbox' })).resolves.toBeUndefined();
+    await expect(w.dispatch('sync', { tag: 'xploresuite-outbox' })).resolves.toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@
 
 import { OWNER_LOCK, POOL_DIRECTORY, RPC_CHANNEL, type ChannelMessage } from '../worker/protocol';
 import { deleteKeyDatabase, STORE_OPENED_KEY } from './keys';
+import { LEGACY_POOL_DIRECTORY, POOL_COPY_MARKER } from '../worker/pool-rename';
 
 /** A worker just stopped may hold the files for a moment longer. */
 const REMOVE_TRIES = 10;
@@ -15,14 +16,17 @@ const POOL_LOCK_WAIT_MS = 5_000;
 
 async function removePool(): Promise<void> {
   const root = await navigator.storage.getDirectory();
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await root.removeEntry(POOL_DIRECTORY, { recursive: true });
-      return;
-    } catch (error) {
-      if ((error as Error)?.name === 'NotFoundError') return;
-      if (attempt >= REMOVE_TRIES) throw error;
-      await new Promise((resolve) => setTimeout(resolve, REMOVE_WAIT_MS));
+  // The folder under its old name too, and the marker of a copy between them (lib/store/worker/pool-rename.ts).
+  for (const name of [POOL_DIRECTORY, LEGACY_POOL_DIRECTORY, POOL_COPY_MARKER]) {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await root.removeEntry(name, { recursive: true });
+        break;
+      } catch (error) {
+        if ((error as Error)?.name === 'NotFoundError') break;
+        if (attempt >= REMOVE_TRIES) throw error;
+        await new Promise((resolve) => setTimeout(resolve, REMOVE_WAIT_MS));
+      }
     }
   }
 }

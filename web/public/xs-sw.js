@@ -3,7 +3,7 @@
 /* eslint-disable no-undef */
 
 // XploreSuite service worker: direct Web Push from the mail server, then everything else of
-// Bulwark's own worker (public/sw.js, loaded below: offline shell, share target, relay pushes,
+// The app's own worker (public/sw.js, loaded below: offline shell, share target, relay pushes,
 // notification actions, ...). lib/app-update.ts registers this file instead of sw.js when the
 // build carries direct push (lib/xploresuite/direct-push-flag.ts).
 //
@@ -210,7 +210,7 @@ importScripts("xs-push-logic.js" + self.location.search);
     if (accounts.length === 0) {
       // Not about a login with direct push: a relay's push in the JMAP shape. Upstream's.
       if (typeof handlePush === "function") return handlePush(event);
-      await showNothing("bulwark-mail:default", "New mail");
+      await showNothing("xploresuite-mail:default", "New mail");
       return;
     }
     var shown = false;

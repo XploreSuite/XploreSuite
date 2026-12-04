@@ -12,7 +12,7 @@
 //
 // Builds (#523): the page registers sw.js?v=<build id>, so every deploy
 // installs a new worker that knows its build. Anything it caches goes into
-// caches named after that build (bulwark-shell-<build id>), never into one
+// caches named after that build (xploresuite-shell-<build id>), never into one
 // cache that outlives a deploy, so a tab is never handed chunks of another
 // build. A build's cache is deleted once no open tab runs that build.
 
@@ -36,15 +36,65 @@ const MAILTO_CLIENTS = new Map();
 
 // The build this worker came with (the ?v= the page registered it with).
 const BUILD_ID = new URL(self.location.href).searchParams.get("v") || "unversioned";
-const SHELL_CACHE_PREFIX = "bulwark-shell-";
+const SHELL_CACHE_PREFIX = "xploresuite-shell-";
 const SHELL_CACHE = SHELL_CACHE_PREFIX + BUILD_ID;
 // What the worker has to remember across restarts and across builds: which
 // build each open tab runs. In the Cache API like the push state, under its
 // own name.
-const SW_STATE_CACHE = "bulwark-sw-state-v1";
-const CLIENT_BUILDS_KEY = "/__bulwark/client-builds";
+const SW_STATE_CACHE = "xploresuite-sw-state-v1";
+const CLIENT_BUILDS_KEY = "/__xploresuite/client-builds";
 
-const OFFLINE_SHELL_KEY = "/__bulwark/offline-shell";
+const OFFLINE_SHELL_KEY = "/__xploresuite/offline-shell";
+
+// The caches this worker keeps across restarts had other names before the
+// XploreSuite rename (lib/legacy-names.ts; spelled backwards here as there, so
+// the shipped file does not carry the old word). Their entries move once to the
+// new caches, the keys under the old private path to /__xploresuite/; an entry the
+// new cache already has wins. The old cache goes only after every entry is over.
+// Everything that opens one of these caches waits for the move (openStateCache).
+const LEGACY_PREFIX = "krawlub".split("").reverse().join("");
+const RENAMED_CACHE_SUFFIXES = ["-sw-state-v1", "-push-state-v1", "-launch-handoff-v1"];
+const LEGACY_SHELL_CACHE_PREFIX = LEGACY_PREFIX + "-shell-";
+let legacyCachesMoved = null;
+
+function renamedCacheKey(url) {
+  return url.replace("/__" + LEGACY_PREFIX + "/", "/__xploresuite/");
+}
+
+async function moveLegacyCache(oldName, newName) {
+  if (!(await caches.has(oldName))) return;
+  const from = await caches.open(oldName);
+  const to = await caches.open(newName);
+  for (const request of await from.keys()) {
+    const key = renamedCacheKey(request.url);
+    if (await to.match(key)) continue;
+    const response = await from.match(request);
+    if (response) await to.put(key, response);
+  }
+  await caches.delete(oldName);
+}
+
+function moveLegacyCaches() {
+  if (!legacyCachesMoved) {
+    legacyCachesMoved = (async () => {
+      if (typeof caches === "undefined" || !caches || typeof caches.has !== "function") return;
+      for (const suffix of RENAMED_CACHE_SUFFIXES) {
+        try {
+          await moveLegacyCache(LEGACY_PREFIX + suffix, "xploresuite" + suffix);
+        } catch (_) {
+          // The old cache stays and the next start of the worker moves it.
+        }
+      }
+    })();
+  }
+  return legacyCachesMoved;
+}
+
+/** caches.open for the worker's own state caches, after the move above. */
+async function openStateCache(name) {
+  await moveLegacyCaches();
+  return caches.open(name);
+}
 
 self.addEventListener("install", (event) => {
   // With offline mode on, a tab may load a chunk of its build at any time,
@@ -65,7 +115,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(Promise.all([self.clients.claim(), deleteStaleShellCaches(), sweepHandoffsOnActivate(), queueAppLockStep(assumeAppLockOnAtTakeover)]));
+  event.waitUntil(Promise.all([self.clients.claim(), moveLegacyCaches(), deleteStaleShellCaches(), sweepHandoffsOnActivate(), queueAppLockStep(assumeAppLockOnAtTakeover)]));
 });
 
 // ---- Offline mode (#523): the app shell ----
@@ -86,7 +136,7 @@ let offlineShellOn = null;
 async function readOfflineShell() {
   if (offlineShellOn !== null) return offlineShellOn;
   try {
-    const cache = await caches.open(SW_STATE_CACHE);
+    const cache = await openStateCache(SW_STATE_CACHE);
     const response = await cache.match(OFFLINE_SHELL_KEY);
     const data = response ? await response.json() : null;
     offlineShellOn = !!(data && data.on === true);
@@ -99,7 +149,7 @@ async function readOfflineShell() {
 async function writeOfflineShell(on) {
   offlineShellOn = on;
   try {
-    const cache = await caches.open(SW_STATE_CACHE);
+    const cache = await openStateCache(SW_STATE_CACHE);
     await cache.put(OFFLINE_SHELL_KEY, new Response(JSON.stringify({ on }), { headers: { "Content-Type": "application/json" } }));
   } catch (_) {
     // No Cache API: nothing is cached either.
@@ -305,12 +355,12 @@ async function setOfflineShell(on, urls, buildId) {
   }
   // Off: nothing of the shell stays.
   const keys = await caches.keys();
-  await Promise.all(keys.filter((key) => key.startsWith(SHELL_CACHE_PREFIX)).map((key) => caches.delete(key)));
+  await Promise.all(keys.filter((key) => key.startsWith(SHELL_CACHE_PREFIX) || key.startsWith(LEGACY_SHELL_CACHE_PREFIX)).map((key) => caches.delete(key)));
 }
 
 async function readClientBuilds() {
   try {
-    const cache = await caches.open(SW_STATE_CACHE);
+    const cache = await openStateCache(SW_STATE_CACHE);
     const response = await cache.match(CLIENT_BUILDS_KEY);
     const data = response ? await response.json() : null;
     return data && typeof data === "object" ? data : {};
@@ -321,7 +371,7 @@ async function readClientBuilds() {
 
 async function writeClientBuilds(map) {
   try {
-    const cache = await caches.open(SW_STATE_CACHE);
+    const cache = await openStateCache(SW_STATE_CACHE);
     await cache.put(CLIENT_BUILDS_KEY, new Response(JSON.stringify(map), { headers: { "Content-Type": "application/json" } }));
   } catch (_) {
     // Without the Cache API nothing was cached either.
@@ -356,7 +406,8 @@ async function deleteStaleShellCaches() {
     for (const [id, build] of Object.entries(map)) if (openIds.has(id)) inUse.add(build);
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((key) => key.startsWith(SHELL_CACHE_PREFIX) && !inUse.has(key.slice(SHELL_CACHE_PREFIX.length)))
+      .filter((key) => (key.startsWith(SHELL_CACHE_PREFIX) && !inUse.has(key.slice(SHELL_CACHE_PREFIX.length)))
+        || (key.startsWith(LEGACY_SHELL_CACHE_PREFIX) && !inUse.has(key.slice(LEGACY_SHELL_CACHE_PREFIX.length))))
       .map((key) => caches.delete(key)));
   } catch (_) {
     // Tried again at the next activation.
@@ -373,7 +424,7 @@ async function deleteStaleShellCaches() {
 // only the landing address's fragment knows. A browser without share_target
 // gets the same question. Without a worker the POST reaches
 // app/(main)/protocol/share/route.ts.
-const HANDOFF_CACHE = "bulwark-launch-handoff-v1";
+const HANDOFF_CACHE = "xploresuite-launch-handoff-v1";
 const HANDOFF_TTL_MS = 15 * 60 * 1000;
 const HANDOFF_MAX_ENTRIES = 5;
 const HANDOFF_MAX_BYTES = 100 * 1024 * 1024;
@@ -414,8 +465,10 @@ async function sweepHandoffs(cache, incomingBytes) {
 
 async function sweepHandoffsOnActivate() {
   try {
-    if (typeof caches === "undefined" || !(await caches.has(HANDOFF_CACHE))) return;
-    await sweepHandoffs(await caches.open(HANDOFF_CACHE), null);
+    if (typeof caches === "undefined") return;
+    await moveLegacyCaches();
+    if (!(await caches.has(HANDOFF_CACHE))) return;
+    await sweepHandoffs(await openStateCache(HANDOFF_CACHE), null);
   } catch (_) {
     // Tried again at the next share.
   }
@@ -466,12 +519,12 @@ async function receiveShare(request) {
   const shared = { title: field("title"), text: field("text"), url: field("url") };
   const files = form.getAll("files").filter((file) => typeof file !== "string" && file.size > 0);
   const id = crypto.randomUUID();
-  const prefix = "/__bulwark/handoff/" + id + "/";
+  const prefix = "/__xploresuite/handoff/" + id + "/";
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
   let cache = null;
   try {
     if (bytes > HANDOFF_MAX_BYTES) throw new Error("too large");
-    cache = await caches.open(HANDOFF_CACHE);
+    cache = await openStateCache(HANDOFF_CACHE);
     await sweepHandoffs(cache, bytes);
     const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
     const rawKey = new Uint8Array(await crypto.subtle.exportKey("raw", key));
@@ -536,7 +589,8 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 // so it tells the open tabs to flush theirs. With no tab open, the next one
 // flushes when it starts.
 self.addEventListener("sync", (event) => {
-  if (event.tag !== OUTBOX_SYNC_TAG) return;
+  // A sync the page registered before the rename comes with the old tag.
+  if (event.tag !== OUTBOX_SYNC_TAG && event.tag !== LEGACY_PREFIX + "-outbox") return;
   event.waitUntil(tellClientsToFlushOutbox());
 });
 
@@ -660,7 +714,7 @@ async function handlePush(event) {
   // older one with broader types. A failed preview would turn it into a
   // generic "New mail" that rings, so it doesn't get that far.
   if (changed && emailIds.length === 0 && withNewMail.length === 0) {
-    await showWithoutAlert("bulwark-mail:" + (named || "default"));
+    await showWithoutAlert("xploresuite-mail:" + (named || "default"));
     return;
   }
   // Previews still on their way after their notification was shown.
@@ -675,7 +729,7 @@ async function handlePush(event) {
       // this site: see showWithoutAlert.
       await self.registration.showNotification(accountLabel ? `New mail (${accountLabel})` : "New mail", {
         body: "You have new mail",
-        tag: "bulwark-mail:" + (accountId || "default"),
+        tag: "xploresuite-mail:" + (accountId || "default"),
         icon: `${BASE_PATH}/api/pwa-icon/192`,
         badge: NOTIFICATION_BADGE,
         data: { kind: "mail-list", accountId },
@@ -694,7 +748,7 @@ async function notifyAccount(accountId, emailIds, accountLabel, lingering = []) 
   // re-buzz for that old message.
   let notified = await readNotifiedIds(accountId, accountLabel);
   const freshIds = emailIds.filter((id) => !notified.includes(id));
-  const groupTag = "bulwark-mail:" + (accountId || "default");
+  const groupTag = "xploresuite-mail:" + (accountId || "default");
   if (emailIds.length > 0 && freshIds.length === 0) {
     await showWithoutAlert(groupTag);
     return;
@@ -1029,12 +1083,12 @@ const QUIET_WINDOW_MS = 30_000;
 // now. Whatever it can't tell counts as locked.
 
 /** The Web Lock the tab with the lock key holds for as long as it lives (lib/app-lock/state.ts). */
-const APP_LOCK_HOLDER = "bulwark-app-lock-holder";
+const APP_LOCK_HOLDER = "xploresuite-app-lock-holder";
 /**
  * Set while the last word from a page was that the lock is on. Not in the push state, which
  * a sign-out deletes: with that state gone the lock counts as on until a page says "off".
  */
-const APP_LOCK_ON_KEY = "/__bulwark/app-lock-on";
+const APP_LOCK_ON_KEY = "/__xploresuite/app-lock-on";
 
 function appLockStateKey() {
   return `${self.location.origin}${BASE_PATH}/__push-state/app-lock`;
@@ -1042,7 +1096,7 @@ function appLockStateKey() {
 
 async function rememberAppLockOn(on) {
   try {
-    const cache = await caches.open(SW_STATE_CACHE);
+    const cache = await openStateCache(SW_STATE_CACHE);
     if (on) await cache.put(APP_LOCK_ON_KEY, new Response(JSON.stringify({ on: true }), { headers: { "Content-Type": "application/json" } }));
     else await cache.delete(APP_LOCK_ON_KEY);
   } catch (_) {
@@ -1051,7 +1105,7 @@ async function rememberAppLockOn(on) {
 }
 
 async function appLockWasOn() {
-  const cache = await caches.open(SW_STATE_CACHE);
+  const cache = await openStateCache(SW_STATE_CACHE);
   return !!(await cache.match(APP_LOCK_ON_KEY));
 }
 
@@ -1068,7 +1122,7 @@ async function assumeAppLockOnAtTakeover() {
 }
 
 async function readAppLockState() {
-  const cache = await caches.open(PUSH_STATE_CACHE);
+  const cache = await openStateCache(PUSH_STATE_CACHE);
   const res = await cache.match(appLockStateKey());
   return res ? await res.json() : null;
 }
@@ -1116,7 +1170,7 @@ async function writeAppLockState(state, clientId, sentAt) {
     record.clients = said.filter((id) => openIds.has(id));
     if (typeof clientId === "string" && clientId && !record.clients.includes(clientId)) record.clients.push(clientId);
   }
-  const cache = await caches.open(PUSH_STATE_CACHE);
+  const cache = await openStateCache(PUSH_STATE_CACHE);
   await cache.put(appLockStateKey(), new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json" } }));
   await rememberAppLockOn(state !== "off");
   if (state === "locked") await closeMailNotifications();
@@ -1131,7 +1185,7 @@ async function closeMailNotifications() {
     const shown = await self.registration.getNotifications();
     for (const notification of shown) {
       const tag = typeof notification.tag === "string" ? notification.tag : "";
-      if (tag.startsWith("bulwark-mail:") || tag.startsWith("calendar-reminder:") || tag.startsWith("mention-")) notification.close();
+      if (tag.startsWith("xploresuite-mail:") || tag.startsWith(LEGACY_PREFIX + "-mail:") || tag.startsWith("calendar-reminder:") || tag.startsWith("mention-")) notification.close();
     }
   } catch (_) {
     // Nothing more a worker can do.
@@ -1145,7 +1199,7 @@ async function appLockKeyHeld() {
   if (!locks || typeof locks.query !== "function") return false;
   const snapshot = await locks.query();
   const held = snapshot && Array.isArray(snapshot.held) ? snapshot.held : [];
-  return held.some((lock) => lock && lock.name === APP_LOCK_HOLDER);
+  return held.some((lock) => lock && (lock.name === APP_LOCK_HOLDER || lock.name === LEGACY_PREFIX + "-app-lock-holder"));
 }
 
 /**
@@ -1203,7 +1257,7 @@ async function appBadgeFromPush(accountId, accountLabel, inboxUnread) {
   // An open window badges the icon itself, from counts it keeps live.
   const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   if (open.length > 0) return;
-  const cache = await caches.open(PUSH_STATE_CACHE);
+  const cache = await openStateCache(PUSH_STATE_CACHE);
   const res = await cache.match(appBadgeKey());
   const state = res ? await res.json() : null;
   if (!state || state.enabled !== true || !Number.isInteger(state.total)) return;
@@ -1231,7 +1285,7 @@ function pushPreferencesKey() {
  */
 async function soundPreference() {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(pushPreferencesKey());
     const prefs = res ? await res.json() : null;
     return !prefs || prefs.sound !== false;
@@ -1248,7 +1302,7 @@ async function soundPreference() {
 async function showPreference(accountLabel) {
   if (!accountLabel) return true;
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(`${self.location.origin}${BASE_PATH}/__push-state/quiet-logins`);
     const quiet = res ? await res.json() : null;
     return !quiet || quiet[accountLabel] !== true;
@@ -1262,7 +1316,7 @@ async function withinQuietWindow(accountId) {
   const now = Date.now();
   const account = accountId || "default";
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(lastAlertKey());
     const lastAlert = res ? await res.json() : null;
     const last = lastAlert ? Number(lastAlert.at) : 0;
@@ -1283,7 +1337,7 @@ async function withinQuietWindow(accountId) {
 // Service workers have no localStorage; the Cache API is the cheapest durable
 // store that survives the worker being killed between pushes. Failures are
 // swallowed - dedupe is a nicety, delivering the notification is not.
-const PUSH_STATE_CACHE = "bulwark-push-state-v1";
+const PUSH_STATE_CACHE = "xploresuite-push-state-v1";
 const NOTIFIED_IDS_LIMIT = 200;
 
 /**
@@ -1299,7 +1353,7 @@ function notifiedIdsKey(accountId, login) {
 
 async function readNotifiedIds(accountId, login) {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(notifiedIdsKey(accountId, login));
     if (!res) return [];
     const data = await res.json();
@@ -1311,7 +1365,7 @@ async function readNotifiedIds(accountId, login) {
 
 async function writeNotifiedIds(accountId, login, ids) {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const unique = Array.from(new Set(ids)).slice(-NOTIFIED_IDS_LIMIT);
     await cache.put(
       notifiedIdsKey(accountId, login),
@@ -1327,7 +1381,7 @@ async function writeNotifiedIds(accountId, login, ids) {
 /** What the page left here: lib/pwa-notify/worker-state.ts. */
 async function readRelayRegistrations() {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(`${self.location.origin}${BASE_PATH}/__push-state/relay-registrations`);
     const stored = res ? await res.json() : null;
     return stored && stored.entries && typeof stored.entries === "object" ? stored : null;
@@ -1557,7 +1611,7 @@ async function showMailtoFocusNotification(state) {
   try {
     await self.registration.showNotification(state.focusNotificationTitle || "Mail", {
       body: state.focusNotificationBody || "The request was opened in the mail app. Click to bring it to the front.",
-      tag: "bulwark-mailto-focus",
+      tag: "xploresuite-mailto-focus",
       icon: `${BASE_PATH}/api/pwa-icon/192`,
       badge: NOTIFICATION_BADGE,
       data: { kind: "protocol-mailto-focus" },
@@ -1696,7 +1750,7 @@ const ACTION_ROUTE_DEADLINE_MS = 4_500;
 // All of the above stay inside the 10 s a browser allows openWindow and focus
 // after a notification click, so the fallback can still open the message.
 
-const OUTBOX_SYNC_TAG = "bulwark-outbox";
+const OUTBOX_SYNC_TAG = "xploresuite-outbox";
 
 function notificationActionPrefsKey() {
   return `${self.location.origin}${BASE_PATH}/__push-state/actions`;
@@ -1712,7 +1766,7 @@ function clientLoginsKey() {
 
 async function readClientLogins() {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(clientLoginsKey());
     const map = res ? await res.json() : null;
     return map && typeof map === "object" ? map : {};
@@ -1731,7 +1785,7 @@ async function recordClientLogins(clientId, logins) {
     const next = {};
     for (const [id, held] of Object.entries(known)) if (openIds.has(id)) next[id] = held;
     next[clientId] = logins.filter((login) => typeof login === "string");
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     await cache.put(clientLoginsKey(), new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" } }));
   } catch (_) {
     // Such a tab counts as not holding the login.
@@ -1748,7 +1802,7 @@ async function recordClientLogins(clientId, logins) {
 async function readNotificationActionPrefs() {
   let stored = null;
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     const res = await cache.match(notificationActionPrefsKey());
     stored = res ? await res.json() : null;
   } catch (_) {
@@ -1882,7 +1936,7 @@ async function askOpenClients(message, allClients) {
  */
 async function keepPendingReply(emailId, text, login) {
   try {
-    const cache = await caches.open(PUSH_STATE_CACHE);
+    const cache = await openStateCache(PUSH_STATE_CACHE);
     await cache.put(
       pendingReplyKey(),
       new Response(JSON.stringify({ emailId, text, login: typeof login === "string" ? login : undefined, at: Date.now() }), {

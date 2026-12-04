@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { getDesktopPolicy, useDesktopPolicy } from './policy';
 import { DEFAULT_POLICY_SNAPSHOT, effectivePolicyValue, type PolicySnapshot } from './policy-schema';
 
-const STORAGE_KEY = 'bulwark-desktop-window-prefs';
+const STORAGE_KEY = 'xploresuite-desktop-window-prefs';
 
 export interface DesktopWindowPrefs {
   /** Double-clicking a message opens it in its own window. */

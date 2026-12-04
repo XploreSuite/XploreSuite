@@ -109,7 +109,7 @@ describe('who gets the auto-reply (generator)', () => {
     const parsed = parseScript(script);
     expect(parsed).toMatchObject({ includeVacation: true, vacationScriptName: 'managed', vacationAudience: { ...audience('internal'), ...both } });
     expect(parsed.vacationAudienceIdle).toBeUndefined();
-    expect(parsed.rules.map((r) => r.origin ?? 'bulwark')).toEqual(['bulwark']);
+    expect(parsed.rules.map((r) => r.origin ?? 'xploresuite')).toEqual(['xploresuite']);
     expect(generateScript(parsed.rules, parsed.vacation, {
       includeVacation: parsed.includeVacation,
       vacationScriptName: parsed.vacationScriptName,
@@ -169,7 +169,7 @@ describe('who gets the auto-reply (parser)', () => {
     expect(first.parsed.isOpaque).toBe(false);
     expect(first.parsed.includeVacation).toBe(true);
     expect(first.parsed.vacationAudience).toEqual(audience('internal'));
-    expect(first.parsed.rules.map((r) => r.origin ?? 'bulwark')).toEqual(['bulwark']);
+    expect(first.parsed.rules.map((r) => r.origin ?? 'xploresuite')).toEqual(['xploresuite']);
     expect(readAndWrite(first.script).script).toBe(first.script);
     expect(first.script.split(INCLUDE).length).toBe(2);
     expect(first.parsed.vacationAudienceIdle).toBeUndefined();

@@ -240,7 +240,7 @@ describe('a login without "remember me"', () => {
   });
 
   it('keeps its data when the reload was the app lock\'s: it has to sign in again, and loses nothing', async () => {
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: false }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: false }));
     useAccountStore.setState({ accounts: [{ ...entry(ALICE, 0), rememberMe: false }] } as never);
     tokenAnswers(() => answer(200));
     await useAuthStore.getState().checkAuth();

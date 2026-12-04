@@ -148,18 +148,18 @@ describe('the total for attachments and files', () => {
 });
 
 describe('the seam for what a user chose', () => {
-  it('reads bulwark-offline-scope over the defaults, without the switch', () => {
-    localStorage.setItem('bulwark-offline-scope', JSON.stringify({ acc: { on: true, days: 30 } }));
+  it('reads xploresuite-offline-scope over the defaults, without the switch', () => {
+    localStorage.setItem('xploresuite-offline-scope', JSON.stringify({ acc: { on: true, days: 30 } }));
     expect(offlineScopeFor('acc')).toEqual({ ...DEFAULT_SCOPE, days: 30 });
     expect(offlineScopeFor('other')).toEqual(DEFAULT_SCOPE);
-    localStorage.removeItem('bulwark-offline-scope');
+    localStorage.removeItem('xploresuite-offline-scope');
   });
 
   it('reads a stored no limit as a number, never null', () => {
-    localStorage.setItem('bulwark-offline-scope', JSON.stringify({ acc: { maxTotalBytes: null }, mid: { maxTotalBytes: 5 * GB } }));
+    localStorage.setItem('xploresuite-offline-scope', JSON.stringify({ acc: { maxTotalBytes: null }, mid: { maxTotalBytes: 5 * GB } }));
     expect(offlineScopeFor('acc')).toEqual({ ...DEFAULT_SCOPE, maxTotalBytes: NO_TOTAL_LIMIT });
     expect(offlineScopeFor('mid').maxTotalBytes).toBe(5 * GB);
-    localStorage.removeItem('bulwark-offline-scope');
+    localStorage.removeItem('xploresuite-offline-scope');
   });
 });
 

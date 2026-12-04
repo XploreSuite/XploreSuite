@@ -13,7 +13,7 @@
  */
 
 const STORAGE_KEY = 'calendar-alert-claims';
-const LOCK = 'bulwark-calendar-alert-claim';
+const LOCK = 'xploresuite-calendar-alert-claim';
 const KEEP_MS = 24 * 60 * 60 * 1000;
 const STORE_PREFIX = 'store:';
 /** A tab out of view waits, so the one in view is who shows the reminder. */

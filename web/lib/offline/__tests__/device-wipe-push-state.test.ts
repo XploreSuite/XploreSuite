@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeCaches, loadWorker } from '@/lib/__tests__/sw-harness';
 
-// A wipe of one login and the service worker's store (`bulwark-push-state-v1`). An
+// A wipe of one login and the service worker's store (`xploresuite-push-state-v1`). An
 // admin's remote wipe is per device row, so per account: with two logins in the
 // browser it removes one, and the other stays signed in with the app lock still on.
 // The store keeps what the staying login's notifications go by: the app lock's state
@@ -25,7 +25,7 @@ vi.mock('@/lib/store/client/purge', async () => {
 vi.setConfig({ testTimeout: 60_000 });
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const ALICE = 'alice@mail.example.test';
 const BOB = 'bob@mail.example.test';
 const ROW = `${'a'.repeat(64)}/${'b'.repeat(32)}`;
@@ -91,7 +91,7 @@ beforeEach(async () => {
   await keys.putDeviceRecord({ account: BOB, id: BOB_ROW, secret: SECRET, createdAt: 1 });
   const vault = await import('@/lib/app-lock/vault');
   (await vault.createVault('correct-pin')).fill(0);
-  localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: false }));
+  localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: false }));
 }, 60_000);
 
 afterEach(async () => {
@@ -148,7 +148,7 @@ describe('an admin wipe of one login, with another staying under the app lock', 
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     expect(useAccountStore.getState().accounts.map((account) => account.id)).toEqual([BOB]);
     // The lock is still on for Bob.
-    expect(JSON.parse(localStorage.getItem('bulwark-app-lock') ?? '{}').on).toBe(true);
+    expect(JSON.parse(localStorage.getItem('xploresuite-app-lock') ?? '{}').on).toBe(true);
 
     // The browser is closed (nothing can say "locked" then), and mail comes for Bob.
     clients.length = 0;
@@ -162,7 +162,7 @@ describe('an admin wipe of one login, with another staying under the app lock', 
     const cache = await cacheStore.open(PUSH_CACHE);
     await cache.put(`${ORIGIN}/__push-state/quiet-logins`, new Response(JSON.stringify({ bob: true })));
     // No app lock in this one: only the quiet answer decides.
-    localStorage.removeItem('bulwark-app-lock');
+    localStorage.removeItem('xploresuite-app-lock');
     await (await import('@/lib/app-lock/vault')).deleteVault();
 
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
@@ -217,7 +217,7 @@ describe("what a wipe of one login takes from the worker's store", () => {
   });
 
   it('keeps the worker at "locked" for a wipe heard at the lock screen', async () => {
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     const clients = [{ id: 'app' }];
     const sw = worker(clients);
     await sw.dispatch('message', { source: clients[0], data: { type: 'app-lock', state: 'locked' } });
@@ -242,7 +242,7 @@ describe('what the page tells the worker after a wipe', () => {
   });
 
   it('"locked" from a page at the lock screen', async () => {
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     const posted = pageMessages();
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     expect(lockStates(posted)).toEqual(['locked']);

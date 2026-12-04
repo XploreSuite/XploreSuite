@@ -66,7 +66,7 @@ describe('boot script: defaults', () => {
   });
 
   it('survives corrupt JSON in every key it reads', () => {
-    for (const key of ['settings-storage', 'column-widths', 'calendar-storage', 'auth-storage', 'account-registry', 'bulwark-boot-hints', THEME_CACHE_KEY]) {
+    for (const key of ['settings-storage', 'column-widths', 'calendar-storage', 'auth-storage', 'account-registry', 'xploresuite-boot-hints', THEME_CACHE_KEY]) {
       localStorage.setItem(key, '{not json');
     }
     boot('/en/calendar');
@@ -641,13 +641,13 @@ describe('boot script: signed-out visitors', () => {
 
 describe('boot script: rail hints', () => {
   it('passes the stored rail items on, dropping anything odd', () => {
-    localStorage.setItem('bulwark-boot-hints', JSON.stringify({ v: 1, rail: ['mail', 'calendar', 'quota', '<x>', 3] }));
+    localStorage.setItem('xploresuite-boot-hints', JSON.stringify({ v: 1, rail: ['mail', 'calendar', 'quota', '<x>', 3] }));
     boot('/en/mail');
     expect(attr('rail')).toBe('mail calendar quota');
   });
 
   it('passes the settings pages the nav listed on, known ids only', () => {
-    localStorage.setItem('bulwark-boot-hints', JSON.stringify({ v: 1, rail: ['mail'], settings: ['account', 'filters', 'recovery', 'plugin:x', 'nope', 7] }));
+    localStorage.setItem('xploresuite-boot-hints', JSON.stringify({ v: 1, rail: ['mail'], settings: ['account', 'filters', 'recovery', 'plugin:x', 'nope', 7] }));
     boot('/en/settings');
     expect(attr('settings-tabs')).toBe('account filters recovery');
   });
@@ -660,14 +660,14 @@ describe('boot script: rail hints', () => {
 
 describe('boot script: Lite', () => {
   it('reads a parked deep link instead of the surface root it was replayed on', () => {
-    sessionStorage.setItem('bulwark-lite:pending-path', '/de/calendar/day/2026-11-04');
+    sessionStorage.setItem('xploresuite-lite:pending-path', '/de/calendar/day/2026-11-04');
     boot('/de/calendar/', { lite: true });
     expect(attr('surface')).toBe('calendar');
     expect(attr('calendar-view')).toBe('day');
   });
 
   it('ignores the parked path outside Lite', () => {
-    sessionStorage.setItem('bulwark-lite:pending-path', '/de/calendar/day/2026-11-04');
+    sessionStorage.setItem('xploresuite-lite:pending-path', '/de/calendar/day/2026-11-04');
     localStorage.setItem('calendar-storage', JSON.stringify({ state: { viewMode: 'week' } }));
     boot('/de/calendar/');
     expect(attr('calendar-view')).toBe('week');
@@ -676,13 +676,13 @@ describe('boot script: Lite', () => {
   it('strips the base path and the Lite mount', () => {
     boot('/webmail/en/files/Docs', { basePath: '/webmail' });
     expect(attr('surface')).toBe('files');
-    (window as unknown as Record<string, unknown>).__BULWARK_LITE_MOUNT__ = '/bulwark';
+    (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_MOUNT__ = '/bulwark';
     try {
       boot('/bulwark/en/settings/filters', { lite: true });
       expect(attr('surface')).toBe('settings');
       expect(attr('settings-tab')).toBe('filters');
     } finally {
-      delete (window as unknown as Record<string, unknown>).__BULWARK_LITE_MOUNT__;
+      delete (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_MOUNT__;
     }
   });
 });

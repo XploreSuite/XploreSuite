@@ -12,7 +12,7 @@
 import type { Principal } from '@/lib/jmap/types';
 
 /** Purged when everyone signs out (lib/sign-out-cleanup.ts). */
-export const DELEGATE_NAMES_KEY = 'bulwark-delegate-names';
+export const DELEGATE_NAMES_KEY = 'xploresuite-delegate-names';
 const STORAGE_KEY = DELEGATE_NAMES_KEY;
 const MAX = 200;
 

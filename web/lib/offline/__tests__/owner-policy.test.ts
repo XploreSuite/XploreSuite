@@ -52,7 +52,7 @@ class FakeWorker {
 }
 
 function ownerOnChannel(): void {
-  const owner = new FakeChannel('bulwark-store-rpc');
+  const owner = new FakeChannel('xploresuite-store-rpc');
   owner.onmessage = (event) => {
     const message = event.data as { kind: string; id: string; from: string; method: string; params: { name?: string } };
     if (message.kind === 'who-owns') owner.postMessage({ kind: 'owner-changed', owner: 'worker' });

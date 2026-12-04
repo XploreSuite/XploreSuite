@@ -239,7 +239,7 @@ describe('request body budget on a live server', () => {
     const held = [];
     for (let i = 0; i < 3; i++) held.push(await partial(h.port, `/api/auth/verify?n=${i}`, 10 * MB, 1024));
     expect(await post(h.port, '/api/auth/session', 300)).toEqual({ status: 200, body: 'read 300' });
-    expect(await post(h.port, '/api/account/stalwart/jmap', UNCOUNTED_MAX_BYTES)).toEqual({ status: 200, body: `read ${UNCOUNTED_MAX_BYTES}` });
+    expect(await post(h.port, '/api/account/xploresuite/jmap', UNCOUNTED_MAX_BYTES)).toEqual({ status: 200, body: `read ${UNCOUNTED_MAX_BYTES}` });
     expect(h.budget.refused()).toBe(0);
     for (const socket of held) socket.destroy();
   });

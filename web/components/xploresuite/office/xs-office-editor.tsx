@@ -29,7 +29,7 @@ import {
 } from "./xs-office-jmap";
 import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-drafts";
 
-// ---- the editor's host interface (office/www/ibisoffice-host.d.ts), the part used here ----
+// ---- the editor's host interface (office/www/office-host.d.ts), the part used here ----
 interface HostFailure { ok: false; reason: OfficeFailureReason | "locked" | "exists"; message?: string; offerSaveAs?: boolean; silent?: boolean }
 type IbisEvent =
   | { type: "ready" }
@@ -53,7 +53,7 @@ interface HostModule {
 
 let hostModule: Promise<HostModule> | null = null;
 function loadHostModule(): Promise<HostModule> {
-  hostModule ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${XS_OFFICE_URL}ibisoffice-host.js`) as Promise<HostModule>)
+  hostModule ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${XS_OFFICE_URL}office-host.js`) as Promise<HostModule>)
     .catch((e) => {
       hostModule = null;
       throw e;

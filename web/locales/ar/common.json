@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "الخادم رقم {index}: المعرّف «{id}» مكرر",
       "row_url_required": "الخادم رقم {index}: عنوان URL مطلوب",
       "row_url_scheme": "الخادم رقم {index}: يجب أن يبدأ عنوان URL بـ http:// أو https://",
-      "stalwart": "تفعيل ميزات XploreSuite الخاصة",
-      "stalwart_hint": "يضيف صفحة الأمان (كلمة المرور، والمصادقة الثنائية، وكلمات مرور التطبيقات) واستعادة العناصر المحذوفة. يمكن تفعيله بأمان على الخوادم الأخرى أيضًا."
+      "xploresuite_features": "تفعيل ميزات XploreSuite الخاصة",
+      "xploresuite_features_hint": "يضيف صفحة الأمان (كلمة المرور، والمصادقة الثنائية، وكلمات مرور التطبيقات) واستعادة العناصر المحذوفة. يمكن تفعيله بأمان على الخوادم الأخرى أيضًا."
     },
     "auth": {
       "title": "المصادقة",
@@ -4037,7 +4037,7 @@
       "additional": "خوادم إضافية",
       "additional_count": "العدد المُعدّ: {count}",
       "additional_auto_pick": "العدد المُعدّ: {count} · الاختيار حسب النطاق",
-      "stalwart": "ميزات XploreSuite",
+      "xploresuite_features": "ميزات XploreSuite",
       "auth": "المصادقة",
       "method": "الطريقة",
       "oauth_only": "OAuth فقط",

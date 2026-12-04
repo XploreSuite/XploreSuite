@@ -77,7 +77,7 @@ function measureContentWidth(doc: Document): number {
   return Math.max(doc.body.scrollWidth, doc.documentElement.scrollWidth);
 }
 
-const RELEASED_ATTR = 'data-bulwark-fit-released';
+const RELEASED_ATTR = 'data-xploresuite-fit-released';
 
 /**
  * The width a table pins itself to - a `width="800"` attribute or an inline

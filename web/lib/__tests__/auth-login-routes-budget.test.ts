@@ -114,7 +114,7 @@ async function post(route: string, body: unknown, clientIp?: string) {
 }
 
 const SESSION = '@/app/api/auth/session/route';
-const CONTEXT = '@/app/api/auth/stalwart-context/route';
+const CONTEXT = '@/app/api/auth/xploresuite-context/route';
 const TOTP = '@/app/api/auth/totp-token-exchange/route';
 
 const basic = (pass: string) => `Basic ${Buffer.from(`alice@example.org:${pass}`).toString('base64')}`;
@@ -136,7 +136,7 @@ afterEach(() => {
 
 describe.each([
   ['/api/auth/session', SESSION, sessionBody],
-  ['/api/auth/stalwart-context', CONTEXT, contextBody],
+  ['/api/auth/xploresuite-context', CONTEXT, contextBody],
 ])('%s failure budget', (_name, route, body) => {
   it('stops forwarding passwords upstream after five wrong ones from one client', async () => {
     for (let i = 0; i < 5; i++) {
@@ -219,7 +219,7 @@ describe('/api/auth/totp-token-exchange failure budget', () => {
 
 describe.each([
   ['/api/auth/session', SESSION, sessionBody, sessionBody(PASSWORD)],
-  ['/api/auth/stalwart-context', CONTEXT, contextBody, contextBody(PASSWORD)],
+  ['/api/auth/xploresuite-context', CONTEXT, contextBody, contextBody(PASSWORD)],
   ['/api/auth/totp-token-exchange', TOTP, totpBody, totpBody(PASSWORD, '123456')],
 ])('%s with LOGIN_RATE_LIMIT_ALLOWLIST', (_name, route, body, rightBody) => {
   afterEach(() => {

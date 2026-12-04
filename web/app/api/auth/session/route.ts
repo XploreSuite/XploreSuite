@@ -139,7 +139,7 @@ function restoredAccount(
  * sign-in's context had: server, login, credential, the account where it
  * differs from the login (restoredAccount), and, through the writer, the
  * session's sign-in time. With the account unknown the slot is left without
- * a context: the page posts it to /api/auth/stalwart-context right after the
+ * a context: the page posts it to /api/auth/xploresuite-context right after the
  * restore, which resolves the account at the mail server through the login
  * budget, and until then nothing keys per-user data on the bare name.
  */

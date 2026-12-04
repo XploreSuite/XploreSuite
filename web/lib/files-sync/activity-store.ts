@@ -7,7 +7,7 @@
 
 import type { FilesSyncActivity } from './types';
 
-export const FILES_ACTIVITY_KEY = 'bulwark-files-activity';
+export const FILES_ACTIVITY_KEY = 'xploresuite-files-activity';
 
 export interface ActivityStore {
   load(account: string): FilesSyncActivity[];

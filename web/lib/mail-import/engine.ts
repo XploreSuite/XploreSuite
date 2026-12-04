@@ -599,7 +599,7 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
     // one replaces it in the app, not in here, so waiting would be waiting for nothing.
     if ((client as { isOfflineOnly?: () => boolean }).isOfflineOnly?.()) throw new ImportStopped("network");
     for (const key of keys) {
-      const release = await holdLock(`bulwark-mail-import:${key}`);
+      const release = await holdLock(`xploresuite-mail-import:${key}`);
       if (!release) throw new ImportStopped("busy");
       releases.push(release);
     }

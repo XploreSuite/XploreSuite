@@ -62,12 +62,12 @@ interface Issued {
 let nonceSeq = 0;
 
 /**
- * Debug log for checker authors: set localStorage `bulwark-debug-proofreading`
+ * Debug log for checker authors: set localStorage `xploresuite-debug-proofreading`
  * to 1 to see in the console when the host sends text and what it decides.
  */
 export function proofreadingDebug(...args: unknown[]): void {
   try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem('bulwark-debug-proofreading') === '1') console.debug('[proofreading]', ...args);
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('xploresuite-debug-proofreading') === '1') console.debug('[proofreading]', ...args);
   } catch { /* storage blocked */ }
 }
 

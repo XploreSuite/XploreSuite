@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react';
 
 export type MailSearchRequest = { from: string } | { text: string };
 
-const EVENT = 'bulwark:mail-search';
+const EVENT = 'xploresuite:mail-search';
 let pending: MailSearchRequest | null = null;
 let listening = 0;
 

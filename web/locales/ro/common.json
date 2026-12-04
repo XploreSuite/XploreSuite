@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Serverul nr. {index}: ID-ul „{id}” apare de două ori",
       "row_url_required": "Serverul nr. {index}: URL-ul este obligatoriu",
       "row_url_scheme": "Serverul nr. {index}: URL-ul trebuie să înceapă cu http:// sau https://",
-      "stalwart": "Activați funcțiile specifice XploreSuite",
-      "stalwart_hint": "Adaugă pagina Securitate (parolă, autentificare în doi pași și parole pentru aplicații) și recuperarea elementelor șterse. Poate fi activat fără risc și pe alte servere."
+      "xploresuite_features": "Activați funcțiile specifice XploreSuite",
+      "xploresuite_features_hint": "Adaugă pagina Securitate (parolă, autentificare în doi pași și parole pentru aplicații) și recuperarea elementelor șterse. Poate fi activat fără risc și pe alte servere."
     },
     "auth": {
       "title": "Autentificare",
@@ -4037,7 +4037,7 @@
       "additional": "Servere suplimentare",
       "additional_count": "{count} configurate",
       "additional_auto_pick": "{count} configurate · alese după domeniu",
-      "stalwart": "Funcții XploreSuite",
+      "xploresuite_features": "Funcții XploreSuite",
       "auth": "Autentificare",
       "method": "Metodă",
       "oauth_only": "Doar OAuth",

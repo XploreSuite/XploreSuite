@@ -115,11 +115,11 @@ def main():
     else:
         print("  skip  no non-loopback IPv4 address")
 
-    print("== OAuth sign-in for anita via client bulwark-webmail (authCode, consent, PKCE S256)")
+    print("== OAuth sign-in for anita via client xploresuite-web (authCode, consent, PKCE S256)")
     ver = secrets.token_urlsafe(48)
     ch = base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).decode().rstrip("=")
     redir = BASE.replace("127.0.0.1", "localhost") + "/webmail/oauth/callback"
-    q = up.urlencode({"response_type": "code", "client_id": "bulwark-webmail", "redirect_uri": redir,
+    q = up.urlencode({"response_type": "code", "client_id": "xploresuite-web", "redirect_uri": redir,
                       "scope": "openid offline_access urn:ietf:params:oauth:scope:mail "
                                "urn:ietf:params:oauth:scope:contacts urn:ietf:params:oauth:scope:calendars "
                                "urn:ietf:params:oauth:scope:files",
@@ -130,7 +130,7 @@ def main():
     login = json.loads(out or b"{}")
     code = up.parse_qs(up.urlparse(login.get("location", "")).query).get("code", [""])[0]
     check(bool(code), f"/api/auth -> {login.get('type')}")
-    form = up.urlencode({"grant_type": "authorization_code", "client_id": "bulwark-webmail", "code": code,
+    form = up.urlencode({"grant_type": "authorization_code", "client_id": "xploresuite-web", "code": code,
                          "redirect_uri": redir, "code_verifier": ver}).encode()
     st, _, out = req("/auth/token", form, {"Content-Type": "application/x-www-form-urlencoded"})
     tok = json.loads(out or b"{}")

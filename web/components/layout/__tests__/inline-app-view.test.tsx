@@ -146,7 +146,7 @@ describe('app badges', () => {
     act(() => {
       window.dispatchEvent(new MessageEvent('message', { data, origin, source }));
     });
-  const msg = { type: 'bulwark:app-badge', version: 1, state: 'ok', count: 4, mentions: 1 };
+  const msg = { type: 'xploresuite:app-badge', version: 1, state: 'ok', count: 4, mentions: 1 };
 
   it('takes a count from the app\'s own frame on the app\'s origin', () => {
     open(apps[0]);
@@ -173,7 +173,7 @@ describe('app badges', () => {
     render(<Page app={apps[0]} />);
     const frame = screen.getByTitle('App A') as HTMLIFrameElement;
     post(msg, 'https://a.example.com', frame.contentWindow);
-    post({ type: 'bulwark:app-badge', version: 1, state: 'signed-out' }, 'https://a.example.com', frame.contentWindow);
+    post({ type: 'xploresuite:app-badge', version: 1, state: 'signed-out' }, 'https://a.example.com', frame.contentWindow);
     expect(useSidebarAppFramesStore.getState().badges.a).toBeUndefined();
   });
 });

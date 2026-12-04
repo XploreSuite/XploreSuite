@@ -4,7 +4,7 @@
  * on screen. Only keys cross it, and they say nothing about the event but its uid.
  */
 
-const CHANNEL_NAME = 'bulwark-calendar-reminders';
+const CHANNEL_NAME = 'xploresuite-calendar-reminders';
 
 interface AcknowledgedMessage {
   kind: 'acknowledged';

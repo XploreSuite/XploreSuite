@@ -1,6 +1,6 @@
 /**
  * The app's dialogs as windows of their own, in the desktop app. The page opens an
- * about:blank window named `bulwark-dialog-…`; the shell makes it a frameless,
+ * about:blank window named `xploresuite-dialog-…`; the shell makes it a frameless,
  * transparent child of the window that opened it, modal to it and the size of its page
  * (src/main/dialog-surfaces.ts in the desktop repo). The page copies its stylesheets,
  * theme, language and direction into it and keeps them in step, and React draws the
@@ -15,8 +15,8 @@
 import { getDesktopBridge } from './bridge';
 import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
-const PREFIX = 'bulwark-dialog-';
-const MIRROR = 'data-bulwark-mirror';
+const PREFIX = 'xploresuite-dialog-';
+const MIRROR = 'data-xploresuite-mirror';
 /** How long the window waits for the stylesheets before it shows anyway. */
 const STYLE_WAIT_MS = 3000;
 
@@ -83,10 +83,10 @@ function dialogMargin(doc: Document): number {
 /** The rules the window needs on top of the app's: a transparent page, a draggable header. */
 const SURFACE_CSS = `
 html, body { background: transparent !important; margin: 0 !important; height: 100%; overflow: hidden; }
-#bulwark-dialog-root { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: var(--bulwark-dialog-margin, 2.5rem); padding-top: calc(var(--bulwark-dialog-margin, 2.5rem) + var(--titlebar-row-height, 0px)); }
+#xploresuite-dialog-root { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: var(--xploresuite-dialog-margin, 2.5rem); padding-top: calc(var(--xploresuite-dialog-margin, 2.5rem) + var(--titlebar-row-height, 0px)); }
 [data-dialog-drag] { -webkit-app-region: drag; }
 [data-dialog-drag] :is(a, button, input, select, textarea, label, summary, [role="button"], [contenteditable], [tabindex]) { -webkit-app-region: no-drag; }
-[data-modal-backdrop] { background: transparent !important; backdrop-filter: none !important; animation: none !important; padding: var(--bulwark-dialog-margin, 2.5rem) !important; padding-top: calc(var(--bulwark-dialog-margin, 2.5rem) + var(--titlebar-row-height, 0px)) !important; }
+[data-modal-backdrop] { background: transparent !important; backdrop-filter: none !important; animation: none !important; padding: var(--xploresuite-dialog-margin, 2.5rem) !important; padding-top: calc(var(--xploresuite-dialog-margin, 2.5rem) + var(--titlebar-row-height, 0px)) !important; }
 `;
 
 /** The page's stylesheets in the window, in their order, kept in step with the page's head. */
@@ -189,7 +189,7 @@ export function openDialogSurface(opener: Window, options: DialogSurfaceOptions)
   const stopRoot = mirrorAttributes(source.documentElement, doc.documentElement);
   const stopBody = mirrorAttributes(source.body, doc.body, ['style']);
   const root = doc.createElement('div');
-  root.id = 'bulwark-dialog-root';
+  root.id = 'xploresuite-dialog-root';
   // The page's zoom (Ctrl + and -): the window itself is at 100%.
   const zoom = Math.round((window.devicePixelRatio / (win.devicePixelRatio || window.devicePixelRatio)) * 100) / 100;
   if (Number.isFinite(zoom) && zoom > 0 && zoom !== 1) root.style.zoom = String(zoom);
@@ -223,7 +223,7 @@ export function openDialogSurface(opener: Window, options: DialogSurfaceOptions)
   });
 
   // Room for the card's shadow; measured again once the theme's styles are in.
-  const setMargin = () => doc.body.style.setProperty('--bulwark-dialog-margin', `${dialogMargin(doc)}px`);
+  const setMargin = () => doc.body.style.setProperty('--xploresuite-dialog-margin', `${dialogMargin(doc)}px`);
   setMargin();
 
   // Shown once it looks like the app: the stylesheets in, the fonts there.

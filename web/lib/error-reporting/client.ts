@@ -50,7 +50,7 @@ interface ClientState {
 
 // On globalThis: the error boundary, the JMAP client and the root component
 // may each end up with their own copy of this module.
-const KEY = Symbol.for('bulwark.error-reporting.client');
+const KEY = Symbol.for('xploresuite.error-reporting.client');
 function state(): ClientState {
   const g = globalThis as typeof globalThis & { [KEY]?: ClientState };
   return (g[KEY] ??= { settings: undefined, pending: [], breadcrumbs: [], limiter: null, installed: false, watchingConsent: false, withdrawn: false });

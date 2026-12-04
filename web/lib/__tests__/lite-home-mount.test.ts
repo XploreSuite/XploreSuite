@@ -16,13 +16,13 @@ async function load() {
 }
 
 beforeEach(() => {
-  delete g.__BULWARK_LITE_MOUNT__;
-  delete g.__BULWARK_LITE_HOME__;
+  delete g.__XPLORESUITE_LITE_MOUNT__;
+  delete g.__XPLORESUITE_LITE_HOME__;
 });
 afterEach(() => {
   vi.unstubAllEnvs();
-  delete g.__BULWARK_LITE_MOUNT__;
-  delete g.__BULWARK_LITE_HOME__;
+  delete g.__XPLORESUITE_LITE_MOUNT__;
+  delete g.__XPLORESUITE_LITE_HOME__;
 });
 
 describe('home mount', () => {
@@ -37,16 +37,16 @@ describe('home mount', () => {
 
   it('is the mount itself outside a section mount', async () => {
     const { lite, nav } = await load();
-    g.__BULWARK_LITE_MOUNT__ = '/webmail';
-    g.__BULWARK_LITE_HOME__ = '/webmail';
+    g.__XPLORESUITE_LITE_MOUNT__ = '/webmail';
+    g.__XPLORESUITE_LITE_HOME__ = '/webmail';
     expect(lite.getLiteHomeMount()).toBe('/webmail');
     expect(nav.getPathPrefix()).toBe('/webmail');
   });
 
   it('is the entry-named home under /admin, so links and sign-in go there', async () => {
     const { lite, nav, oauth } = await load();
-    g.__BULWARK_LITE_MOUNT__ = '/admin';
-    g.__BULWARK_LITE_HOME__ = '/webmail';
+    g.__XPLORESUITE_LITE_MOUNT__ = '/admin';
+    g.__XPLORESUITE_LITE_HOME__ = '/webmail';
     expect(lite.getLiteMount()).toBe('/admin');
     expect(lite.getLiteHomeMount()).toBe('/webmail');
     expect(nav.getPathPrefix()).toBe('/webmail');
@@ -56,11 +56,11 @@ describe('home mount', () => {
 
   it('falls back to the mount when the home is missing or not usable', async () => {
     const { lite } = await load();
-    g.__BULWARK_LITE_MOUNT__ = '/account';
+    g.__XPLORESUITE_LITE_MOUNT__ = '/account';
     expect(lite.getLiteHomeMount()).toBe('/account');
-    g.__BULWARK_LITE_HOME__ = '/a/b';
+    g.__XPLORESUITE_LITE_HOME__ = '/a/b';
     expect(lite.getLiteHomeMount()).toBe('/account');
-    g.__BULWARK_LITE_HOME__ = '/admin';
+    g.__XPLORESUITE_LITE_HOME__ = '/admin';
     expect(lite.getLiteHomeMount()).toBe('/account');
   });
 });

@@ -35,12 +35,12 @@ import {
 // the deviceClientId per account is what makes per-account notifications work
 // at all - the relay keys subscriptions on subscriptionId (= deviceClientId),
 // so a globally-shared key meant re-registering account B overwrote A.
-const DEVICE_CLIENT_ID_PREFIX = 'bulwark.push.deviceClientId.v1.';
-const SUBSCRIPTION_ID_PREFIX = 'bulwark.push.subscriptionId.v1.';
+const DEVICE_CLIENT_ID_PREFIX = 'xploresuite.push.deviceClientId.v1.';
+const SUBSCRIPTION_ID_PREFIX = 'xploresuite.push.subscriptionId.v1.';
 // JMAP account ids the server refused in this account's emailPush map (see
 // emailPushFallbacks). Left out of the map from then on, so a refusal isn't
 // provoked again on every page load. Re-register and disable clear it.
-const EMAIL_PUSH_REFUSED_PREFIX = 'bulwark.push.emailPushRefused.v1.';
+const EMAIL_PUSH_REFUSED_PREFIX = 'xploresuite.push.emailPushRefused.v1.';
 
 function deviceClientIdKey(accountId: string): string {
   return DEVICE_CLIENT_ID_PREFIX + accountId;
@@ -55,13 +55,13 @@ function subscriptionIdKey(accountId: string): string {
  * points at it, so a later change of relay (the admin's list, or the built-in
  * one going away with no third-party traffic, #903) needs a new record.
  */
-const RELAY_BASE_PREFIX = 'bulwark.push.relayBase.v1.';
+const RELAY_BASE_PREFIX = 'xploresuite.push.relayBase.v1.';
 function relayBaseKey(accountId: string): string {
   return RELAY_BASE_PREFIX + accountId;
 }
 
 /** The browser endpoint this account last gave the relay: see relayDroppedOurEndpoint. */
-const ENDPOINT_PREFIX = 'bulwark.push.endpoint.v1.';
+const ENDPOINT_PREFIX = 'xploresuite.push.endpoint.v1.';
 function endpointKey(accountId: string): string {
   return ENDPOINT_PREFIX + accountId;
 }
@@ -101,7 +101,7 @@ const PUSH_TYPES = ['EmailDelivery'] as const;
 //
 // Subscriptions made before this have EmailDelivery and are replaced once per
 // browser and account; this key says the empty list was tried here.
-const EMPTY_TYPES_TRIED_PREFIX = 'bulwark.push.emptyTypesTried.v1.';
+const EMPTY_TYPES_TRIED_PREFIX = 'xploresuite.push.emptyTypesTried.v1.';
 
 function emptyTypesTriedKey(accountId: string): string {
   return EMPTY_TYPES_TRIED_PREFIX + accountId;
@@ -834,7 +834,7 @@ async function refreshSubscriptionExpires(
 function oneTabAtATime<T>(run: () => Promise<T>): Promise<T> {
   const limited = () => withinPushSetupLimit(run);
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  return locks ? locks.request('bulwark-web-push', limited) as Promise<T> : limited();
+  return locks ? locks.request('xploresuite-web-push', limited) as Promise<T> : limited();
 }
 
 // A worker that never gets ready or a subscribe() that never answers would hold up

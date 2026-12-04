@@ -1,7 +1,7 @@
 export default (function () {
   'use strict';
 
-  var PENDING_CLASS = 'bulwark-dark-pending';
+  var PENDING_CLASS = 'xploresuite-dark-pending';
 
   function docPart(doc, name) {
     try {
@@ -387,7 +387,7 @@ export default (function () {
     if (!body) return null;
     var known = flipFilters.get(doc);
     if (!known) {
-      known = { prefix: 'bulwark-dark-flip-' + Math.random().toString(36).slice(2, 10) + '-', ids: {}, count: 0 };
+      known = { prefix: 'xploresuite-dark-flip-' + Math.random().toString(36).slice(2, 10) + '-', ids: {}, count: 0 };
       flipFilters.set(doc, known);
     }
     var key = formatColor(bg);

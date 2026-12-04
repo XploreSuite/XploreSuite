@@ -236,7 +236,7 @@ describe('the user picking what to keep', () => {
     await store.sync('acc');
     chooseScope('acc', { days: 30 });
     await vi.waitFor(() => expect(ids()).toEqual(['new']));
-    expect(JSON.parse(localStorage.getItem('bulwark-offline-scope')!).acc.days).toBe(30);
+    expect(JSON.parse(localStorage.getItem('xploresuite-offline-scope')!).acc.days).toBe(30);
   });
 
   it('waits for a choice to settle: arrowing past a short window prunes nothing', async () => {
@@ -345,7 +345,7 @@ describe('turning the last account off', () => {
     writeEnabled(['acc']);
     await disableOffline('acc');
     expect(useOfflineStore.getState().choices).toEqual({ acc: { on: false }, other: { on: false } });
-    expect(JSON.parse(localStorage.getItem('bulwark-offline-scope')!).other.on).toBe(false);
+    expect(JSON.parse(localStorage.getItem('xploresuite-offline-scope')!).other.on).toBe(false);
   });
 });
 

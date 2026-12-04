@@ -10,9 +10,9 @@ import { writeAppLockFile } from './state';
 import { deleteVault } from './vault';
 
 /** The session cookies are HttpOnly, so only the server can delete them, and it may be out of reach. */
-export const COOKIES_TO_CLEAR_KEY = 'bulwark-cookies-to-clear';
+export const COOKIES_TO_CLEAR_KEY = 'xploresuite-cookies-to-clear';
 /** The next login has to be a real one. See `requireFreshLogin`. */
-export const FRESH_LOGIN_KEY = 'bulwark-fresh-login';
+export const FRESH_LOGIN_KEY = 'xploresuite-fresh-login';
 
 const COOKIE_CLEAR_MS = 3_000;
 

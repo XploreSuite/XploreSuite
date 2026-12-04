@@ -214,11 +214,11 @@ export function formatMailto(fields: Pick<ParsedMailto, "to"> & Partial<Omit<Par
 }
 
 /** Window event carrying a parsed in-app mailto request to the mail page. */
-export const INTERNAL_MAILTO_EVENT = "bulwark:mailto";
+export const INTERNAL_MAILTO_EVENT = "xploresuite:mailto";
 
 /**
  * Ask the mail page to open its composer for an in-app `mailto:` click.
- * Loosely coupled through a window event (as `bulwark:rate-limit-blocked`
+ * Loosely coupled through a window event (as `xploresuite:rate-limit-blocked`
  * already is) because the composer state lives in the page component, several
  * levels above the address links in cards and sidebars.
  *

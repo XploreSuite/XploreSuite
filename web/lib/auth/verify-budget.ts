@@ -154,7 +154,7 @@ export function reserveVerifyProbe(client: string, now: number = Date.now()): Pr
 }
 
 /**
- * The sign-in routes themselves (/api/auth/session, /api/auth/stalwart-context,
+ * The sign-in routes themselves (/api/auth/session, /api/auth/xploresuite-context,
  * /api/auth/totp-token-exchange) forward the credential to the mail server
  * exactly like the pre-check does, so they are the same password oracle and
  * burn the same upstream failure allowance. They have no browser-side

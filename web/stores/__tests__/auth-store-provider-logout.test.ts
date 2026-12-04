@@ -266,7 +266,7 @@ describe('sign-out and a token renewal in flight', () => {
     const renewal = deferred();
     const { calls } = mockFetch({
       'PUT /api/auth/token?slot=0&force=true': () => renewal.promise,
-      'POST /api/auth/stalwart-context': () => ok(),
+      'POST /api/auth/xploresuite-context': () => ok(),
       'DELETE /api/auth/session?slot=0': () => ok(),
       'DELETE /api/auth/token?slot=0&end_session=true': () => ok(),
     });
@@ -283,7 +283,7 @@ describe('sign-out and a token renewal in flight', () => {
 
     expect(await refreshed).toBeNull();
     expect(calls.indexOf('DELETE /api/auth/token?slot=0&end_session=true')).toBeGreaterThan(0);
-    expect(calls).not.toContain('POST /api/auth/stalwart-context');
+    expect(calls).not.toContain('POST /api/auth/xploresuite-context');
   });
 
   it('cancels a renewal that outlasts the wait, so its response cannot restore the cookies', async () => {

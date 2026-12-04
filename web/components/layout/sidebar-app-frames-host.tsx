@@ -51,7 +51,7 @@ function useViewportBox(el: HTMLElement | null): Box | null {
  * pane, so moving between Mail, Calendar and the other pages keeps the app's
  * document: its session, its socket and whatever was typed into it.
  *
- * Apps may report an unread count to the rail with a `bulwark:app-badge`
+ * Apps may report an unread count to the rail with a `xploresuite:app-badge`
  * message. Only the app's own frame is heard, and only from the app's origin.
  */
 export function SidebarAppFramesHost() {

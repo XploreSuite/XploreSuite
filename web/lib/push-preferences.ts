@@ -4,11 +4,12 @@
  * so the page mirrors them into the worker's own Cache API store, where
  * public/sw.js reads them before calling showNotification (#1289).
  */
+import { moveLegacyCaches } from '@/lib/cache-rename';
 
 const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '');
 
 /** Same store as sw.js's PUSH_STATE_CACHE. */
-export const PUSH_STATE_CACHE = 'bulwark-push-state-v1';
+export const PUSH_STATE_CACHE = 'xploresuite-push-state-v1';
 
 export interface PushPreferences {
   /** False: show push notifications for new mail without a sound. */
@@ -28,6 +29,7 @@ export function pushPreferencesKey(origin: string): string {
 export async function writeLoginQuiet(login: string, quiet: boolean): Promise<void> {
   try {
     if (typeof caches === 'undefined') return;
+    await moveLegacyCaches();
     const cache = await caches.open(PUSH_STATE_CACHE);
     const key = `${window.location.origin}${BASE_PATH}/__push-state/quiet-logins`;
     const stored = (await (await cache.match(key))?.json().catch(() => null)) as Record<string, boolean> | null;
@@ -43,6 +45,7 @@ export async function writePushPreferences(prefs: PushPreferences): Promise<void
     // A frame sandboxed without allow-same-origin (the plugin sandbox loads
     // the settings store too) throws on any read of `caches`, typeof included.
     if (typeof caches === 'undefined') return;
+    await moveLegacyCaches();
     const cache = await caches.open(PUSH_STATE_CACHE);
     await cache.put(
       pushPreferencesKey(window.location.origin),

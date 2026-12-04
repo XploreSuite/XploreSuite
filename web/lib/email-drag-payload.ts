@@ -2,7 +2,7 @@
 export const EMAIL_IDS_DRAG_MIME = "application/x-email-ids";
 
 /** Pro tabs need the message's source as well as its JMAP id. */
-export const EMAIL_SOURCES_DRAG_MIME = "application/x-bulwark-email-sources";
+export const EMAIL_SOURCES_DRAG_MIME = "application/x-xploresuite-email-sources";
 
 export interface EmailDragSource {
   emailId: string;

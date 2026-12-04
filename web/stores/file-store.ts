@@ -847,7 +847,7 @@ export const useFileStore = create<FileState>((set, get) => ({
     const renamedMarkers: { id: string; name: string }[] = [];
     for (const m of markers) {
       try {
-        await client.updateFileNode(m.id, { name: `__bulwark_migrating__.${m.id}` });
+        await client.updateFileNode(m.id, { name: `__xploresuite_migrating__.${m.id}` });
         renamedMarkers.push({ id: m.id, name: m.name });
       } catch (err) {
         console.warn('[Files] migration: could not set aside marker', JSON.stringify(m.name), '→', err instanceof Error ? err.message : String(err));

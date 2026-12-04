@@ -169,6 +169,6 @@ describe('No install prompt', () => {
 describe('Watermark', () => {
   it('lies over plugin printouts', () => {
     expect(printDocument('T', '<p>x</p>', 'ltr', 'alice@example.org · 1 Nov 2026')).toContain('alice@example.org · 1 Nov 2026</span>');
-    expect(printDocument('T', '<p>x</p>', 'ltr')).not.toContain('bulwark-watermark"');
+    expect(printDocument('T', '<p>x</p>', 'ltr')).not.toContain('xploresuite-watermark"');
   });
 });

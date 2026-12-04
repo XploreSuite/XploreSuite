@@ -4,7 +4,7 @@ import { CalendarSkeleton } from '../calendar-skeleton';
 import { TasksSkeleton } from '../tasks-skeleton';
 
 // #1698: Tasks have a rail entry only when the user turned the Tasks app on,
-// so the skeleton draws it only when the last rail had it (bulwark-boot-hints),
+// so the skeleton draws it only when the last rail had it (xploresuite-boot-hints),
 // and on the Tasks page itself.
 
 function html(element: React.ReactElement) {

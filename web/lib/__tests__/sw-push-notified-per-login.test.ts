@@ -9,7 +9,7 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // reply typed on a notification is kept with the notification's login, for the same wipe.
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 
 function preview(login: string) {
   return { unreadTotal: 1, slot: 0, login, email: { id: 'e1', threadId: 't1', subject: 'Secret subject', from: [{ name: 'Secret sender', email: 's@example.org' }] } };
@@ -70,7 +70,7 @@ describe('a reply typed on a notification', () => {
     await worker.dispatch('notificationclick', {
       action: 'reply',
       reply: 'Private words',
-      notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp-alice' }, tag: 'bulwark-mail:a', close() {} },
+      notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp-alice' }, tag: 'xploresuite-mail:a', close() {} },
     });
     expect(await stored(caches, 'pending-reply')).toMatchObject({ emailId: 'e1', text: 'Private words', login: 'fp-alice' });
   });

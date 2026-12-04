@@ -50,7 +50,7 @@ function withEmlBlob(email: Email): Email {
 }
 
 /** localStorage key that switches the simulated incoming mail off (screenshot runs). */
-export const DEMO_SIMULATE_KEY = 'bulwark-demo-simulate';
+export const DEMO_SIMULATE_KEY = 'xploresuite-demo-simulate';
 
 /**
  * In-memory JMAP client for demo mode.

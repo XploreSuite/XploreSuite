@@ -165,8 +165,8 @@ describe('DelegatesSettings', () => {
   it('remembers the names of people with access, never the rest of the directory', async () => {
     renderWith(makeClient({ withCarol: true }));
     await screen.findByTestId('delegate-row');
-    await waitFor(() => expect(localStorage.getItem('bulwark-delegate-names')).toContain('ck'));
-    const stored = JSON.parse(localStorage.getItem('bulwark-delegate-names')!);
+    await waitFor(() => expect(localStorage.getItem('xploresuite-delegate-names')).toContain('ck'));
+    const stored = JSON.parse(localStorage.getItem('xploresuite-delegate-names')!);
     expect(Object.keys(stored['acc-alice'])).toEqual(['ck']);
   });
 
@@ -259,7 +259,7 @@ describe('DelegateDialog', () => {
     fireEvent.click(candidate(dialog, 'org-carol'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'apply_add' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const stored = JSON.parse(localStorage.getItem('bulwark-delegate-names')!);
+    const stored = JSON.parse(localStorage.getItem('xploresuite-delegate-names')!);
     expect(Object.keys(stored['acc-alice'])).toEqual(['ck']);
   });
 

@@ -136,16 +136,16 @@ describe('pickAppFrameOriginsCookie', () => {
   const jar = (cookies: Record<string, string>) => (name: string) => cookies[name];
 
   it('trusts only the __Host- cookie over HTTPS: a sibling subdomain can set the plain one', () => {
-    const cookies = jar({ bulwark_app_frame_origins: 'https://evil.example' });
+    const cookies = jar({ xploresuite_app_frame_origins: 'https://evil.example' });
     expect(pickAppFrameOriginsCookie(cookies, true)).toBeUndefined();
     expect(pickAppFrameOriginsCookie(jar({
-      bulwark_app_frame_origins: 'https://evil.example',
-      '__Host-bulwark_app_frame_origins': 'https://board.example',
+      xploresuite_app_frame_origins: 'https://evil.example',
+      '__Host-xploresuite_app_frame_origins': 'https://board.example',
     }), true)).toBe('https://board.example');
   });
 
   it('falls back to the plain cookie over plain HTTP', () => {
-    expect(pickAppFrameOriginsCookie(jar({ bulwark_app_frame_origins: 'https://board.example' }), false))
+    expect(pickAppFrameOriginsCookie(jar({ xploresuite_app_frame_origins: 'https://board.example' }), false))
       .toBe('https://board.example');
   });
 });

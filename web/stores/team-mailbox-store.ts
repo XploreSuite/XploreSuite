@@ -989,7 +989,7 @@ function undoDelete(key: string, note: NoteEntry): Promise<boolean> {
 
 const SEEN_WRITE_GAP_MS = 60_000;
 const seenLogins = new Map<string, { client: IJMAPClient; loading: Promise<void> | null; lastWrite: number; timer: ReturnType<typeof setTimeout> | null }>();
-const seenStorageKey = (loginId: string) => `bulwark-team-seen:${loginId}`;
+const seenStorageKey = (loginId: string) => `xploresuite-team-seen:${loginId}`;
 
 function hasOwnSeenStore(client: IJMAPClient): boolean {
   return !!client.advertisesPrivateBulwarkMetadata?.() && !!client.getBulwarkMetadata && !!client.setBulwarkMetadata;

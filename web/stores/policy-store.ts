@@ -111,7 +111,7 @@ let lastServerJson: string | null = null;
  * down, a refetch that errors) doesn't fall back to the defaults and lift
  * every lock. Removed at full sign-out (lib/sign-out-cleanup.ts).
  */
-export const POLICY_CACHE_KEY = 'bulwark-policy-last';
+export const POLICY_CACHE_KEY = 'xploresuite-policy-last';
 
 function readCachedPolicy(): Record<string, unknown> | null {
   try {

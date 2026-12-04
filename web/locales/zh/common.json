@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "服务器 {index}：ID“{id}”重复",
       "row_url_required": "服务器 {index}：URL 为必填项",
       "row_url_scheme": "服务器 {index}：URL 必须以 http:// 或 https:// 开头",
-      "stalwart": "启用 XploreSuite 专属功能",
-      "stalwart_hint": "添加“安全”页面（密码、双重验证和应用专用密码）以及恢复已删除项目。在其他服务器上启用也没有问题。"
+      "xploresuite_features": "启用 XploreSuite 专属功能",
+      "xploresuite_features_hint": "添加“安全”页面（密码、双重验证和应用专用密码）以及恢复已删除项目。在其他服务器上启用也没有问题。"
     },
     "auth": {
       "title": "认证",
@@ -4037,7 +4037,7 @@
       "additional": "其他服务器",
       "additional_count": "已配置 {count} 个",
       "additional_auto_pick": "已配置 {count} 个 · 按域名选择",
-      "stalwart": "XploreSuite 功能",
+      "xploresuite_features": "XploreSuite 功能",
       "auth": "认证",
       "method": "方式",
       "oauth_only": "仅 OAuth",

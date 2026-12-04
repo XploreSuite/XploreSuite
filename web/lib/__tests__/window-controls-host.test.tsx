@@ -87,7 +87,7 @@ describe('the menu bar in the desktop app', () => {
     window.bulwarkDesktop = undefined;
     document.documentElement.removeAttribute('data-menu-bar');
     document.documentElement.removeAttribute('data-desktop');
-    localStorage.removeItem('bulwark-menu-bar');
+    localStorage.removeItem('xploresuite-menu-bar');
   });
 
   const overlayOn = () => {
@@ -219,7 +219,7 @@ describe('the menu bar in the desktop app', () => {
     expect(document.activeElement).toBe(before);
     expect(help.querySelector('.underline')).toBeNull();
     expect(document.documentElement.hasAttribute('data-menu-bar')).toBe(true);
-    expect(localStorage.getItem('bulwark-menu-bar')).toBe('pinned');
+    expect(localStorage.getItem('xploresuite-menu-bar')).toBe('pinned');
     fireEvent.pointerDown(help, { button: 0 });
     const menu = await screen.findByRole('menu', { name: 'Help' });
     fireEvent.click(within(menu).getByRole('menuitem', { name: /Keyboard shortcuts/ }));
@@ -229,7 +229,7 @@ describe('the menu bar in the desktop app', () => {
     expect(document.activeElement).toBe(before);
     await bar.send({ visible: false, pinned: false });
     expect(screen.queryByRole('menubar')).toBeNull();
-    expect(localStorage.getItem('bulwark-menu-bar')).toBeNull();
+    expect(localStorage.getItem('xploresuite-menu-bar')).toBeNull();
     before.remove();
   });
 
@@ -265,7 +265,7 @@ describe('the menu bar in the desktop app', () => {
 
   it('an always-shown bar has its row from the first frame, before any script of the app', () => {
     overlayOn();
-    localStorage.setItem('bulwark-menu-bar', 'pinned');
+    localStorage.setItem('xploresuite-menu-bar', 'pinned');
     window.bulwarkDesktop = { version: 1, platform: 'darwin' } as never;
     new Function(desktopBootScript())();
     expect(document.documentElement.hasAttribute('data-menu-bar'), 'a Mac has the system bar').toBe(false);

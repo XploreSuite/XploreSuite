@@ -7,7 +7,7 @@
  * only the subjects.
  */
 
-const KEY = 'bulwark-offline-lost';
+const KEY = 'xploresuite-offline-lost';
 const MAX = 20;
 
 export function rememberLost(subjects: string[]): void {

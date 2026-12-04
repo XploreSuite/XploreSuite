@@ -1943,7 +1943,7 @@ Third-party crates (1098); dev-only crates not listed: 0
 PART B. NPM PACKAGES
 ==============================================================================
 
-B. web/package-lock.json  (root package bulwark-webmail 1.22.1, licence AGPL-3.0-only)
+B. web/package-lock.json  (root package xploresuite-web 1.22.1, licence AGPL-3.0-only)
 ------------------------------------------------------------------------------
 Production packages (443); development-only packages not listed: 334
   @date-fns/tz 1.5.0  [MIT]  git+https://github.com/date-fns/date-fns.git

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(`${JSON.stringify(policy, null, 2)}\n`, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="bulwark-policy-${date}.json"`,
+      'Content-Disposition': `attachment; filename="xploresuite-policy-${date}.json"`,
       'Cache-Control': 'no-store',
     },
   });

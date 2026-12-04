@@ -35,7 +35,7 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      product: 'bulwark-webmail',
+      product: 'xploresuite-web',
       appName:
         configManager.get<string>('appName', '') || process.env.NEXT_PUBLIC_APP_NAME || 'Bulwark',
       version: configManager.get<boolean>('loginShowVersion', true)

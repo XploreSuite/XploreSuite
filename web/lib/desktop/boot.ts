@@ -1,5 +1,5 @@
 /** What the boot script reads for "Always show the menu bar" (lib/desktop/menu-bar.ts). */
-export const MENU_BAR_STORAGE_KEY = 'bulwark-menu-bar';
+export const MENU_BAR_STORAGE_KEY = 'xploresuite-menu-bar';
 /** On <html> while the menu bar takes its row: app/globals.css moves everything down under it. */
 export const MENU_BAR_ATTRIBUTE = 'data-menu-bar';
 

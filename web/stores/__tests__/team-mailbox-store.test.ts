@@ -195,7 +195,7 @@ describe('live updates', () => {
     const server = new FakeTeamServer();
     server.addNotesFolder();
     // A first visit: nothing kept from an earlier test.
-    localStorage.removeItem(`bulwark-team-seen:${ref.loginId}`);
+    localStorage.removeItem(`xploresuite-team-seen:${ref.loginId}`);
     // The server's clock is a minute ahead of this device.
     const serverNow = Date.now() + 60_000;
     bobNote(server, target.key, 'before the visit', {}, serverNow);

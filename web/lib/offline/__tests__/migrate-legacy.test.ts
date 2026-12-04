@@ -4,6 +4,7 @@ import { setStoreBackend } from '@/lib/store/client/api';
 import { InProcessStore } from '@/lib/store/__tests__/helpers/in-process-store';
 import { forgetLegacyMove, LEGACY_DB_NAME, moveLegacyOutbox } from '../migrate-legacy';
 import { readQueue } from '../queue';
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { DEFAULT_ORGANISATION_POLICY } from '@/lib/admin/organisation-policy';
 import { effectiveScope, platformDefault, userChoiceFor } from '../scope';
 import { OFFLINE_SCOPE_KEY, useOfflineStore, writeChoice } from '../state';
@@ -59,8 +60,8 @@ async function seedOld(): Promise<void> {
   });
   await put(db, 'queue', { id: 4, account: 'acc', kind: 'send', createdAt: 4, status: 'sending', sendingSince: 4, ...(await seal({ summary: { subject: 'On its way', to: [] }, item: { kind: 'email', args: [] } })) });
   await put(db, 'queue', { id: 5, account: 'acc', kind: 'send', createdAt: 5, status: 'failed', ...(await seal({ summary: { subject: 'Refused', to: [] }, item: { kind: 'email', args: [] }, error: { text: 'No' } })) });
-  await put(db, 'queue', { id: 6, account: 'acc', kind: 'send', createdAt: 6, status: 'waiting', ...(await seal({ summary: { subject: 'Signed', to: [] }, item: { kind: 'raw', blobId: 'bulwark-local-raw', identityId: 'i' } })) });
-  await put(db, 'uploads', { key: 'acc\u0001bulwark-local-raw', account: 'acc', createdAt: 6, meta: await seal({ name: 'message.eml', type: 'message/rfc822' }), ...(await seal(new TextEncoder().encode(RAW))) });
+  await put(db, 'queue', { id: 6, account: 'acc', kind: 'send', createdAt: 6, status: 'waiting', ...(await seal({ summary: { subject: 'Signed', to: [] }, item: { kind: 'raw', blobId: `${LEGACY_PREFIX}-local-raw`, identityId: 'i' } })) });
+  await put(db, 'uploads', { key: `acc\u0001${LEGACY_PREFIX}-local-raw`, account: 'acc', createdAt: 6, meta: await seal({ name: 'message.eml', type: 'message/rfc822' }), ...(await seal(new TextEncoder().encode(RAW))) });
   // Someone else's, with offline mode off here.
   await put(db, 'queue', { id: 7, account: 'stranger', kind: 'send', createdAt: 7, status: 'waiting', ...(await seal({ summary: { subject: 'Not moved', to: [] }, item: { kind: 'email', args: [] } })) });
   db.close();
@@ -124,7 +125,7 @@ describe('moving the old outbox into the store', () => {
     expect(outbox[0].messageId).toMatch(/@example\.org$/);
     expect(outbox[1].messageId).toBeUndefined();
     expect(outbox[3].messageId).toBe('raw-1@example.org');
-    const file = await store.area<{ name: string; blob: Blob }>('acc', 'outbox.heldFile', { blobId: 'bulwark-local-raw' });
+    const file = await store.area<{ name: string; blob: Blob }>('acc', 'outbox.heldFile', { blobId: `${LEGACY_PREFIX}-local-raw` });
     expect(file.name).toBe('message.eml');
     expect(await file.blob.text()).toBe(RAW);
     expect(await oldExists()).toBe(false);

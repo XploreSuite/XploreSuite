@@ -71,7 +71,7 @@ describe('parkRemoteResources', () => {
     expect(restored).toContain('src="https://t.example/pixel.gif"');
     expect(restored).toContain('background="https://t.example/bg.gif"');
     expect(restored).toContain('url(https://t.example/cell.gif)');
-    expect(restored).not.toContain('data-bulwark-remote');
+    expect(restored).not.toContain('data-xploresuite-remote');
   });
 
   it('leaves HTML without remote references untouched', () => {
@@ -89,7 +89,7 @@ describe('QuotedHtml node view', () => {
 
     const sent = serializeEditorContent(editor as unknown as ReactEditor);
     expect(sent).toContain('src="https://t.example/pixel.gif"');
-    expect(sent).not.toContain('data-bulwark-remote');
+    expect(sent).not.toContain('data-xploresuite-remote');
     expect(sent).not.toContain('data-quoted-remote');
   });
 
@@ -103,7 +103,7 @@ describe('QuotedHtml node view', () => {
     const sent = serializeEditorContent(editor as unknown as ReactEditor);
     expect(sent).toContain('Hi (redacted)');
     expect(sent).toContain('src="https://t.example/pixel.gif"');
-    expect(sent).not.toContain('data-bulwark-remote');
+    expect(sent).not.toContain('data-xploresuite-remote');
   });
 
   it('shows remote resources for a trusted sender or under the allow policy', () => {
@@ -138,7 +138,7 @@ describe('QuotedHtml node view', () => {
     expect(sent).toContain('background="https://t.example/bg.gif"');
     expect(sent).toContain('url(https://t.example/cell.gif)');
     expect(sent).not.toContain('/api/remote-content/');
-    expect(sent).not.toContain('data-bulwark-remote');
+    expect(sent).not.toContain('data-xploresuite-remote');
   });
 
   it('keeps a held-back quote parked while the proxy gate is on', () => {

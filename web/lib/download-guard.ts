@@ -34,7 +34,7 @@ export function setDownloadGuard(next: Guard | null): void {
 }
 
 /** The event the app listens for to say why nothing happened (components/device-policy-host.tsx). */
-export const DOWNLOAD_BLOCKED_EVENT = 'bulwark:download-blocked';
+export const DOWNLOAD_BLOCKED_EVENT = 'xploresuite:download-blocked';
 
 /** Whether handing this out is allowed, without telling the user (the caller has another way, such as an in-app preview). */
 export function downloadAllowedQuietly(kind: DownloadKind, subject?: DownloadSubject): boolean {
@@ -61,7 +61,7 @@ const DOWNLOAD_BLOB_TYPE = 'application/octet-stream';
  * The event the app listens for when iOS wants a fresh tap before it opens
  * the share sheet (components/share-sheet-host.tsx), with a ShareNeedsTapDetail.
  */
-export const SHARE_NEEDS_TAP_EVENT = 'bulwark:share-needs-tap';
+export const SHARE_NEEDS_TAP_EVENT = 'xploresuite:share-needs-tap';
 
 /** The file waiting for a tap, and what saveBlobAs() was asked for, so the tap can be checked again. */
 export interface ShareNeedsTapDetail {

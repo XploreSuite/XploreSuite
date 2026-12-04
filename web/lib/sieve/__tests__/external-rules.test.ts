@@ -127,7 +127,7 @@ describe('external rule preservation (issue #201)', () => {
       expect(result.isOpaque).toBe(false);
       expect(result.rules.length).toBeGreaterThanOrEqual(2);
 
-      const bulwarkParsed = result.rules.filter(r => !r.origin || r.origin === 'bulwark');
+      const bulwarkParsed = result.rules.filter(r => !r.origin || r.origin === 'xploresuite');
       const externalParsed = result.rules.filter(r => r.origin === 'external');
       expect(bulwarkParsed).toHaveLength(1);
       expect(bulwarkParsed[0].name).toBe('Bulwark A');
@@ -208,7 +208,7 @@ describe('external rule preservation (issue #201)', () => {
     it('strips origin/rawBlock/originLabel from Bulwark rules when writing metadata', () => {
       const bulwarkWithJunk: FilterRule = {
         ...makeBulwarkRule(),
-        origin: 'bulwark',
+        origin: 'xploresuite',
         originLabel: 'shouldnotbehere',
         rawBlock: 'shouldnotbehere',
       };
@@ -253,12 +253,12 @@ describe('external rule preservation (issue #201)', () => {
       expect(result.vacation).toBeUndefined();
 
       const byOrigin = {
-        bulwark: result.rules.filter(r => !r.origin || r.origin === 'bulwark'),
+        own: result.rules.filter(r => !r.origin || r.origin === 'xploresuite'),
         external: result.rules.filter(r => r.origin === 'external'),
         opaque: result.rules.filter(r => r.origin === 'opaque'),
       };
 
-      expect(byOrigin.bulwark).toHaveLength(2);
+      expect(byOrigin.own).toHaveLength(2);
       expect(byOrigin.external.length).toBeGreaterThanOrEqual(3);
       expect(byOrigin.opaque).toHaveLength(1);
 

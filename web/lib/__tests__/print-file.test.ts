@@ -85,7 +85,7 @@ describe('printFile', () => {
     setBridge(preview);
     expect(await printFile('scan.png', { kind: 'image', src: PNG }, 'ana@example.org')).toBe(true);
     expect(opened).toHaveLength(1);
-    expect(opened[0].name).toMatch(/^bulwark-print-/);
+    expect(opened[0].name).toMatch(/^xploresuite-print-/);
     expect(opened[0].win.opener).toBeNull();
     expect(opened[0].win.document.querySelector('img')?.getAttribute('src')).toBe(PNG);
     expect(opened[0].win.document.body.textContent).toContain('ana@example.org');

@@ -483,7 +483,7 @@ describe('sends', () => {
     const data = new TextEncoder().encode('hello');
     const held = await t.engine.areaCall('outbox.holdFile', { name: 'note.txt', type: 'text/plain', data }) as { blobId: string; size: number };
     expect(held).toMatchObject({ size: 5, type: 'text/plain' });
-    expect(held.blobId).toMatch(/^bulwark-local-/);
+    expect(held.blobId).toMatch(/^xploresuite-local-/);
     const file = await t.engine.areaCall('outbox.heldFile', { blobId: held.blobId }) as { name: string; blob: Blob };
     expect(file.name).toBe('note.txt');
     expect(await file.blob.text()).toBe('hello');
@@ -629,10 +629,10 @@ describe('moving the old outbox in', () => {
   const legacy = {
     entries: [
       { summary: { subject: 'Old', to: [] }, item: { kind: 'email', args: [] }, status: 'uncertain', createdAt: 5 },
-      { summary: { subject: 'Older file', to: [] }, item: { kind: 'raw', blobId: 'bulwark-local-x', identityId: 'i' }, status: 'waiting', createdAt: 6 },
+      { summary: { subject: 'Older file', to: [] }, item: { kind: 'raw', blobId: 'xploresuite-local-x', identityId: 'i' }, status: 'waiting', createdAt: 6 },
     ],
     patches: [{ jmap: JMAP_ACCOUNT, update: { a: { 'keywords/$seen': true } } }],
-    files: [{ blobId: 'bulwark-local-x', name: 'x.eml', type: 'message/rfc822', data: new Uint8Array([1, 2]) }],
+    files: [{ blobId: 'xploresuite-local-x', name: 'x.eml', type: 'message/rfc822', data: new Uint8Array([1, 2]) }],
   };
 
   it('takes all of it once, keeping stand-in ids and order', async () => {
@@ -641,7 +641,7 @@ describe('moving the old outbox in', () => {
     const { entries, patches } = await read();
     expect(entries.map((e) => [e.summary.subject, e.status, e.createdAt])).toEqual([['Old', 'uncertain', 5], ['Older file', 'waiting', 6]]);
     expect(patches).toBe(1);
-    expect(await t.engine.areaCall('outbox.heldFile', { blobId: 'bulwark-local-x' })).toMatchObject({ name: 'x.eml' });
+    expect(await t.engine.areaCall('outbox.heldFile', { blobId: 'xploresuite-local-x' })).toMatchObject({ name: 'x.eml' });
     expect((await local('a')).keywords).toEqual({ $seen: true });
   });
 

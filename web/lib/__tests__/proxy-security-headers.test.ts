@@ -237,7 +237,7 @@ describe('Sidebar Apps frame-src cookie', () => {
     }));
     return /frame-src [^;]*/.exec(res.headers.get('content-security-policy') ?? '')?.[0];
   };
-  const planted = 'bulwark_app_frame_origins=https%3A%2F%2Fevil.example';
+  const planted = 'xploresuite_app_frame_origins=https%3A%2F%2Fevil.example';
 
   it('trusts the unprefixed cookie on plain HTTP', async () => {
     expect(await frameSrcWith('http://localhost:3000', planted)).toContain('https://evil.example');
@@ -246,7 +246,7 @@ describe('Sidebar Apps frame-src cookie', () => {
   it('ignores the unprefixed cookie when COOKIE_SECURE=true, even without X-Forwarded-Proto', async () => {
     vi.stubEnv('COOKIE_SECURE', 'true');
     expect(await frameSrcWith('http://webmail:3000', planted)).not.toContain('evil.example');
-    expect(await frameSrcWith('http://webmail:3000', '__Host-bulwark_app_frame_origins=https%3A%2F%2Fboard.example'))
+    expect(await frameSrcWith('http://webmail:3000', '__Host-xploresuite_app_frame_origins=https%3A%2F%2Fboard.example'))
       .toContain('https://board.example');
   });
 

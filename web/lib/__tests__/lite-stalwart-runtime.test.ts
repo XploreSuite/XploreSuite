@@ -20,8 +20,8 @@ const w = window as unknown as Record<string, unknown>;
 
 describe('Lite on Stalwart: runtime mount and client id', () => {
   beforeEach(() => {
-    delete w.__BULWARK_LITE_MOUNT__;
-    delete w.__BULWARK_LITE_OAUTH_CLIENT_ID__;
+    delete w.__XPLORESUITE_LITE_MOUNT__;
+    delete w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__;
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -30,8 +30,8 @@ describe('Lite on Stalwart: runtime mount and client id', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.resetModules();
-    delete w.__BULWARK_LITE_MOUNT__;
-    delete w.__BULWARK_LITE_OAUTH_CLIENT_ID__;
+    delete w.__XPLORESUITE_LITE_MOUNT__;
+    delete w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__;
   });
 
   it('reads the mount the entry document published, and only a single-segment one', async () => {
@@ -39,25 +39,25 @@ describe('Lite on Stalwart: runtime mount and client id', () => {
     expect(lite.IS_LITE_STALWART).toBe(true);
     expect(lite.getLiteMount()).toBeNull();
 
-    w.__BULWARK_LITE_MOUNT__ = '/webmail';
+    w.__XPLORESUITE_LITE_MOUNT__ = '/webmail';
     expect(lite.getLiteMount()).toBe('/webmail');
     // getPathPrefix follows it even where the URL has no locale segment.
     expect(nav.getPathPrefix()).toBe('/webmail');
     expect(nav.withBasePath('/branding/x.svg')).toBe('/webmail/branding/x.svg');
 
-    w.__BULWARK_LITE_MOUNT__ = '';
+    w.__XPLORESUITE_LITE_MOUNT__ = '';
     expect(lite.getLiteMount()).toBe('');
 
     for (const bad of ['/a/b', 'webmail', '/web mail', '/x"y', 42]) {
-      w.__BULWARK_LITE_MOUNT__ = bad;
+      w.__XPLORESUITE_LITE_MOUNT__ = bad;
       expect(lite.getLiteMount()).toBeNull();
     }
   });
 
   it('ignores the globals in the static-host build', async () => {
     const { lite } = await loadStalwartModules('static');
-    w.__BULWARK_LITE_MOUNT__ = '/webmail';
-    w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = 'custom';
+    w.__XPLORESUITE_LITE_MOUNT__ = '/webmail';
+    w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__ = 'custom';
     expect(lite.IS_LITE_STALWART).toBe(false);
     expect(lite.getLiteMount()).toBeNull();
     expect(lite.getLiteInjectedClientId()).toBe('');
@@ -76,18 +76,18 @@ describe('Lite on Stalwart: runtime mount and client id', () => {
     const worker = `${origin}/_next/static/media/pdf.worker.min.abc.mjs`;
     // Not booted by the entry document (no mount): untouched.
     expect(lite.liteMountedAssetUrl(worker)).toBe(worker);
-    w.__BULWARK_LITE_MOUNT__ = '/webmail';
+    w.__XPLORESUITE_LITE_MOUNT__ = '/webmail';
     expect(lite.liteMountedAssetUrl(`${origin}/_next/static/media/pdf.worker.min.abc.mjs`)).toBe(`${origin}/webmail/_next/static/media/pdf.worker.min.abc.js`);
     expect(lite.liteMountedAssetUrl('https://cdn.example.com/_next/x.mjs')).toBe('https://cdn.example.com/_next/x.mjs');
     expect(lite.liteMountedAssetUrl(`${origin}/other/x.mjs`)).toBe(`${origin}/other/x.mjs`);
   });
 
-  it('uses the Application oauthClientId when Stalwart injected one, else bulwark-webmail', async () => {
+  it('uses the Application oauthClientId when Stalwart injected one, else xploresuite-web', async () => {
     const { tokens } = await loadStalwartModules();
-    expect(tokens.getLiteClientId()).toBe('bulwark-webmail');
-    w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = '  ';
-    expect(tokens.getLiteClientId()).toBe('bulwark-webmail');
-    w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = 'my-webmail';
+    expect(tokens.getLiteClientId()).toBe('xploresuite-web');
+    w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__ = '  ';
+    expect(tokens.getLiteClientId()).toBe('xploresuite-web');
+    w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__ = 'my-webmail';
     expect(tokens.getLiteClientId()).toBe('my-webmail');
   });
 
@@ -123,7 +123,7 @@ describe('Lite on Stalwart: runtime mount and client id', () => {
 
   it('logs in and refreshes with the injected client id, and keeps using the one a token was issued to', async () => {
     const { tokens } = await loadStalwartModules();
-    w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = 'app-client';
+    w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__ = 'app-client';
     const calls: { url: string; body: string }[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);

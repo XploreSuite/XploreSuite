@@ -47,7 +47,7 @@ interface AggregateState {
   flushing: Promise<void> | null;
 }
 
-const KEY = Symbol.for('bulwark.error-reporting.aggregate');
+const KEY = Symbol.for('xploresuite.error-reporting.aggregate');
 function state(): AggregateState {
   const g = globalThis as typeof globalThis & { [KEY]?: AggregateState };
   return (g[KEY] ??= { pending: {}, timer: null, flushing: null });

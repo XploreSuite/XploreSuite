@@ -5,7 +5,7 @@ import { Dialog } from '../dialog';
 import type { BulwarkDesktopBridge } from '@/lib/desktop/types';
 
 // In the desktop app a Dialog is drawn into a window of its own: the page opens an
-// about:blank window named bulwark-dialog-…, copies its styles over and renders the same
+// about:blank window named xploresuite-dialog-…, copies its styles over and renders the same
 // tree into it. Here the window is a second document.
 
 interface FakeWindow {
@@ -106,7 +106,7 @@ describe('Dialog in the desktop app', () => {
     render(<PinDialog onSave={vi.fn()} onClose={vi.fn()} />);
     expect(opened).toHaveLength(1);
     const [win] = opened;
-    expect(win.name).toMatch(/^bulwark-dialog-/);
+    expect(win.name).toMatch(/^xploresuite-dialog-/);
     // Nothing over the page.
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(win.document.querySelector('[role="dialog"]')?.textContent).toContain('Choose a PIN');

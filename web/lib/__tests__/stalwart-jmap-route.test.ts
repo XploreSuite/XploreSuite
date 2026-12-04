@@ -53,7 +53,7 @@ vi.mock('@/lib/security/url-guard', () => ({
 }));
 
 async function callRoute() {
-  const { POST } = await import('@/app/api/account/stalwart/jmap/route');
+  const { POST } = await import('@/app/api/account/xploresuite/jmap/route');
   const request = {
     text: async () => JSON.stringify({ using: [], methodCalls: [] }),
     headers: { get: () => null },

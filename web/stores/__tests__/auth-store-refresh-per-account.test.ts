@@ -133,7 +133,7 @@ describe('auth-store: token refresh is scoped to the account that needs it', () 
       if (url.startsWith('/api/auth/token') && method === 'DELETE') {
         return jsonResponse(200, {});
       }
-      if (url === '/api/auth/stalwart-context') {
+      if (url === '/api/auth/xploresuite-context') {
         return jsonResponse(200, { ok: true });
       }
 

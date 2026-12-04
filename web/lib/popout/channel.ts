@@ -18,7 +18,7 @@ import type { EmailRestorePoint } from '@/stores/email-store';
 import type { ComposePopoutPayload } from './compose-payload';
 import { canSealSessions, createSessionOpener, credentialFingerprint, type SealedAnswer } from './sealed';
 
-export const POPOUT_CHANNEL = 'bulwark:popout-windows';
+export const POPOUT_CHANNEL = 'xploresuite:popout-windows';
 
 /** One connected login, as the window that holds it sees it. */
 export interface SharedAccountSession {

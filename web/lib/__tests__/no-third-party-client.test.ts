@@ -68,7 +68,7 @@ describe('push registrations made before the mode', () => {
       configurable: true,
       value: { getRegistration: async () => undefined },
     });
-    localStorage.setItem('bulwark.push.subscriptionId.v1.acc1', 'ps1');
+    localStorage.setItem('xploresuite.push.subscriptionId.v1.acc1', 'ps1');
     const client = {
       getAccountId: () => 'acc1',
       destroyPushSubscription: vi.fn(async () => {}),
@@ -78,7 +78,7 @@ describe('push registrations made before the mode', () => {
       setNoThirdPartyTraffic(true);
       await resyncWebPush({ client, relayBaseUrl: '', inboxOnly: false });
       expect(client.destroyPushSubscription).toHaveBeenCalledWith('ps1');
-      expect(localStorage.getItem('bulwark.push.subscriptionId.v1.acc1')).toBeNull();
+      expect(localStorage.getItem('xploresuite.push.subscriptionId.v1.acc1')).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       delete (navigator as unknown as Record<string, unknown>).serviceWorker;

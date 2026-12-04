@@ -8,7 +8,7 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // offline mode was off, and files sat readable in the cache with no limit.
 
 const ORIGIN = 'https://mail.example.com';
-const CACHE = 'bulwark-launch-handoff-v1';
+const CACHE = 'xploresuite-launch-handoff-v1';
 const TTL = 15 * 60 * 1000;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -31,14 +31,14 @@ const landingOf = (answer: Response | null) => {
 };
 
 async function shellOn(caches: FakeCaches, on: boolean) {
-  const cache = await caches.open('bulwark-sw-state-v1');
-  await cache.put('/__bulwark/offline-shell', new Response(JSON.stringify({ on })));
+  const cache = await caches.open('xploresuite-sw-state-v1');
+  await cache.put('/__xploresuite/offline-shell', new Response(JSON.stringify({ on })));
 }
 
 async function plantEntry(caches: FakeCaches, id: string, createdAt: number, bytes = 0) {
   const store = await caches.open(CACHE);
-  await store.put(`/__bulwark/handoff/${id}/meta`, new Response(JSON.stringify({ kind: 'compose', createdAt, bytes })));
-  await store.put(`/__bulwark/handoff/${id}/sealed`, new Response('x'));
+  await store.put(`/__xploresuite/handoff/${id}/meta`, new Response(JSON.stringify({ kind: 'compose', createdAt, bytes })));
+  await store.put(`/__xploresuite/handoff/${id}/sealed`, new Response('x'));
 }
 
 async function entryIds(caches: FakeCaches): Promise<string[]> {
@@ -73,12 +73,12 @@ describe('share target', () => {
     expect(fragment.get('key')).toMatch(/^[\w-]{43}$/);
 
     const store = await caches.open(CACHE);
-    const meta = (await (await store.match(`/__bulwark/handoff/${id}/meta`))!.json()) as Record<string, unknown>;
+    const meta = (await (await store.match(`/__xploresuite/handoff/${id}/meta`))!.json()) as Record<string, unknown>;
     expect(meta).toMatchObject({ kind: 'compose', bytes: 12 });
     // Only what a sweep needs is readable.
     expect(Object.keys(meta).sort()).toEqual(['bytes', 'createdAt', 'kind']);
     for (const part of ['meta', 'sealed', '0']) {
-      const text = await (await store.match(`/__bulwark/handoff/${id}/${part}`))!.text();
+      const text = await (await store.match(`/__xploresuite/handoff/${id}/${part}`))!.text();
       for (const secret of ['secret bytes', 'photo.png', 'A link', 'example.org']) expect(text).not.toContain(secret);
     }
   });
@@ -105,9 +105,9 @@ describe('share target', () => {
     const answer = await worker.request(shareRequest(form));
     const id = landingOf(answer).fragment.get('share')!;
     const store = await caches.open(CACHE);
-    const meta = (await (await store.match(`/__bulwark/handoff/${id}/meta`))!.json()) as { bytes: number };
+    const meta = (await (await store.match(`/__xploresuite/handoff/${id}/meta`))!.json()) as { bytes: number };
     expect(meta.bytes).toBe(0);
-    expect(await store.match(`/__bulwark/handoff/${id}/0`)).toBeUndefined();
+    expect(await store.match(`/__xploresuite/handoff/${id}/0`)).toBeUndefined();
   });
 
   it('keeps the text and says the files are lost when there is no room', async () => {
@@ -192,7 +192,7 @@ describe('limits on what the worker keeps', () => {
     expect(ids).toContain('old-1');
     expect(ids).toContain(landingOf(answer).fragment.get('share'));
     // Everything of the dropped one goes, not only its list.
-    expect(await (await caches.open(CACHE)).match('/__bulwark/handoff/old-0/sealed')).toBeUndefined();
+    expect(await (await caches.open(CACHE)).match('/__xploresuite/handoff/old-0/sealed')).toBeUndefined();
   });
 
   it('drops the oldest entries over the byte limit', async () => {
@@ -272,7 +272,7 @@ describe('a mailto: launch without a connection', () => {
   it('falls back to the start page when that page was never kept', async () => {
     const caches = new FakeCaches();
     await shellOn(caches, true);
-    const shell = await caches.open('bulwark-shell-a');
+    const shell = await caches.open('xploresuite-shell-a');
     await shell.put(ORIGIN, htmlPage('<html>start'));
     const worker = loadWorker({ buildId: 'a', caches, clients: [] });
     await settle();

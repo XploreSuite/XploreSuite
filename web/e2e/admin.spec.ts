@@ -39,8 +39,8 @@ test.describe("where the console opens", () => {
     await expect(consoleToolbar(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Domains", level: 1 })).toBeVisible();
     expect(readablePath(page)).toBe(`/admin/en${DOMAINS}`);
-    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__BULWARK_LITE_MOUNT__)).toBe("/admin");
-    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__BULWARK_LITE_HOME__)).toBe("/webmail");
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_MOUNT__)).toBe("/admin");
+    expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_HOME__)).toBe("/webmail");
     await expect(barSection(page)).toHaveText("Admin");
   });
 

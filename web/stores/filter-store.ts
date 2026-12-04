@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import type { FilterRule, SieveCapabilities, VacationAudience, VacationForward, VacationSieveConfig } from '@/lib/jmap/sieve-types';
+import { isOwnRule } from '@/lib/jmap/sieve-types';
 import { parseScript } from '@/lib/sieve/parser';
 import {
   FILTERS_SCRIPT_NAME, findServerVacationScript, generateScript, isManagedScriptName, isServerVacationScript,
@@ -368,7 +369,7 @@ export const useFilterStore = create<FilterStore>()((set, get) => ({
     // Insert new bulwark rules before external/opaque rules so Bulwark's
     // managed section stays contiguous.
     set((state) => {
-      const bulwark = state.rules.filter(r => !r.origin || r.origin === 'bulwark');
+      const bulwark = state.rules.filter(isOwnRule);
       const external = state.rules.filter(r => r.origin === 'external' || r.origin === 'opaque');
       return { rules: [...bulwark, rule, ...external] };
     });
@@ -404,7 +405,7 @@ export const useFilterStore = create<FilterStore>()((set, get) => ({
     // their original order.
     set((state) => {
       const bulwarkMap = new Map(
-        state.rules.filter(r => !r.origin || r.origin === 'bulwark').map(r => [r.id, r]),
+        state.rules.filter(isOwnRule).map(r => [r.id, r]),
       );
       const external = state.rules.filter(r => r.origin === 'external' || r.origin === 'opaque');
       const reordered = ruleIds.map(id => bulwarkMap.get(id)).filter(Boolean) as FilterRule[];

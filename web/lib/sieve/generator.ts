@@ -1,4 +1,5 @@
 import type { FilterRule, FilterCondition, FilterAction, FilterMetadata, VacationAudience, VacationForward, VacationSieveConfig } from '@/lib/jmap/sieve-types';
+import { isOwnRule } from '@/lib/jmap/sieve-types';
 import { debug } from '@/lib/debug';
 import { PERIOD_REQUIRES, hasPeriod, periodTests, supportsPeriods } from '@/lib/sieve/period';
 import { VACATION_FORWARD_MARKER, isValidVacationForward, normalizeVacationForward } from '@/lib/sieve/vacation-forward';
@@ -389,11 +390,11 @@ export function generateScript(
   vacation?: VacationSieveConfig,
   options: GenerateOptions = {},
 ): string {
-  // Partition rules by origin. Treat missing origin as 'bulwark' for back-compat.
+  // Partition rules by origin. A missing origin is this app's own rule (isOwnRule).
   const bulwarkRules: FilterRule[] = [];
   const externalRules: FilterRule[] = [];
   for (const r of rules) {
-    if (r.origin && r.origin !== 'bulwark') externalRules.push(r);
+    if (!isOwnRule(r)) externalRules.push(r);
     else bulwarkRules.push(r);
   }
 

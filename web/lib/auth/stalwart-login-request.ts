@@ -133,7 +133,7 @@ export function readStalwartLoginResponse(body: unknown, state: string): Stalwar
  * the code is read from it. 1.0 lets a public client register only a loopback
  * or private-use redirect URI.
  */
-export const STALWART_LOOPBACK_REDIRECT_URI = 'http://127.0.0.1/bulwark-webmail/callback';
+export const STALWART_LOOPBACK_REDIRECT_URI = 'http://127.0.0.1/xploresuite-web/callback';
 
 /**
  * Body of the RFC 7591 registration (POST /auth/register) of Bulwark as a

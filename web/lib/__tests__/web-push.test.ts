@@ -24,15 +24,15 @@ import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 import { keepRelayRegistration } from '@/lib/pwa-notify/worker-state';
 
 const RELAY = 'https://relay.example';
-const RELAY_BASE_KEY = `bulwark.push.relayBase.v1.${'acct-1'}`;
+const RELAY_BASE_KEY = `xploresuite.push.relayBase.v1.${'acct-1'}`;
 const ACCOUNT_ID = 'acct-1';
 const THIS_DEVICE = 'aaaaaaaabbbbbbbbccccccccdddddddd';
 const OTHER_DEVICE = '11111111222222223333333344444444';
 
-const DEVICE_KEY = `bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`;
-const SUB_KEY = `bulwark.push.subscriptionId.v1.${ACCOUNT_ID}`;
-const REFUSED_KEY = `bulwark.push.emailPushRefused.v1.${ACCOUNT_ID}`;
-const EMPTY_TYPES_TRIED_KEY = `bulwark.push.emptyTypesTried.v1.${ACCOUNT_ID}`;
+const DEVICE_KEY = `xploresuite.push.deviceClientId.v1.${ACCOUNT_ID}`;
+const SUB_KEY = `xploresuite.push.subscriptionId.v1.${ACCOUNT_ID}`;
+const REFUSED_KEY = `xploresuite.push.emailPushRefused.v1.${ACCOUNT_ID}`;
+const EMPTY_TYPES_TRIED_KEY = `xploresuite.push.emptyTypesTried.v1.${ACCOUNT_ID}`;
 
 function sub(
   id: string,
@@ -737,7 +737,7 @@ describe('what enabling and disabling say when they fail', () => {
     const { browserSub } = installPushBrowser();
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
     localStorage.setItem(SUB_KEY, 'push-mine');
-    localStorage.setItem('bulwark.push.subscriptionId.v1.other-account', 'push-other');
+    localStorage.setItem('xploresuite.push.subscriptionId.v1.other-account', 'push-other');
     const client = makeClient([sub('push-mine', THIS_DEVICE)]);
     installFetch({});
 
@@ -748,7 +748,7 @@ describe('what enabling and disabling say when they fail', () => {
 });
 
 describe('an endpoint the push service gave up on', () => {
-  const ENDPOINT_KEY = `bulwark.push.endpoint.v1.${ACCOUNT_ID}`;
+  const ENDPOINT_KEY = `xploresuite.push.endpoint.v1.${ACCOUNT_ID}`;
 
   function registered() {
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
@@ -2147,18 +2147,18 @@ describe('endWebPushForSignOut', () => {
 describe('dropAllWebPushRegistrations', () => {
   it('takes down every login this browser registered, connected or not, and calls no relay it did not use', async () => {
     const { browserSub } = installPushBrowser();
-    localStorage.setItem('bulwark.push.subscriptionId.v1.a', 'x');
-    localStorage.setItem('bulwark.push.deviceClientId.v1.a', 'device-a');
-    localStorage.setItem('bulwark.push.relayBase.v1.a', RELAY);
-    localStorage.setItem('bulwark.push.subscriptionId.v1.b', 'y');
-    localStorage.setItem('bulwark.push.deviceClientId.v1.b', 'device-b');
+    localStorage.setItem('xploresuite.push.subscriptionId.v1.a', 'x');
+    localStorage.setItem('xploresuite.push.deviceClientId.v1.a', 'device-a');
+    localStorage.setItem('xploresuite.push.relayBase.v1.a', RELAY);
+    localStorage.setItem('xploresuite.push.subscriptionId.v1.b', 'y');
+    localStorage.setItem('xploresuite.push.deviceClientId.v1.b', 'device-b');
     const calls = installFetch({});
 
     await dropAllWebPushRegistrations();
 
     expect(calls).toEqual([{ url: `${RELAY}/api/push/register/device-a`, method: 'DELETE' }]);
-    expect(localStorage.getItem('bulwark.push.subscriptionId.v1.a')).toBeNull();
-    expect(localStorage.getItem('bulwark.push.subscriptionId.v1.b')).toBeNull();
+    expect(localStorage.getItem('xploresuite.push.subscriptionId.v1.a')).toBeNull();
+    expect(localStorage.getItem('xploresuite.push.subscriptionId.v1.b')).toBeNull();
     expect(browserSub.unsubscribe).toHaveBeenCalledTimes(1);
   });
 

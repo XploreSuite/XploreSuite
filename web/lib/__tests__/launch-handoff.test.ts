@@ -33,7 +33,7 @@ const file = (name: string, type = '', body = 'x') => new File([body], name, { t
 const handle = (f: File) => ({ kind: 'file', getFile: async () => f });
 // Sealing runs on Web Crypto's thread pool.
 const settle = () => new Promise((r) => setTimeout(r, 60));
-const whenStored = () => vi.waitFor(() => expect(sessionStorage.getItem('bulwark:launch-handoffs')).not.toBeNull(), { timeout: 5000 });
+const whenStored = () => vi.waitFor(() => expect(sessionStorage.getItem('xploresuite:launch-handoffs')).not.toBeNull(), { timeout: 5000 });
 
 function memoryStorage() {
   const backing = new Map<string, string>();
@@ -192,7 +192,7 @@ describe('across a page load', () => {
     await settle();
     await settle();
     expect((await store.keys()).length).toBe(0);
-    expect(sessionStorage.getItem('bulwark:launch-handoffs')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:launch-handoffs')).toBeNull();
   });
 
   it('never stores a .eml: it opens at once and needs no sign-in', async () => {
@@ -245,7 +245,7 @@ describe('across a page load', () => {
     await caches.delete(HANDOFF_CACHE);
     await restoreStoredHandoffs();
     expect(losses).toEqual(['expired']);
-    expect(sessionStorage.getItem('bulwark:launch-handoffs')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:launch-handoffs')).toBeNull();
     off();
   });
 
@@ -323,7 +323,7 @@ describe('across a page load', () => {
     const ics = file('a.ics');
     handOffFiles([ics], 'calendar');
     await settle();
-    expect(sessionStorage.getItem('bulwark:launch-handoffs')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:launch-handoffs')).toBeNull();
     expect(takeHandoff('calendar')?.files).toEqual([ics]);
   });
 });
@@ -373,7 +373,7 @@ describe('sign-out', () => {
     await settle();
     expect(pendingHandoffs()).toEqual([]);
     expect(await caches.has(HANDOFF_CACHE)).toBe(false);
-    expect(sessionStorage.getItem('bulwark:launch-handoffs')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:launch-handoffs')).toBeNull();
   });
 });
 
@@ -438,7 +438,7 @@ describe('what the service worker stored', () => {
 
   it('is gone when it is too old', async () => {
     const store = await caches.open(HANDOFF_CACHE);
-    await store.put('/__bulwark/handoff/old/meta', new Response(JSON.stringify({ kind: 'compose', createdAt: Date.now() - HANDOFF_TTL_MS - 1, bytes: 0 })));
+    await store.put('/__xploresuite/handoff/old/meta', new Response(JSON.stringify({ kind: 'compose', createdAt: Date.now() - HANDOFF_TTL_MS - 1, bytes: 0 })));
     expect(await adoptStoredHandoff('old', 'AAAA')).toBe(false);
     expect((await store.keys()).length).toBe(0);
   });

@@ -123,7 +123,7 @@ describe('vacation forwarding (parser)', () => {
     const first = readAndWrite(`${generate(forward())}\n${external}`);
     expect(first.parsed.isOpaque).toBe(false);
     expect(first.parsed.vacationForward).toEqual(forward());
-    expect(first.parsed.rules.map((r) => r.origin ?? 'bulwark')).toEqual(['bulwark', 'external']);
+    expect(first.parsed.rules.map((r) => r.origin ?? 'xploresuite')).toEqual(['xploresuite', 'external']);
     // Read and written again, nothing is lost or doubled. (Each pass adds two
     // blank lines before the external rules; that is older than forwarding.)
     const second = readAndWrite(first.script);
@@ -158,13 +158,13 @@ describe('vacation forwarding (parser)', () => {
     const team = '# Vacation forwarding of the team inbox (set up by IT)\nif address :is "to" "team@example.com" {\n    redirect :copy "archive@example.com";\n}\n';
     const exact = '# Vacation forwarding\nif true {\n    redirect "x@example.com";\n}\n';
     const kept = (script: string, raw: string) =>
-      parseScript(script).rules.some((r) => r.origin !== undefined && r.origin !== 'bulwark' && r.rawBlock?.includes(raw));
+      parseScript(script).rules.some((r) => r.origin !== undefined && r.origin !== 'xploresuite' && r.rawBlock?.includes(raw));
     // A comment that only begins like the marker, while forwarding is on.
     expect(kept(`${generate(forward())}\n${team}`, 'archive@example.com')).toBe(true);
     // The exact marker while forwarding is off: Bulwark wrote no block then.
     expect(kept(`${generate(forward({ enabled: false }))}\n${exact}`, 'x@example.com')).toBe(true);
     // Its own block it still takes back, and writes once.
     const own = parseScript(generate(forward()));
-    expect(own.rules.every((r) => (r.origin ?? 'bulwark') === 'bulwark')).toBe(true);
+    expect(own.rules.every((r) => (r.origin ?? 'xploresuite') === 'xploresuite')).toBe(true);
   });
 });

@@ -3910,8 +3910,8 @@
       "row_id_duplicate": "שרת מס׳ {index}: המזהה „{id}” מופיע פעמיים",
       "row_url_required": "שרת מס׳ {index}: כתובת ה-URL היא שדה חובה",
       "row_url_scheme": "שרת מס׳ {index}: כתובת ה-URL צריכה להתחיל ב-http:// או ב-https://",
-      "stalwart": "הפעלת תכונות ייעודיות ל-XploreSuite",
-      "stalwart_hint": "מוסיף את דף האבטחה (סיסמה, אימות דו־שלבי וסיסמאות יישומים) ושחזור פריטים שנמחקו. בטוח להפעלה גם בשרתים אחרים."
+      "xploresuite_features": "הפעלת תכונות ייעודיות ל-XploreSuite",
+      "xploresuite_features_hint": "מוסיף את דף האבטחה (סיסמה, אימות דו־שלבי וסיסמאות יישומים) ושחזור פריטים שנמחקו. בטוח להפעלה גם בשרתים אחרים."
     },
     "auth": {
       "title": "אימות",
@@ -3982,7 +3982,7 @@
       "additional": "שרתים נוספים",
       "additional_count": "הוגדרו: {count}",
       "additional_auto_pick": "הוגדרו: {count} · נבחרים לפי דומיין",
-      "stalwart": "תכונות XploreSuite",
+      "xploresuite_features": "תכונות XploreSuite",
       "auth": "אימות",
       "method": "שיטה",
       "oauth_only": "OAuth בלבד",

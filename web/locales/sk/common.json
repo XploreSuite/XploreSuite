@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server č. {index}: ID „{id}“ sa opakuje",
       "row_url_required": "Server č. {index}: URL je povinná",
       "row_url_scheme": "Server č. {index}: URL musí začínať http:// alebo https://",
-      "stalwart": "Zapnúť funkcie špecifické pre XploreSuite",
-      "stalwart_hint": "Pridá stránku Zabezpečenie (heslo, dvojstupňové overenie a heslá aplikácií) a obnovu odstránených položiek. Bezpečne sa dá zapnúť aj pri iných serveroch."
+      "xploresuite_features": "Zapnúť funkcie špecifické pre XploreSuite",
+      "xploresuite_features_hint": "Pridá stránku Zabezpečenie (heslo, dvojstupňové overenie a heslá aplikácií) a obnovu odstránených položiek. Bezpečne sa dá zapnúť aj pri iných serveroch."
     },
     "auth": {
       "title": "Overovanie",
@@ -4037,7 +4037,7 @@
       "additional": "Ďalšie servery",
       "additional_count": "Nastavené: {count}",
       "additional_auto_pick": "Nastavené: {count} · voľba podľa domény",
-      "stalwart": "Funkcie XploreSuite",
+      "xploresuite_features": "Funkcie XploreSuite",
       "auth": "Overovanie",
       "method": "Metóda",
       "oauth_only": "Len OAuth",

@@ -25,7 +25,7 @@ describe('known principals', () => {
   it('leaves no key behind when the last account goes', () => {
     rememberPrincipals('acc-1', [person('ck')]);
     forgetPrincipals('acc-1');
-    expect(localStorage.getItem('bulwark-delegate-names')).toBeNull();
+    expect(localStorage.getItem('xploresuite-delegate-names')).toBeNull();
   });
 
   it('keeps at most 200 per account, dropping the oldest', () => {

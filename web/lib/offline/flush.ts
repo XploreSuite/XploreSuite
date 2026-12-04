@@ -177,7 +177,7 @@ export async function flushQueue(account: string, client: JMAPClient, deps: Flus
   const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
   const run = () => flushLocked(account, client, deps, Boolean(locks?.request));
   if (locks?.request) {
-    await locks.request(`bulwark-offline-flush:${account}`, run);
+    await locks.request(`xploresuite-offline-flush:${account}`, run);
     return;
   }
   await run();

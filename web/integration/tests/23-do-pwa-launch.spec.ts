@@ -20,7 +20,7 @@ test.setTimeout(180_000);
 
 const RUN = Date.now().toString(36);
 const composer = (page: Page) => page.locator('[data-testid="email-composer"]').first();
-const SHARE_CACHE = 'bulwark-launch-handoff-v1';
+const SHARE_CACHE = 'xploresuite-launch-handoff-v1';
 
 type LaunchFile = { name: string; type: string; body: string };
 

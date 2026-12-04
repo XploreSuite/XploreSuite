@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "{index}. szerver: a(z) „{id}” azonosító kétszer szerepel",
       "row_url_required": "{index}. szerver: az URL kötelező",
       "row_url_scheme": "{index}. szerver: az URL-nek http:// vagy https:// előtaggal kell kezdődnie",
-      "stalwart": "XploreSuite-specifikus funkciók bekapcsolása",
-      "stalwart_hint": "Hozzáadja a Biztonság oldalt (jelszó, kétlépcsős azonosítás és alkalmazásjelszavak) és a törölt elemek visszaállítását. Más szervereken is nyugodtan bekapcsolható."
+      "xploresuite_features": "XploreSuite-specifikus funkciók bekapcsolása",
+      "xploresuite_features_hint": "Hozzáadja a Biztonság oldalt (jelszó, kétlépcsős azonosítás és alkalmazásjelszavak) és a törölt elemek visszaállítását. Más szervereken is nyugodtan bekapcsolható."
     },
     "auth": {
       "title": "Hitelesítés",
@@ -4037,7 +4037,7 @@
       "additional": "További szerverek",
       "additional_count": "{count} beállítva",
       "additional_auto_pick": "{count} beállítva · tartomány szerinti választás",
-      "stalwart": "XploreSuite-funkciók",
+      "xploresuite_features": "XploreSuite-funkciók",
       "auth": "Hitelesítés",
       "method": "Módszer",
       "oauth_only": "Csak OAuth",

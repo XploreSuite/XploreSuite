@@ -149,14 +149,14 @@ export async function POST(request: NextRequest) {
     void recordLogin(username, normalizedServerUrl);
 
     const warning = insecureCookieHint(request);
-    if (warning) logger.warn(`stalwart-context: ${warning}`);
+    if (warning) logger.warn(`xploresuite-context: ${warning}`);
     return NextResponse.json(warning ? { ok: true, warning } : { ok: true });
   } catch (error) {
     // The sign-in limit can't be counted without the shared store: refused.
     if (isStoreUnavailable(error)) return storeUnavailableResponse();
     if (error instanceof JmapAuthVerificationError) {
       return NextResponse.json(
-        verificationFailureBody('stalwart-context', error, upstreamUrl, upstreamTrusted),
+        verificationFailureBody('xploresuite-context', error, upstreamUrl, upstreamTrusted),
         { status: error.status },
       );
     }

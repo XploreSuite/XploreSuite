@@ -55,7 +55,7 @@ export async function stalwartJmap(
   const slotHeaders = typeof options.slot === 'number'
     ? { 'X-JMAP-Cookie-Slot': String(options.slot) }
     : getActiveAccountSlotHeaders();
-  const response = await apiFetch('/api/account/stalwart/jmap', {
+  const response = await apiFetch('/api/account/xploresuite/jmap', {
     method: 'POST',
     headers: { ...slotHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({

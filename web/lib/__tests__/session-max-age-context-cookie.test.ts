@@ -95,8 +95,8 @@ async function restoreSession() {
 }
 
 async function readMailThroughTheServer(slot: string | null = '0') {
-  const { POST } = await import('@/app/api/account/stalwart/jmap/route');
-  return POST(new NextRequest('https://webmail.example/api/account/stalwart/jmap', {
+  const { POST } = await import('@/app/api/account/xploresuite/jmap/route');
+  return POST(new NextRequest('https://webmail.example/api/account/xploresuite/jmap', {
     method: 'POST',
     headers: { ...SAME_ORIGIN, 'content-type': 'application/json', ...(slot === null ? {} : { 'X-JMAP-Cookie-Slot': slot }) },
     body: JSON.stringify({
@@ -114,7 +114,7 @@ describe('the maximum session length and the context cookie', () => {
   beforeAll(async () => {
     await Promise.all([
       import('@/app/api/auth/session/route'),
-      import('@/app/api/account/stalwart/jmap/route'),
+      import('@/app/api/account/xploresuite/jmap/route'),
       import('@/app/api/webdav/route'),
       import('@/app/api/push/preview/route'),
       import('@/app/api/push/action/route'),
@@ -241,8 +241,8 @@ describe('the maximum session length and the context cookie', () => {
     writeSignInStamp(store as never, 0, { signedInAt: Date.now(), refreshToken: 'refresh-token' });
     // Four hours later the page renewed the access token and wrote the context.
     at('12:00:00');
-    const { POST } = await import('@/app/api/auth/stalwart-context/route');
-    const written = await POST(new NextRequest('https://webmail.example/api/auth/stalwart-context', {
+    const { POST } = await import('@/app/api/auth/xploresuite-context/route');
+    const written = await POST(new NextRequest('https://webmail.example/api/auth/xploresuite-context', {
       method: 'POST',
       headers: { ...SAME_ORIGIN, 'content-type': 'application/json' },
       body: JSON.stringify({ serverUrl: SERVER, username: USER, authHeader: BEARER, slot: 0 }),

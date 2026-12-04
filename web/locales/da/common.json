@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server nr. {index}: ID’et “{id}” bruges to gange",
       "row_url_required": "Server nr. {index}: URL’en er påkrævet",
       "row_url_scheme": "Server nr. {index}: URL’en skal starte med http:// eller https://",
-      "stalwart": "Slå XploreSuite-specifikke funktioner til",
-      "stalwart_hint": "Tilføjer siden Sikkerhed (adgangskode, totrinsbekræftelse og app-adgangskoder) og gendannelse af slettede elementer. Kan uden risiko slås til på andre servere."
+      "xploresuite_features": "Slå XploreSuite-specifikke funktioner til",
+      "xploresuite_features_hint": "Tilføjer siden Sikkerhed (adgangskode, totrinsbekræftelse og app-adgangskoder) og gendannelse af slettede elementer. Kan uden risiko slås til på andre servere."
     },
     "auth": {
       "title": "Godkendelse",
@@ -4037,7 +4037,7 @@
       "additional": "Flere servere",
       "additional_count": "{count} opsat",
       "additional_auto_pick": "{count} opsat · valgt ud fra domæne",
-      "stalwart": "XploreSuite-funktioner",
+      "xploresuite_features": "XploreSuite-funktioner",
       "auth": "Godkendelse",
       "method": "Metode",
       "oauth_only": "Kun OAuth",

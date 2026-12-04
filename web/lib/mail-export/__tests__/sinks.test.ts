@@ -26,7 +26,7 @@ function fakeOpfs() {
   };
   const root = {
     getDirectoryHandle: async (name: string, opts?: { create?: boolean }) => {
-      if (name !== 'bulwark-exports') throw new Error('no');
+      if (name !== 'xploresuite-exports') throw new Error('no');
       if (!opts?.create && files.size === 0 && !created) throw new DOMException('missing', 'NotFoundError');
       created = true;
       return dir;
@@ -54,7 +54,7 @@ describe('sweepPrivateExports', () => {
     const opfs = fakeOpfs();
     opfs.files.set('1-old', [new Uint8Array(3)]);
     opfs.files.set('2-busy', [new Uint8Array(3)]);
-    vi.stubGlobal('navigator', { storage: { getDirectory: async () => opfs.root }, locks: fakeLocks(new Set(['bulwark-export-file:2-busy'])) });
+    vi.stubGlobal('navigator', { storage: { getDirectory: async () => opfs.root }, locks: fakeLocks(new Set(['xploresuite-export-file:2-busy'])) });
     await sweepPrivateExports();
     expect([...opfs.files.keys()]).toEqual(['2-busy']);
   });
@@ -66,7 +66,7 @@ describe('sweepPrivateExports', () => {
     await sweepPrivateExports();
     expect(opfs.files.size).toBe(1);
     await sweepPrivateExports({ force: true });
-    expect(opfs.root.removeEntry).toHaveBeenCalledWith('bulwark-exports', { recursive: true });
+    expect(opfs.root.removeEntry).toHaveBeenCalledWith('xploresuite-exports', { recursive: true });
   });
 });
 

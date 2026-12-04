@@ -459,7 +459,7 @@ describe('queued edits', () => {
     const server = new FakeContacts();
     const card = server.addCard();
     const { engine } = await synced(server);
-    const result = await call(engine, 'ContactCard/set', { update: { [card.id]: { media: { p: { kind: 'photo', blobId: 'bulwark-local-123' } } } } });
+    const result = await call(engine, 'ContactCard/set', { update: { [card.id]: { media: { p: { kind: 'photo', blobId: 'xploresuite-local-123' } } } } });
     expect(result.notUpdated[card.id]).toMatchObject({ type: 'invalidProperties', properties: ['media'] });
     expect(await engine.areaCall('contacts.pending', undefined)).toBe(0);
   });

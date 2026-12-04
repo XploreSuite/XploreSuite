@@ -5,7 +5,7 @@ import { IS_LITE } from "@/lib/lite";
 import { announceBuildToServiceWorker } from "@/lib/app-update";
 import { registerServiceWorker } from "@/lib/sw-register";
 import { useOfflineStore } from "@/lib/offline/state";
-import { LOCAL_COOKIE } from "@/lib/signed-out-start";
+import { LEGACY_LOCAL_COOKIE, LOCAL_COOKIE } from "@/lib/signed-out-start";
 
 /** How long after the page's start a first worker install waits at least. */
 export const FIRST_INSTALL_DELAY_MS = 4000;
@@ -48,7 +48,8 @@ function afterFirstScreen(fn: () => void): () => void {
 function keepsAccounts(): boolean {
   if (useOfflineStore.getState().enabled.length > 0) return true;
   try {
-    return (" " + document.cookie).includes(` ${LOCAL_COOKIE}=`);
+    const cookies = " " + document.cookie;
+    return cookies.includes(` ${LOCAL_COOKIE}=`) || cookies.includes(` ${LEGACY_LOCAL_COOKIE}=`);
   } catch {
     return false;
   }

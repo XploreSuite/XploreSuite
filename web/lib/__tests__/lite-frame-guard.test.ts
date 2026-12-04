@@ -227,7 +227,7 @@ describe('a frame-ancestors header on the Stalwart target (#1861)', () => {
     const script = /<script>([\s\S]*?)<\/script>/.exec(entry)![1];
     const doc = document.implementation.createHTMLDocument('Bulwark');
     doc.head.innerHTML = `<base href="${ORIGIN}/webmail/" /><meta name="oauth-client-id" content="c" />`;
-    doc.body.innerHTML = '<div id="bulwark-lite-boot" aria-busy="true">Loading</div>';
+    doc.body.innerHTML = '<div id="xploresuite-lite-boot" aria-busy="true">Loading</div>';
     const fetched: string[] = [];
     const fetch = vi.fn((url: string) => {
       fetched.push(url);
@@ -241,7 +241,7 @@ describe('a frame-ancestors header on the Stalwart target (#1861)', () => {
       win, doc, location, { languages: ['en'], language: 'en' }, storage, { state: null, replaceState: () => {} }, fetch,
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
-    return { fetched, box: doc.getElementById('bulwark-lite-boot')! };
+    return { fetched, box: doc.getElementById('xploresuite-lite-boot')! };
   }
 
   it('boots inside a frame the server named in frame-ancestors', async () => {

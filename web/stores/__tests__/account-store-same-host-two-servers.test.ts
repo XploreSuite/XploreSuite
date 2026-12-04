@@ -93,14 +93,14 @@ describe('what the device kept for the first server', () => {
   });
 
   it('stays when the record names the origin only, as records from before paths were noted do', async () => {
-    localStorage.setItem('bulwark-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: FIRST } }));
+    localStorage.setItem('xploresuite-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: FIRST } }));
     await checkStoreOwner(ACCOUNT, 'ee', `${FIRST}/jmap`);
     expect(wiped).toEqual([]);
     expect(readStoreOwners()[ACCOUNT]).toEqual({ jmap: 'ee', server: `${FIRST}/jmap` });
   });
 
   it('a record from before for the server at the root stays at the first sign-in there, and names the root only from then on', async () => {
-    localStorage.setItem('bulwark-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: FIRST } }));
+    localStorage.setItem('xploresuite-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: FIRST } }));
     await checkStoreOwner(ACCOUNT, 'ee', FIRST);
     expect(wiped).toEqual([]);
     await checkStoreOwner(ACCOUNT, 'ee', `${FIRST}/second`);

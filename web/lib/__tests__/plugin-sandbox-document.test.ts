@@ -93,19 +93,19 @@ describe('the webmail origin in a plugin-origin document', () => {
   it('is written for the runtime to read', async () => {
     const html = await (await privileged(named('http://localhost:3000'))).text();
 
-    expect(html).toContain('<meta name="bulwark-host-origin" content="http://localhost:3000">');
+    expect(html).toContain('<meta name="xploresuite-host-origin" content="http://localhost:3000">');
   });
 
   it('is left out on the webmail origin', async () => {
-    expect(await (await privileged(request())).text()).not.toContain('bulwark-host-origin');
-    expect(await (await privileged(named(''))).text()).not.toContain('bulwark-host-origin');
+    expect(await (await privileged(request())).text()).not.toContain('xploresuite-host-origin');
+    expect(await (await privileged(named(''))).text()).not.toContain('xploresuite-host-origin');
   });
 
   it('comes with the key the frame checks its bundle against', async () => {
     const html = await (await privileged(named('http://localhost:3000'))).text();
 
-    expect(html).toContain('<meta name="bulwark-bundle-key" content="S0VZ">');
-    expect(await (await privileged(request())).text()).not.toContain('bulwark-bundle-key');
+    expect(html).toContain('<meta name="xploresuite-bundle-key" content="S0VZ">');
+    expect(await (await privileged(request())).text()).not.toContain('xploresuite-bundle-key');
   });
 
   // The frame then runs nothing: it never falls back to taking the page's word.
@@ -114,8 +114,8 @@ describe('the webmail origin in a plugin-origin document', () => {
     const html = await (await privileged(named('http://localhost:3000'))).text();
     signingKey.get = async () => 'S0VZ';
 
-    expect(html).toContain('bulwark-host-origin');
-    expect(html).not.toContain('bulwark-bundle-key');
+    expect(html).toContain('xploresuite-host-origin');
+    expect(html).not.toContain('xploresuite-bundle-key');
   });
 
   it('cannot break out of the attribute', async () => {

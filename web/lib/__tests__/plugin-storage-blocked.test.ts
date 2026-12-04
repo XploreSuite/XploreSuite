@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import 'fake-indexeddb/auto';
 import { fileStorage } from '../plugin-storage';
 
-const DB_NAME = 'bulwark-plugins';
+const DB_NAME = 'xploresuite-plugins';
 // One below the version plugin-storage.ts opens, simulating an older tab.
 const PREVIOUS_DB_VERSION = 2;
 

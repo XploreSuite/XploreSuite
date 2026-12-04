@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "سرور شمارهٔ {index}: شناسهٔ «{id}» تکراری است",
       "row_url_required": "سرور شمارهٔ {index}: نشانی URL لازم است",
       "row_url_scheme": "سرور شمارهٔ {index}: نشانی URL باید با http:// یا https:// شروع شود",
-      "stalwart": "فعال کردن قابلیت‌های ویژهٔ XploreSuite",
-      "stalwart_hint": "صفحهٔ امنیت (گذرواژه، احراز هویت دومرحله‌ای و گذرواژه‌های برنامه) و بازیابی موارد حذف‌شده را اضافه می‌کند. روی سرورهای دیگر هم بی‌خطر است."
+      "xploresuite_features": "فعال کردن قابلیت‌های ویژهٔ XploreSuite",
+      "xploresuite_features_hint": "صفحهٔ امنیت (گذرواژه، احراز هویت دومرحله‌ای و گذرواژه‌های برنامه) و بازیابی موارد حذف‌شده را اضافه می‌کند. روی سرورهای دیگر هم بی‌خطر است."
     },
     "auth": {
       "title": "احراز هویت",
@@ -4037,7 +4037,7 @@
       "additional": "سرورهای بیشتر",
       "additional_count": "{count} پیکربندی شده",
       "additional_auto_pick": "{count} پیکربندی شده · انتخاب بر اساس دامنه",
-      "stalwart": "قابلیت‌های XploreSuite",
+      "xploresuite_features": "قابلیت‌های XploreSuite",
       "auth": "احراز هویت",
       "method": "روش",
       "oauth_only": "فقط OAuth",

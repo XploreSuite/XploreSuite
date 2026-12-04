@@ -6,7 +6,7 @@
 // (no Cache API, no clients, no showNotification). public/xs-sw.js loads this with
 // importScripts and does the I/O; lib/xploresuite/__tests__ load it in a VM.
 //
-// Payloads (RFC 8620 7.2 and draft-ietf-jmap-emailpush, as Stalwart sends them, decrypted by
+// Payloads (RFC 8620 7.2 and draft-ietf-jmap-emailpush, as the mail server sends them, decrypted by
 // the browser):
 //   {"@type":"PushVerification","pushSubscriptionId":"..","verificationCode":".."}
 //   {"@type":"EmailPush","accountId":"..","emails":[{"id":"..","threadId":"..","from":[..],"subject":".."}],"state":".."}
@@ -130,7 +130,7 @@
   function mailTag(accountId) {
     // The tag upstream uses for an account's mail: one notification per account, replaced by
     // the next, and closed by the app lock and at sign-out like upstream's.
-    return "bulwark-mail:" + (accountId || "default");
+    return "xploresuite-mail:" + (accountId || "default");
   }
 
   /**

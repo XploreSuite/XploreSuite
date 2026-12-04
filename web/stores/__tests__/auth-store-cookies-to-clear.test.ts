@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 describe('the mark for cookies still to clear', () => {
   it('blocks adoption while the DELETE keeps failing, and tries it first', async () => {
-    localStorage.setItem('bulwark-cookies-to-clear', '1');
+    localStorage.setItem('xploresuite-cookies-to-clear', '1');
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === 'DELETE') throw new TypeError('offline');
       return new Response(JSON.stringify({ serverUrl: 'https://mail.example.test', username: 'alice', password: 'secret' }), { status: 200 });
@@ -32,16 +32,16 @@ describe('the mark for cookies still to clear', () => {
     expect(calls()).toContain('DELETE /api/auth/session?all=true');
     expect(calls()).not.toContain('PUT /api/auth/session');
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
-    expect(localStorage.getItem('bulwark-cookies-to-clear')).toBe('1');
+    expect(localStorage.getItem('xploresuite-cookies-to-clear')).toBe('1');
   });
 
   it('comes off when the DELETE worked, and nothing is adopted from what was cleared', async () => {
-    localStorage.setItem('bulwark-cookies-to-clear', '1');
+    localStorage.setItem('xploresuite-cookies-to-clear', '1');
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => (
       init?.method === 'PUT' ? new Response('{}', { status: 401 }) : new Response('{}', { status: 200 })
     )));
     await useAuthStore.getState().checkAuth();
-    expect(localStorage.getItem('bulwark-cookies-to-clear')).toBeNull();
+    expect(localStorage.getItem('xploresuite-cookies-to-clear')).toBeNull();
     const list = calls();
     expect(list.indexOf('DELETE /api/auth/session?all=true')).toBeGreaterThanOrEqual(0);
     expect(list.indexOf('DELETE /api/auth/session?all=true')).toBeLessThan(list.indexOf('PUT /api/auth/session'));
@@ -61,7 +61,7 @@ describe('the app lock and the way to the login page', () => {
   it('a page that starts behind the lock has shown nothing, so the login page opens in place', async () => {
     vi.resetModules();
     localStorage.setItem('auth-storage', stored);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     const auth = await import('../auth-store');
     expect(auth.useAuthStore.getState().isAuthenticated, 'what storage said').toBe(true);
     expect(auth.canEnterLoginInPlace()).toBe(true);

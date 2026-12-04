@@ -211,7 +211,7 @@ describe('POST /api/auth/session (GHSA-qvr9-m8cq-7wvg session fixation)', () => 
 const MUTATING_HANDLERS: Array<[string, string]> = [
   ['@/app/api/auth/session/route', 'POST'],
   ['@/app/api/auth/session/route', 'DELETE'],
-  ['@/app/api/auth/stalwart-context/route', 'POST'],
+  ['@/app/api/auth/xploresuite-context/route', 'POST'],
   ['@/app/api/auth/totp-token-exchange/route', 'POST'],
   ['@/app/api/auth/token/route', 'POST'],
   ['@/app/api/auth/token/route', 'PUT'],

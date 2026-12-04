@@ -22,7 +22,7 @@ import { startImport } from "./start-import";
  */
 
 /** Across the windows of the app: the one that has this runs the account's job. */
-const jobLock = (scope: string) => `bulwark-local-import-job:${scope}`;
+const jobLock = (scope: string) => `xploresuite-local-import-job:${scope}`;
 
 let releaseLock: (() => void) | null = null;
 

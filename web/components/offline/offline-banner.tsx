@@ -27,7 +27,7 @@ const OutboxList = dynamic(() => import('./outbox-list').then((m) => m.OutboxLis
  * An account that keeps no mail here gets a one-line bar while offline too,
  * so a message that doesn't open isn't a mystery (mail-p2-7).
  */
-const HIDDEN_KEY = 'bulwark.offlineBanner.hidden';
+const HIDDEN_KEY = 'xploresuite.offlineBanner.hidden';
 
 function hiddenFor(): string | null {
   try {

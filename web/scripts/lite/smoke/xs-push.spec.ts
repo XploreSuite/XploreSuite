@@ -73,7 +73,7 @@ test("EmailPush shows sender and subject, once; StateChange after it adds nothin
   const email = { id: "e1", threadId: "t1", from: [{ name: "Bob Builder", email: "bob@example.org" }], subject: "Quarterly numbers" };
   await push(cdp, registrationId, { "@type": "EmailPush", accountId: "acc-1", emails: [email] });
   await expect.poll(() => shown(page)).toEqual([
-    expect.objectContaining({ title: "Bob Builder", body: "Quarterly numbers", tag: "bulwark-mail:acc-1" }),
+    expect.objectContaining({ title: "Bob Builder", body: "Quarterly numbers", tag: "xploresuite-mail:acc-1" }),
   ]);
   await push(cdp, registrationId, { "@type": "EmailPush", accountId: "acc-1", emails: [email] });
   await push(cdp, registrationId, { "@type": "StateChange", changed: { "acc-1": { EmailDelivery: "s9" } } });
@@ -86,7 +86,7 @@ test("with previews off only 'New message' and the account are shown", async ({ 
   await putState(page, "account/acc-2", { ...ACCOUNT, showPreviews: false });
   await push(cdp, registrationId, { "@type": "EmailPush", accountId: "acc-2", emails: [{ id: "e9", threadId: "t9" }] });
   await expect.poll(() => shown(page)).toEqual([
-    expect.objectContaining({ title: "New message", body: "alice@example.org", tag: "bulwark-mail:acc-2" }),
+    expect.objectContaining({ title: "New message", body: "alice@example.org", tag: "xploresuite-mail:acc-2" }),
   ]);
 });
 
@@ -95,6 +95,6 @@ test("StateChange with no EmailPush gives a generic 'New mail'", async ({ page }
   await putState(page, "account/acc-3", ACCOUNT);
   await push(cdp, registrationId, { "@type": "StateChange", changed: { "acc-3": { EmailDelivery: "s1" } } });
   await expect.poll(() => shown(page)).toEqual([
-    expect.objectContaining({ title: "New mail", body: "alice@example.org", tag: "bulwark-mail:acc-3" }),
+    expect.objectContaining({ title: "New mail", body: "alice@example.org", tag: "xploresuite-mail:acc-3" }),
   ]);
 });

@@ -186,7 +186,7 @@ describe('opening windows', () => {
     expect(openMessageWindow({ emailId: 'm/1', localAccountId: 'login-b', ownerAccountId: 'group' })).toBe(true);
     const [url, name, features] = open.mock.calls[0];
     expect(url).toBe('/popout/message/m%2F1?account=login-b&owner=group');
-    expect(name).toBe('bulwark-message-m_1');
+    expect(name).toBe('xploresuite-message-m_1');
     expect(features).toMatch(/^popup=yes,width=\d+,height=\d+,left=\d+,top=\d+$/);
     // In an installed app noopener sends the window to the system browser.
     expect(features).not.toContain('noopener');
@@ -220,7 +220,7 @@ describe('opening windows', () => {
     expect(openMessageWindow({ emailId: 'bridged' })).toBe(true);
     expect(openMessageWindow({ emailId: 'bridged' })).toBe(true);
     expect(open).not.toHaveBeenCalled();
-    expect(bridgeOpen.mock.calls[0][1]).toMatchObject({ name: 'bulwark-message-bridged' });
+    expect(bridgeOpen.mock.calls[0][1]).toMatchObject({ name: 'xploresuite-message-bridged' });
     expect(bridgeOpen.mock.calls[1][1].name).toBe(bridgeOpen.mock.calls[0][1].name);
   });
 

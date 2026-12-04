@@ -9,11 +9,12 @@ import { useDiscardChanges } from "@/components/settings/use-discard-changes";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { parseScript } from "@/lib/sieve/parser";
+import { isOwnRule } from "@/lib/jmap/sieve-types";
 
 /** Rules made in the visual builder (not external or opaque blocks). */
 function hasVisualRules(script: string): boolean {
   const parsed = parseScript(script);
-  return !parsed.isOpaque && parsed.rules.some((r) => !r.origin || r.origin === "bulwark");
+  return !parsed.isOpaque && parsed.rules.some(isOwnRule);
 }
 
 interface SieveEditorModalProps {

@@ -867,14 +867,14 @@ export function proxyExternalResourcesOnNode(node: Element, proxyBase: string): 
   }
 }
 
-const PARKED_ATTR_PREFIX = 'data-bulwark-remote-';
+const PARKED_ATTR_PREFIX = 'data-xploresuite-remote-';
 const PARKABLE_URL_ATTRS = ['src', 'poster', 'background'] as const;
 
 /**
  * Display-only counterpart of {@link blockExternalResourcesOnNode} for HTML
  * that is rendered in the app document itself (the quoted original in the
  * composer) and still has to be sent as written. Every external resource
- * reference is parked in a `data-bulwark-remote-*` attribute so nothing
+ * reference is parked in a `data-xploresuite-remote-*` attribute so nothing
  * loads, and {@link restoreRemoteResources} puts it back exactly. Parsing
  * happens in an inert DOMParser document, which fetches nothing.
  *

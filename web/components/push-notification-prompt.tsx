@@ -31,7 +31,7 @@ import {
   PWA_INSTALL_PROMPT_VISIBILITY_EVENT,
 } from "@/components/pwa-install-prompt";
 
-const DISMISSED_KEY_PREFIX = "bulwark.push.onboarding.dismissed.v1.";
+const DISMISSED_KEY_PREFIX = "xploresuite.push.onboarding.dismissed.v1.";
 export const PUSH_NOTIFICATION_PROMPT_DELAY_MS = 1_000;
 export const MUTES_RESYNC_DELAY_MS = 1_000;
 

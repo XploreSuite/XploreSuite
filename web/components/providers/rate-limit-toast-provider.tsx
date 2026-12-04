@@ -25,8 +25,8 @@ export function RateLimitToastProvider({ children }: { children: React.ReactNode
       );
     };
 
-    window.addEventListener('bulwark:rate-limit-blocked', onRateLimitBlocked);
-    return () => window.removeEventListener('bulwark:rate-limit-blocked', onRateLimitBlocked);
+    window.addEventListener('xploresuite:rate-limit-blocked', onRateLimitBlocked);
+    return () => window.removeEventListener('xploresuite:rate-limit-blocked', onRateLimitBlocked);
   }, [tCommon, appName]);
 
   return <>{children}</>;

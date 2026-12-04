@@ -476,7 +476,7 @@ async function syncStalwartAuthContext(
   // signed out must not get its context back.
   if (IS_LITE || closingSlots.has(slot)) return;
   try {
-    const response = await trackSessionWrite(slot, (signal) => apiFetch('/api/auth/stalwart-context', {
+    const response = await trackSessionWrite(slot, (signal) => apiFetch('/api/auth/xploresuite-context', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ serverUrl, username, authHeader, slot }),
@@ -1415,7 +1415,7 @@ const refreshTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const refreshPromises = new Map<string, Promise<string | null>>();
 
 /** Told when a pop-out's session can't be renewed any more and no main window is left to do it. */
-export const SHARED_SESSION_ENDED_EVENT = 'bulwark:shared-session-ended';
+export const SHARED_SESSION_ENDED_EVENT = 'xploresuite:shared-session-ended';
 
 function bearerToken(header: string): string | null {
   return header.startsWith('Bearer ') ? header.slice('Bearer '.length) : null;
@@ -2177,7 +2177,7 @@ export const useAuthStore = create<AuthState>()(
           const effectiveAuthMode = upgradedToOAuth ? 'oauth' : 'basic';
 
           // Run the remaining independent requests in parallel. The session
-          // write and stalwart-context write are best-effort persistence; the
+          // write and xploresuite-context write are best-effort persistence; the
           // outer login still succeeds even if they log a warning. Errors are
           // caught locally so Promise.all doesn't reject on either. Only the
           // context is waited for: the server-side helpers the mail view

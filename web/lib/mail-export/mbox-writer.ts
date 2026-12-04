@@ -26,9 +26,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  * date of a line with this sender (it is receivedAt), unlike the date on
  * other programs' lines, which may be when the message was copied.
  */
-export const EXPORT_ENVELOPE_SENDER = "bulwark-export";
+export const EXPORT_ENVELOPE_SENDER = "xploresuite-export";
 
-/** `From bulwark-export Tue May  5 10:11:12 2020` for a JMAP UTCDate (UTC asctime). */
+/** `From xploresuite-export Tue May  5 10:11:12 2020` for a JMAP UTCDate (UTC asctime). */
 export function envelopeLine(receivedAt: string | undefined, eol: string): string {
   const parsed = receivedAt ? new Date(receivedAt) : new Date(0);
   const d = Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;

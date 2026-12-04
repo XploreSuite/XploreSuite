@@ -101,7 +101,7 @@ const SHELL = [
 
 /** Runs the scripts of a page in order, inline text or file, with `self` as the global; returns what they pushed. */
 function runScripts(html: string, files: Record<string, string>, mount: string) {
-  const self: Record<string, unknown> = { __BULWARK_LITE_MOUNT__: mount };
+  const self: Record<string, unknown> = { __XPLORESUITE_LITE_MOUNT__: mount };
   const ran: string[] = [];
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1];
@@ -233,8 +233,8 @@ describe('the boot script', () => {
     });
     const win: Record<string, unknown> = { fetch: fetchMock, location: { origin: 'https://mail.example.com' } };
     new Function('window', 'document', buildStalwartBootScript())(win, { currentScript: { getAttribute: (name: string) => attrs[name] ?? null } });
-    expect(win.__BULWARK_LITE_MOUNT__).toBe('/webmail');
-    expect(win.__BULWARK_LITE_OAUTH_CLIENT_ID__).toBe('cid');
+    expect(win.__XPLORESUITE_LITE_MOUNT__).toBe('/webmail');
+    expect(win.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__).toBe('cid');
     expect(win.TURBOPACK_CHUNK_BASE_PATH).toBe('/webmail/_next/');
     const res = await (win.fetch as (u: string) => Promise<Response>)('https://mail.example.com/webmail/en/mail/index.txt');
     expect(await res.text()).toBe('0:"/webmail/_next/x"\n');

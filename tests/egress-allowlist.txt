@@ -90,7 +90,7 @@ google.com                     example    gpui test text
 dane-enabled.net               example    Stalwart dev-mode test data (dev_mode feature only)
 myserver.com                   example    Stalwart dev-mode test data (dev_mode feature only)
 support.google.com             example    Stalwart dev-mode test data (dev_mode feature only)
-bulwark-webmail.vercel.app     example    Bulwark demo-mode sample mail
+acme-portal.vercel.app         example    demo-mode sample mail
 x.jp                           example    ibis test string
 www.example.jp                 example    ibis placeholder text
 

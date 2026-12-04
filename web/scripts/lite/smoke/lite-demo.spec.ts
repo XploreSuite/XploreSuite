@@ -89,7 +89,7 @@ test.describe("Bulwark Lite demo export", () => {
     const res = await page.request.get("/404.html");
     expect(res.ok()).toBe(true);
     const html = await res.text();
-    expect(html).toContain("bulwark-lite:pending-path");
+    expect(html).toContain("xploresuite-lite:pending-path");
     expect(html).not.toContain("__next_f");
   });
 
@@ -103,7 +103,7 @@ test.describe("Bulwark Lite demo export", () => {
     expect(response?.status()).toBe(404);
     await page.waitForFunction(() => window.location.pathname === "/en/mail/folder/inbox", null, { timeout: 30_000 });
     await expect(page.locator("body")).toContainText(/inbox/i, { timeout: 30_000 });
-    expect(await page.evaluate(() => sessionStorage.getItem("bulwark-lite:pending-path"))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem("xploresuite-lite:pending-path"))).toBeNull();
 
     // A path outside the known surfaces stays a plain 404 page.
     const dead = await page.goto(`${PLAIN_ORIGIN}/en/nope`);
@@ -133,7 +133,7 @@ test.describe("Bulwark Lite demo export", () => {
     // Outside the known surfaces: a real 404 carrying the shim, never a shell.
     const dead = await page.request.get("/en/nope");
     expect(dead.status()).toBe(404);
-    expect(await dead.text()).toContain("bulwark-lite:pending-path");
+    expect(await dead.text()).toContain("xploresuite-lite:pending-path");
 
     // /en/mail without the slash must not redirect to the container's own port.
     const bare = await page.request.get("/en/mail", { maxRedirects: 0 });

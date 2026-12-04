@@ -259,7 +259,7 @@ def apps_and_users(creds, create_users):
                      "resourceUrl": "embedded://xploresuite-web",
                      "urlPrefix": {"/webmail": True, "/admin": True, "/account": True},
                      "unpackDirectory": os.path.join(A, "apps", "webmail"),
-                     "oauthClientId": "bulwark-webmail"},
+                     "oauthClientId": "xploresuite-web"},
         "/office": {"description": "XploreSuite Office", "enable": True,
                     "resourceUrl": "embedded://xploresuite-office",
                     "urlPrefix": {"/office": True}, "unpackDirectory": os.path.join(A, "apps", "office")},
@@ -281,7 +281,10 @@ def apps_and_users(creds, create_users):
     # first-party: full scopes, no consent screen, and the id is handed to the page in
     # <meta name="oauth-client-id">. The one web app signs in once, on /webmail/oauth/callback,
     # whichever prefix it was opened under.
-    wanted = [{"clientId": "bulwark-webmail", "description": "XploreSuite",
+    # The client was registered as bulwark-webmail before the rename. That registration stays:
+    # refresh tokens issued to it keep working, and the server finds either registration under
+    # either name (server/crates/common/src/auth/oauth/client.rs web_client_alias).
+    wanted = [{"clientId": "xploresuite-web", "description": "XploreSuite",
                "redirectUris": {f"{PUBLIC}/webmail/oauth/callback": True},
                "postLogoutRedirectUris": {f"{PUBLIC}/webmail/": True},
                "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]

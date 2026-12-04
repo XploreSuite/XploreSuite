@@ -39,7 +39,7 @@ let fetchSpy: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   resetAggregateForTests();
   // The server's limiter sends one per fingerprint per hour.
-  delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('bulwark.error-reporting.server')];
+  delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('xploresuite.error-reporting.server')];
   consent.value = 'instant';
   flag.IS_DESKTOP_BUILD = true;
   // The frames' rule is compiled into this build only.

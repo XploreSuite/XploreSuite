@@ -3,7 +3,7 @@
 # Build the XploreSuite web app (Bulwark Lite, Stalwart target: mail, calendar, contacts, files,
 # settings, the admin / account console and the setup wizard from web/admin) and package it as
 # ONE Stalwart Application bundle, mounted at /webmail, /admin and /account:
-#   build/web/xploresuite-web.zip   (stalwart-app.json manifest at the root)
+#   build/web/xploresuite-web.zip   (xploresuite-app.json manifest at the root)
 #
 # 1. python3 -I tools/apply-brand.py bulwark webui (theme, shell, config/policy extras, overlay;
 #    the console's theme and messages)
@@ -104,11 +104,11 @@ tail -3 "$LOGS/webmail-brand-build.log"
 
 ZIP="$SRC/bulwark-lite-stalwart.zip"
 [ -f "$ZIP" ] || { echo "no zip at $ZIP"; exit 1; }
-unzip -p "$ZIP" stalwart-app.json >/dev/null || { echo "zip has no stalwart-app.json"; exit 1; }
+unzip -p "$ZIP" xploresuite-app.json >/dev/null || { echo "zip has no xploresuite-app.json"; exit 1; }
 cp "$ZIP" "$OUT/xploresuite-web.zip.new"
 "$ROOT/tools/add-notices-to-bundle.sh" "$OUT/xploresuite-web.zip.new"
 mv -f "$OUT/xploresuite-web.zip.new" "$OUT/xploresuite-web.zip"
 
 SIZE=$(wc -c <"$OUT/xploresuite-web.zip" | tr -d ' ')
-echo "wrote $OUT/xploresuite-web.zip ($SIZE bytes; manifest $(unzip -p "$OUT/xploresuite-web.zip" stalwart-app.json | tr -d ' \n'))"
+echo "wrote $OUT/xploresuite-web.zip ($SIZE bytes; manifest $(unzip -p "$OUT/xploresuite-web.zip" xploresuite-app.json | tr -d ' \n'))"
 [ "$SIZE" -le 104857600 ] || { echo "ERROR: over Stalwart's 100 MiB MAX_APP_SIZE"; exit 1; }

@@ -20,6 +20,7 @@
  * of the client.
  */
 
+import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import type { Calendar, CalendarEvent } from '@/lib/jmap/types';
 import type { CompanyFeed } from '@/lib/admin/organisation-policy';
@@ -112,15 +113,16 @@ export interface FeedCacheEntry {
 // ── IndexedDB, per account ──────────────────────────────────────────
 
 /** Also deleted by name in lib/sign-out-cleanup.ts, whether this module was loaded or not. */
-export const COMPANY_CALENDAR_DB = 'bulwark-company-calendars';
+export const COMPANY_CALENDAR_DB = 'xploresuite-company-calendars';
 const DB_NAME = COMPANY_CALENDAR_DB;
 const STORE = 'feeds';
 
-function openDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+async function openDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  const name = await databaseName(DB_NAME);
   return new Promise((resolve) => {
     try {
-      const request = indexedDB.open(DB_NAME, 1);
+      const request = indexedDB.open(name, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(STORE);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(null);
@@ -191,7 +193,7 @@ export function clearCompanyCalendarCache(): void {
   inFlight.clear();
   if (typeof indexedDB === 'undefined') return;
   try {
-    indexedDB.deleteDatabase(DB_NAME);
+    for (const name of bothDatabaseNames(DB_NAME)) indexedDB.deleteDatabase(name);
   } catch {
     /* storage unavailable */
   }

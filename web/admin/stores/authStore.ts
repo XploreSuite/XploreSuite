@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { LEGACY_CONSOLE_PREFIX } from '@/lib/legacy-names';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -41,7 +42,7 @@ export interface AuthState {
 }
 
 /** sessionStorage key the WebUI kept its tokens under; cleared on load (XploreSuite). */
-export const LEGACY_AUTH_STORAGE_KEY = 'stalwart-auth';
+export const LEGACY_AUTH_STORAGE_KEY = `${LEGACY_CONSOLE_PREFIX}-auth`;
 const STORAGE_KEY = 'xs-admin-session';
 
 function sessionStore(): Storage | null {

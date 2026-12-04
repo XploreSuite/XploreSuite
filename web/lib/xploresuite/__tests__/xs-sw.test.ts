@@ -139,7 +139,7 @@ describe('EmailPush', () => {
     const [n] = visible(worker.shown);
     expect(n.title).toBe('Bob Builder');
     expect(n.options.body).toBe('Quarterly numbers');
-    expect(n.options.tag).toBe('bulwark-mail:acc-1');
+    expect(n.options.tag).toBe('xploresuite-mail:acc-1');
     expect(n.options.icon).toBe('/webmail/icon-192x192.png');
     expect(n.options.silent).toBe(false);
     expect(n.options.data).toMatchObject({ xs: 1, kind: 'email', emailId: 'e1', accountId: 'acc-1' });
@@ -277,7 +277,7 @@ describe('CalendarAlert', () => {
 
 describe('notification clicks', () => {
   async function click(worker: ReturnType<typeof loadWorker>, data: unknown) {
-    const notification = { data, tag: 'bulwark-mail:acc-1', close: vi.fn() };
+    const notification = { data, tag: 'xploresuite-mail:acc-1', close: vi.fn() };
     await worker.dispatch('notificationclick', { notification });
     return notification;
   }

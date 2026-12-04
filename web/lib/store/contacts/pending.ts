@@ -24,6 +24,7 @@
  * the next pass can tell its own edit from someone else's.
  */
 
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import type { StoreContext, SyncContext } from '../area';
 import { requestLimits, type RequestLimits } from '../engine/limits';
 import { JmapMethodError, responseFor, TransportError, type MethodCall } from '../engine/transport';
@@ -31,9 +32,14 @@ import type { StorageAdapter } from '../storage';
 import { applyPatch, coversJson, InvalidPatchError, mergePatches, sameJson, touchedProperties, type JsonObject, type Patch } from './patch';
 import { cardDisplayName, CONTACTS_USING, readCard, removeCard, writeCard, type Card } from './records';
 
-export const STAND_IN_PREFIX = 'bulwark-local-card-';
-/** What a held upload's stand-in blob id starts with (lib/offline/queue.ts). */
-const LOCAL_BLOB_MARK = '"blobId":"bulwark-local-';
+export const STAND_IN_PREFIX = 'xploresuite-local-card-';
+/** What a held upload's stand-in blob id starts with (lib/offline/queue.ts), now and before the rename (lib/legacy-names.ts). */
+const LOCAL_BLOB_MARKS = ['"blobId":"xploresuite-local-', `"blobId":"${LEGACY_PREFIX}-local-`];
+
+/** A card made on this device and not created on the server yet (a stand-in id from before the rename too). */
+function isStandIn(id: string): boolean {
+  return id.startsWith(STAND_IN_PREFIX) || id.startsWith(`${LEGACY_PREFIX}-local-card-`);
+}
 
 const SET_BATCH = 100;
 
@@ -97,7 +103,8 @@ export function resolveCardId(db: StorageAdapter, jmap: string, id: string): str
 
 /** A held upload can't be named in a card that goes out later. The client falls back to a data: URI. */
 function holdsLocalBlob(value: unknown): boolean {
-  return JSON.stringify(value).includes(LOCAL_BLOB_MARK);
+  const json = JSON.stringify(value);
+  return LOCAL_BLOB_MARKS.some((mark) => json.includes(mark));
 }
 
 const TOO_LARGE_ERROR: SetError = { type: 'tooLarge', description: 'This contact is too large to save' };
@@ -344,7 +351,7 @@ function decide(ctx: SyncContext, row: PendingRow, server: Card | undefined, ser
     }
     return;
   }
-  if (row.op === 'destroy' && id.startsWith(STAND_IN_PREFIX)) {
+  if (row.op === 'destroy' && isStandIn(id)) {
     // A create that may have gone out, deleted since. Only a card holding what was sent is ours to delete.
     dropPending(db, jmap, id);
     const sent = row.sent ?? row.payload;
@@ -452,7 +459,7 @@ function nextBatch(db: StorageAdapter, jmap: string, afterSeq: number, limits: R
 /** One exchange with the server for these rows: read, decide, send, read back, settle. */
 async function exchange(ctx: SyncContext, jmap: string, rows: readonly PendingRow[], limits: RequestLimits): Promise<void> {
   const { db } = ctx;
-  const current = await readServerCards(ctx, jmap, rows.filter((row) => row.op !== 'create' && !row.id.startsWith(STAND_IN_PREFIX)).map((row) => row.id), limits);
+  const current = await readServerCards(ctx, jmap, rows.filter((row) => row.op !== 'create' && !isStandIn(row.id)).map((row) => row.id), limits);
   const serverByUid = await cardsByUid(ctx, jmap, rows.filter((row) => row.uid && row.attempted).map((row) => row.uid as string), limits);
 
   const out: Decision = { create: new Map(), update: new Map(), destroy: new Map() };

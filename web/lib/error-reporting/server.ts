@@ -28,7 +28,7 @@ interface ServerState {
   sending: number;
 }
 
-const KEY = Symbol.for('bulwark.error-reporting.server');
+const KEY = Symbol.for('xploresuite.error-reporting.server');
 function state(): ServerState {
   const g = globalThis as typeof globalThis & { [KEY]?: ServerState };
   return (g[KEY] ??= {

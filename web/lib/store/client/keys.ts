@@ -14,15 +14,17 @@
  * more layers on a record only count for a key that never sat there with fewer,
  * which is why those ask for a new key and file (`rekey`).
  */
+import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
+import { legacyName } from '@/lib/legacy-names';
 
 /**
  * localStorage: accounts that have had a store here. Holds nothing but the
  * account's id, and it outlives what a browser may clear of the rest.
  */
-export const STORE_OPENED_KEY = 'bulwark-store-opened';
+export const STORE_OPENED_KEY = 'xploresuite-store-opened';
 
 /** The IndexedDB database of the store's keys; there is one once a store was opened here. */
-export const STORE_DB_NAME = 'bulwark-store';
+export const STORE_DB_NAME = 'xploresuite-store';
 const DB_NAME = STORE_DB_NAME;
 const DB_VERSION = 1;
 const KEYS = 'keys';
@@ -58,8 +60,8 @@ function promisify<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-function openDb(): Promise<IDBDatabase> {
-  const request = indexedDB.open(DB_NAME, DB_VERSION);
+async function openDb(): Promise<IDBDatabase> {
+  const request = indexedDB.open(await databaseName(DB_NAME), DB_VERSION);
   request.onupgradeneeded = () => {
     const db = request.result;
     if (!db.objectStoreNames.contains(KEYS)) db.createObjectStore(KEYS, { keyPath: 'id' });
@@ -295,7 +297,7 @@ export async function deleteDeviceRecord(account: string): Promise<void> {
 /** Opening the database makes it, so a browser that can say it isn't there doesn't open it. */
 async function keyDatabaseExists(): Promise<boolean> {
   if (typeof indexedDB.databases !== 'function') return true;
-  return (await indexedDB.databases()).some((database) => database.name === DB_NAME);
+  return (await indexedDB.databases()).some((database) => database.name === DB_NAME || database.name === legacyName(DB_NAME));
 }
 
 export async function listDeviceRecords(onlyIfThere = true): Promise<DeviceRecord[]> {
@@ -315,10 +317,14 @@ export class StoreKeyLayerMissingError extends Error {
 }
 
 /** Deletes every key at sign-out. Works with no worker running, on any page. */
-export function deleteKeyDatabase(): Promise<void> {
+export async function deleteKeyDatabase(): Promise<void> {
+  await Promise.all(bothDatabaseNames(DB_NAME).map(deleteNamed));
+}
+
+function deleteNamed(name: string): Promise<void> {
   return new Promise((resolve) => {
     try {
-      const request = indexedDB.deleteDatabase(DB_NAME);
+      const request = indexedDB.deleteDatabase(name);
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
       // A connection still open goes on its own: withDb closes after each use.

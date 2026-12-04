@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server nr. {index}: ID-en «{id}» brukes to ganger",
       "row_url_required": "Server nr. {index}: URL-en er påkrevd",
       "row_url_scheme": "Server nr. {index}: URL-en må begynne med http:// eller https://",
-      "stalwart": "Slå på XploreSuite-spesifikke funksjoner",
-      "stalwart_hint": "Legger til siden Sikkerhet (passord, tofaktorautentisering og app-passord) og gjenoppretting av slettede elementer. Trygt å slå på også for andre servere."
+      "xploresuite_features": "Slå på XploreSuite-spesifikke funksjoner",
+      "xploresuite_features_hint": "Legger til siden Sikkerhet (passord, tofaktorautentisering og app-passord) og gjenoppretting av slettede elementer. Trygt å slå på også for andre servere."
     },
     "auth": {
       "title": "Autentisering",
@@ -4037,7 +4037,7 @@
       "additional": "Flere servere",
       "additional_count": "{count} satt opp",
       "additional_auto_pick": "{count} satt opp · valgt ut fra domene",
-      "stalwart": "XploreSuite-funksjoner",
+      "xploresuite_features": "XploreSuite-funksjoner",
       "auth": "Autentisering",
       "method": "Metode",
       "oauth_only": "Bare OAuth",

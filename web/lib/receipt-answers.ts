@@ -16,7 +16,7 @@ import { onFullSignOut } from '@/lib/sign-out-cleanup';
  * remove it.
  */
 
-const STORAGE_KEY = 'bulwark-receipt-checked';
+const STORAGE_KEY = 'xploresuite-receipt-checked';
 /** The most recent answers kept; older ones go first. */
 const MAX_KEPT = 2000;
 

@@ -7,7 +7,7 @@ export interface LiveAppFrame {
   name: string;
 }
 
-/** What an app last said about itself through `bulwark:app-badge`. */
+/** What an app last said about itself through `xploresuite:app-badge`. */
 export interface AppBadge {
   /** Unread items, in the app's own unit. */
   count: number;
@@ -99,15 +99,15 @@ function badgeNumber(value: unknown): number | null {
 }
 
 /**
- * Reads a `bulwark:app-badge` message:
- * `{ type: "bulwark:app-badge", version: 1, count, mentions?, state? }`.
+ * Reads a `xploresuite:app-badge` message:
+ * `{ type: "xploresuite:app-badge", version: 1, count, mentions?, state? }`.
  * Returns the badge, `null` to clear it (a `state` other than "ok"), or
  * `undefined` when the message isn't one.
  */
 export function parseAppBadgeMessage(data: unknown): AppBadge | null | undefined {
   if (!data || typeof data !== 'object') return undefined;
   const msg = data as Record<string, unknown>;
-  if (msg.type !== 'bulwark:app-badge' || msg.version !== 1) return undefined;
+  if (msg.type !== 'xploresuite:app-badge' || msg.version !== 1) return undefined;
   if (msg.state !== undefined && msg.state !== 'ok') {
     return typeof msg.state === 'string' ? null : undefined;
   }

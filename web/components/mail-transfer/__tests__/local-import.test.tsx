@@ -374,7 +374,7 @@ describe('an import that goes on after a restart', () => {
       await saveLocalImportJob(job);
       const localImport = bridge({ resume: vi.fn(async () => granted()) });
       let goAway: () => void = () => {};
-      void request(`bulwark-local-import-job:${SCOPE}`, {}, () => new Promise<void>((resolve) => { goAway = resolve; }));
+      void request(`xploresuite-local-import-job:${SCOPE}`, {}, () => new Promise<void>((resolve) => { goAway = resolve; }));
       const outcome = resumeLocalImport();
       await new Promise((resolve) => setTimeout(resolve, 30));
       expect(localImport.resume).not.toHaveBeenCalled();
@@ -389,7 +389,7 @@ describe('an import that goes on after a restart', () => {
       await saveLocalImportJob(job);
       const localImport = bridge();
       let finish: () => void = () => {};
-      void request(`bulwark-local-import-job:${SCOPE}`, {}, () => new Promise<void>((resolve) => { finish = resolve; }));
+      void request(`xploresuite-local-import-job:${SCOPE}`, {}, () => new Promise<void>((resolve) => { finish = resolve; }));
       const outcome = resumeLocalImport();
       await new Promise((resolve) => setTimeout(resolve, 30));
       await forgetLocalImportJob(SCOPE);

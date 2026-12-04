@@ -167,7 +167,7 @@ export interface MimeOptions {
 export function buildMime(mail: PstMailData, options: MimeOptions = {}): Uint8Array {
   const seed = options.boundarySeed ?? Math.random().toString(36).slice(2, 12);
   let n = 0;
-  const boundary = () => `=_bulwark_${seed}_${n++}`;
+  const boundary = () => `=_xploresuite_${seed}_${n++}`;
   const multipart = (subtype: string, parts: Part[]): Part => {
     const b = boundary();
     return {

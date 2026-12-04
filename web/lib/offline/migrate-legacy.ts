@@ -1,6 +1,6 @@
 /**
  * One time, on the first start after the update: what can't be fetched again
- * moves from the old IndexedDB `bulwark-offline` into the local store. That's
+ * moves from the old IndexedDB `xploresuite-offline` into the local store. That's
  * the outbox, the changes that wait, the files they hold and the session kept
  * for a start without the server. The mail itself syncs again.
  *

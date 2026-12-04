@@ -282,7 +282,7 @@ describe('account entries outlive an unrestorable session', () => {
     release();
     expect(await signingIn).toBe(true);
     expect(requests).toContainEqual({ url: '/api/auth/session?slot=0', method: 'POST' });
-    expect(requests).toContainEqual({ url: '/api/auth/stalwart-context', method: 'POST' });
+    expect(requests).toContainEqual({ url: '/api/auth/xploresuite-context', method: 'POST' });
   });
 
   it.each([

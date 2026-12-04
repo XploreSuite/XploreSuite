@@ -17,6 +17,8 @@
  * say too. Main refusing is another thing: that stops the setup rather than go on without.
  */
 
+import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
+import { legacyName } from '@/lib/legacy-names';
 import { VAULT_DB } from './state';
 import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { shellControls, shellHasWrap, shellUnwrapCall, shellWrapCall } from './shell';
@@ -88,8 +90,8 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-function openDb(): Promise<IDBDatabase> {
-  const request = indexedDB.open(VAULT_DB, DB_VERSION);
+async function openDb(): Promise<IDBDatabase> {
+  const request = indexedDB.open(await databaseName(VAULT_DB), DB_VERSION);
   request.onupgradeneeded = () => {
     const db = request.result;
     if (!db.objectStoreNames.contains(RECORDS)) db.createObjectStore(RECORDS, { keyPath: 'id' });
@@ -127,7 +129,7 @@ export function readVault(): Promise<VaultRecord | null> {
 export async function vaultExists(): Promise<boolean> {
   if (typeof indexedDB === 'undefined') return false;
   try {
-    if (typeof indexedDB.databases === 'function' && !(await indexedDB.databases()).some((db) => db.name === VAULT_DB)) return false;
+    if (typeof indexedDB.databases === 'function' && !(await indexedDB.databases()).some((db) => db.name === VAULT_DB || db.name === legacyName(VAULT_DB))) return false;
     return (await readVault()) !== null;
   } catch {
     return false;
@@ -360,16 +362,16 @@ export async function openVaultWithHello(signature: Uint8Array): Promise<Uint8Ar
 
 /** Deleted at sign-out and when the lock goes off. The store's keys can't depend on it then. */
 export async function deleteVault(): Promise<void> {
-  await new Promise<void>((resolve) => {
+  await Promise.all(bothDatabaseNames(VAULT_DB).map((name) => new Promise<void>((resolve) => {
     try {
-      const request = indexedDB.deleteDatabase(VAULT_DB);
+      const request = indexedDB.deleteDatabase(name);
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
       request.onblocked = () => resolve();
     } catch {
       resolve();
     }
-  });
+  })));
 }
 
 // ---- Drafts a locking window couldn't save ----

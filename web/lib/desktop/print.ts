@@ -2,7 +2,7 @@
  * Print in the desktop app: the shell's own print preview (print.preview, src/main/print-preview.ts
  * in the desktop repo) in place of the OS's dialog, which shows no pages under Electron.
  *
- * - A print window (one message, a plugin's page) opens with a name `bulwark-print-…`, so
+ * - A print window (one message, a plugin's page) opens with a name `xploresuite-print-…`, so
  *   the shell keeps it hidden, and the preview shows what was written into it.
  * - A page's print copy (mail, calendar, contacts; components/print/print-root.tsx) is
  *   written into such a window too (writePrintCopy). The page itself is never laid out for
@@ -18,7 +18,7 @@ import { getDesktopBridge } from './bridge';
 import { readDialogTheme } from './dialog-window';
 import type { DesktopPrintBridge, DesktopPrintPreviewOutcome, DesktopPrintPreviewRequest } from './types';
 
-export const PRINT_WINDOW_PREFIX = 'bulwark-print-';
+export const PRINT_WINDOW_PREFIX = 'xploresuite-print-';
 
 function printBridge(): DesktopPrintBridge | null {
   const print = getDesktopBridge()?.print;

@@ -3,7 +3,7 @@
 Brings up a throwaway Stalwart instance from the fixed binary path, provisions
 it through the JMAP management API and checks SMTP submission, delivery, IMAP,
 JMAP mail, CalDAV, CardDAV, JMAP FileNode and the OAuth authorization-code +
-PKCE flow for the `bulwark-webmail` client.
+PKCE flow for the `xploresuite-web` client.
 
 Python 3 standard library only. Run through tests/e2e/run.sh (python3 -I).
 All traffic goes to 127.0.0.1. Secrets are written to the run directory's
@@ -37,7 +37,7 @@ import ops_push_tests  # noqa: E402
 HOST = "127.0.0.1"
 DOMAIN = "e2e.xploresuite.test"
 HOSTNAME = "mail.e2e.xploresuite.test"
-OAUTH_CLIENT_ID = "bulwark-webmail"
+OAUTH_CLIENT_ID = "xploresuite-web"
 OAUTH_SCOPES = (
     "openid offline_access urn:ietf:params:oauth:scope:mail "
     "urn:ietf:params:oauth:scope:contacts urn:ietf:params:oauth:scope:calendars "
@@ -445,7 +445,7 @@ def provision(cfg, server, creds):
     r = jmap(cfg, adm, USING_ADMIN, [
         ["x:Account/set", {"create": {"alice": user("alice"), "bob": user("bob")}}, "u"],
         ["x:OAuthClient/set", {"create": {"bw": {
-            "clientId": OAUTH_CLIENT_ID, "description": "Bulwark Webmail (e2e)",
+            "clientId": OAUTH_CLIENT_ID, "description": "XploreSuite web (e2e)",
             "redirectUris": {cfg.redirect_uri: True, cfg.base_url + "/webmail/": True},
             "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True},
         }}}, "o"],
@@ -762,7 +762,7 @@ def t_jmap_filenode(ctx):
 
 
 def t_oauth_pkce(ctx):
-    """OAuth authorization code + PKCE (S256) for bulwark-webmail, token used on /jmap/session."""
+    """OAuth authorization code + PKCE (S256) for xploresuite-web, token used on /jmap/session."""
     cfg = ctx.cfg
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -915,7 +915,7 @@ TESTS = [
     ("caldav_put_get_event", t_caldav),
     ("carddav_put_get_vcard", t_carddav),
     ("jmap_filenode_upload_download", t_jmap_filenode),
-    ("oauth_authcode_pkce_bulwark_webmail", t_oauth_pkce),
+    ("oauth_authcode_pkce_xploresuite_web", t_oauth_pkce),
     ("oauth_pkce_wrong_verifier_rejected", t_oauth_pkce_wrong_verifier),
     ("server_sockets_loopback_only", t_sockets_local_only),
     ("web_bundles_embedded_and_served", t_web_bundles),

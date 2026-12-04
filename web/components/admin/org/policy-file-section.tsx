@@ -51,7 +51,7 @@ export function PolicyFileSection({ draft }: { draft: OrgPolicyDraft }) {
       return;
     }
     const blob = await res.blob();
-    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'bulwark-policy.json';
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'xploresuite-policy.json';
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

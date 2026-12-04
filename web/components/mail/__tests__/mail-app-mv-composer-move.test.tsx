@@ -163,7 +163,7 @@ describe('moving the Mountain View composer between layouts', () => {
 });
 
 describe('a composer opened from the phone drawer', () => {
-  const openFromInsideDrawer = () => window.dispatchEvent(new CustomEvent('bulwark:mailto', {
+  const openFromInsideDrawer = () => window.dispatchEvent(new CustomEvent('xploresuite:mailto', {
     detail: { to: ['bob@example.org'], cc: [], bcc: [], subject: '', body: '' },
     cancelable: true,
   }));

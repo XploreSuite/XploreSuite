@@ -245,7 +245,7 @@ test('a folder exported as mbox from the UI imports back to the same messages, d
   const download = await exportFolder(page, sourceName, 'mbox');
   expect(download.suggestedFilename()).toBe(`${sourceName}.mbox`);
   const mbox = await readDownload(download);
-  expect(mbox.toString('latin1')).toMatch(/^From bulwark-export Fri Mar  1 08:00:00 2019\r?\n/);
+  expect(mbox.toString('latin1')).toMatch(/^From xploresuite-export Fri Mar  1 08:00:00 2019\r?\n/);
   expect(mbox.toString('latin1')).toContain('>From the seed');
   await shot(page, 'c-export-done');
   await page.getByRole('button', { name: 'Close' }).last().click();
@@ -308,7 +308,7 @@ test('the whole account exported from Settings holds a mbox file per folder', as
   expect(exported, entries.map((e) => e.name).join(', ')).toBeTruthy();
   let text = '';
   for await (const chunk of streamZipEntry(zip, exported!)) text += Buffer.from(chunk).toString('latin1');
-  expect(text.match(/^From bulwark-export /gm)).toHaveLength(3);
+  expect(text.match(/^From xploresuite-export /gm)).toHaveLength(3);
   expect(text).toContain(`Subject: ${STAMP} exp flagged`);
   // A folder inside another one is written under its path.
   expect(entries.some((e) => e.name === `${STAMP} pst/Sent Items.mbox`)).toBe(true);

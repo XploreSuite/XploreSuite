@@ -178,7 +178,7 @@ describe('parseScript', () => {
         const result = parseScript(script);
         expect(result.isOpaque).toBe(false);
         // The four rules, and each other block once.
-        const own = result.rules.filter((r) => (r.origin ?? 'bulwark') === 'bulwark');
+        const own = result.rules.filter((r) => (r.origin ?? 'xploresuite') === 'xploresuite');
         expect(own.map((r) => r.id)).toEqual(['1', '2', '3', '4']);
         expect(result.rules.length - own.length).toBe(2);
         script = generateScript(result.rules, result.vacation, { externalRequires: result.externalRequires });

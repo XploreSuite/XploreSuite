@@ -3980,8 +3980,8 @@
       "row_id_duplicate": "Server #{index}: ID:t ”{id}” används två gånger",
       "row_url_required": "Server #{index}: URL krävs",
       "row_url_scheme": "Server #{index}: URL:en måste börja med http:// eller https://",
-      "stalwart": "Aktivera XploreSuite-specifika funktioner",
-      "stalwart_hint": "Lägger till sidan Säkerhet (lösenord, tvåfaktorsautentisering och applösenord) och återställning av borttagna objekt. Det är säkert att aktivera på andra servrar."
+      "xploresuite_features": "Aktivera XploreSuite-specifika funktioner",
+      "xploresuite_features_hint": "Lägger till sidan Säkerhet (lösenord, tvåfaktorsautentisering och applösenord) och återställning av borttagna objekt. Det är säkert att aktivera på andra servrar."
     },
     "auth": {
       "title": "Autentisering",
@@ -4052,7 +4052,7 @@
       "additional": "Ytterligare servrar",
       "additional_count": "{count} konfigurerade",
       "additional_auto_pick": "{count} konfigurerade · valda via domän",
-      "stalwart": "XploreSuite-funktioner",
+      "xploresuite_features": "XploreSuite-funktioner",
       "auth": "Autentisering",
       "method": "Metod",
       "oauth_only": "Endast OAuth",

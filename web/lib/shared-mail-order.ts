@@ -62,4 +62,4 @@ export function moveSharedMailAccount(
 }
 
 /** Drag payload of a shared account being reordered in the sidebar. */
-export const SHARED_ACCOUNT_DRAG_MIME = 'application/x-bulwark-shared-account';
+export const SHARED_ACCOUNT_DRAG_MIME = 'application/x-xploresuite-shared-account';

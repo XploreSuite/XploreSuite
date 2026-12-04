@@ -768,7 +768,7 @@ describe('an export is cleaned up', () => {
     const { root } = stubSweep();
     await act(async () => { await runWipeCleaners(null); });
     expect(job.controller.signal.aborted).toBe(true);
-    expect(root.removeEntry).toHaveBeenCalledWith('bulwark-exports', { recursive: true });
+    expect(root.removeEntry).toHaveBeenCalledWith('xploresuite-exports', { recursive: true });
   });
 
   it('on a wipe of one account: the spools nobody holds go too', async () => {

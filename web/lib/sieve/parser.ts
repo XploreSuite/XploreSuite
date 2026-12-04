@@ -918,7 +918,7 @@ export function parseScript(content: string): ParseResult {
 
     // Parsed bulwark rules intentionally omit an explicit `origin` field so
     // round-trip equality with metadata-only callers holds. Absence of origin
-    // is treated as 'bulwark' everywhere downstream.
+    // is treated as this app's own rule everywhere downstream (isOwnRule).
     const bulwarkRules: FilterRule[] = metadata.rules;
 
     let externalRequires = [

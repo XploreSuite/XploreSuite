@@ -52,7 +52,7 @@ describe('a list row of a message shown in full before', () => {
   it('keeps showing it after a reload', async () => {
     const first = await load();
     first.logo(opened('blob-2', true));
-    expect(window.localStorage.getItem('bulwark-receipt-checked')).toContain('blob-2|1200');
+    expect(window.localStorage.getItem('xploresuite-receipt-checked')).toContain('blob-2|1200');
     vi.resetModules();
     const { logo } = await load();
     expect(logo(row('blob-2'))).toBe('airline.example');
@@ -72,7 +72,7 @@ describe('a list row of a message shown in full before', () => {
     // Another message: same blob id but not the same size is not the message that was checked.
     logo(opened('blob-6', true));
     expect(logo(row('blob-6', { size: 999 }))).toBeUndefined();
-    expect(window.localStorage.getItem('bulwark-receipt-checked') ?? '').not.toContain('blob-3');
+    expect(window.localStorage.getItem('xploresuite-receipt-checked') ?? '').not.toContain('blob-3');
   });
 
   it('never lends an answer to or from a message from an imported file', async () => {
@@ -94,7 +94,7 @@ describe('a list row of a message shown in full before', () => {
     expect(logo(row('blob-10'))).toBe('airline.example');
     const { purgeSignedOutData } = await import('@/lib/sign-out-cleanup');
     act(() => purgeSignedOutData({ keepLocalStore: true }));
-    expect(window.localStorage.getItem('bulwark-receipt-checked')).toBeNull();
+    expect(window.localStorage.getItem('xploresuite-receipt-checked')).toBeNull();
     expect(logo(row('blob-10'))).toBeUndefined();
   });
 });

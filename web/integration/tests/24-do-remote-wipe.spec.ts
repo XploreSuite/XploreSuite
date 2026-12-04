@@ -91,9 +91,9 @@ async function rawStorage(page: Page): Promise<{ databases: string[]; storeFiles
     };
     await list(root, '');
     let keyRecords = 0;
-    if (databases.includes('bulwark-store')) {
+    if (databases.includes('xploresuite-store')) {
       keyRecords = await new Promise<number>((resolve) => {
-        const open = indexedDB.open('bulwark-store');
+        const open = indexedDB.open('xploresuite-store');
         open.onerror = () => resolve(-1);
         open.onsuccess = () => {
           const db = open.result;
@@ -112,8 +112,8 @@ async function expectStoreGone(page: Page): Promise<void> {
     const raw = await rawStorage(page);
     return {
       keys: raw.keyRecords,
-      store: raw.databases.includes('bulwark-store'),
-      legacy: raw.databases.includes('bulwark-offline'),
+      store: raw.databases.includes('xploresuite-store'),
+      legacy: raw.databases.includes('xploresuite-offline'),
       files: raw.storeFiles,
     };
   }, { timeout: 30_000, message: 'nothing of the store is left' }).toEqual({ keys: 0, store: false, legacy: false, files: [] });
@@ -167,7 +167,7 @@ test('the admin wipes a device: at its next connect everything on it goes, and t
         open.onerror = () => reject(open.error);
       });
     }
-    const cache = await caches.open('bulwark-launch-handoff-v1');
+    const cache = await caches.open('xploresuite-launch-handoff-v1');
     await cache.put('/handoff-test', new Response('secret file'));
   }, RUN);
 
@@ -216,7 +216,7 @@ test('the admin wipes a device: at its next connect everything on it goes, and t
   expect(raw.databases).not.toContain('smime-plugin-store');
   expect(raw.databases).not.toContain('bulwark-openpgp');
   expect(raw.databases).not.toContain(`plugin-made-${RUN}`);
-  expect(raw.caches).not.toContain('bulwark-launch-handoff-v1');
+  expect(raw.caches).not.toContain('xploresuite-launch-handoff-v1');
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
   expect(stored).not.toContain(unsent);
   await page.context().unroute(`${new URL(JMAP_URL).origin}/**`);
@@ -361,8 +361,8 @@ test('the sign-in page says what waits for a new password, in numbers', async ({
   await expect(page.locator('#username')).toBeVisible({ timeout: 30_000 });
   const at = Date.now();
   await page.evaluate((now) => {
-    localStorage.setItem('bulwark-offline-evicted', JSON.stringify({ 'someone@example.org': now }));
-    localStorage.setItem('bulwark-credentials-refused', JSON.stringify({ 'someone@example.org': { at: now, unsent: 3, certain: true } }));
+    localStorage.setItem('xploresuite-offline-evicted', JSON.stringify({ 'someone@example.org': now }));
+    localStorage.setItem('xploresuite-credentials-refused', JSON.stringify({ 'someone@example.org': { at: now, unsent: 3, certain: true } }));
   }, at);
   await page.reload();
   const note = page.getByTestId('login-refused-waiting');

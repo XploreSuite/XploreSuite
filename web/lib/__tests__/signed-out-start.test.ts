@@ -111,7 +111,7 @@ function fakePage(path: string, storage: Record<string, string>, cookies: Record
   return { w, d, cookies: jar, replaced, writes };
 }
 
-const CFG: StartScriptConfig = { local: LOCAL_COOKIE, start: START_COOKIE, clear: COOKIES_TO_CLEAR_KEY, path: '/', locales: ['de', 'en', 'zh-TW'] };
+const CFG: StartScriptConfig = { local: LOCAL_COOKIE, oldLocalTurned: 'lacol_krawlub', start: START_COOKIE, clear: COOKIES_TO_CLEAR_KEY, path: '/', locales: ['de', 'en', 'zh-TW'] };
 const ACCOUNTS = { 'account-registry': JSON.stringify({ state: { accounts: [{ id: 'a' }] } }) };
 
 describe('applySignedOutStart', () => {

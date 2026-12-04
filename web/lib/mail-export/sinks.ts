@@ -62,8 +62,8 @@ export class ExportForbiddenError extends Error {
 export const MEMORY_EXPORT_LIMIT = 200 * 1024 * 1024;
 /** The most a spool may hold where its final Blob sits in memory: see spoolLimit. */
 export const SPOOL_MEMORY_LIMIT = 1024 * 1024 * 1024;
-const PRIVATE_DIR = "bulwark-exports";
-const LOCK_PREFIX = "bulwark-export-file:";
+const PRIVATE_DIR = "xploresuite-exports";
+const LOCK_PREFIX = "xploresuite-export-file:";
 /** How long a closed export's Blob stays for its download: a minute, plus a second per 50 MB. */
 export function downloadGraceMs(size: number): number {
   return 60_000 + Math.ceil(size / 50_000_000) * 1000;

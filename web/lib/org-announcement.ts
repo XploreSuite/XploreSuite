@@ -100,7 +100,7 @@ export function announcementKey(announcement: Announcement): string {
   return `${announcement.id}:${announcementHash(announcement)}`;
 }
 
-export const DISMISSED_PREFIX = 'bulwark.announcement.dismissed.';
+export const DISMISSED_PREFIX = 'xploresuite.announcement.dismissed.';
 
 function storageKey(accountId: string | null | undefined): string {
   return `${DISMISSED_PREFIX}${accountId || 'default'}`;

@@ -104,7 +104,7 @@ function globalAbsent() { expect(useEmailStore.getState().emails).toEqual([]); e
 
 beforeEach(() => {
   vi.useFakeTimers(); clearAllHooks(); clearUndoHistory(); openingSharedReader = false; expectedErrors = [];
-  localStorage.removeItem('bulwark.trashOrigin.v1');
+  localStorage.removeItem('xploresuite.trashOrigin.v1');
   useToastStore.getState().clearToasts();
   usePolicyStore.setState(usePolicyStore.getInitialState(), true);
   useEmailStore.setState(useEmailStore.getInitialState(), true);

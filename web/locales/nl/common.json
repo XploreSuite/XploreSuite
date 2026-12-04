@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server #{index}: de ID ‘{id}’ komt twee keer voor",
       "row_url_required": "Server #{index}: de URL is verplicht",
       "row_url_scheme": "Server #{index}: de URL moet beginnen met http:// of https://",
-      "stalwart": "XploreSuite-specifieke functies inschakelen",
-      "stalwart_hint": "Voegt de pagina Beveiliging (wachtwoord, tweestapsverificatie en app-wachtwoorden) en het herstellen van verwijderde items toe. Kan zonder risico ook bij andere servers aan."
+      "xploresuite_features": "XploreSuite-specifieke functies inschakelen",
+      "xploresuite_features_hint": "Voegt de pagina Beveiliging (wachtwoord, tweestapsverificatie en app-wachtwoorden) en het herstellen van verwijderde items toe. Kan zonder risico ook bij andere servers aan."
     },
     "auth": {
       "title": "Aanmelden",
@@ -4037,7 +4037,7 @@
       "additional": "Extra servers",
       "additional_count": "{count} ingesteld",
       "additional_auto_pick": "{count} ingesteld · gekozen op domein",
-      "stalwart": "XploreSuite-functies",
+      "xploresuite_features": "XploreSuite-functies",
       "auth": "Aanmelden",
       "method": "Methode",
       "oauth_only": "Alleen OAuth",

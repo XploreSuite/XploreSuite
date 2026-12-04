@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * GHSA-wxcm-j4jc-9fxq: /api/auth/session and /api/auth/stalwart-context used
+ * GHSA-wxcm-j4jc-9fxq: /api/auth/session and /api/auth/xploresuite-context used
  * to mint the encrypted identity cookies for any username when the requested
  * server was the admin-configured one, without checking the credential
  * upstream. Routes that trust the cookie's username claim without contacting
@@ -159,7 +159,7 @@ async function postSession(body: unknown) {
 }
 
 async function postContext(body: unknown) {
-  const { POST } = await import('@/app/api/auth/stalwart-context/route');
+  const { POST } = await import('@/app/api/auth/xploresuite-context/route');
   const res = (await POST(mockRequest(body) as unknown as Parameters<typeof POST>[0])) as unknown as RouteResponse;
   return { status: res.status, body: await res.json() };
 }
@@ -269,7 +269,7 @@ describe('POST /api/auth/session (GHSA-wxcm-j4jc-9fxq)', () => {
   });
 });
 
-describe('POST /api/auth/stalwart-context (GHSA-wxcm-j4jc-9fxq)', () => {
+describe('POST /api/auth/xploresuite-context (GHSA-wxcm-j4jc-9fxq)', () => {
   it('refuses a Basic credential the server rejects', async () => {
     const { status } = await postContext({
       serverUrl: SERVER, username: 'alice@example.org', authHeader: basic('alice@example.org', 'nope'), slot: 0,
@@ -364,7 +364,7 @@ describe('OAUTH_ONLY on the routes that take a password (GHSA-pgpj-r2xr-985r)', 
     config.oauthOnly = true;
   });
 
-  it('stalwart-context refuses a Basic app password without asking the server', async () => {
+  it('xploresuite-context refuses a Basic app password without asking the server', async () => {
     const { status } = await postContext({
       serverUrl: SERVER, username: 'alice@example.org', authHeader: basic('alice@example.org', 'alice-secret'), slot: 0,
     });
@@ -373,7 +373,7 @@ describe('OAUTH_ONLY on the routes that take a password (GHSA-pgpj-r2xr-985r)', 
     expect(setStalwartAuthContext).not.toHaveBeenCalled();
   });
 
-  it('stalwart-context still takes a Bearer token from the identity provider', async () => {
+  it('xploresuite-context still takes a Bearer token from the identity provider', async () => {
     const { status } = await postContext({
       serverUrl: SERVER, username: 'mallory@example.org', authHeader: 'Bearer tok-mallory', slot: 0,
     });
@@ -381,7 +381,7 @@ describe('OAUTH_ONLY on the routes that take a password (GHSA-pgpj-r2xr-985r)', 
     expect(setStalwartAuthContext).toHaveBeenCalledTimes(1);
   });
 
-  it('stalwart-context takes Basic again when the password fallback is on', async () => {
+  it('xploresuite-context takes Basic again when the password fallback is on', async () => {
     config.oauthPasswordFallbackEnabled = true;
     const { status } = await postContext({
       serverUrl: SERVER, username: 'alice@example.org', authHeader: basic('alice@example.org', 'alice-secret'), slot: 0,
@@ -407,7 +407,7 @@ function selfSignedFetchError(): TypeError {
 }
 
 describe('unreachable or untrusted mail server (#1073)', () => {
-  it('stalwart-context logs the TLS cause and tells the browser how to fix it', async () => {
+  it('xploresuite-context logs the TLS cause and tells the browser how to fix it', async () => {
     fetchSpy.mockRejectedValue(selfSignedFetchError());
     const { status, body } = await postContext({
       serverUrl: SERVER, username: 'alice@example.org', authHeader: basic('alice@example.org', 'alice-secret'), slot: 0,

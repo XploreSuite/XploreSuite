@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Servidor núm. {index}: l’ID «{id}» està repetit",
       "row_url_required": "Servidor núm. {index}: l’URL és obligatori",
       "row_url_scheme": "Servidor núm. {index}: l’URL ha de començar per http:// o https://",
-      "stalwart": "Activa les funcions pròpies de XploreSuite",
-      "stalwart_hint": "Afegeix la pàgina de Seguretat (contrasenya, autenticació en dos passos i contrasenyes d’aplicació) i la recuperació d’elements suprimits. Es pot activar sense risc en altres servidors."
+      "xploresuite_features": "Activa les funcions pròpies de XploreSuite",
+      "xploresuite_features_hint": "Afegeix la pàgina de Seguretat (contrasenya, autenticació en dos passos i contrasenyes d’aplicació) i la recuperació d’elements suprimits. Es pot activar sense risc en altres servidors."
     },
     "auth": {
       "title": "Autenticació",
@@ -4037,7 +4037,7 @@
       "additional": "Servidors addicionals",
       "additional_count": "{count} configurats",
       "additional_auto_pick": "{count} configurats · triats per domini",
-      "stalwart": "Funcions de XploreSuite",
+      "xploresuite_features": "Funcions de XploreSuite",
       "auth": "Autenticació",
       "method": "Mètode",
       "oauth_only": "Només OAuth",

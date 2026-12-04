@@ -107,7 +107,7 @@ export function statusClass(status: number): string {
 export function signinOutcome(group: string, path: string, method: string, status: number): SigninOutcome | null {
   if (group !== 'api:auth') return null;
   const route = path.split(/[?#]/, 1)[0].replace(/\/+$/, '');
-  const signIn = method === 'POST' && /\/api\/auth\/(?:session|stalwart-context|totp-token-exchange|token)$/.test(route);
+  const signIn = method === 'POST' && /\/api\/auth\/(?:session|xploresuite-context|totp-token-exchange|token)$/.test(route);
   const refresh = method === 'PUT' && /\/api\/auth\/token$/.test(route);
   if (!signIn && !refresh) return null;
   if (status === 429) return 'rate_limited';

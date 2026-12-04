@@ -156,7 +156,7 @@ async function resolveSuccess(shared: boolean) {
 beforeEach(() => {
   clearAllHooks(); evictAll();
   vi.spyOn(usePolicyStore.getState(), 'fetchPolicy').mockResolvedValue(undefined);
-  localStorage.setItem('bulwark-demo-simulate', 'off');
+  localStorage.setItem('xploresuite-demo-simulate', 'off');
   localStorage.setItem('sidebarSharedExpanded', 'true');
   localStorage.setItem('sidebarExpandedSharedAccounts', JSON.stringify(['shared-account-owner']));
   reply = deferred<Response>(); client = fixtureClient();

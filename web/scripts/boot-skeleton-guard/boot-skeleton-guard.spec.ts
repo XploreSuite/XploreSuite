@@ -69,7 +69,7 @@ async function seedStorage(context: BrowserContext, items: Seed) {
   // A browser that keeps a sign-in carries the marker the page script sets
   // (lib/signed-out-start.ts); without it the root sends a first visit to /login.
   if (items["auth-storage"] || items["account-registry"]) {
-    await context.addCookies([{ name: "bulwark_local", value: "1", url: String(test.info().project.use.baseURL) }]);
+    await context.addCookies([{ name: "xploresuite_local", value: "1", url: String(test.info().project.use.baseURL) }]);
   }
   await context.addInitScript((seed) => {
     if (sessionStorage.getItem("__boot_guard_seeded")) return;
@@ -265,8 +265,8 @@ test("the sign-in page draws its notices from the first screen's catalog", async
       if (sessionStorage.getItem("__notices_seeded")) return;
       sessionStorage.setItem("__notices_seeded", "1");
       sessionStorage.setItem("session_end_reason", JSON.stringify(r));
-      sessionStorage.setItem("bulwark-offline-lost", JSON.stringify(["", "Quarterly report"]));
-      localStorage.setItem("bulwark-wipe-note", JSON.stringify({ unsent: 2 }));
+      sessionStorage.setItem("xploresuite-offline-lost", JSON.stringify(["", "Quarterly report"]));
+      localStorage.setItem("xploresuite-wipe-note", JSON.stringify({ unsent: 2 }));
     }, reason);
     const page = await context.newPage();
     await page.goto("/en/login");

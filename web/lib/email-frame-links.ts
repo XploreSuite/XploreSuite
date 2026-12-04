@@ -21,7 +21,7 @@
  */
 
 /** Where a held link keeps its address until the frame is wired. */
-export const HELD_HREF_ATTR = 'data-bulwark-href';
+export const HELD_HREF_ATTR = 'data-xploresuite-href';
 
 /**
  * Held links look like links until they are released: a link without an
@@ -56,7 +56,7 @@ export function holdFrameLinks(html: string): string {
  * the click either.
  */
 export function frameListenersRun(doc: Document): boolean {
-  const type = 'bulwark-listener-probe';
+  const type = 'xploresuite-listener-probe';
   let ran = false;
   const probe = () => { ran = true; };
   doc.addEventListener(type, probe, true);

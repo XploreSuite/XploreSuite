@@ -6,6 +6,7 @@
  * when the import finishes, when the account signs out and on a full
  * sign-out. Falls back to memory where IndexedDB isn't available.
  */
+import { bothDatabaseNames, databaseName } from "@/lib/idb-rename";
 
 export interface ImportCheckpoint {
   key: string;
@@ -20,7 +21,7 @@ export interface ImportCheckpoint {
   updatedAt: number;
 }
 
-const DB_NAME = "bulwark-mail-import";
+const DB_NAME = "xploresuite-mail-import";
 const STORE = "checkpoints";
 /** What lib/mail-import/dedupe.ts remembers. Same database, so a sign-out takes it along. */
 export const SEEN_STORE = "seen";
@@ -61,8 +62,8 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 export function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
+  dbPromise = databaseName(DB_NAME).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name, 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) {
@@ -81,7 +82,7 @@ export function openDb(): Promise<IDBDatabase> {
     };
     request.onerror = () => { dbPromise = null; reject(request.error); };
     request.onblocked = () => { dbPromise = null; reject(new Error("IndexedDB blocked")); };
-  });
+  }));
   return dbPromise;
 }
 
@@ -206,12 +207,12 @@ export async function clearAllCheckpoints(): Promise<void> {
   const db = dbPromise ? await dbPromise.catch(() => null) : null;
   db?.close();
   dbPromise = null;
-  await new Promise<void>((resolve) => {
+  await Promise.all(bothDatabaseNames(DB_NAME).map((name) => new Promise<void>((resolve) => {
     try {
-      const request = indexedDB.deleteDatabase(DB_NAME);
+      const request = indexedDB.deleteDatabase(name);
       request.onsuccess = request.onerror = request.onblocked = () => resolve();
     } catch {
       resolve();
     }
-  });
+  })));
 }

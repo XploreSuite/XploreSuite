@@ -21,7 +21,7 @@ import { explainServerAuthError, setServerAuthIssue } from '@/lib/server-auth-st
 function requestFrom(origin: string | null): Request {
   const headers = new Headers();
   if (origin) headers.set('origin', origin);
-  return new Request('https://webmail.example/api/auth/stalwart-context', { method: 'POST', headers });
+  return new Request('https://webmail.example/api/auth/xploresuite-context', { method: 'POST', headers });
 }
 
 afterEach(() => {
@@ -66,13 +66,13 @@ describe('verificationFailureBody', () => {
   const tlsError = () => new JmapAuthVerificationError('Failed to verify JMAP session', 502, undefined, 'DEPTH_ZERO_SELF_SIGNED_CERT');
 
   it('passes the cause to the browser for an admin-configured server', () => {
-    const body = verificationFailureBody('stalwart-context', tlsError(), 'https://mail.example', true);
+    const body = verificationFailureBody('xploresuite-context', tlsError(), 'https://mail.example', true);
     expect(body.code).toBe('DEPTH_ZERO_SELF_SIGNED_CERT');
     expect(body.hint).toMatch(/NODE_EXTRA_CA_CERTS/);
   });
 
   it('keeps the cause server-side for a user-supplied server', () => {
-    const body = verificationFailureBody('stalwart-context', tlsError(), 'https://custom.example', false);
+    const body = verificationFailureBody('xploresuite-context', tlsError(), 'https://custom.example', false);
     expect(body).toEqual({ error: 'Failed to verify JMAP session' });
   });
 });

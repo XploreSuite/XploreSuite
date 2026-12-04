@@ -11,7 +11,7 @@ describe('purgeSignedOutData', () => {
     Object.defineProperty(window, 'indexedDB', { value: { deleteDatabase }, configurable: true });
     try {
       purgeSignedOutData();
-      expect(deleteDatabase).toHaveBeenCalledWith('bulwark-company-calendars');
+      expect(deleteDatabase).toHaveBeenCalledWith('xploresuite-company-calendars');
     } finally {
       delete (window as unknown as Record<string, unknown>).indexedDB;
     }

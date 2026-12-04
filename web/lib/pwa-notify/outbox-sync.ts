@@ -1,5 +1,5 @@
 /** Same tag as sw.js's OUTBOX_SYNC_TAG. */
-const OUTBOX_SYNC_TAG = 'bulwark-outbox';
+const OUTBOX_SYNC_TAG = 'xploresuite-outbox';
 
 /**
  * Something went into the outbox: asks the browser to wake the service worker

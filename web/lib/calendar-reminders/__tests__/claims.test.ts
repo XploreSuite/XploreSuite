@@ -96,7 +96,7 @@ describe('claimAlert', () => {
     // Another tab has the lock: nothing has looked at the list yet.
     expect(localStorage.getItem(CLAIMS_STORAGE_KEY)).toBeNull();
     expect(won).not.toHaveBeenCalled();
-    expect(asked).toEqual(['bulwark-calendar-alert-claim', 'bulwark-calendar-alert-claim']);
+    expect(asked).toEqual(['xploresuite-calendar-alert-claim', 'xploresuite-calendar-alert-claim']);
 
     release();
     await vi.waitFor(() => expect(won).toHaveBeenCalled());

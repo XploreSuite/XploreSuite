@@ -1,6 +1,7 @@
 // IndexedDB storage for plugin/theme binary blobs (JS bundles, CSS, previews)
+import { databaseName } from '@/lib/idb-rename';
 
-const DB_NAME = 'bulwark-plugins';
+const DB_NAME = 'xploresuite-plugins';
 // Bumped to 3 to add the file-plugin store; existing stores are preserved.
 const DB_VERSION = 3;
 const STORE_PLUGINS = 'plugin-code';
@@ -9,9 +10,10 @@ const STORE_THEME_SKINS = 'theme-skin';
 const STORE_PREVIEWS = 'previews';
 const STORE_FILE_ACCESS_PLUGIN = 'file-plugin'
 
-function openDB(): Promise<IDBDatabase> {
+async function openDB(): Promise<IDBDatabase> {
+  const name = await databaseName(DB_NAME);
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    const request = indexedDB.open(name, DB_VERSION);
 
     request.onupgradeneeded = () => {
       const db = request.result;

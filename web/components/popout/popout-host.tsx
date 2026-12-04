@@ -183,7 +183,7 @@ export function PopoutHost() {
 
     const startRescue = (draft: RescuedDraft) => {
       const claim = draft.rescueKey ?? newPopoutId();
-      claimOnce(`bulwark-popout-rescue:${claim}`, async () => {
+      claimOnce(`xploresuite-popout-rescue:${claim}`, async () => {
         const saved = saveRescuedDraft(draft);
         if (draft.rescueKey) {
           rescues.set(draft.rescueKey, saved);
@@ -199,14 +199,14 @@ export function PopoutHost() {
           void answerSessionRequest(message);
           break;
         case "sent":
-          claimOnce(`bulwark-popout-sent:${message.requestId}`, () => {
+          claimOnce(`xploresuite-popout-sent:${message.requestId}`, () => {
             channel?.post({ type: "sent-ack", requestId: message.requestId });
             takeOverSent(message.notice);
           });
           break;
         case "moved":
           // Undo for what a message window archived, deleted or moved: it has closed.
-          claimOnce(`bulwark-popout-moved:${message.requestId}`, () => {
+          claimOnce(`xploresuite-popout-moved:${message.requestId}`, () => {
             channel?.post({ type: "moved-ack", requestId: message.requestId });
             takeOverMoved(message.notice, (key, values) => tRef.current(key, values));
             refreshList();
@@ -218,7 +218,7 @@ export function PopoutHost() {
         case "draft-kept": {
           // Said here, as the pop-out closes with its Escape or X.
           const { draftId, accountId, localAccountId, discarded, restore } = message.notice;
-          claimOnce(`bulwark-popout-kept:${message.requestId}`, () => {
+          claimOnce(`xploresuite-popout-kept:${message.requestId}`, () => {
             const tr = tRef.current;
             const discard = () => {
               if (!draftId) return;
@@ -276,7 +276,7 @@ export function PopoutHost() {
           if (closing || isAppLockedNow()) break;
           if (accountId && !shareableSessions().some((session) => session.accountId === accountId)) break;
           // Several main windows: one takes it, and only that one answers.
-          claimOnce(`bulwark-popout-return:${returnId}`, () => {
+          claimOnce(`xploresuite-popout-return:${returnId}`, () => {
             offerReturnedComposer({
               returnId,
               payload,

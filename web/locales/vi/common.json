@@ -3977,8 +3977,8 @@
       "row_id_duplicate": "Máy chủ #{index}: ID \"{id}\" được sử dụng hai lần",
       "row_url_required": "Máy chủ #{index}: URL là bắt buộc",
       "row_url_scheme": "Máy chủ #{index}: URL phải bắt đầu bằng http:// hoặc https://",
-      "stalwart": "Kích hoạt các tính năng dành riêng cho XploreSuite",
-      "stalwart_hint": "Bổ sung trang Bảo mật (mật khẩu, xác thực hai yếu tố và mật khẩu ứng dụng) cùng tính năng khôi phục mục đã xóa. Có thể bật an toàn trên các máy chủ khác."
+      "xploresuite_features": "Kích hoạt các tính năng dành riêng cho XploreSuite",
+      "xploresuite_features_hint": "Bổ sung trang Bảo mật (mật khẩu, xác thực hai yếu tố và mật khẩu ứng dụng) cùng tính năng khôi phục mục đã xóa. Có thể bật an toàn trên các máy chủ khác."
     },
     "auth": {
       "title": "Xác thực",
@@ -4049,7 +4049,7 @@
       "additional": "Máy chủ bổ sung",
       "additional_count": "{count} đã được định cấu hình",
       "additional_auto_pick": "{count} đã định cấu hình · được chọn theo miền",
-      "stalwart": "Tính năng XploreSuite",
+      "xploresuite_features": "Tính năng XploreSuite",
       "auth": "Xác thực",
       "method": "Phương pháp",
       "oauth_only": "Chỉ OAuth",

@@ -968,7 +968,7 @@ function pushScope(account: string): void {
 }
 
 /** The notice about the desktop default was shown on this device. Not account data, so it outlives a sign-out. */
-const DEFAULT_ON_NOTICE_KEY = 'bulwark-offline-default-notice';
+const DEFAULT_ON_NOTICE_KEY = 'xploresuite-offline-default-notice';
 
 /**
  * The desktop app keeps mail for every account without asking, unless the

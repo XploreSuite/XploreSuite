@@ -70,8 +70,8 @@ for (const prefix of stalwartPrefixes) {
 
       await page.goto(`${prefix}/`);
       await page.waitForURL(new RegExp(`${prefix}/en/login$`), { timeout: 30_000 });
-      expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__BULWARK_LITE_MOUNT__)).toBe(prefix);
-      expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__BULWARK_LITE_OAUTH_CLIENT_ID__)).toBe(stalwartClientId);
+      expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_MOUNT__)).toBe(prefix);
+      expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_OAUTH_CLIENT_ID__)).toBe(stalwartClientId);
 
       const demo = page.getByRole("button", { name: /demo/i }).first();
       await expect(demo).toBeVisible({ timeout: 30_000 });

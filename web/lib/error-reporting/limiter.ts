@@ -29,7 +29,7 @@ export class ReportLimiter {
   private state: State = { total: 0, sent: {} };
 
   constructor(options: LimiterOptions) {
-    this.options = { storageKey: 'bulwark.error-reporting', now: () => Date.now(), storage: null, ...options };
+    this.options = { storageKey: 'xploresuite.error-reporting', now: () => Date.now(), storage: null, ...options };
     this.load();
   }
 

@@ -211,7 +211,7 @@ export function Dialog({
     return (
       <DialogSurfacePortal surface={surface.surface}>
         <div
-          className="fixed inset-0 flex items-center justify-center p-[var(--bulwark-dialog-margin,2.5rem)] pt-[calc(var(--bulwark-dialog-margin,2.5rem)+var(--titlebar-row-height,0px))]"
+          className="fixed inset-0 flex items-center justify-center p-[var(--xploresuite-dialog-margin,2.5rem)] pt-[calc(var(--xploresuite-dialog-margin,2.5rem)+var(--titlebar-row-height,0px))]"
           data-dialog-margin=""
           onMouseDown={(e) => {
             pressedOnBackdrop.current = e.target === e.currentTarget;

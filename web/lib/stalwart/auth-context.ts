@@ -145,7 +145,7 @@ export async function wopiSignInOf(cookieStore: CookieStore, slot: number): Prom
  * - a provider sign-in (a bearer credential beside the slot's refresh
  *   token): the time of the stamp that travels with that token;
  * - otherwise the credential was checked with the mail server just now
- *   (POST /api/auth/stalwart-context): a sign-in that starts now.
+ *   (POST /api/auth/xploresuite-context): a sign-in that starts now.
  * Undefined where that source has no time either (a cookie or token from
  * before sign-in times were recorded): the context then counts from
  * limitsEnforcedSince(), as the source does.

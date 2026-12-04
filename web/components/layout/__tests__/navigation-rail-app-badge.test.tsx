@@ -2,7 +2,7 @@ import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// #1546: an inline sidebar app's count (bulwark:app-badge) shows on its rail
+// #1546: an inline sidebar app's count (xploresuite:app-badge) shows on its rail
 // icon, styled like the Mail entry's and named with the app.
 
 vi.mock('next-intl', () => ({

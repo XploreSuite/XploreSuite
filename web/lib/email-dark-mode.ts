@@ -43,16 +43,16 @@ const DARK_TEXT = '#e6e6e6';
 const DARK_LINK = '#8ab4f8';
 
 /** Class on <html> that keeps the body hidden until the pass has run. */
-export const DARK_PENDING_CLASS = 'bulwark-dark-pending';
+export const DARK_PENDING_CLASS = 'xploresuite-dark-pending';
 
 /**
  * Stylesheet for the srcdoc head in dark mode.
  */
 export function emailDarkModeCss(): string {
   return `
-      @keyframes bulwark-dark-reveal { to { visibility: visible; } }
+      @keyframes xploresuite-dark-reveal { to { visibility: visible; } }
       html.${DARK_PENDING_CLASS} { background-color: transparent !important; }
-      html.${DARK_PENDING_CLASS} body { color: ${DARK_TEXT}; visibility: hidden; animation: bulwark-dark-reveal 0s 1.5s forwards; }
+      html.${DARK_PENDING_CLASS} body { color: ${DARK_TEXT}; visibility: hidden; animation: xploresuite-dark-reveal 0s 1.5s forwards; }
       html.${DARK_PENDING_CLASS} a { color: ${DARK_LINK}; }
     `;
 }

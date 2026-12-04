@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server č. {index}: ID „{id}“ se opakuje",
       "row_url_required": "Server č. {index}: URL je povinná",
       "row_url_scheme": "Server č. {index}: URL musí začínat http:// nebo https://",
-      "stalwart": "Zapnout funkce specifické pro XploreSuite",
-      "stalwart_hint": "Přidá stránku Zabezpečení (heslo, dvoufázové ověření a hesla aplikací) a obnovu smazaných položek. Bezpečně lze zapnout i u jiných serverů."
+      "xploresuite_features": "Zapnout funkce specifické pro XploreSuite",
+      "xploresuite_features_hint": "Přidá stránku Zabezpečení (heslo, dvoufázové ověření a hesla aplikací) a obnovu smazaných položek. Bezpečně lze zapnout i u jiných serverů."
     },
     "auth": {
       "title": "Ověřování",
@@ -4037,7 +4037,7 @@
       "additional": "Další servery",
       "additional_count": "Nastaveno: {count}",
       "additional_auto_pick": "Nastaveno: {count} · volba podle domény",
-      "stalwart": "Funkce XploreSuite",
+      "xploresuite_features": "Funkce XploreSuite",
       "auth": "Ověřování",
       "method": "Metoda",
       "oauth_only": "Jen OAuth",

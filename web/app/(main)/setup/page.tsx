@@ -885,8 +885,8 @@ function ServerStep({ config, setConfig, onNext }: Pick<StepProps, 'config' | 's
       <Toggle
         checked={config.stalwartFeaturesEnabled}
         onChange={(v) => setConfig({ ...config, stalwartFeaturesEnabled: v })}
-        label={t('server.stalwart')}
-        hint={t('server.stalwart_hint')}
+        label={t('server.xploresuite_features')}
+        hint={t('server.xploresuite_features_hint')}
       />
 
       <Footer>
@@ -1473,7 +1473,7 @@ function ReviewStep({ config, onBack, onFinish }: { config: WizardConfig; onBack
               value={t(config.jmapServerAutoPickByDomain ? 'review.additional_auto_pick' : 'review.additional_count', { count: config.jmapServers.length })}
             />
           )}
-          <SummaryRow label={t('review.stalwart')} value={config.stalwartFeaturesEnabled ? t('on') : t('off')} />
+          <SummaryRow label={t('review.xploresuite_features')} value={config.stalwartFeaturesEnabled ? t('on') : t('off')} />
         </SummaryGroup>
 
         <SummaryGroup icon={<ShieldCheck className="w-4 h-4" />} title={t('review.auth')}>

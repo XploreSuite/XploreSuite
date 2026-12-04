@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Sunucu {index}: “{id}” kimliği iki kez kullanılmış",
       "row_url_required": "Sunucu {index}: URL gerekli",
       "row_url_scheme": "Sunucu {index}: URL http:// veya https:// ile başlamalı",
-      "stalwart": "XploreSuite’a özel özellikleri etkinleştir",
-      "stalwart_hint": "Güvenlik sayfasını (parola, iki adımlı doğrulama ve uygulama parolaları) ve silinen öğeleri kurtarmayı ekler. Diğer sunucularda da güvenle etkinleştirilebilir."
+      "xploresuite_features": "XploreSuite’a özel özellikleri etkinleştir",
+      "xploresuite_features_hint": "Güvenlik sayfasını (parola, iki adımlı doğrulama ve uygulama parolaları) ve silinen öğeleri kurtarmayı ekler. Diğer sunucularda da güvenle etkinleştirilebilir."
     },
     "auth": {
       "title": "Kimlik doğrulama",
@@ -4037,7 +4037,7 @@
       "additional": "Ek sunucular",
       "additional_count": "{count} yapılandırıldı",
       "additional_auto_pick": "{count} yapılandırıldı · alan adına göre seçilir",
-      "stalwart": "XploreSuite özellikleri",
+      "xploresuite_features": "XploreSuite özellikleri",
       "auth": "Kimlik doğrulama",
       "method": "Yöntem",
       "oauth_only": "Yalnızca OAuth",

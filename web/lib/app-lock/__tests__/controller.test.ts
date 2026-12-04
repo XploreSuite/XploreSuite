@@ -256,7 +256,7 @@ describe('while locked', () => {
     await enableAppLock(PIN);
     resetAppLockForTests();
     localStorage.setItem('email-snapshot', '{"emails":[{"subject":"Kept"}]}');
-    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'bulwark-app-lock-holder' }], pending: [] });
+    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'xploresuite-app-lock-holder' }], pending: [] });
     (window.navigator.locks.request as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise(() => {}));
     bootAppLock();
     await vi.waitFor(() => expect(getAppLockPhase()).toBe('open'));
@@ -300,7 +300,7 @@ describe('while locked', () => {
   it('another tab holding the key lets this one start without any key', async () => {
     await enableAppLock(PIN);
     resetAppLockForTests();
-    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'bulwark-app-lock-holder' }], pending: [] });
+    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'xploresuite-app-lock-holder' }], pending: [] });
     // Held elsewhere: a request for it waits.
     (window.navigator.locks.request as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise(() => {}));
     bootAppLock();
@@ -326,18 +326,18 @@ describe('locking', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain('Unsaved secret');
     expect(JSON.stringify({ ...sessionStorage })).not.toContain('Unsaved secret');
     await unlockWithPin(PIN);
-    await vi.waitFor(() => expect(sessionStorage.getItem('bulwark-rescued-drafts')).toContain('Unsaved secret'));
+    await vi.waitFor(() => expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toContain('Unsaved secret'));
   });
 
   it('takes subjects out of plain browser storage', async () => {
     await enableAppLock(PIN);
     localStorage.setItem('email-snapshot', '{"emails":[{"subject":"Secret"}]}');
     localStorage.setItem('pro-tabs', '{"tabs":[{"title":"Secret"}]}');
-    sessionStorage.setItem('bulwark-popout-compose:h1', '{"initialData":{"subject":"Secret"}}');
+    sessionStorage.setItem('xploresuite-popout-compose:h1', '{"initialData":{"subject":"Secret"}}');
     await lockedAndReloaded();
     expect(localStorage.getItem('email-snapshot')).toBeNull();
     expect(localStorage.getItem('pro-tabs')).toBeNull();
-    expect(sessionStorage.getItem('bulwark-popout-compose:h1')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-popout-compose:h1')).toBeNull();
   });
 
   it('points a composer window at its saved draft, so nothing of the text stays in its address or session', async () => {
@@ -345,7 +345,7 @@ describe('locking', () => {
     registerComposeSnapshot({ ownWindow: true, state: () => ({ subject: 'x' }) as never, draft: () => ({ draftId: 'd7', localAccountId: 'alice' }) });
     await lockedAndReloaded();
     expect(window.location.search).toContain('draft=d7');
-    expect(sessionStorage.getItem('bulwark-app-lock-drafts-saved')).toBe('1');
+    expect(sessionStorage.getItem('xploresuite-app-lock-drafts-saved')).toBe('1');
     expect(composeSnapshots()).toHaveLength(1);
     window.history.replaceState(null, '', '/');
   });
@@ -353,7 +353,7 @@ describe('locking', () => {
   it('reaches this tab from another, by the channel', async () => {
     await enableAppLock(PIN);
     stopTab = startAppLock();
-    new FakeChannel('bulwark:app-lock').postMessage({ type: 'lock' });
+    new FakeChannel('xploresuite:app-lock').postMessage({ type: 'lock' });
     await vi.waitFor(() => expect(reloads).toBe(1));
     expect(isAppLockedNow()).toBe(true);
   });
@@ -412,14 +412,14 @@ describe('locking', () => {
       asNewDocument();
       await unlockWithPin(PIN);
       await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(sessionStorage.getItem('bulwark-rescued-drafts')).toBeNull();
+      expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toBeNull();
     } finally {
       window.history.replaceState(null, '', '/');
     }
     lockEverywhere();
     asNewDocument();
     await unlockWithPin(PIN);
-    await vi.waitFor(() => expect(sessionStorage.getItem('bulwark-rescued-drafts')).toContain('Sealed text'));
+    await vi.waitFor(() => expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toContain('Sealed text'));
   });
 });
 
@@ -494,7 +494,7 @@ describe('the store when a tab inherits it without the key', () => {
     await enableAppLock(PIN);
     // This tab has no key: the one that had it went.
     resetAppLockForTests();
-    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'bulwark-app-lock-holder' }], pending: [] });
+    (window.navigator.locks.query as ReturnType<typeof vi.fn>).mockResolvedValue({ held: [{ name: 'xploresuite-app-lock-holder' }], pending: [] });
     (window.navigator.locks.request as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise(() => {}));
     bootAppLock();
     await vi.waitFor(() => expect(getAppLockPhase()).toBe('open'));
@@ -711,7 +711,7 @@ describe('the desktop app', () => {
     bootAppLock();
     stopTab = startAppLock();
     await vi.waitFor(() => expect(getAppLockPhase()).toBe('locked'));
-    new FakeChannel('bulwark:app-lock').postMessage({ type: 'unlocked' });
+    new FakeChannel('xploresuite:app-lock').postMessage({ type: 'unlocked' });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(appLock.status).toHaveBeenCalled();
     expect(getAppLockPhase()).toBe('locked');

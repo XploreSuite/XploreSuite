@@ -7,6 +7,8 @@
  * signed in to on restore, one saved without asks for its own sign-in.
  */
 
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
+
 export interface ArchiveOwner { username: string; serverUrl: string }
 export interface ArchivedAccount extends ArchiveOwner { label: string; avatarColor: string; password?: string }
 export interface ArchiveEnvelope {
@@ -68,8 +70,9 @@ export function parseArchivedAccounts(value: unknown): ArchivedAccount[] {
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const decode = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-// The owner is sealed in: an envelope copied to another owner's slot will not open there.
-const additionalData = (owner: ArchiveOwner) => new TextEncoder().encode(`bulwark-account-archive:1:${archiveIdentity(owner)}`);
+// The owner is sealed in: an envelope copied to another owner's slot will not open there. The label
+// is part of every archive already written, so it keeps the old name's spelling (lib/legacy-names.ts).
+const additionalData = (owner: ArchiveOwner) => new TextEncoder().encode(`${LEGACY_PREFIX}-account-archive:1:${archiveIdentity(owner)}`);
 
 async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   if (!globalThis.crypto?.subtle) throw new Error('https_required');

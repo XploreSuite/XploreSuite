@@ -3973,8 +3973,8 @@
       "row_id_duplicate": "Tenar #{index}: ID-en «{id}» er brukt to gonger",
       "row_url_required": "Tenar #{index}: URL-en er påkravd",
       "row_url_scheme": "Tenar #{index}: URL-en må starte med http:// eller https://",
-      "stalwart": "Slå på XploreSuite-spesifikke funksjonar",
-      "stalwart_hint": "Legg til sida Tryggleik (passord, tofaktorautentisering og appassord) og gjenoppretting av sletta element. Trygt å slå på på andre tenarar."
+      "xploresuite_features": "Slå på XploreSuite-spesifikke funksjonar",
+      "xploresuite_features_hint": "Legg til sida Tryggleik (passord, tofaktorautentisering og appassord) og gjenoppretting av sletta element. Trygt å slå på på andre tenarar."
     },
     "auth": {
       "title": "Autentisering",
@@ -4045,7 +4045,7 @@
       "additional": "Ekstra tenarar",
       "additional_count": "{count} sette opp",
       "additional_auto_pick": "{count} sette opp · valde etter domene",
-      "stalwart": "XploreSuite-funksjonar",
+      "xploresuite_features": "XploreSuite-funksjonar",
       "auth": "Autentisering",
       "method": "Metode",
       "oauth_only": "Berre OAuth",

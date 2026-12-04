@@ -25,7 +25,7 @@ describe('requestOutboxSync', () => {
     browserWith({ syncManager: true, registration: { sync: { register } } });
     requestOutboxSync();
     await settle();
-    expect(register).toHaveBeenCalledWith('bulwark-outbox');
+    expect(register).toHaveBeenCalledWith('xploresuite-outbox');
   });
 
   it('does nothing in a browser without Background Sync', async () => {

@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server nr {index}: ID „{id}“ on topelt",
       "row_url_required": "Server nr {index}: URL on kohustuslik",
       "row_url_scheme": "Server nr {index}: URL peab algama http:// või https://",
-      "stalwart": "Luba XploreSuite'i-põhised funktsioonid",
-      "stalwart_hint": "Lisab lehe Turvalisus (parool, kaheastmeline autentimine ja rakenduste paroolid) ning kustutatud üksuste taastamise. Võib ohutult lubada ka teistel serveritel."
+      "xploresuite_features": "Luba XploreSuite'i-põhised funktsioonid",
+      "xploresuite_features_hint": "Lisab lehe Turvalisus (parool, kaheastmeline autentimine ja rakenduste paroolid) ning kustutatud üksuste taastamise. Võib ohutult lubada ka teistel serveritel."
     },
     "auth": {
       "title": "Autentimine",
@@ -4037,7 +4037,7 @@
       "additional": "Täiendavad serverid",
       "additional_count": "Seadistatud: {count}",
       "additional_auto_pick": "Seadistatud: {count} · valik domeeni järgi",
-      "stalwart": "XploreSuite'i funktsioonid",
+      "xploresuite_features": "XploreSuite'i funktsioonid",
       "auth": "Autentimine",
       "method": "Meetod",
       "oauth_only": "Ainult OAuth",

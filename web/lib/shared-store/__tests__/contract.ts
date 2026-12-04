@@ -25,7 +25,7 @@ export function runStoreContract(target: ContractTarget): void {
     const roots: string[] = [];
 
     beforeEach(() => {
-      dir = mkdtempSync(path.join(tmpdir(), 'bulwark-store-'));
+      dir = mkdtempSync(path.join(tmpdir(), 'xploresuite-store-'));
       roots.push(dir);
       run++;
     });

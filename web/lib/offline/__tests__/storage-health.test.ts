@@ -57,7 +57,7 @@ const rpcs: Array<{ method: string; params: { name?: string; account?: string } 
 
 /** The worker's side of the channel: an empty store. */
 function ownerOnChannel(): void {
-  const owner = new FakeChannel('bulwark-store-rpc');
+  const owner = new FakeChannel('xploresuite-store-rpc');
   owner.onmessage = (event) => {
     const message = event.data as { kind: string; id: string; from: string; method: string; params: { name?: string } };
     if (message.kind === 'who-owns') owner.postMessage({ kind: 'owner-changed', owner: 'worker' });
@@ -132,7 +132,7 @@ async function openAsOwner(account: string): Promise<FakeWorker> {
 }
 
 describe('a store the browser cleared', () => {
-  const hadStore = (account: string) => localStorage.setItem('bulwark-store-opened', JSON.stringify([account]));
+  const hadStore = (account: string) => localStorage.setItem('xploresuite-store-opened', JSON.stringify([account]));
 
   it('a key with no file: warns, with how many waiting items went', async () => {
     await openAccountKey('acc');
@@ -204,7 +204,7 @@ describe('a store the browser cleared', () => {
     hadStore('acc');
     writeEnabled(['acc']);
     await wipeAccount('acc');
-    expect(localStorage.getItem('bulwark-store-opened')).toBeNull();
+    expect(localStorage.getItem('xploresuite-store-opened')).toBeNull();
     FakeWorker.created = true;
     await openAsOwner('acc');
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -367,7 +367,7 @@ describe('removing an account', () => {
 
     await wipeAccount('acc');
 
-    expect(removeEntry).toHaveBeenCalledWith('.bulwark-store', { recursive: true });
+    expect(removeEntry).toHaveBeenCalledWith('.xploresuite-store', { recursive: true });
     await vi.waitFor(async () => expect(await getAccountRecord('acc')).toBeNull());
     expect(localStorage.getItem(OFFLINE_SCOPE_KEY)).toBeNull();
     expect(localStorage.getItem(OFFLINE_HEALTH_KEY)).toBeNull();
@@ -386,7 +386,7 @@ describe('removing an account', () => {
     await wipeAccount('acc');
 
     expect(Date.now() - started).toBeLessThan(10_000);
-    expect(removeEntry).toHaveBeenCalledWith('.bulwark-store', { recursive: true });
+    expect(removeEntry).toHaveBeenCalledWith('.xploresuite-store', { recursive: true });
     expect(consumeLost()).toEqual(['Still waiting']);
   }, 30_000);
 
@@ -425,9 +425,9 @@ describe('a full sign-out', () => {
 
     purgeSignedOutData();
 
-    await vi.waitFor(() => expect(removeEntry).toHaveBeenCalledWith('.bulwark-store', { recursive: true }));
+    await vi.waitFor(() => expect(removeEntry).toHaveBeenCalledWith('.xploresuite-store', { recursive: true }));
     await vi.waitFor(async () => expect(await getAccountRecord('acc')).toBeNull());
-    for (const key of ['bulwark-offline-accounts', OFFLINE_SCOPE_KEY, OFFLINE_HEALTH_KEY]) expect(localStorage.getItem(key)).toBeNull();
+    for (const key of ['xploresuite-offline-accounts', OFFLINE_SCOPE_KEY, OFFLINE_HEALTH_KEY]) expect(localStorage.getItem(key)).toBeNull();
     expect(useOfflineStore.getState().choices).toEqual({});
     expect(useOfflineStore.getState().health).toEqual({});
   });

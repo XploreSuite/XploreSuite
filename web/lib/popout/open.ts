@@ -72,7 +72,7 @@ export function messagePopoutUrl(target: MessageWindowTarget): string {
 
 /** The same message twice focuses the same window, without loading it again. */
 export function openMessageWindow(target: MessageWindowTarget): boolean {
-  return focused(openWindow(messagePopoutUrl(target), `bulwark-message-${target.emailId.replace(/\W/g, '_')}`, 'message'));
+  return focused(openWindow(messagePopoutUrl(target), `xploresuite-message-${target.emailId.replace(/\W/g, '_')}`, 'message'));
 }
 
 /**
@@ -86,19 +86,19 @@ export function savedMessagePopoutUrl(target: { blobId: string; name?: string; l
 
 /** The same file twice focuses the same window. */
 export function openSavedMessageWindow(target: { blobId: string; name?: string; localAccountId?: string | null }): boolean {
-  return focused(openWindow(savedMessagePopoutUrl(target), `bulwark-message-file-${target.blobId.replace(/\W/g, '_')}`, 'message'));
+  return focused(openWindow(savedMessagePopoutUrl(target), `xploresuite-message-file-${target.blobId.replace(/\W/g, '_')}`, 'message'));
 }
 
 /** A new message in its own window, with nothing to hand over. */
 export function openNewComposerWindow(localAccountId?: string | null): boolean {
-  const name = `bulwark-compose-new-${Date.now().toString(36)}`;
+  const name = `xploresuite-compose-new-${Date.now().toString(36)}`;
   return focused(openWindow(appPath('/popout/compose') + query({ account: localAccountId }), name, 'compose'));
 }
 
 /** A saved draft in a composer window of its own. The same draft twice focuses the same window. */
 export function openDraftWindow(target: { draftId: string; localAccountId?: string | null; ownerAccountId?: string | null }): boolean {
   const url = appPath('/popout/compose') + query({ draft: target.draftId, account: target.localAccountId, owner: target.ownerAccountId });
-  return focused(openWindow(url, `bulwark-compose-draft-${target.draftId.replace(/\W/g, '_')}`, 'compose'));
+  return focused(openWindow(url, `xploresuite-compose-draft-${target.draftId.replace(/\W/g, '_')}`, 'compose'));
 }
 
 export interface ComposerWindow {
@@ -118,7 +118,7 @@ export function openComposerWindow(localAccountId?: string | null, { quick = fal
   if (!handoff) return null;
   const url = appPath('/popout/compose') + query({ handoff: handoff.id, account: localAccountId });
   // `quick`: the desktop app's quick compose size, for a new message from outside the main window.
-  const opened = openWindow(url, `bulwark-compose-${handoff.id}`, 'compose', quick);
+  const opened = openWindow(url, `xploresuite-compose-${handoff.id}`, 'compose', quick);
   if (!focused(opened)) {
     handoff.cancel();
     return null;

@@ -21,7 +21,7 @@ function fakeClient() {
 }
 
 const onScreen = [
-  { tag: 'bulwark-mail:jmap-a', title: 'Secret sender (alice)', body: 'Secret subject', close: vi.fn() },
+  { tag: 'xploresuite-mail:jmap-a', title: 'Secret sender (alice)', body: 'Secret subject', close: vi.fn() },
   { tag: 'calendar-reminder:k1', title: 'Secret meeting', body: 'In 10 minutes', close: vi.fn() },
 ];
 
@@ -56,12 +56,12 @@ afterEach(() => {
 describe('a full sign-out and what the next person in this tab finds', () => {
   it('takes a rescued draft out of this tab', async () => {
     keepRescuedDraft({ mode: 'compose', subject: 'Secret draft subject', body: 'Secret draft text of Alice' } as never);
-    expect(sessionStorage.getItem('bulwark-rescued-drafts')).toContain('Secret draft text');
+    expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toContain('Secret draft text');
     localStorage.setItem('pro-tabs', 'x');
     await signOut();
     // This was the full sign-out: its storage list went.
     expect(localStorage.getItem('pro-tabs')).toBeNull();
-    expect(sessionStorage.getItem('bulwark-rescued-drafts')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toBeNull();
   });
 
   it("takes the file names and paths an older version kept for the WebDAV area", async () => {
@@ -73,9 +73,9 @@ describe('a full sign-out and what the next person in this tab finds', () => {
   });
 
   it('takes which team notes each login has seen, kept here where the server could not', async () => {
-    localStorage.setItem('bulwark-team-seen:login-1', JSON.stringify({ v: 1, a: { g: {} } }));
+    localStorage.setItem('xploresuite-team-seen:login-1', JSON.stringify({ v: 1, a: { g: {} } }));
     await signOut();
-    expect(localStorage.getItem('bulwark-team-seen:login-1')).toBeNull();
+    expect(localStorage.getItem('xploresuite-team-seen:login-1')).toBeNull();
   });
 
   it('closes the notifications still on screen with a sender and subject, or an event', async () => {
@@ -86,13 +86,13 @@ describe('a full sign-out and what the next person in this tab finds', () => {
   });
 
   it('takes the links waiting for the next sign-in and a plugin provider\'s answer', async () => {
-    sessionStorage.setItem('bulwark:pending-mailto', JSON.stringify({ to: ['secret@example.org'], body: 'Secret text', createdAt: Date.now() }));
-    sessionStorage.setItem('bulwark:pending-webcal', JSON.stringify({ url: 'https://example.org/secret.ics', createdAt: Date.now() }));
+    sessionStorage.setItem('xploresuite:pending-mailto', JSON.stringify({ to: ['secret@example.org'], body: 'Secret text', createdAt: Date.now() }));
+    sessionStorage.setItem('xploresuite:pending-webcal', JSON.stringify({ url: 'https://example.org/secret.ics', createdAt: Date.now() }));
     sessionStorage.setItem('plugin-oauth-callback', JSON.stringify({ code: 'c0de', state: 's' }));
     localStorage.setItem('plugin-oauth-callback', JSON.stringify({ code: 'c0de', state: 's' }));
     localStorage.setItem('dismissed-unsub-banners', JSON.stringify(['<secret-id@example.org>']));
     await signOut();
-    for (const key of ['bulwark:pending-mailto', 'bulwark:pending-webcal', 'plugin-oauth-callback']) expect([key, sessionStorage.getItem(key)]).toEqual([key, null]);
+    for (const key of ['xploresuite:pending-mailto', 'xploresuite:pending-webcal', 'plugin-oauth-callback']) expect([key, sessionStorage.getItem(key)]).toEqual([key, null]);
     for (const key of ['plugin-oauth-callback', 'dismissed-unsub-banners']) expect([key, localStorage.getItem(key)]).toEqual([key, null]);
   });
 
@@ -105,11 +105,11 @@ describe('a full sign-out and what the next person in this tab finds', () => {
   it('does the same for a sign-out the app decided on, which keeps the local store', () => {
     keepRescuedDraft({ mode: 'compose', subject: 'S', body: 'Secret draft text' } as never);
     localStorage.setItem('webdav-last-path', '/Secret folder');
-    sessionStorage.setItem('bulwark:pending-mailto', '{}');
+    sessionStorage.setItem('xploresuite:pending-mailto', '{}');
     purgeSignedOutData({ keepLocalStore: true });
-    expect(sessionStorage.getItem('bulwark-rescued-drafts')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toBeNull();
     expect(localStorage.getItem('webdav-last-path')).toBeNull();
-    expect(sessionStorage.getItem('bulwark:pending-mailto')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:pending-mailto')).toBeNull();
   });
 });
 

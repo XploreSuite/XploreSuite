@@ -49,7 +49,7 @@ const inFlight = new Map<string, Promise<boolean>>();
 const recentInFlight = new Map<string, Promise<boolean>>();
 
 // Kept for the browser session (the tab), so a reload doesn't ask again.
-const STORAGE_KEY = 'bulwark-recovery-checks';
+const STORAGE_KEY = 'xploresuite-recovery-checks';
 
 function loadChecks(): Record<string, RecoveryCheck> {
   try {

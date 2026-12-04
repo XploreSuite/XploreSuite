@@ -55,8 +55,8 @@ vi.mock('@/lib/oauth/token-exchange', () => ({
   getMetadata: async () => ({ revocation_endpoint: 'https://id.example.org/revoke' }),
   getRequiredConfig: () => ({ clientId: 'webmail' }),
   getTokenEndpoint: async () => 'https://id.example.org/token',
-  defaultClientOptions: async () => ({ fallbackClientId: 'bulwark-webmail' }),
-  DEFAULT_CLIENT_ID: 'bulwark-webmail',
+  defaultClientOptions: async () => ({ fallbackClientId: 'xploresuite-web' }),
+  DEFAULT_CLIENT_ID: 'xploresuite-web',
 }));
 
 const stateDir = mkdtempSync(path.join(tmpdir(), 'bw-session-age-'));
@@ -67,7 +67,7 @@ const { encryptSession, decryptSession } = await import('@/lib/auth/crypto');
 const { readSignInStamp, writeSignInStamp, limitsEnforcedSince, resetLimitsEnforcedSince } = await import('@/lib/auth/session-age');
 const sessionRoute = await import('@/app/api/auth/session/route');
 const tokenRoute = await import('@/app/api/auth/token/route');
-const contextRoute = await import('@/app/api/auth/stalwart-context/route');
+const contextRoute = await import('@/app/api/auth/xploresuite-context/route');
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date('2026-10-28T12:00:00Z').getTime();
@@ -284,10 +284,10 @@ describe('provider tokens (/api/auth/token)', () => {
   });
 });
 
-describe('the auth context (/api/auth/stalwart-context)', () => {
+describe('the auth context (/api/auth/xploresuite-context)', () => {
   it("names the account on a token sign-in's stamp", async () => {
     await signInWithProvider();
-    const res = await contextRoute.POST(new NextRequest('https://webmail.example/api/auth/stalwart-context', {
+    const res = await contextRoute.POST(new NextRequest('https://webmail.example/api/auth/xploresuite-context', {
       method: 'POST',
       headers: { ...SAME_ORIGIN, 'content-type': 'application/json' },
       body: JSON.stringify({ serverUrl: SERVER, username: 'org-alice@example.org', authHeader: 'Bearer new', slot: 0 }),

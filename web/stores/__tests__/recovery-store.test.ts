@@ -106,11 +106,11 @@ describe('recovery detection', () => {
     const key = recoveryKey('acc-alice', asClient(client));
     await useRecoveryStore.getState().detect(asClient(client), key);
     await useRecoveryStore.getState().checkRecent(asClient(client), key, 0);
-    expect(sessionStorage.getItem('bulwark-recovery-checks')).toContain(key);
+    expect(sessionStorage.getItem('xploresuite-recovery-checks')).toContain(key);
     purgeSignedOutData();
     expect(useRecoveryStore.getState().checks).toEqual({});
     expect(useRecoveryStore.getState().recent).toEqual({});
-    expect(sessionStorage.getItem('bulwark-recovery-checks')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-recovery-checks')).toBeNull();
   });
 
   it("doesn't ask a server that isn't Stalwart", async () => {

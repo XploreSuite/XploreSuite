@@ -11,7 +11,7 @@ import { parseAuthenticationResults } from '@/lib/email-headers';
 // Each case loads the hook and its stores afresh, as a page load does; that takes a while.
 vi.setConfig({ testTimeout: 30_000 });
 
-const STORED = 'bulwark-receipt-checked';
+const STORED = 'xploresuite-receipt-checked';
 const PASS = 'mx.example.org; dkim=pass header.d=airline.example; spf=pass smtp.mailfrom=bounce@airline.example; dmarc=pass header.from=airline.example';
 const row = (blobId: string, extra: Partial<Email> = {}) => ({
   from: [{ email: 'bookings@airline.example' }], blobId, size: 1200,

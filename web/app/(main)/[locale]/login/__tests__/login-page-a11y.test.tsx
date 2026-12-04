@@ -140,10 +140,10 @@ describe('login form accessibility', () => {
 
   // Offline mode (#523): an automatic sign-out deleted unsent messages.
   it('names the offline outbox messages a sign-out deleted, once', async () => {
-    sessionStorage.setItem('bulwark-offline-lost', JSON.stringify(['Quarterly numbers']));
+    sessionStorage.setItem('xploresuite-offline-lost', JSON.stringify(['Quarterly numbers']));
     await renderForm();
     expect((await screen.findByTestId('session-outbox-lost')).textContent).toContain('signout.lost');
-    expect(sessionStorage.getItem('bulwark-offline-lost')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-offline-lost')).toBeNull();
   }, 30_000);
 
   // Typed with Caps Lock on, a password fails for no reason the user can see.

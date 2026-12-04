@@ -1323,7 +1323,7 @@ function DemoBanner({ ruled }: { ruled: boolean }) {
     setIsResetting(true);
     router.push('/');
     // Also put the seeded demo preferences (tags, merged inbox, templates) back.
-    try { localStorage.removeItem('bulwark-demo-seed'); } catch { /* storage blocked */ }
+    try { localStorage.removeItem('xploresuite-demo-seed'); } catch { /* storage blocked */ }
     await loginDemo();
     setIsResetting(false);
   };

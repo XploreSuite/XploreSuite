@@ -7,7 +7,7 @@ import type { CalendarEvent, CalendarParticipant, Email } from '@/lib/jmap/types
 import { stripSubjectPrefixes } from '@/lib/subject-prefix';
 import { htmlToPlainText } from '@/lib/html-to-text';
 
-const DRAFT_KEY = 'bulwark:pending-event-draft';
+const DRAFT_KEY = 'xploresuite:pending-event-draft';
 const DRAFT_TTL_MS = 5 * 60 * 1000;
 /** The message's text in the description is cut here. */
 export const MAX_DESCRIPTION_CHARS = 4000;

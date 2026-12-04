@@ -631,7 +631,7 @@ describe('Stalwart target: section mounts (XploreSuite: one bundle at /webmail, 
     expect(html).toContain('var HOME = "/webmail"');
     expect(html).toContain('location.replace(boot.redirect');
     expect(html).toContain('data-home');
-    expect(buildStalwartBootScript()).toContain('__BULWARK_LITE_HOME__');
+    expect(buildStalwartBootScript()).toContain('__XPLORESUITE_LITE_HOME__');
   });
 });
 
@@ -1018,15 +1018,16 @@ describe('Stalwart target: postbuild + verify against a fake checkout', () => {
       const entry = readFileSync(join(out, 'index.html'), 'utf8');
       expect(entry).toContain('var BUILD_ID = "bid-1"');
       expect(entry).toContain('var SHELLS = ["","calendar","contacts","files","login","mail","settings"]');
-      expect(JSON.parse(readFileSync(join(out, 'lite-build.json'), 'utf8'))).toMatchObject({ target: 'stalwart', buildId: 'bid-1', commit: 'abcdef1' });
+      expect(JSON.parse(readFileSync(join(out, 'lite-build.json'), 'utf8'))).toMatchObject({ target: 'application', buildId: 'bid-1', commit: 'abcdef1' });
       expect(JSON.parse(readFileSync(join(out, 'config.json'), 'utf8')).allowCustomJmapEndpoint).toBe(false);
 
       const names = listZipEntries(readFileSync(result.zipPath!)).map((e) => e.name);
       expect(names).toContain('index.html');
       expect(names).toContain('en/mail/index.html');
       // Stalwart 1.0 refuses a bundle without this manifest at the root.
-      expect(names).toContain('stalwart-app.json');
-      expect(JSON.parse(readFileSync(join(out, 'stalwart-app.json'), 'utf8'))).toEqual({ id: 'bulwark-webmail', version: expect.stringMatching(/^\d+\.\d+\.\d+/) });
+      expect(names).toContain('xploresuite-app.json');
+      expect(names).not.toContain('stalwart-app.json');
+      expect(JSON.parse(readFileSync(join(out, 'xploresuite-app.json'), 'utf8'))).toEqual({ id: 'xploresuite-web', version: expect.stringMatching(/^\d+\.\d+\.\d+/) });
       expect(names.some((n) => n.startsWith('out/'))).toBe(false);
 
       const verdict = verifyExport({ root });

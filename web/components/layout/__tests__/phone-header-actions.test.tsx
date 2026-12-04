@@ -31,12 +31,12 @@ describe('PhoneHeaderActions', () => {
 
   it('opens the command palette from the menu', () => {
     const opened = vi.fn();
-    window.addEventListener('bulwark:command-palette', opened);
+    window.addEventListener('xploresuite:command-palette', opened);
     render(<PhoneHeaderActions />);
     fireEvent.click(screen.getByRole('button', { name: 'more' }));
     fireEvent.click(screen.getAllByRole('menuitem')[1]);
     expect(opened).toHaveBeenCalled();
-    window.removeEventListener('bulwark:command-palette', opened);
+    window.removeEventListener('xploresuite:command-palette', opened);
   });
 
   it('lists the app entries first and closes the menu when one is picked', () => {

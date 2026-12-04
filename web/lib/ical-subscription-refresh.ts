@@ -7,7 +7,7 @@
  * copy of lastRefreshed and doesn't hear about the others'.
  */
 
-const LOCK = 'bulwark-ical-subscription-refresh';
+const LOCK = 'xploresuite-ical-subscription-refresh';
 const STORAGE_KEY = 'ical-subscriptions-refreshed';
 
 /** How often the open app looks for subscriptions that are due. */

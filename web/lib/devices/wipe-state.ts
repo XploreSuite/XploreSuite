@@ -8,11 +8,11 @@ import type { ForcedSignOutKind } from '@/lib/offline/credentials-rejected';
 import { EVICTED_KEEP_MS, readEvicted } from '@/lib/offline/state';
 import type { WipeReason } from './types';
 
-const PENDING_KEY = 'bulwark-wipe-pending';
-const CONFIRM_KEY = 'bulwark-wipe-confirm';
-const NOTE_KEY = 'bulwark-wipe-note';
-const REFUSED_KEY = 'bulwark-credentials-refused';
-const DATABASES_KEY = 'bulwark-wipe-databases';
+const PENDING_KEY = 'xploresuite-wipe-pending';
+const CONFIRM_KEY = 'xploresuite-wipe-confirm';
+const NOTE_KEY = 'xploresuite-wipe-note';
+const REFUSED_KEY = 'xploresuite-credentials-refused';
+const DATABASES_KEY = 'xploresuite-wipe-databases';
 
 /** The pending entry for a wipe of everything on this device. */
 export const WHOLE_DEVICE = '*';

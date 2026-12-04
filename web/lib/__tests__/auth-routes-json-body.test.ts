@@ -37,7 +37,7 @@ const SAME_ORIGIN = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'naviga
 
 const ROUTES: Array<[string, Record<string, unknown>]> = [
   ['session', { serverUrl: 'https://mail.example.org', username: 'u@example.org', password: 'pw' }],
-  ['stalwart-context', { serverUrl: 'https://mail.example.org', username: 'u@example.org', authHeader: 'Basic dTpwdw==' }],
+  ['xploresuite-context', { serverUrl: 'https://mail.example.org', username: 'u@example.org', authHeader: 'Basic dTpwdw==' }],
   ['token', { code: 'c', code_verifier: 'v'.repeat(43), redirect_uri: 'https://webmail.example/en/auth/callback' }],
   ['totp-token-exchange', { serverUrl: 'https://mail.example.org', username: 'u@example.org', password: 'pw', totp: '123456' }],
   ['sso/start', { redirect_uri: 'https://webmail.example/en/auth/callback' }],

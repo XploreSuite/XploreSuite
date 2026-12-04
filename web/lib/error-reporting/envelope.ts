@@ -121,7 +121,7 @@ export function buildEvent(report: ErrorReport, ctx: EventContext): Record<strin
       : {}),
     ...(images.length ? { debug_meta: { images } } : {}),
     tags: { ...(ctx.tags ?? {}), ...(report.route ? { route: report.route } : {}) },
-    sdk: { name: 'bulwark.error-reporting', version: '1' },
+    sdk: { name: 'xploresuite.error-reporting', version: '1' },
   };
 }
 

@@ -81,9 +81,9 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     label: 'Server',
     description: 'How this webmail connects and what the login page offers',
     group: 'top',
-    keywords: 'settings application name jmap server url demo mode stalwart features search engine indexing',
+    keywords: 'settings application name jmap server url demo mode xploresuite features search engine indexing',
     sections: [
-      { id: 'general', title: 'General', keywords: 'app name jmap url internal url docker container custom endpoint demo mode stalwart indexing' },
+      { id: 'general', title: 'General', keywords: 'app name jmap url internal url docker container custom endpoint demo mode xploresuite indexing' },
       { id: 'login', title: 'Login page', keywords: 'version 2fa totp code access token remember me heading subtitle' },
       { id: 'servers', title: 'JMAP servers', keywords: 'multi server domain auto pick list' },
       { id: 'wopi', title: 'Document editing', keywords: 'wopi collabora onlyoffice office files host url' },
@@ -100,9 +100,9 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     group: 'top',
     keywords: 'login password oidc openid',
     sections: [
-      { id: 'oauth', title: 'OAuth / OpenID Connect', keywords: 'client id secret issuer scopes private endpoints auto configure stalwart' },
+      { id: 'oauth', title: 'OAuth / OpenID Connect', keywords: 'client id secret issuer scopes private endpoints auto configure mail server' },
       { id: 'sso', title: 'Single sign-on', keywords: 'auto sso redirect end session logout provider post-logout' },
-      { id: 'admin-access', title: 'Admin access', keywords: 'stalwart admin dashboard password automatic additional admin accounts mail accounts list' },
+      { id: 'admin-access', title: 'Admin access', keywords: 'mail server admin dashboard password automatic additional admin accounts mail accounts list' },
       { id: 'session', title: 'Session and security', keywords: 'cookie samesite frame ancestors parent origin embed' },
     ],
   },

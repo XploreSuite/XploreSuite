@@ -35,7 +35,7 @@ function lockManager(): LockManagerLike | null {
 }
 
 export function tokenLockName(slot: number): string {
-  return `bulwark-token-refresh:${slot}`;
+  return `xploresuite-token-refresh:${slot}`;
 }
 
 export async function withTokenLock<T>(

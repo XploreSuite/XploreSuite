@@ -3,7 +3,7 @@
  *
  * Sign-in runs in the browser, but server-side helpers such as the calendar
  * feed proxy (/api/fetch-ical) need the context cookie that
- * /api/auth/stalwart-context mints after checking the credential against the
+ * /api/auth/xploresuite-context mints after checking the credential against the
  * mail server. When that check fails (the server cannot reach or trust the
  * mail server) or the browser drops the cookie (Secure cookie over http),
  * those helpers can only answer "Not authenticated" (#1073). The auth store

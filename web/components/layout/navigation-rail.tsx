@@ -325,7 +325,7 @@ export function NavigationRail({
   // at all. A dot keeps the count in the link's name; hidden drops it too.
   const unreadCountStyle = useSettingsStore((s) => s.unreadCountStyle);
   const badgeShown = (item: NavItem) => item.badge != null && item.badge > 0 && unreadCountStyle !== 'hidden';
-  // Counts that inline apps report from their frame (bulwark:app-badge).
+  // Counts that inline apps report from their frame (xploresuite:app-badge).
   const appBadges = useSidebarAppFramesStore((s) => s.badges);
   const appMark = (appId: string) => (unreadCountStyle === 'hidden' ? null : appBadgeMark(appBadges[appId]));
   const appName = (app: { id: string; name: string }) =>

@@ -250,7 +250,7 @@ describe('enable', () => {
     const created = server.created[0];
     expect(created.url).toBe('https://push.example.net/ep-1');
     expect(created.keys).toEqual({ p256dh: toB64Url(P256DH), auth: toB64Url(AUTH) });
-    expect(created.deviceClientId).toBe(localStorage.getItem(`bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`));
+    expect(created.deviceClientId).toBe(localStorage.getItem(`xploresuite.push.deviceClientId.v1.${ACCOUNT_ID}`));
     expect(created.types).toEqual([]);
     const emailPush = created.emailPush as Record<string, EmailPushConfig>;
     expect(emailPush[ACCOUNT_ID].properties).toEqual(['id', 'threadId', 'from', 'subject', 'receivedAt']);
@@ -410,7 +410,7 @@ describe('verification handshake', () => {
     // that leaves the pending record as a closed page would).
     server.onCreate = () => {};
     const deviceClientId = 'dddddddddddddddddddddddddddddddd';
-    localStorage.setItem(`bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`, deviceClientId);
+    localStorage.setItem(`xploresuite.push.deviceClientId.v1.${ACCOUNT_ID}`, deviceClientId);
     browser.subscription = new FakeBrowserSubscription('https://push.example.net/kept', VAPID_BYTES);
     server.subs.push({ id: '5', deviceClientId, url: 'https://push.example.net/kept', keys: null, expires: new Date(Date.now() + 90 * 86_400_000).toISOString(), types: [], emailPush: null, verified: false });
     const createdAt = Date.now() - 5_000;
@@ -430,7 +430,7 @@ describe('disable and sign-out', () => {
     const client = makeClient();
     await enable(client);
     // A leftover of this device the server still holds.
-    const deviceClientId = localStorage.getItem(`bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`)!;
+    const deviceClientId = localStorage.getItem(`xploresuite.push.deviceClientId.v1.${ACCOUNT_ID}`)!;
     server.subs.push({ id: '9', deviceClientId, url: 'x', keys: null, expires: null, types: [], verified: false });
     // Another device's stays.
     server.subs.push({ id: '10', deviceClientId: 'other', url: 'y', keys: null, expires: null, types: [], verified: true });
@@ -508,10 +508,10 @@ describe('re-sync', () => {
   });
 
   it('moves a login from the relay to direct push', async () => {
-    localStorage.setItem(`bulwark.push.subscriptionId.v1.${ACCOUNT_ID}`, '7');
-    localStorage.setItem(`bulwark.push.relayBase.v1.${ACCOUNT_ID}`, 'https://notifications.relay.bulwarkmail.org');
+    localStorage.setItem(`xploresuite.push.subscriptionId.v1.${ACCOUNT_ID}`, '7');
+    localStorage.setItem(`xploresuite.push.relayBase.v1.${ACCOUNT_ID}`, 'https://notifications.relay.bulwarkmail.org');
     const deviceClientId = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
-    localStorage.setItem(`bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`, deviceClientId);
+    localStorage.setItem(`xploresuite.push.deviceClientId.v1.${ACCOUNT_ID}`, deviceClientId);
     server.subs.push({ id: '7', deviceClientId, url: 'https://notifications.relay.bulwarkmail.org/api/push/jmap/x', keys: null, expires: null, types: ['EmailDelivery'], verified: true });
     const old = new FakeBrowserSubscription('https://push.example.net/relay-made', RELAY_VAPID_BYTES);
     browser.subscription = old;
@@ -522,7 +522,7 @@ describe('re-sync', () => {
     expect(old.unsubscribe).toHaveBeenCalled();
     expect(server.destroyed).toContain('7');
     expect(server.created[0].url).toBe('https://push.example.net/ep-1');
-    expect(localStorage.getItem(`bulwark.push.subscriptionId.v1.${ACCOUNT_ID}`)).toBeNull();
+    expect(localStorage.getItem(`xploresuite.push.subscriptionId.v1.${ACCOUNT_ID}`)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

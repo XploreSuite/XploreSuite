@@ -15,7 +15,7 @@ export interface InlineAppState {
 
 // An app opened right after its origin was added to the CSP cookie survives the
 // reload here, so the user's click still ends up opening the app.
-const PENDING_APP_KEY = 'bulwark:pending-inline-app';
+const PENDING_APP_KEY = 'xploresuite:pending-inline-app';
 
 function takePendingInlineApp(): InlineAppState | null {
   if (typeof sessionStorage === 'undefined') return null;

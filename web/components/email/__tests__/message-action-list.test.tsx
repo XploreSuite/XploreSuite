@@ -324,7 +324,7 @@ describe('Create event', () => {
     const entry = entryOf(email);
     expect(entry).toBeTruthy();
     if (entry?.kind === 'item') entry.run();
-    const parked = JSON.parse(sessionStorage.getItem('bulwark:pending-event-draft') ?? '{}');
+    const parked = JSON.parse(sessionStorage.getItem('xploresuite:pending-event-draft') ?? '{}');
     expect(parked.draft).toMatchObject({ title: 'Hello' });
     // The text, then the line with the link back (its words come from the locale).
     expect(parked.draft.description).toBe('Hello\n\nlink_line');

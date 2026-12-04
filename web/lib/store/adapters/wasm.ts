@@ -13,7 +13,7 @@
  */
 
 import { runTransaction, type SqlRow, type SqlValue, type StorageAdapter } from '../storage';
-import { POOL_DIRECTORY } from '../worker/protocol';
+import { poolDirectory } from '../worker/pool-rename';
 import type { StoreCopy } from '../worker/host';
 
 const VFS = 'multipleciphers-opfs-sahpool';
@@ -139,12 +139,13 @@ export class WasmStorage {
     const { default: init } = await import(/* webpackIgnore: true */ moduleUrl) as { default: (o: unknown) => Promise<any> };
     // A failed wasm load never settles the promise from the module's init.
     const sqlite3 = await withTimeout(init({ print() {}, printErr() {} }), INIT_TIMEOUT_MS, 'Loading the store engine');
+    const directory = await poolDirectory();
     let lastError: unknown;
     for (let attempt = 0; attempt < 20; attempt += 1) {
       try {
         const pool = await sqlite3.installOpfsSAHPoolVfs({
           name: 'opfs-sahpool',
-          directory: POOL_DIRECTORY,
+          directory,
           initialCapacity: INITIAL_CAPACITY,
           preserveOnInitFailure: true,
           forceReinitIfPreviouslyFailed: true,

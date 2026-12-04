@@ -6,7 +6,7 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // as "locked" and "unlocked", so the worker can take a missing state for locked once the
 // lock was on, until a page says something again.
 
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const PREVIEW = { unreadTotal: 1, slot: 0, email: { id: 'e1', threadId: 't1', subject: 'Secret subject', from: [{ name: 'Secret sender', email: 's@example.org' }] } };
 const delivery = { kind: 'jmap-email-push', accountId: 'a', emailIds: ['e1'] };
 

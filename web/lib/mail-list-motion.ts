@@ -228,8 +228,8 @@ function movedBack(args: Args) {
   receipts?.forEach((r) => { if (r.destEmailId) active?.ids.add(r.destEmailId); });
 }
 
-const WRAPPED = Symbol.for("bulwark.mailMotion");
-const TRACKING = Symbol.for("bulwark.mailMotion.touches");
+const WRAPPED = Symbol.for("xploresuite.mailMotion");
+const TRACKING = Symbol.for("xploresuite.mailMotion.touches");
 type Action = ((...args: Args) => Promise<unknown>) & { [WRAPPED]?: true };
 
 export function installMailMotion(): void {

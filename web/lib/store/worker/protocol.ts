@@ -3,10 +3,10 @@
 import type { StoreEvent, StoreScope } from '../area';
 import type { JmapResponse, MethodCall, StoreSession } from '../engine/transport';
 
-export const RPC_CHANNEL = 'bulwark-store-rpc';
-export const OWNER_LOCK = 'bulwark-store-owner';
+export const RPC_CHANNEL = 'xploresuite-store-rpc';
+export const OWNER_LOCK = 'xploresuite-store-owner';
 /** The OPFS folder of the database pool. The page can delete it without loading wasm. */
-export const POOL_DIRECTORY = '.bulwark-store';
+export const POOL_DIRECTORY = '.xploresuite-store';
 
 export interface OpenAccountParams {
   account: string;

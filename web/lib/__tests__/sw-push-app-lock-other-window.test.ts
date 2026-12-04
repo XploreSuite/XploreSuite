@@ -4,12 +4,12 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // App lock and push notifications: the worker keeps the last state a page told it in
 // the Cache API. A page can't say "locked" when its tab or the browser closes, so a
 // stored "unlocked" only counts while a tab holds the lock key (the Web Lock
-// `bulwark-app-lock-holder`, which the page asks too: lib/app-lock/controller.ts
+// `xploresuite-app-lock-holder`, which the page asks too: lib/app-lock/controller.ts
 // holderAlive) and one of the tabs that said "unlocked" is open. Any other window of
 // the origin (a picture, an opened attachment, the login page) counts for nothing.
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const PREVIEW = {
   unreadTotal: 1,
   slot: 0,
@@ -17,7 +17,7 @@ const PREVIEW = {
   email: { id: 'e1', threadId: 't1', subject: 'Secret subject 482913', from: [{ name: 'Secret sender', email: 's@example.org' }] },
 };
 const delivery = { kind: 'jmap-email-push', accountId: 'a', emailIds: ['e1'] };
-const HOLDER = 'bulwark-app-lock-holder';
+const HOLDER = 'xploresuite-app-lock-holder';
 
 interface FakeClient {
   id: string;
@@ -116,7 +116,7 @@ describe('app lock: "unlocked" only counts while the tab that holds the key is o
 
     await worker.dispatch('notificationclick', {
       action: 'archive',
-      notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp' }, tag: 'bulwark-mail:a', close() {} },
+      notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp' }, tag: 'xploresuite-mail:a', close() {} },
     });
     expect(posts()).toHaveLength(0);
   });
@@ -197,7 +197,7 @@ describe('app lock: what the worker goes by', () => {
 
 describe('app lock: what is on screen from before', () => {
   const onScreen = () => ({
-    tag: 'bulwark-mail:a',
+    tag: 'xploresuite-mail:a',
     title: 'Secret sender',
     body: 'Secret subject 482913',
     data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp', ids: ['e1'] },
@@ -247,7 +247,7 @@ describe('app lock: what is on screen from before', () => {
     for (const action of ['mark-read', 'archive']) {
       await worker.dispatch('notificationclick', {
         action,
-        notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp' }, tag: 'bulwark-mail:a', close() {} },
+        notification: { data: { kind: 'email', emailId: 'e1', threadId: 't1', accountId: 'a', slot: 0, login: 'fp' }, tag: 'xploresuite-mail:a', close() {} },
       });
     }
     expect(posts()).toHaveLength(0);
@@ -255,7 +255,7 @@ describe('app lock: what is on screen from before', () => {
 
   it('closes a calendar reminder at a lock, and leaves the prompt that names nothing', async () => {
     const reminder = { tag: 'calendar-reminder:k1', title: 'Secret meeting', close: vi.fn() };
-    const prompt = { tag: 'bulwark-mailto-focus', title: 'Bulwark', close: vi.fn() };
+    const prompt = { tag: 'xploresuite-mailto-focus', title: 'Bulwark', close: vi.fn() };
     const mail = onScreen();
     const { worker, clients } = await setup({ notifications: [reminder, prompt, mail] });
     clients.push(client('app', '/mail/folder/inbox'));

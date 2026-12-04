@@ -75,7 +75,7 @@ export const RTL_LOCALES = ["ar", "fa", "he"];
  * LITE_PENDING_PATH_KEY in lib/lite.ts (a TS module this script cannot
  * import); lib/__tests__/lite-scripts.test.ts pins the two together.
  */
-export const LITE_PENDING_PATH_KEY = "bulwark-lite:pending-path";
+export const LITE_PENDING_PATH_KEY = "xploresuite-lite:pending-path";
 
 /** zustand persist key of stores/locale-store.ts (the user's language choice). */
 export const LOCALE_STORAGE_KEY = "locale-storage";
@@ -153,8 +153,8 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/auth/verify",
   // The sign-in form's mail server lookup: the login page skips it in Lite (IS_LITE).
   "/api/auth/discover-server",
-  "/api/auth/stalwart-context",
-  "/api/account/stalwart/jmap",
+  "/api/auth/xploresuite-context",
+  "/api/account/xploresuite/jmap",
   // Admin shield probe - skipped in Lite (components/layout/navigation-rail.tsx).
   "/api/admin/auth",
   // Settings/policy - replaced by config.json / policy.json.
@@ -285,7 +285,7 @@ export function buildConnectorCapabilities({ appName, version, basePath = "" }) 
   return (
     JSON.stringify(
       {
-        product: "bulwark-webmail",
+        product: "xploresuite-web",
         appName: appName || "Bulwark",
         version: version || null,
         connectorPath: `${basePath || ""}/connector`,
@@ -658,7 +658,7 @@ export function withScriptHashCsp(html, options = {}) {
 export const FOREIGN_FRAME_MESSAGE = "Bulwark Webmail cannot be shown inside another site's page. Open it directly.";
 
 /** Marks the frame refusal script, so checks can tell it from the page's own. */
-export const FRAME_GUARD_ATTRIBUTE = "data-bulwark-frame-guard";
+export const FRAME_GUARD_ATTRIBUTE = "data-xploresuite-frame-guard";
 
 /**
  * Whether `win` is inside a frame of another site: a frame above it is on
@@ -1278,7 +1278,7 @@ export const STALWART_SAFE_BUNDLE_BYTES = 90 * 1024 * 1024;
 export const STALWART_BASE_HREF_LITERAL = '<base href="/"';
 export const STALWART_OAUTH_META_LITERAL = '<meta name="oauth-client-id" content=""';
 /** Marks the entry document so it never writes itself into the page. */
-export const STALWART_ENTRY_MARKER = "data-bulwark-lite-entry";
+export const STALWART_ENTRY_MARKER = "data-xploresuite-lite-entry";
 
 /** Files of the static-host target that make no sense inside a Stalwart bundle. */
 export const STALWART_EXCLUDED_FILES = ["404.html", "_redirects", "_headers", "nginx.conf.example", "Caddyfile.example", "manifest.webmanifest"];
@@ -1507,9 +1507,9 @@ function asciiStringLiteral(value) {
 }
 
 /** The global the entry sets to the runtime mount; the shells' script files read it. */
-export const STALWART_MOUNT_GLOBAL = "__BULWARK_LITE_MOUNT__";
+export const STALWART_MOUNT_GLOBAL = "__XPLORESUITE_LITE_MOUNT__";
 /** XploreSuite: the home mount (sign-in, mail), for pages booted under a section mount. Mirrors LITE_HOME_MOUNT_GLOBAL in lib/lite.ts. */
-export const STALWART_HOME_GLOBAL = "__BULWARK_LITE_HOME__";
+export const STALWART_HOME_GLOBAL = "__XPLORESUITE_LITE_HOME__";
 /** Where the Stalwart target keeps the scripts its shells held inline, and the boot script. */
 export const STALWART_SCRIPT_DIR = "_next/lite";
 export const STALWART_BOOT_FILE = `${STALWART_SCRIPT_DIR}/boot.js`;
@@ -1581,7 +1581,7 @@ export function buildStalwartBootScript() {
   var buildId = s.getAttribute("data-build") || "";
   w[${inlineJson(STALWART_MOUNT_GLOBAL)}] = mount;
   w[${inlineJson(STALWART_HOME_GLOBAL)}] = s.getAttribute("data-home") || "";
-  w.__BULWARK_LITE_OAUTH_CLIENT_ID__ = s.getAttribute("data-client-id") || "";
+  w.__XPLORESUITE_LITE_OAUTH_CLIENT_ID__ = s.getAttribute("data-client-id") || "";
   w.TURBOPACK_CHUNK_BASE_PATH = mount + "/_next/";
   (${installStalwartFetchShim.toString()})(w, mount, buildId, ${rewriteFlightForMount.toString()});
 })(window, document);
@@ -1611,7 +1611,7 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
   var HOME_GLOBAL = ${inlineJson(STALWART_HOME_GLOBAL)};
   var SECTION_MOUNTS = ${inlineJson(STALWART_SECTION_MOUNTS)};
   var HOME_SURFACES = ${inlineJson(STALWART_HOME_SURFACES)};
-  var CLIENT_ID_GLOBAL = "__BULWARK_LITE_OAUTH_CLIENT_ID__";
+  var CLIENT_ID_GLOBAL = "__XPLORESUITE_LITE_OAUTH_CLIENT_ID__";
   var BOOT_FILE = ${inlineJson(STALWART_BOOT_FILE)};
   var ENTRY_MARKER = ${inlineJson(STALWART_ENTRY_MARKER)};
   var resolveStalwartBoot = ${resolveStalwartBoot.toString()};
@@ -1643,7 +1643,7 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
 
   function fail(message) {
     function show() {
-      var box = document.getElementById("bulwark-lite-boot");
+      var box = document.getElementById("xploresuite-lite-boot");
       if (!box) return;
       var p = document.createElement("p");
       p.textContent = message;
@@ -1748,26 +1748,29 @@ ${STALWART_OAUTH_META_LITERAL} />
   html, body { margin: 0; min-height: 100vh; background: #fff; color: #111; font-family: system-ui, sans-serif; }
   html.dark, html.dark body { background: #0a0a0a; color: #ededed; }
   @media (prefers-color-scheme: dark) { html:not(.light), html:not(.light) body { background: #0a0a0a; color: #ededed; } }
-  #bulwark-lite-boot { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; text-align: center; }
-  #bulwark-lite-boot p { max-width: 36rem; opacity: .8; line-height: 1.5; }
+  #xploresuite-lite-boot { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; text-align: center; }
+  #xploresuite-lite-boot p { max-width: 36rem; opacity: .8; line-height: 1.5; }
 </style>
 ${scriptTag}
 </head>
 <body>
-<div id="bulwark-lite-boot" aria-busy="true"><noscript><p>${esc(appName)} needs JavaScript.</p></noscript></div>
+<div id="xploresuite-lite-boot" aria-busy="true"><noscript><p>${esc(appName)} needs JavaScript.</p></noscript></div>
 </body>
 </html>
 `;
 }
 
+/** The name of the bundle manifest at the root of an Application zip. */
+export const APP_MANIFEST_FILE = "xploresuite-app.json";
+
 /**
- * The bundle manifest Stalwart 1.0 requires at the root of an Application
- * zip (`stalwart-app.json`, checked before it unpacks anything): without it,
+ * The bundle manifest the mail server requires at the root of an Application
+ * zip (APP_MANIFEST_FILE, checked before it unpacks anything): without it,
  * it refuses the bundle with "Application bundle does not contain a manifest"
- * and serves nothing. 0.16 serves the file like any other.
+ * and serves nothing (server/crates/common/src/manager/application.rs).
  */
 export function buildStalwartAppManifest({ version }) {
-  return { id: "bulwark-webmail", version };
+  return { id: "xploresuite-web", version };
 }
 
 /** manifest.json with relative URLs: they resolve against the manifest's own (mounted) URL. */
@@ -2089,7 +2092,7 @@ webmail falls back to a password sign-in that lasts only as long as the tab:
 "Remember me" has no effect and single sign-on does not work.
 
 The OAuth client id is the Application's \`oauthClientId\` (Stalwart writes it
-into index.html) or \`bulwark-webmail\` when that field is empty. If your
+into index.html) or \`xploresuite-web\` when that field is empty. If your
 server requires registered OAuth clients, register that client id with the
 redirect URI \`https://<your stalwart host>/<prefix>/\` (for example
 \`https://mail.example.com/webmail/\`), once per prefix you mount.
@@ -2099,7 +2102,7 @@ the default name, the app registers one of its own and signs in with that:
 mail, contacts, calendars and files work, but the account's Stalwart
 settings (password, two-factor authentication, app passwords) do not, since
 1.0 only lets a first-party client manage those. For them, create an
-\`OAuthClient\` with client id \`bulwark-webmail\` (or the \`oauthClientId\`
+\`OAuthClient\` with client id \`xploresuite-web\` (or the \`oauthClientId\`
 you set), \`firstParty\` on, and the redirect URI above.
 
 ### Single sign-on (OpenID Connect)
@@ -2115,7 +2118,7 @@ Stalwart authenticates itself keep the password form.
 At the provider, register a **public** client (no secret, PKCE \`S256\`) with:
 
 - the client id you put into the Application's \`oauthClientId\` (or
-  \`bulwark-webmail\` if you leave that empty);
+  \`xploresuite-web\` if you leave that empty);
 - the redirect URI \`https://<your stalwart host>/<prefix>/oauth/callback\`
   (for example \`https://mail.example.com/webmail/oauth/callback\`). It names
   no language, so one URI per prefix covers every locale;

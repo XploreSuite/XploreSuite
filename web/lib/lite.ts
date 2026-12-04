@@ -47,8 +47,8 @@ export const LITE_BUILD_ID = process.env.NEXT_PUBLIC_LITE_BUILD_ID ?? '';
  * `oauthClientId` from `<meta name="oauth-client-id">`. Both only exist in
  * the root document, which the shell replaces.
  */
-export const LITE_MOUNT_GLOBAL = '__BULWARK_LITE_MOUNT__';
-export const LITE_OAUTH_CLIENT_ID_GLOBAL = '__BULWARK_LITE_OAUTH_CLIENT_ID__';
+export const LITE_MOUNT_GLOBAL = '__XPLORESUITE_LITE_MOUNT__';
+export const LITE_OAUTH_CLIENT_ID_GLOBAL = '__XPLORESUITE_LITE_OAUTH_CLIENT_ID__';
 
 /**
  * A Stalwart mount prefix: empty, or one path segment (Stalwart matches
@@ -79,7 +79,7 @@ export function getLiteMount(): string | null {
  * console under the console's own URLs. The entry document names the home
  * mount in this global; sign-in, mail and every other app live there.
  */
-export const LITE_HOME_MOUNT_GLOBAL = '__BULWARK_LITE_HOME__';
+export const LITE_HOME_MOUNT_GLOBAL = '__XPLORESUITE_LITE_HOME__';
 /** Mirrors STALWART_SECTION_MOUNTS in scripts/lite/lib.mjs. */
 export const LITE_SECTION_MOUNTS = ['admin', 'account'] as const;
 export type LiteSectionMount = (typeof LITE_SECTION_MOUNTS)[number];
@@ -149,4 +149,4 @@ export const LITE_POLICY_PATH = '/policy.json';
 export const LITE_THEMES_PATH = '/themes.json';
 
 /** sessionStorage key the 404 shim parks a deep link under (see not-found.tsx). */
-export const LITE_PENDING_PATH_KEY = 'bulwark-lite:pending-path';
+export const LITE_PENDING_PATH_KEY = 'xploresuite-lite:pending-path';

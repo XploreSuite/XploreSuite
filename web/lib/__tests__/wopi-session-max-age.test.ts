@@ -183,7 +183,7 @@ describe('an office editor token and the session that opened it', () => {
     await Promise.all([
       import('@/app/api/auth/session/route'),
       import('@/app/api/auth/token/route'),
-      import('@/app/api/account/stalwart/jmap/route'),
+      import('@/app/api/account/xploresuite/jmap/route'),
       import('@/app/api/wopi/launch/route'),
       import('@/app/api/wopi/files/[fileId]/route'),
       import('@/app/api/wopi/files/[fileId]/contents/route'),
@@ -273,8 +273,8 @@ describe('an office editor token and the session that opened it', () => {
     const editor = await editorToken(0, Date.now());
     at('16:00:01');
     expect((await checkFileInfo(editor)).status).toBe(200);
-    const { POST } = await import('@/app/api/account/stalwart/jmap/route');
-    const res = await POST(new NextRequest('https://webmail.example/api/account/stalwart/jmap', {
+    const { POST } = await import('@/app/api/account/xploresuite/jmap/route');
+    const res = await POST(new NextRequest('https://webmail.example/api/account/xploresuite/jmap', {
       method: 'POST',
       headers: { ...SAME_ORIGIN, 'content-type': 'application/json', 'X-JMAP-Cookie-Slot': '0' },
       body: JSON.stringify({ using: ['urn:ietf:params:jmap:core'], methodCalls: [] }),

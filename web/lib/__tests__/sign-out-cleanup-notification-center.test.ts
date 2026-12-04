@@ -79,10 +79,10 @@ describe('a full sign-out and the other keys a device wipe takes', () => {
   });
 
   it('keeps the local store\'s own keys for a sign-out the app decided on', () => {
-    localStorage.setItem('bulwark-offline-accounts', '["alice"]');
+    localStorage.setItem('xploresuite-offline-accounts', '["alice"]');
     localStorage.setItem('notification-center', JSON.stringify([{ id: '1', time: 1, level: 'info', title: 'x', body: '', read: false }]));
     purgeSignedOutData({ keepLocalStore: true });
-    expect(localStorage.getItem('bulwark-offline-accounts')).toBe('["alice"]');
+    expect(localStorage.getItem('xploresuite-offline-accounts')).toBe('["alice"]');
     expect(localStorage.getItem('notification-center')).toBeNull();
   });
 });

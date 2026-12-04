@@ -49,8 +49,8 @@ vi.mock('@/lib/oauth/token-exchange', () => ({
   getMetadata: async () => ({}),
   getRequiredConfig: () => ({ clientId: 'webmail' }),
   getTokenEndpoint: async () => 'https://id.example.org/token',
-  defaultClientOptions: async () => ({ fallbackClientId: 'bulwark-webmail' }),
-  DEFAULT_CLIENT_ID: 'bulwark-webmail',
+  defaultClientOptions: async () => ({ fallbackClientId: 'xploresuite-web' }),
+  DEFAULT_CLIENT_ID: 'xploresuite-web',
 }));
 
 vi.mock('@/lib/admin/server-device-policy', () => ({

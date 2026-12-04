@@ -4,7 +4,7 @@ import { FakeCaches } from '@/lib/__tests__/sw-harness';
 import { loginFingerprint } from '@/lib/pwa-notify/login-fingerprint';
 
 // A wipe of one login with another staying, and the service worker's store
-// (`bulwark-push-state-v1`): what was the wiped login's goes, also when it's no longer
+// (`xploresuite-push-state-v1`): what was the wiped login's goes, also when it's no longer
 // in the account store, and the staying login keeps its own. Account ids repeat across
 // servers, so the announced lists are kept per login (the user name a push carries), a
 // reply typed on a notification and the tabs' login lists by the login's fingerprint.
@@ -23,7 +23,7 @@ vi.mock('@/lib/store/client/purge', async () => {
 vi.setConfig({ testTimeout: 60_000 });
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const SERVER = 'https://mail.example.test';
 const ALICE = 'alice@mail.example.test';
 const BOB = 'bob@mail.example.test';

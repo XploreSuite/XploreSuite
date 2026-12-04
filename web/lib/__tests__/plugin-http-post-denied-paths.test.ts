@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe('plugin http.post denied paths', () => {
   it.each([
-    ['/api/account/stalwart/jmap', ['/api/account/stalwart/jmap']],
+    ['/api/account/xploresuite/jmap', ['/api/account/xploresuite/jmap']],
     ['/api/admin/config', ['/api/admin/']],
     ['/api/settings', ['/api/settings']],
     ['/api/wopi', ['/api/wopi']],

@@ -159,9 +159,9 @@ async function send(page: Page): Promise<void> {
 /** Whether anything of the local store is left, without opening it (opening would create it). */
 async function offlineDatabaseExists(page: Page): Promise<boolean> {
   return page.evaluate(async () => {
-    if ((await indexedDB.databases()).some((d) => d.name === 'bulwark-store' || d.name === 'bulwark-offline')) return true;
+    if ((await indexedDB.databases()).some((d) => d.name === 'xploresuite-store' || d.name === 'xploresuite-offline')) return true;
     const root = await navigator.storage.getDirectory();
-    return root.getDirectoryHandle('.bulwark-store').then(() => true, () => false);
+    return root.getDirectoryHandle('.xploresuite-store').then(() => true, () => false);
   });
 }
 
@@ -182,7 +182,7 @@ async function rawStoreFiles(page: Page, needles: string[]): Promise<{ bytes: nu
       return parts;
     };
     const root = await navigator.storage.getDirectory();
-    const files = await read(await root.getDirectoryHandle('.bulwark-store'));
+    const files = await read(await root.getDirectoryHandle('.xploresuite-store'));
     return {
       bytes: files.reduce((sum, file) => sum + file.length, 0),
       found: wanted.filter((needle) => files.some((file) => file.includes(needle))),
@@ -193,7 +193,7 @@ async function rawStoreFiles(page: Page, needles: string[]): Promise<{ bytes: nu
 /** The file of the account's store, from the key database. */
 async function storeFileName(page: Page): Promise<string> {
   return page.evaluate(() => new Promise<string>((resolve, reject) => {
-    const open = indexedDB.open('bulwark-store');
+    const open = indexedDB.open('xploresuite-store');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const all = open.result.transaction('accounts').objectStore('accounts').getAll();
@@ -209,9 +209,9 @@ async function storeFileName(page: Page): Promise<string> {
 async function offlineDatabase(page: Page): Promise<{ exists: boolean; accounts: number }> {
   return page.evaluate(async () => {
     const dbs = await indexedDB.databases();
-    if (!dbs.some((d) => d.name === 'bulwark-store')) return { exists: false, accounts: 0 };
+    if (!dbs.some((d) => d.name === 'xploresuite-store')) return { exists: false, accounts: 0 };
     return new Promise<{ exists: boolean; accounts: number }>((resolve) => {
-      const req = indexedDB.open('bulwark-store');
+      const req = indexedDB.open('xploresuite-store');
       req.onsuccess = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('accounts')) { db.close(); resolve({ exists: true, accounts: 0 }); return; }
@@ -224,7 +224,7 @@ async function offlineDatabase(page: Page): Promise<{ exists: boolean; accounts:
 }
 
 async function shellCaches(page: Page): Promise<string[]> {
-  return page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('bulwark-shell-')));
+  return page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('xploresuite-shell-')));
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -304,7 +304,7 @@ test('the files on the device hold no readable mail, and a store whose key went 
 
   // The browser clears the key database and leaves the files.
   await page.evaluate(() => new Promise<void>((resolve) => {
-    const request = indexedDB.deleteDatabase('bulwark-store');
+    const request = indexedDB.deleteDatabase('xploresuite-store');
     request.onsuccess = () => resolve();
     request.onerror = () => resolve();
     request.onblocked = () => resolve();
@@ -815,7 +815,7 @@ test('signing out asks first when unsent mail would be lost, then wipes the devi
   await expect(page.getByTestId('session-outbox-lost')).toHaveCount(0);
   await expect.poll(() => offlineDatabaseExists(page), { timeout: 20_000 }).toBe(false);
   await expect.poll(() => shellCaches(page), { timeout: 20_000 }).toEqual([]);
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-offline-accounts'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-offline-accounts'))).toBeNull();
   // It never went out.
   expect((await messages(ENT.bob, RUN)).filter((m) => m.subject === subject)).toHaveLength(0);
   await page.context().close();
@@ -880,7 +880,7 @@ test('with immediate deletion the idle sign-out wipes the device and the login p
   // The account's own data goes, its key with it, so nothing kept can be read.
   // Shared databases stay, as for any deletion after a forced sign-out.
   await expect.poll(async () => (await offlineDatabase(page)).accounts, { timeout: 20_000 }).toBe(0);
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-offline-accounts') ?? '[]')).not.toContain('ent-alice');
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-offline-accounts') ?? '[]')).not.toContain('ent-alice');
   await expect.poll(() => shellCaches(page), { timeout: 20_000 }).toEqual([]);
   await expect(page.getByTestId('login-refused-waiting')).toHaveCount(0);
   await page.context().close();
@@ -1092,7 +1092,7 @@ test('the storage page: usage, choices, clearing an account', async ({ browser }
   await expect(page.getByTestId('offline-status')).toContainText('updated', { timeout: 180_000 });
 
   const before = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open('bulwark-store'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open('xploresuite-store'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
     const all = await new Promise<Array<{ file: string }>>((resolve) => { const r = db.transaction('accounts').objectStore('accounts').getAll(); r.onsuccess = () => resolve(r.result); });
     db.close();
     return all.map((record) => record.file);
@@ -1105,7 +1105,7 @@ test('the storage page: usage, choices, clearing an account', async ({ browser }
   // A new key and file, and the mail comes back by itself, with the window kept.
   await expect(async () => {
     const after = await page.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open('bulwark-store'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+      const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open('xploresuite-store'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
       const all = await new Promise<Array<{ file: string }>>((resolve) => { const r = db.transaction('accounts').objectStore('accounts').getAll(); r.onsuccess = () => resolve(r.result); });
       db.close();
       return all.map((record) => record.file);
@@ -1149,11 +1149,11 @@ test('a store the browser deleted is noticed, says what was lost and syncs again
   await page.goto('/manifest.webmanifest');
   await expect.poll(() => page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
-    const raw = localStorage.getItem('bulwark-offline-health');
+    const raw = localStorage.getItem('xploresuite-offline-health');
     const health = JSON.parse(raw ?? '{}') as Record<string, { pending?: number }>;
     for (const entry of Object.values(health)) entry.pending = 2;
-    localStorage.setItem('bulwark-offline-health', JSON.stringify(health));
-    return root.removeEntry('.bulwark-store', { recursive: true }).then(() => 'gone', (error: Error) => error.name);
+    localStorage.setItem('xploresuite-offline-health', JSON.stringify(health));
+    return root.removeEntry('.xploresuite-store', { recursive: true }).then(() => 'gone', (error: Error) => error.name);
   }), { timeout: 30_000 }).toBe('gone');
 
   await page.goto('/settings/backup/offline');
@@ -1167,7 +1167,7 @@ test('a store the browser deleted is noticed, says what was lost and syncs again
   // The key gone and the file still there: nobody can read it, so it goes too.
   await page.goto('/manifest.webmanifest');
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const r = indexedDB.open('bulwark-store');
+    const r = indexedDB.open('xploresuite-store');
     r.onerror = () => reject(r.error);
     r.onsuccess = () => {
       const tx = r.result.transaction('accounts', 'readwrite');
@@ -1386,7 +1386,7 @@ test('a deploy makes the open tab offer a reload and serves no stale chunks', as
   await toMail(page);
   const loadedAt = Date.now();
   const before = (await (await page.context().request.get('/api/version')).json()).buildId as string;
-  expect(await shellCaches(page)).toEqual([`bulwark-shell-${before}`]);
+  expect(await shellCaches(page)).toEqual([`xploresuite-shell-${before}`]);
 
   execSync(redeploy!, { stdio: 'inherit', timeout: 600_000 });
   const after = (await (await page.context().request.get('/api/version')).json()).buildId as string;
@@ -1409,6 +1409,6 @@ test('a deploy makes the open tab offer a reload and serves no stale chunks', as
     expect((await page.context().request.get(url)).status(), url).toBe(200);
   }
   // The new build's worker runs, and the old build's files are gone with its last tab.
-  await expect.poll(() => shellCaches(page), { timeout: 60_000 }).toEqual([`bulwark-shell-${after}`]);
+  await expect.poll(() => shellCaches(page), { timeout: 60_000 }).toEqual([`xploresuite-shell-${after}`]);
   await page.context().close();
 });

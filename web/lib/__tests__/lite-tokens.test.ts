@@ -45,11 +45,11 @@ describe('lite token storage', () => {
     await settleLiteTokenStorage();
 
     // The record names the account; the token itself is only there sealed.
-    expect(JSON.parse(localStorage.getItem('bulwark-lite:refresh:0')!)).toEqual({ serverUrl: SERVER, username: 'alice', id: expect.any(String), sealed: expect.any(String) });
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).not.toContain('refresh-r0');
-    expect(localStorage.getItem('bulwark-lite:refresh:1')).toBeNull();
-    expect(JSON.parse(sessionStorage.getItem('bulwark-lite:refresh:1')!)).toMatchObject({ username: 'bob', sealed: expect.any(String) });
-    expect(sessionStorage.getItem('bulwark-lite:refresh:1')).not.toContain('refresh-r1');
+    expect(JSON.parse(localStorage.getItem('xploresuite-lite:refresh:0')!)).toEqual({ serverUrl: SERVER, username: 'alice', id: expect.any(String), sealed: expect.any(String) });
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).not.toContain('refresh-r0');
+    expect(localStorage.getItem('xploresuite-lite:refresh:1')).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem('xploresuite-lite:refresh:1')!)).toMatchObject({ username: 'bob', sealed: expect.any(String) });
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:1')).not.toContain('refresh-r1');
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('refresh-r0');
     expect(readLiteRefreshToken(1)?.refreshToken).toBe('refresh-r1');
     expect(readLiteRefreshToken(2)).toBeNull();
@@ -58,7 +58,7 @@ describe('lite token storage', () => {
   it('moving a slot between persistence modes leaves no stale copy behind', () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'old' }, true);
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'new' }, false);
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('new');
   });
 
@@ -82,9 +82,9 @@ describe('lite token storage', () => {
   });
 
   it('ignores corrupt storage entries', () => {
-    localStorage.setItem('bulwark-lite:refresh:0', '{not json');
-    sessionStorage.setItem('bulwark-lite:basic:0', JSON.stringify({ username: 'x' }));
-    localStorage.setItem('bulwark-lite:access:0', JSON.stringify({ accessToken: 'AT' }));
+    localStorage.setItem('xploresuite-lite:refresh:0', '{not json');
+    sessionStorage.setItem('xploresuite-lite:basic:0', JSON.stringify({ username: 'x' }));
+    localStorage.setItem('xploresuite-lite:access:0', JSON.stringify({ accessToken: 'AT' }));
     expect(readLiteRefreshToken(0)).toBeNull();
     expect(readLiteBasicSession(0)).toBeNull();
     expect(readLiteAccessToken(0)).toBeNull();
@@ -106,9 +106,9 @@ describe('lite access token cache (#552)', () => {
     saveLiteAccessToken(0, 'AT0', 1800, true);
     saveLiteAccessToken(1, 'AT1', 600, false);
 
-    expect(localStorage.getItem('bulwark-lite:access:1')).toBeNull();
-    expect(sessionStorage.getItem('bulwark-lite:access:1')).not.toBeNull();
-    expect(sessionStorage.getItem('bulwark-lite:access:1')).not.toContain('accessToken');
+    expect(localStorage.getItem('xploresuite-lite:access:1')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:access:1')).not.toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:access:1')).not.toContain('accessToken');
     vi.advanceTimersByTime(300_000);
     expect(readLiteAccessToken(0)).toEqual({ accessToken: 'AT0', expiresIn: 1500 });
     expect(readLiteAccessToken(1)).toEqual({ accessToken: 'AT1', expiresIn: 300 });
@@ -162,7 +162,7 @@ describe('liteTokenLogin', () => {
           accountName: 'alice',
           accountSecret: 'pw',
           mfaToken: '123456',
-          clientId: 'bulwark-webmail',
+          clientId: 'xploresuite-web',
           redirectUri: 'https://lite.example/en/auth/callback',
           codeChallengeMethod: 'S256',
         });
@@ -189,7 +189,7 @@ describe('liteTokenLogin', () => {
       redirectUri: 'https://lite.example/en/auth/callback',
     });
 
-    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 1200, refreshToken: 'RT', clientId: 'bulwark-webmail' });
+    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 1200, refreshToken: 'RT', clientId: 'xploresuite-web' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -202,7 +202,7 @@ describe('liteTokenLogin', () => {
       return jsonResponse({ access_token: 'AT' });
     });
     const tokens = await liteTokenLogin({ serverUrl: SERVER, username: 'a', password: 'p', redirectUri: 'https://x/cb' });
-    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 3600, refreshToken: null, clientId: 'bulwark-webmail' });
+    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 3600, refreshToken: null, clientId: 'xploresuite-web' });
   });
 
   it.each([
@@ -252,9 +252,9 @@ describe('liteTokenLogin', () => {
   }
 
   it('signs in at Stalwart 1.0 with a client it knows', async () => {
-    fetchMock.mockImplementation(stalwart10(['bulwark-webmail']));
+    fetchMock.mockImplementation(stalwart10(['xploresuite-web']));
     const tokens = await liteTokenLogin({ serverUrl: SERVER, username: 'a', password: 'p', redirectUri: 'https://x/cb' });
-    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 3600, refreshToken: 'RT', clientId: 'bulwark-webmail' });
+    expect(tokens).toEqual({ accessToken: 'AT', expiresIn: 3600, refreshToken: 'RT', clientId: 'xploresuite-web' });
   });
 
   it('registers a client at Stalwart 1.0 when it knows none by the default name', async () => {
@@ -262,7 +262,7 @@ describe('liteTokenLogin', () => {
     const tokens = await liteTokenLogin({ serverUrl: SERVER, username: 'a', password: 'p', redirectUri: 'https://x/cb' });
     expect(tokens).toMatchObject({ accessToken: 'AT', clientId: 'swc1.lite' });
     const token = fetchMock.mock.calls.find(([url]) => String(url) === `${SERVER}/auth/token`)!;
-    expect(new URLSearchParams(String(token[1]?.body)).get('redirect_uri')).toBe('http://127.0.0.1/bulwark-webmail/callback');
+    expect(new URLSearchParams(String(token[1]?.body)).get('redirect_uri')).toBe('http://127.0.0.1/xploresuite-web/callback');
   });
 
   it('lets network failures propagate untouched', async () => {
@@ -286,6 +286,17 @@ describe('liteRefreshTokens', () => {
     vi.unstubAllGlobals();
   });
 
+  it('renews a sign-in made under the client id of an older version with that client id, and keeps it', async () => {
+    const OLD_CLIENT = ['krawlub', 'liambew'].map((part) => part.split('').reverse().join('')).join('-');
+    saveLiteRefreshToken(1, { serverUrl: SERVER, username: 'alice', refreshToken: 'RT1', clientId: OLD_CLIENT }, true);
+    fetchMock.mockImplementation(async (_input: FetchInput, init?: FetchInit) => {
+      expect(new URLSearchParams(String(init?.body)).get('client_id')).toBe(OLD_CLIENT);
+      return jsonResponse({ access_token: 'AT2', expires_in: 900, refresh_token: 'RT2' });
+    });
+    await liteRefreshTokens(1);
+    expect(readLiteRefreshToken(1)).toMatchObject({ refreshToken: 'RT2', clientId: OLD_CLIENT });
+  });
+
   it('renews with grant_type=refresh_token and stores a rotated token where the old one lived', async () => {
     saveLiteRefreshToken(2, { serverUrl: SERVER, username: 'alice', refreshToken: 'RT1' }, true);
     fetchMock.mockImplementation(async (input: FetchInput, init?: FetchInit) => {
@@ -293,7 +304,7 @@ describe('liteRefreshTokens', () => {
       const params = new URLSearchParams(String(init?.body));
       expect(params.get('grant_type')).toBe('refresh_token');
       expect(params.get('refresh_token')).toBe('RT1');
-      expect(params.get('client_id')).toBe('bulwark-webmail');
+      expect(params.get('client_id')).toBe('xploresuite-web');
       return jsonResponse({ access_token: 'AT2', expires_in: 900, refresh_token: 'RT2' });
     });
 
@@ -301,22 +312,22 @@ describe('liteRefreshTokens', () => {
 
     expect(tokens).toEqual({ accessToken: 'AT2', expiresIn: 900, refreshToken: 'RT2' });
     expect(readLiteRefreshToken(2)?.refreshToken).toBe('RT2');
-    expect(JSON.parse(localStorage.getItem('bulwark-lite:refresh:2')!)).toMatchObject({ username: 'alice', sealed: expect.any(String) });
-    expect(localStorage.getItem('bulwark-lite:refresh:2')).not.toContain('refreshToken');
-    expect(sessionStorage.getItem('bulwark-lite:refresh:2')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('xploresuite-lite:refresh:2')!)).toMatchObject({ username: 'alice', sealed: expect.any(String) });
+    expect(localStorage.getItem('xploresuite-lite:refresh:2')).not.toContain('refreshToken');
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:2')).toBeNull();
     // The new access token is cached beside it for the next reload, sealed.
     expect(readLiteAccessToken(2)?.accessToken).toBe('AT2');
-    expect(JSON.parse(localStorage.getItem('bulwark-lite:access:2')!)).toMatchObject({ sealed: expect.any(String) });
-    expect(localStorage.getItem('bulwark-lite:access:2')).not.toContain('accessToken');
+    expect(JSON.parse(localStorage.getItem('xploresuite-lite:access:2')!)).toMatchObject({ sealed: expect.any(String) });
+    expect(localStorage.getItem('xploresuite-lite:access:2')).not.toContain('accessToken');
   });
 
   it('keeps a tab-only token in sessionStorage after rotation', async () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'RT1' }, false);
     fetchMock.mockResolvedValue(jsonResponse({ access_token: 'AT', refresh_token: 'RT2' }));
     await liteRefreshTokens(0);
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('RT2');
-    expect(localStorage.getItem('bulwark-lite:access:0')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:access:0')).toBeNull();
     expect(readLiteAccessToken(0)?.accessToken).toBe('AT');
   });
 

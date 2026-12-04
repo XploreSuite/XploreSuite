@@ -3,7 +3,7 @@
  * Kept on this device only; the Move lists show the few that still exist.
  */
 
-const KEY = "bulwark.moveRecent.v1";
+const KEY = "xploresuite.moveRecent.v1";
 const KEPT = 8;
 
 type Store = Record<string, string[]>;

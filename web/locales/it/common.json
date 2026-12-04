@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server n. {index}: l’ID «{id}» è ripetuto",
       "row_url_required": "Server n. {index}: l’URL è obbligatorio",
       "row_url_scheme": "Server n. {index}: l’URL deve iniziare con http:// o https://",
-      "stalwart": "Attiva le funzioni specifiche di XploreSuite",
-      "stalwart_hint": "Aggiunge la pagina Sicurezza (password, autenticazione a due fattori e password per le app) e il recupero degli elementi eliminati. Si può attivare senza rischi anche su altri server."
+      "xploresuite_features": "Attiva le funzioni specifiche di XploreSuite",
+      "xploresuite_features_hint": "Aggiunge la pagina Sicurezza (password, autenticazione a due fattori e password per le app) e il recupero degli elementi eliminati. Si può attivare senza rischi anche su altri server."
     },
     "auth": {
       "title": "Autenticazione",
@@ -4037,7 +4037,7 @@
       "additional": "Server aggiuntivi",
       "additional_count": "{count} configurati",
       "additional_auto_pick": "{count} configurati · scelti per dominio",
-      "stalwart": "Funzioni di XploreSuite",
+      "xploresuite_features": "Funzioni di XploreSuite",
       "auth": "Autenticazione",
       "method": "Metodo",
       "oauth_only": "Solo OAuth",

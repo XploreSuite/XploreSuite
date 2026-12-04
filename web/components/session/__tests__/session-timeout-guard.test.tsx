@@ -120,7 +120,7 @@ describe('session timeout guard', () => {
 
   it('starts the idle time again on activity in another tab', async () => {
     await signIn(policyWith({ idleMinutes: 1, maxHours: 0, warnSeconds: 30 }));
-    const otherTab = new FakeBroadcastChannel('bulwark-session-activity');
+    const otherTab = new FakeBroadcastChannel('xploresuite-session-activity');
 
     await advance(40 * SECOND);
     expect(screen.getByText('idle_title')).toBeTruthy();
@@ -133,7 +133,7 @@ describe('session timeout guard', () => {
 
   it('tells the other tabs about activity here', async () => {
     await signIn(policyWith({ idleMinutes: 1, maxHours: 0, warnSeconds: 30 }));
-    const otherTab = new FakeBroadcastChannel('bulwark-session-activity');
+    const otherTab = new FakeBroadcastChannel('xploresuite-session-activity');
     const heard = vi.fn();
     otherTab.onmessage = (event) => heard((event.data as { at: number }).at);
 
@@ -145,7 +145,7 @@ describe('session timeout guard', () => {
 
   it('counts input a plugin frame reports like input here, and tells the other tabs', async () => {
     await signIn(policyWith({ idleMinutes: 1, maxHours: 0, warnSeconds: 30 }));
-    const otherTab = new FakeBroadcastChannel('bulwark-session-activity');
+    const otherTab = new FakeBroadcastChannel('xploresuite-session-activity');
     const heard = vi.fn();
     otherTab.onmessage = (event) => heard((event.data as { at: number }).at);
 

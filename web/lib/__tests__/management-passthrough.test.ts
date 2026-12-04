@@ -23,7 +23,7 @@ describe('management passthrough namespace isolation', () => {
     'sends exactly one namespace for the captured account: %s', async (capability) => {
       await stalwartJmap(calls, { slot: 2, management: { accountId: 'own', capability } });
       const [url, init] = fetchMock.mock.calls[0];
-      expect(url).toBe('/api/account/stalwart/jmap');
+      expect(url).toBe('/api/account/xploresuite/jmap');
       expect(new Headers(init?.headers).get('X-JMAP-Cookie-Slot')).toBe('2');
       expect(JSON.parse(String(init?.body))).toEqual({
         using: ['urn:ietf:params:jmap:core', capability], methodCalls: calls,

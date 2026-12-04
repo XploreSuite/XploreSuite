@@ -85,7 +85,15 @@ export interface FilterAction {
   keepCopy?: boolean;
 }
 
-export type FilterOrigin = 'bulwark' | 'external' | 'opaque';
+export type FilterOrigin = 'xploresuite' | 'external' | 'opaque';
+
+/**
+ * A rule this app wrote (no origin, 'xploresuite', or the value older versions
+ * gave their own rules): anything that is neither external nor opaque.
+ */
+export function isOwnRule(rule: { origin?: string }): boolean {
+  return rule.origin !== 'external' && rule.origin !== 'opaque';
+}
 
 export interface FilterRule {
   id: string;

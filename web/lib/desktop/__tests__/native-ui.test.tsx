@@ -164,7 +164,7 @@ describe('window settings', () => {
   });
 
   it('a damaged value is the default', () => {
-    localStorage.setItem('bulwark-desktop-window-prefs', '{nope');
+    localStorage.setItem('xploresuite-desktop-window-prefs', '{nope');
     expect(readDesktopPrefs().restoreWindows).toBe(true);
   });
 });

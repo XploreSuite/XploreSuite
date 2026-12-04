@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "サーバー {index}: ID「{id}」が重複しています",
       "row_url_required": "サーバー {index}: URL は必須です",
       "row_url_scheme": "サーバー {index}: URL は http:// または https:// で始める必要があります",
-      "stalwart": "XploreSuite 固有の機能を有効にする",
-      "stalwart_hint": "セキュリティページ（パスワード、2 段階認証、アプリパスワード）と削除したアイテムの復元を追加します。ほかのサーバーで有効にしても問題ありません。"
+      "xploresuite_features": "XploreSuite 固有の機能を有効にする",
+      "xploresuite_features_hint": "セキュリティページ（パスワード、2 段階認証、アプリパスワード）と削除したアイテムの復元を追加します。ほかのサーバーで有効にしても問題ありません。"
     },
     "auth": {
       "title": "認証",
@@ -4037,7 +4037,7 @@
       "additional": "追加のサーバー",
       "additional_count": "{count} 件設定済み",
       "additional_auto_pick": "{count} 件設定済み · ドメインで選択",
-      "stalwart": "XploreSuite の機能",
+      "xploresuite_features": "XploreSuite の機能",
       "auth": "認証",
       "method": "方式",
       "oauth_only": "OAuth のみ",

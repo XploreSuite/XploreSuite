@@ -162,8 +162,8 @@ export function wordEnd(text: string, index: number): number {
   return index + (match ? match[0].length : 0);
 }
 
-export const SENTENCE_HIGHLIGHT = 'bulwark-read-aloud-sentence';
-export const WORD_HIGHLIGHT = 'bulwark-read-aloud-word';
+export const SENTENCE_HIGHLIGHT = 'xploresuite-read-aloud-sentence';
+export const WORD_HIGHLIGHT = 'xploresuite-read-aloud-word';
 const HIGHLIGHT_STYLE = `::highlight(${SENTENCE_HIGHLIGHT}){background-color:rgba(255,213,0,.35);color:inherit}::highlight(${WORD_HIGHLIGHT}){background-color:#ffd500;color:#000}`;
 
 interface HighlightWindow {
@@ -180,9 +180,9 @@ export function setSpeechHighlight(doc: Document, name: string, range: Range | n
   const win = doc.defaultView as unknown as HighlightWindow | null;
   const registry = win?.CSS?.highlights;
   if (!registry || !win?.Highlight) return;
-  if (!doc.head.querySelector('style[data-bulwark-read-aloud]')) {
+  if (!doc.head.querySelector('style[data-xploresuite-read-aloud]')) {
     const style = doc.createElement('style');
-    style.setAttribute('data-bulwark-read-aloud', '');
+    style.setAttribute('data-xploresuite-read-aloud', '');
     style.textContent = HIGHLIGHT_STYLE;
     doc.head.appendChild(style);
   }

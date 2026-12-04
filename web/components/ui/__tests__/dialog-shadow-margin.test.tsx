@@ -43,10 +43,10 @@ describe('room for the shadow', () => {
     desktop();
     render(<Dialog isOpen onClose={vi.fn()} title="Delete this message forever?" />);
     const doc = opened[0].document;
-    const margin = parseFloat(doc.body.style.getPropertyValue('--bulwark-dialog-margin'));
+    const margin = parseFloat(doc.body.style.getPropertyValue('--xploresuite-dialog-margin'));
     expect(margin).toBeGreaterThanOrEqual(40);
     const room = doc.querySelector('[data-dialog-margin]')!;
-    expect(room.className).toContain('p-[var(--bulwark-dialog-margin');
+    expect(room.className).toContain('p-[var(--xploresuite-dialog-margin');
     expect(room.contains(doc.querySelector('[role="dialog"]'))).toBe(true);
   });
 

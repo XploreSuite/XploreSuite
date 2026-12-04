@@ -1,5 +1,6 @@
 import type { Email, Mailbox } from '@/lib/jmap/types';
 import type { FilterAction, FilterCondition, FilterRule } from '@/lib/jmap/sieve-types';
+import { isOwnRule } from '@/lib/jmap/sieve-types';
 import { hasPeriod } from '@/lib/sieve/period';
 
 /**
@@ -290,7 +291,7 @@ export function buildPrefillRule(
 }
 
 export function isBulwarkRule(rule: FilterRule): boolean {
-  return !rule.origin || rule.origin === 'bulwark';
+  return isOwnRule(rule);
 }
 
 /**

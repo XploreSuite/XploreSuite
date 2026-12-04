@@ -63,11 +63,11 @@ describe('useSidebarApps CSP cookie', () => {
     // Cookie was empty when the document loaded, so the iframe would be blocked.
     expect(reload).toHaveBeenCalledTimes(1);
     expect(result.current.inlineApp).toBeNull();
-    expect(sessionStorage.getItem('bulwark:pending-inline-app')).toContain('app-1');
+    expect(sessionStorage.getItem('xploresuite:pending-inline-app')).toContain('app-1');
   });
 
   it('with the app lock on, opens beside the app instead: a reload would ask for the PIN', () => {
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: false }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: false }));
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     try {
       useSettingsStore.setState({ sidebarApps: [app()] });
@@ -77,7 +77,7 @@ describe('useSidebarApps CSP cookie', () => {
       expect(open).toHaveBeenCalledWith('https://board.example.com/x', '_blank', 'noopener,noreferrer');
     } finally {
       open.mockRestore();
-      localStorage.removeItem('bulwark-app-lock');
+      localStorage.removeItem('xploresuite-app-lock');
     }
   });
 
@@ -94,7 +94,7 @@ describe('useSidebarApps CSP cookie', () => {
 
     expect(result.current.inlineApp?.id).toBe('app-1');
     expect(reload).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem('bulwark:pending-inline-app')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite:pending-inline-app')).toBeNull();
   });
 
   it('opens without a reload when the origin is already in the CSP', () => {

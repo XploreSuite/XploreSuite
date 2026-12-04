@@ -275,7 +275,7 @@ describe('before the flush, with the server back', () => {
   it('uploads files attached offline before the save goes to the server', async () => {
     online = false;
     const { blobId } = await client.uploadBlob(new File(['hello'], 'note.txt', { type: 'text/plain' }));
-    expect(blobId).toMatch(/^bulwark-local-/);
+    expect(blobId).toMatch(/^xploresuite-local-/);
     const id = await saveDraft('With a file', undefined, [{ blobId, name: 'note.txt', type: 'text/plain', size: 5 }]);
     online = true;
     await saveDraft('With a file, later', id, [{ blobId, name: 'note.txt', type: 'text/plain', size: 5 }]);

@@ -10,6 +10,7 @@
  * over, and the answer got lost) leaves a ghost behind when it's replaced.
  */
 
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { isStandInId, newStandInId } from '@/lib/jmap/stand-in-ids';
 import type { MethodContext, RecordOverlay, StoreContext } from '../area';
 import { listObjects } from '../engine/core-schema';
@@ -112,7 +113,7 @@ function writeLocalRow(db: StorageAdapter, jmap: string, id: string, create: Dra
   const { list, body } = localEmailFrom(db, jmap, id, create, messageId, now);
   const rowid = upsertEmail(db, jmap, list, currentGen(db, jmap));
   storeBody(db, rowid, JSON.stringify(list), body);
-  db.run("DELETE FROM email_part WHERE email_rowid = ? AND (raw = 1 OR blob_id LIKE 'bulwark-local-%')", [rowid]);
+  db.run("DELETE FROM email_part WHERE email_rowid = ? AND (raw = 1 OR blob_id LIKE 'xploresuite-local-%' OR blob_id LIKE ?)", [rowid, `${LEGACY_PREFIX}-local-%`]);
   return { size: Number(list.size) };
 }
 

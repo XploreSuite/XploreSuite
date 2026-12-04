@@ -97,7 +97,7 @@ const VAULT_LOOK_MS = 1_500;
 export const STAY_RETRY_MS = 30_000;
 /** How long a forgotten PIN waits for the sign-out, on top of the cookies' own wait. Nothing depends on it by then. */
 const FORGET_LOGOUT_MS = 5_000;
-const DRAFTS_SAVED_KEY = 'bulwark-app-lock-drafts-saved';
+const DRAFTS_SAVED_KEY = 'xploresuite-app-lock-drafts-saved';
 
 let booted = false;
 let phase: AppLockPhase = 'open';
@@ -502,7 +502,7 @@ async function outboxAtRest(): Promise<void> {
   const until = Date.now() + LOCK_FLUSH_MS;
   while (Date.now() < until) {
     const { held } = await navigator.locks.query();
-    if (!(held ?? []).some((lock) => lock.name?.startsWith('bulwark-offline-flush:'))) return;
+    if (!(held ?? []).some((lock) => lock.name?.startsWith('xploresuite-offline-flush:'))) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 }

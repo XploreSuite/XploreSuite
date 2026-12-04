@@ -14,8 +14,8 @@ function sameOrigin(body: string, type = 'text/html') {
 }
 
 async function shellOn(caches: FakeCaches, on: boolean) {
-  const cache = await caches.open('bulwark-sw-state-v1');
-  await cache.put('/__bulwark/offline-shell', new Response(JSON.stringify({ on })));
+  const cache = await caches.open('xploresuite-sw-state-v1');
+  await cache.put('/__xploresuite/offline-shell', new Response(JSON.stringify({ on })));
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -75,7 +75,7 @@ describe('service worker with offline mode off', () => {
     await settle();
     expect(await worker.request({ url: `${ORIGIN}/mail`, mode: 'navigate' })).toBeNull();
     expect(await worker.request({ url: `${ORIGIN}/_next/static/chunks/app.js` })).toBeNull();
-    expect((await caches.keys()).filter((k) => k.startsWith('bulwark-shell-'))).toEqual([]);
+    expect((await caches.keys()).filter((k) => k.startsWith('xploresuite-shell-'))).toEqual([]);
   });
 
   it('also when nothing was ever stored', async () => {
@@ -101,7 +101,7 @@ describe('service worker with offline mode on', () => {
     const first = await worker.request({ url: `${ORIGIN}/mail`, mode: 'navigate' });
     expect(await first!.text()).toBe('<html>mail page</html>');
     await settle();
-    expect(await caches.has('bulwark-shell-a')).toBe(true);
+    expect(await caches.has('xploresuite-shell-a')).toBe(true);
 
     online = false;
     const offline = await worker.request({ url: `${ORIGIN}/mail`, mode: 'navigate' });
@@ -153,7 +153,7 @@ describe('service worker with offline mode on', () => {
   it('serves a chunk of an older build from that build\'s cache, and keeps new ones per build', async () => {
     const caches = new FakeCaches();
     await shellOn(caches, true);
-    const old = await caches.open('bulwark-shell-a');
+    const old = await caches.open('xploresuite-shell-a');
     await old.put(`${ORIGIN}/_next/static/chunks/old.js`, sameOrigin('old chunk', 'text/javascript'));
     const fetchMock = vi.fn(async () => sameOrigin('new chunk', 'text/javascript'));
     const worker = loadWorker({ buildId: 'b', caches, clients: [], fetch: fetchMock });
@@ -164,7 +164,7 @@ describe('service worker with offline mode on', () => {
 
     await worker.request({ url: `${ORIGIN}/_next/static/chunks/new.js` });
     await settle();
-    const own = await caches.open('bulwark-shell-b');
+    const own = await caches.open('xploresuite-shell-b');
     expect(await own.match(`${ORIGIN}/_next/static/chunks/new.js`)).toBeDefined();
     expect(await old.match(`${ORIGIN}/_next/static/chunks/new.js`)).toBeUndefined();
   });
@@ -199,7 +199,7 @@ describe('service worker with offline mode on', () => {
     const fetchMock = vi.fn(async (url: unknown) => sameOrigin(`file ${String(url)}`, 'text/javascript'));
     const worker = loadWorker({ buildId: 'a', caches, clients: [], fetch: fetchMock });
     await worker.dispatch('message', { data: { type: 'offline-shell', on: true, urls: ['/_next/static/chunks/a.js', '/mail', 'https://evil.example/x.js'] } });
-    const shell = await caches.open('bulwark-shell-a');
+    const shell = await caches.open('xploresuite-shell-a');
     await vi.waitFor(async () => {
       expect(await shell.match(`${ORIGIN}/_next/static/chunks/a.js`)).toBeDefined();
       expect(await shell.match(`${ORIGIN}/mail`)).toBeDefined();
@@ -207,7 +207,7 @@ describe('service worker with offline mode on', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     await worker.dispatch('message', { data: { type: 'offline-shell', on: false } });
-    expect((await caches.keys()).filter((k) => k.startsWith('bulwark-shell-'))).toEqual([]);
+    expect((await caches.keys()).filter((k) => k.startsWith('xploresuite-shell-'))).toEqual([]);
     expect(await worker.request({ url: `${ORIGIN}/mail`, mode: 'navigate' })).toBeNull();
   });
 
@@ -227,7 +227,7 @@ describe('service worker with offline mode on', () => {
     });
     const worker = loadWorker({ buildId: 'a', caches, clients: [], fetch: fetchMock as never });
     await worker.dispatch('message', { data: { type: 'offline-shell', on: true, urls: ['/', '/mail'], buildId: 'a' } });
-    const shell = await caches.open('bulwark-shell-a');
+    const shell = await caches.open('xploresuite-shell-a');
     await vi.waitFor(async () => expect(await shell.match(`${ORIGIN}/en/mail`)).toBeDefined());
 
     online = false;
@@ -290,7 +290,7 @@ describe('service worker with offline mode on', () => {
     await worker.dispatch('message', { data: { type: 'offline-shell', on: true, urls: ['/mail'], buildId: 'a' } });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await settle();
-    const shell = await caches.open('bulwark-shell-a');
+    const shell = await caches.open('xploresuite-shell-a');
     expect(await shell.keys()).toEqual([]);
   });
 
@@ -306,7 +306,7 @@ describe('service worker with offline mode on', () => {
     await settle();
     const urls = ['/store-worker.js?v=a', '/sqlite3mc/1.2/sqlite3.mjs', '/sqlite3mc/1.2/sqlite3.wasm'];
     await worker.dispatch('message', { data: { type: 'offline-shell', on: true, urls, buildId: 'a' } });
-    const shell = await caches.open('bulwark-shell-a');
+    const shell = await caches.open('xploresuite-shell-a');
     await vi.waitFor(async () => {
       for (const url of urls) expect(await shell.match(`${ORIGIN}${url}`)).toBeDefined();
     });
@@ -324,8 +324,8 @@ describe('service worker with offline mode on', () => {
     const fetchMock = vi.fn(async () => sameOrigin('x', 'text/javascript'));
     const worker = loadWorker({ buildId: 'old', caches, clients: [], fetch: fetchMock });
     await worker.dispatch('message', { data: { type: 'offline-shell', on: true, urls: ['/_next/static/chunks/n.js'], buildId: 'new' } });
-    await vi.waitFor(async () => expect(await caches.has('bulwark-shell-new')).toBe(true));
-    expect(await caches.has('bulwark-shell-old')).toBe(false);
+    await vi.waitFor(async () => expect(await caches.has('xploresuite-shell-new')).toBe(true));
+    expect(await caches.has('xploresuite-shell-old')).toBe(false);
   });
 
   it('doesn’t hold the message open while it fetches the shell, so a new build’s worker can take over', async () => {
@@ -338,8 +338,8 @@ describe('service worker with offline mode on', () => {
     expect(settled).toBe(true);
     await done;
     // The switch was kept all the same.
-    const state = await caches.open('bulwark-sw-state-v1');
-    expect(await (await state.match('/__bulwark/offline-shell'))?.json()).toEqual({ on: true });
+    const state = await caches.open('xploresuite-sw-state-v1');
+    expect(await (await state.match('/__xploresuite/offline-shell'))?.json()).toEqual({ on: true });
   });
 
   it('tells the tab once the shell is kept, so turning offline mode on can wait for it', async () => {
@@ -355,6 +355,6 @@ describe('service worker with offline mode on', () => {
     release();
     await new Promise((r) => setTimeout(r, 20));
     expect(replies).toEqual([{ type: 'offline-shell-kept' }]);
-    expect(await (await caches.open('bulwark-shell-a')).match(`${ORIGIN}/_next/static/chunks/a.js`)).toBeTruthy();
+    expect(await (await caches.open('xploresuite-shell-a')).match(`${ORIGIN}/_next/static/chunks/a.js`)).toBeTruthy();
   });
 });

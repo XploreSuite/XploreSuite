@@ -55,7 +55,7 @@ export class ScrubbingSpanProcessor implements SpanProcessor {
 
 export function createProvider(exporter: SpanExporter, batch = true): TracerProvider {
   const resource = resourceFromAttributes({
-    'service.name': process.env.OTEL_SERVICE_NAME?.trim() || 'bulwark-webmail',
+    'service.name': process.env.OTEL_SERVICE_NAME?.trim() || 'xploresuite-web',
     'service.version': process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0',
   }).merge(detectResources({ detectors: [envDetector] }));
   const inner: SpanProcessor = batch ? new BatchSpanProcessor({ exporter }) : new SimpleSpanProcessor({ exporter });

@@ -104,7 +104,7 @@ const basic = `Basic ${Buffer.from('alice@example.org:secret').toString('base64'
 describe('sign-in routes while the shared store is down', () => {
   it.each([
     ['/api/auth/session', '@/app/api/auth/session/route', { serverUrl: SERVER, username: 'alice@example.org', password: 'secret' }],
-    ['/api/auth/stalwart-context', '@/app/api/auth/stalwart-context/route', { serverUrl: SERVER, username: 'alice@example.org', authHeader: basic }],
+    ['/api/auth/xploresuite-context', '@/app/api/auth/xploresuite-context/route', { serverUrl: SERVER, username: 'alice@example.org', authHeader: basic }],
     ['/api/auth/totp-token-exchange', '@/app/api/auth/totp-token-exchange/route', { serverUrl: SERVER, username: 'alice@example.org', password: 'secret' }],
   ])('%s refuses with 503 and sends nothing upstream', async (_name, route, body) => {
     const res = await post(route, body);

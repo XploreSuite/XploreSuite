@@ -46,7 +46,7 @@ export interface ShownNotification {
 }
 
 /** The Web Lock the tab with the app lock's key holds (lib/app-lock/state.ts APP_LOCK_HOLDER). */
-const APP_LOCK_HOLDER = 'bulwark-app-lock-holder';
+const APP_LOCK_HOLDER = 'xploresuite-app-lock-holder';
 
 export function loadWorker(opts: {
   buildId: string;

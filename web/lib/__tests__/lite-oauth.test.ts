@@ -56,7 +56,7 @@ function stubFetch(routes: Record<string, () => Response | Promise<Response>>) {
 
 describe('Lite on Stalwart: OAuth discovery', () => {
   beforeEach(() => {
-    delete w.__BULWARK_LITE_MOUNT__;
+    delete w.__XPLORESUITE_LITE_MOUNT__;
     sessionStorage.clear();
   });
 
@@ -64,13 +64,13 @@ describe('Lite on Stalwart: OAuth discovery', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.resetModules();
-    delete w.__BULWARK_LITE_MOUNT__;
+    delete w.__XPLORESUITE_LITE_MOUNT__;
   });
 
   it('registers one locale-free redirect URI below the mount', async () => {
     const { oauth } = await loadModules();
     expect(oauth.getLiteOAuthRedirectUri()).toBe(`${window.location.origin}/oauth/callback`);
-    w.__BULWARK_LITE_MOUNT__ = '/webmail';
+    w.__XPLORESUITE_LITE_MOUNT__ = '/webmail';
     expect(oauth.getLiteOAuthRedirectUri()).toBe(`${window.location.origin}/webmail/oauth/callback`);
   });
 
@@ -282,8 +282,8 @@ describe('Lite on Stalwart: pending OAuth flow and code exchange', () => {
     tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: '', refreshToken: 'RT', clientId: 'app' }, false);
     tokens.nameLiteRefreshToken(0, 'bob@corp.example');
     expect(tokens.readLiteRefreshToken(0)?.username).toBe('bob@corp.example');
-    expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
     // Nothing stored: nothing to name.
     tokens.nameLiteRefreshToken(3, 'nobody');
     expect(tokens.readLiteRefreshToken(3)).toBeNull();

@@ -10,12 +10,21 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  STALWART_BOOT_FILE, STALWART_DEFAULT_PREFIX, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
+  APP_MANIFEST_FILE, STALWART_BOOT_FILE, STALWART_DEFAULT_PREFIX, STALWART_EXCLUDED_DIRS, STALWART_EXCLUDED_FILES, STALWART_ZIP_NAME,
   buildCaddyExample, buildConnectorCapabilities, buildHeaders, buildLiteConfig, buildLitePolicy, buildManifest, buildNginxExample, buildNotFoundShim, buildReadme, readNotFoundMessages, buildRedirects, buildRootRedirect,
   buildStalwartAppManifest, buildStalwartBootScript, buildStalwartEntry, buildStalwartManifest,buildStalwartReadme, buildZip, collectZipEntries, stalwartPrefixProblems, discoverBuiltLocales, discoverShellDirs, findSegmentPrefetchDirs, isMainModule, makeBuildId, moveShellScriptsToFiles, normalizeBasePath, parentOriginOf, parseLiteTarget, readConnectorTargets, resolveRepoRoot,
   withFrameGuard, withScriptHashCsp,
 } from "./lib.mjs";
 import { hintPageScripts } from "../compile-hints.mjs";
+import { createRequire } from "node:module";
+
+/**
+ * The target as lite-build.json records it (shipped in the bundle): the Application
+ * target is "application" there, not the build flag's name; verify.mjs reads both.
+ */
+export function recordedTargetName(target) {
+  return target === "stalwart" ? "application" : target;
+}
 
 const repoRoot = resolveRepoRoot(import.meta.url);
 
@@ -48,7 +57,7 @@ export function runPostbuild({ root = repoRoot, env = process.env, log = console
   const files = target === "stalwart"
     ? stalwartFiles({ outDir, config, locales, defaultLocale, version, commit, buildId, env })
     : staticFiles({ config, basePath, locales, defaultLocale, version, commit, notFoundMessages: readNotFoundMessages(root, locales) });
-  files["lite-build.json"] = JSON.stringify({ version, commit, target, buildId, basePath, locales, builtAt: new Date().toISOString() }, null, 2) + "\n";
+  files["lite-build.json"] = JSON.stringify({ version, commit, target: recordedTargetName(target), buildId, basePath, locales, builtAt: new Date().toISOString() }, null, 2) + "\n";
 
   mkdirSync(outDir, { recursive: true });
   for (const [name, content] of Object.entries(files)) {
@@ -73,6 +82,8 @@ export function runPostbuild({ root = repoRoot, env = process.env, log = console
   // the scripts the pages start with get it here, before anything is packed.
   const hinted = hintPageScripts(outDir);
   log(`[lite] marked ${hinted.length} start-up scripts for Chrome to compile while they download`);
+  const stripped = stripPublicComments(root, outDir);
+  log(`[lite] took the comments out of ${stripped} scripts and style sheets copied from public/`);
 
   let zipPath = null;
   if (target === "stalwart") {
@@ -84,6 +95,74 @@ export function runPostbuild({ root = repoRoot, env = process.env, log = console
     log(`[lite] packed ${STALWART_ZIP_NAME}: ${(zip.length / 1024 / 1024).toFixed(1)} MB`);
   }
   return { outDir, locales, basePath, target, buildId, zipPath, files: Object.keys(files) };
+}
+
+/**
+ * The scripts and style sheets public/ holds as written (the service workers,
+ * the push logic, the workers built into public/, the brand shell, theme CSS) go
+ * into the bundle without their comments: whitespace and comments only, every
+ * name and statement stays, so they run exactly as before. Licence banners
+ * (`/*! ... *\/`, `@license`) go too, also from the chunks under _next/ that still
+ * carry one: the bundle carries the licence texts in its LICENSE, NOTICE and
+ * THIRD_PARTY_LICENSES files (tools/add-notices-to-bundle.sh). Returns how many
+ * files changed.
+ */
+export function stripPublicComments(root, outDir) {
+  const publicDir = join(root, "public");
+  if (!existsSync(publicDir)) return 0;
+  let count = 0;
+  const walk = (rel) => {
+    for (const entry of readdirSync(join(publicDir, rel), { withFileTypes: true })) {
+      const name = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(name);
+        continue;
+      }
+      const loader = /\.(?:js|mjs|cjs)$/.test(entry.name) ? "js" : entry.name.endsWith(".css") ? "css" : null;
+      const target = join(outDir, name);
+      if (!loader || !existsSync(target)) continue;
+      const source = readFileSync(target, "utf8");
+      const out = stripComments(source, loader, name);
+      if (out !== source) {
+        writeFileSync(target, out);
+        count += 1;
+      }
+    }
+  };
+  walk("");
+  const nextDir = join(outDir, "_next");
+  const walkNext = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkNext(path);
+        continue;
+      }
+      const loader = /\.(?:js|mjs)$/.test(entry.name) ? "js" : entry.name.endsWith(".css") ? "css" : null;
+      if (!loader) continue;
+      const source = readFileSync(path, "utf8");
+      if (!LEGAL_COMMENT.test(source)) continue;
+      writeFileSync(path, stripComments(source, loader, path));
+      count += 1;
+    }
+  };
+  walkNext(nextDir);
+  return count;
+}
+
+/** A licence banner a minifier keeps: `/*!`, `//!`, `@license` or `@preserve`. */
+const LEGAL_COMMENT = /\/\*!|\/\/!|@license|@preserve/;
+
+/** One file without comments, whitespace minified; names and code untouched. */
+export function stripComments(source, loader, name = "(source)") {
+  try {
+    // Loaded on first use: only a build strips anything, and esbuild refuses to load in a browser-like test environment.
+    const { transformSync } = createRequire(import.meta.url)("esbuild");
+    return transformSync(source, { loader, minifyWhitespace: true, minifyIdentifiers: false, minifySyntax: false, legalComments: "none", charset: "utf8" }).code;
+  } catch (err) {
+    throw new Error(`[lite] could not take the comments out of ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 function liteConnectSrc(config) {
@@ -141,7 +220,7 @@ function stalwartFiles({ outDir, config, locales, defaultLocale, version, commit
     "config.json": JSON.stringify(config, null, 2) + "\n",
     "policy.json": JSON.stringify(buildLitePolicy(), null, 2) + "\n",
     "manifest.json": JSON.stringify(buildStalwartManifest({ appName: config.appName }), null, 2) + "\n",
-    "stalwart-app.json": JSON.stringify(buildStalwartAppManifest({ version }), null, 2) + "\n",
+    [APP_MANIFEST_FILE]: JSON.stringify(buildStalwartAppManifest({ version }), null, 2) + "\n",
     "LITE-README.md": brandReadme({ version, commit, locales, buildId })
       ?? buildStalwartReadme({ version, commit, locales, buildId, demoMode: config.demoMode }),
   };

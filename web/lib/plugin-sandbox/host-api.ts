@@ -4,6 +4,7 @@
 
 import type { AppInfoView, InstalledPlugin, Permission } from '../plugin-types';
 import { labelRawSend } from '@/lib/outgoing/classification-raw';
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { completesComposeTakeover, composeTakeoverOptions } from '@/lib/outgoing/compose-takeover';
 import { takeoverSubmission, withTakeoverHeaders } from '@/lib/outgoing/takeover-headers';
 import { getOutboxHooks } from '@/lib/offline/outbox-hooks';
@@ -92,6 +93,9 @@ import { openExternalLink } from '../plugin-hook-result';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
 import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
 import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+
+/** PRF salt label of plugin secrets: fixed bytes of every passkey secret made so far, so it keeps the old name's spelling (lib/legacy-names.ts). */
+const PLUGIN_PRF_LABEL = `${LEGACY_PREFIX}-plugins-v1`;
 
 /**
  * Methods only callable from the privileged (same-origin) tier. These expose
@@ -1150,7 +1154,7 @@ async function doGetPRF(
     masterCredentialIdBytes: number[],
     pluginId: string,
 ): Promise<{ credentialId: number[]; prfSecret: number[] } | string> {
-  const PRF_SALT = new TextEncoder().encode("bulwark-plugins-v1" + pluginId);
+  const PRF_SALT = new TextEncoder().encode(PLUGIN_PRF_LABEL + pluginId);
   const rpId = window.location.hostname;
   const credentialId = new Uint8Array(masterCredentialIdBytes);
 
@@ -1185,7 +1189,7 @@ async function doCreatePRF(
     name: string, 
     displayName: string,
 ): Promise<PRFResult> {
-  const PRF_SALT = new TextEncoder().encode("bulwark-plugins-v1" + pluginId);
+  const PRF_SALT = new TextEncoder().encode(PLUGIN_PRF_LABEL + pluginId);
   const rpId = window.location.hostname;
 
   try {

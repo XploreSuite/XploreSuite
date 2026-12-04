@@ -137,7 +137,7 @@ function expectUntouched(): void {
 }
 
 describe('with the app lock', () => {
-  const vaultDb = 'bulwark-app-lock';
+  const vaultDb = 'xploresuite-app-lock';
 
   async function vaultOf(): Promise<typeof import('@/lib/app-lock/vault')> {
     return import('@/lib/app-lock/vault');
@@ -168,31 +168,31 @@ describe('with the app lock', () => {
   it('with no account left, the vault and the lock go too', async () => {
     const vault = await vaultOf();
     (await vault.createVault('correct-pin')).fill(0);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     useAccountStore.setState({ accounts: [entry(ALICE, 0)], activeAccountId: ALICE, defaultAccountId: ALICE } as never);
     respond = () => noWipe();
     await keys.putDeviceRecord({ account: ALICE, id: ROW, secret: SECRET, createdAt: 1 });
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     await vi.waitFor(async () => expect(await databases()).not.toContain(vaultDb));
-    expect(localStorage.getItem('bulwark-app-lock')).toBeNull();
+    expect(localStorage.getItem('xploresuite-app-lock')).toBeNull();
   });
 
   it('with only an account waiting for a sign-in left, the vault and the lock go too', async () => {
     const vault = await vaultOf();
     (await vault.createVault('correct-pin')).fill(0);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     useAccountStore.setState({ accounts: [entry(ALICE, 0), { ...entry(BOB, 1), awaitingSignIn: true }], activeAccountId: ALICE, defaultAccountId: ALICE } as never);
     respond = () => noWipe();
     await keys.putDeviceRecord({ account: ALICE, id: ROW, secret: SECRET, createdAt: 1 });
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     await vi.waitFor(async () => expect(await databases()).not.toContain(vaultDb));
-    expect(localStorage.getItem('bulwark-app-lock')).toBeNull();
+    expect(localStorage.getItem('xploresuite-app-lock')).toBeNull();
   });
 
   it('also when the last account isn\'t the active one, as at a lock screen where nothing has started', async () => {
     const vault = await vaultOf();
     (await vault.createVault('correct-pin')).fill(0);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     wipe.setWipeReloadForTests(() => {});
     useAccountStore.setState({ accounts: [entry(BOB, 1)], activeAccountId: null, defaultAccountId: null } as never);
     useAuthStore.setState({ activeAccountId: null });
@@ -201,17 +201,17 @@ describe('with the app lock', () => {
     await wipe.wipeAccountFromDevice(BOB, 'admin');
     wipe.setWipeReloadForTests(null);
     await vi.waitFor(async () => expect(await databases()).not.toContain(vaultDb));
-    expect(localStorage.getItem('bulwark-app-lock')).toBeNull();
+    expect(localStorage.getItem('xploresuite-app-lock')).toBeNull();
   });
 
   it('a wipe of the whole device takes them as well', async () => {
     const vault = await vaultOf();
     (await vault.createVault('correct-pin')).fill(0);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     respond = () => noWipe();
     await wipe.wipeWholeDevice('user');
     await vi.waitFor(async () => expect(await databases()).not.toContain(vaultDb));
-    expect(localStorage.getItem('bulwark-app-lock')).toBeNull();
+    expect(localStorage.getItem('xploresuite-app-lock')).toBeNull();
   });
 
   it('a device at the lock screen hears a wipe: the check-in runs with no key and no session', async () => {
@@ -219,7 +219,7 @@ describe('with the app lock', () => {
     let reloads = 0;
     wipe.setWipeReloadForTests(() => { reloads += 1; });
     (await vault.createVault('correct-pin')).fill(0);
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ on: true, locked: true }));
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ on: true, locked: true }));
     useAccountStore.setState({ accounts: [entry(ALICE, 0), entry(BOB, 1)], activeAccountId: ALICE, defaultAccountId: ALICE } as never);
     await keys.putDeviceRecord({ account: BOB, id: BOB_ROW, secret: SECRET, createdAt: 1 });
     respond = (url, init) => (url.includes('/api/devices') && JSON.parse(String(init?.body ?? '{}')).id === BOB_ROW ? wipeNow() : noWipe());
@@ -243,7 +243,7 @@ describe('wipe on the next connect', () => {
 
     expect(purge.files).toBeGreaterThan(0);
     expect(state.useOfflineStore.getState().enabled).toEqual([]);
-    expect(await databases()).not.toContain('bulwark-store');
+    expect(await databases()).not.toContain('xploresuite-store');
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
 
     const report = sent.find((call) => call.url.endsWith('/api/devices/wiped'));
@@ -463,7 +463,7 @@ describe('registering', () => {
     state.writeEnabled([]);
     await wipe.checkInDue(true);
     expect(sent).toEqual([]);
-    expect(await databases()).toContain('bulwark-store'); // From this test's own setup.
+    expect(await databases()).toContain('xploresuite-store'); // From this test's own setup.
   });
 
   it('a desktop app on an instance does, with offline off too', async () => {
@@ -816,7 +816,7 @@ describe('other windows', () => {
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
     const stop = wipe.startDeviceWipe();
-    const other = new BroadcastChannel('bulwark-device-wipe');
+    const other = new BroadcastChannel('xploresuite-device-wipe');
 
     other.postMessage({ account: ALICE, phase: 'start' });
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -837,7 +837,7 @@ describe('other windows', () => {
     state.writeEnabled([ALICE, BOB]);
     await keys.putDeviceRecord({ account: BOB, id: BOB_ROW, secret: SECRET, createdAt: 1 });
     const stop = wipe.startDeviceWipe();
-    const other = new BroadcastChannel('bulwark-device-wipe');
+    const other = new BroadcastChannel('xploresuite-device-wipe');
     await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
     sent.length = 0;
 
@@ -863,7 +863,7 @@ describe('other windows', () => {
 
   it('a wipe tells the others when it starts and when it ends', async () => {
     const heard: unknown[] = [];
-    const other = new BroadcastChannel('bulwark-device-wipe');
+    const other = new BroadcastChannel('xploresuite-device-wipe');
     other.onmessage = (event) => heard.push(event.data);
     respond = (url) => (url.endsWith('/wiped') ? json(200, { ok: true }) : noWipe());
     purge.during = () => { heard.push('deleting'); };
@@ -1102,7 +1102,7 @@ describe('two wipes at once', () => {
     }));
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     vi.stubGlobal('navigator', Object.getPrototypeOf(navigator));
-    expect(names).toContain('bulwark-device-wipe');
+    expect(names).toContain('xploresuite-device-wipe');
   });
 });
 
@@ -1208,7 +1208,7 @@ describe('counting what a wipe loses', () => {
 describe('what else goes with a wipe', () => {
   const ACCOUNT_KEYS = [
     'pro-tabs', 'search-history-storage', 'files-favorites', 'files-recent-files', 'files-last-parent-id', 'files-path-stack',
-    'bulwark-delegate-names', 'calendar-notification-storage', 'identity-storage', 'contact-storage', 'calendar-storage',
+    'xploresuite-delegate-names', 'calendar-notification-storage', 'identity-storage', 'contact-storage', 'calendar-storage',
     'webdav-favorites', 'webdav-recent-files', 'webdav-last-path', 'template-storage',
   ];
   let closed: string[];
@@ -1220,7 +1220,7 @@ describe('what else goes with a wipe', () => {
     localStorage.setItem('settings-storage', 'device preference');
     localStorage.setItem('theme-storage', 'device preference');
     localStorage.setItem('email-snapshot', JSON.stringify({ account: ALICE, emails: [{ subject: 'From Eve' }] }));
-    sessionStorage.setItem('bulwark-rescued-drafts', JSON.stringify([{ subject: 'Half written', body: 'text' }]));
+    sessionStorage.setItem('xploresuite-rescued-drafts', JSON.stringify([{ subject: 'Half written', body: 'text' }]));
   }
 
   beforeEach(() => {
@@ -1237,7 +1237,7 @@ describe('what else goes with a wipe', () => {
     };
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: async () => registration, controller: null } });
     vi.stubGlobal('caches', {
-      keys: async () => ['bulwark-push-state-v1', 'unrelated'],
+      keys: async () => ['xploresuite-push-state-v1', 'unrelated'],
       delete: async (name: string) => { deletedCaches.push(name); return true; },
       open: async () => ({ put: async () => {} }),
     });
@@ -1254,10 +1254,10 @@ describe('what else goes with a wipe', () => {
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
     for (const key of ACCOUNT_KEYS) expect([key, localStorage.getItem(key)]).toEqual([key, null]);
     expect(localStorage.getItem('email-snapshot')).toBeNull();
-    expect(sessionStorage.getItem('bulwark-rescued-drafts')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-rescued-drafts')).toBeNull();
     expect(forwardApprovals('forwarder', ALICE)).toEqual([]);
     expect(closed).toEqual(['From Eve']);
-    expect(deletedCaches).toContain('bulwark-push-state-v1');
+    expect(deletedCaches).toContain('xploresuite-push-state-v1');
     expect(unsubscribed).toBe(1);
     expect(localStorage.getItem('settings-storage')).toBe('device preference');
     expect(localStorage.getItem('theme-storage')).toBe('device preference');
@@ -1266,7 +1266,7 @@ describe('what else goes with a wipe', () => {
   it('an account that only waits for a sign-in leaves nobody: the last signed-in one ends Web Push', async () => {
     useAccountStore.setState({ accounts: [entry(ALICE, 0), { ...entry(BOB, 1), awaitingSignIn: true }] } as never);
     await wipe.wipeAccountFromDevice(ALICE, 'admin');
-    expect(deletedCaches).toContain('bulwark-push-state-v1');
+    expect(deletedCaches).toContain('xploresuite-push-state-v1');
     expect(unsubscribed).toBe(1);
   });
 
@@ -1277,11 +1277,11 @@ describe('what else goes with a wipe', () => {
     expect(unsubscribed).toBe(0);
     // No full sign-out comes along to clean up behind it. A store may write itself back, empty.
     for (const key of ['pro-tabs', 'search-history-storage', 'files-favorites', 'files-recent-files', 'files-last-parent-id', 'files-path-stack',
-      'bulwark-delegate-names', 'calendar-notification-storage', 'webdav-favorites', 'webdav-recent-files', 'webdav-last-path', 'template-storage']) {
+      'xploresuite-delegate-names', 'calendar-notification-storage', 'webdav-favorites', 'webdav-recent-files', 'webdav-last-path', 'template-storage']) {
       expect([key, localStorage.getItem(key)]).not.toEqual([key, 'x']);
     }
     // The worker's store stays for the other login: only this one's entries go (device-wipe-push-state.test.ts).
-    expect(deletedCaches).not.toContain('bulwark-push-state-v1');
+    expect(deletedCaches).not.toContain('xploresuite-push-state-v1');
   });
 
   it('a wipe from settings takes them too', async () => {

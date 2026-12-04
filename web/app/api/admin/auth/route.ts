@@ -148,7 +148,7 @@ async function checkStalwartAdmin(
   if (!superuserCounts && !entries.some((e) => normalizeUrl(e.serverUrl) === server)) return null;
 
   // Key on a hash of the actual authHeader, not the cookie-claimed username.
-  // The username field is caller-supplied in /api/auth/stalwart-context and
+  // The username field is caller-supplied in /api/auth/xploresuite-context and
   // can be spoofed independently of the credential; keying on it would let
   // any user ride an admin's recent cache entry by sending a cookie with
   // username="admin@host" plus their own authHeader.

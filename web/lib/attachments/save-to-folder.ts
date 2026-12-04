@@ -41,7 +41,7 @@ export function canPickFolder(): boolean {
  */
 export function pickFolder(): Promise<FolderHandle> {
   const picker = (window as unknown as { showDirectoryPicker: DirectoryPicker }).showDirectoryPicker;
-  return picker.call(window, { mode: 'readwrite', id: 'bulwark-attachments', startIn: 'downloads' });
+  return picker.call(window, { mode: 'readwrite', id: 'xploresuite-attachments', startIn: 'downloads' });
 }
 
 export function isPickerCancelled(error: unknown): boolean {

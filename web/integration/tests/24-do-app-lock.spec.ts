@@ -99,11 +99,11 @@ async function browserStorage(page: Page): Promise<string> {
 async function keyRecords(page: Page): Promise<Array<{ account: string; layers: string[] }>> {
   return page.evaluate(async () => new Promise(async (resolve, reject) => {
     // Opening one that doesn't exist would create it, empty, and break the app's own open.
-    if (!(await indexedDB.databases()).some((db) => db.name === 'bulwark-store')) {
+    if (!(await indexedDB.databases()).some((db) => db.name === 'xploresuite-store')) {
       resolve([]);
       return;
     }
-    const open = indexedDB.open('bulwark-store');
+    const open = indexedDB.open('xploresuite-store');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       if (!open.result.objectStoreNames.contains('accounts')) {
@@ -152,7 +152,7 @@ test('off by default: nothing changes and no record is wrapped', async ({ browse
   await page.goto('/settings/privacy');
   await expect(page.getByTestId('app-lock-switch')).toHaveAttribute('aria-checked', 'false', { timeout: 30_000 });
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-app-locked'))).toBe(false);
-  expect(await heldLocks(page)).not.toContain('bulwark-app-lock-holder');
+  expect(await heldLocks(page)).not.toContain('xploresuite-app-lock-holder');
   await context.close();
 });
 
@@ -169,8 +169,8 @@ test('locked: no mail in the page, its memory gone, the store closed with no key
   await expect(page.getByText(SECRET_SUBJECT).first()).toBeVisible({ timeout: 60_000 });
   await page.getByText(SECRET_SUBJECT).first().click();
   await expect(page.getByRole('heading', { name: SECRET_SUBJECT }).first()).toBeVisible({ timeout: 20_000 });
-  expect(await heldLocks(page)).toContain('bulwark-store-owner');
-  expect(await heldLocks(page)).toContain('bulwark-app-lock-holder');
+  expect(await heldLocks(page)).toContain('xploresuite-store-owner');
+  expect(await heldLocks(page)).toContain('xploresuite-app-lock-holder');
 
   await gotoUnlocked(page, '/settings/privacy');
   await page.evaluate(() => { (window as unknown as { __before: string }).__before = 'still here'; });
@@ -184,8 +184,8 @@ test('locked: no mail in the page, its memory gone, the store closed with no key
   expect(await page.title()).not.toContain(SECRET_SUBJECT);
   expect(await page.locator('iframe').count(), 'no frames, plugin frames included').toBe(0);
   const held = await heldLocks(page);
-  expect(held, 'no worker holds the store').not.toContain('bulwark-store-owner');
-  expect(held, 'nobody holds the key').not.toContain('bulwark-app-lock-holder');
+  expect(held, 'no worker holds the store').not.toContain('xploresuite-store-owner');
+  expect(held, 'nobody holds the key').not.toContain('xploresuite-app-lock-holder');
   // What the app below the gate would start: from the very start of a locked page, nothing asks for mail.
   const requests: string[] = [];
   page.on('request', (request) => { if (/\/jmap|\/api\/auth\/(session|token)/.test(request.url())) requests.push(request.url()); });
@@ -197,8 +197,8 @@ test('locked: no mail in the page, its memory gone, the store closed with no key
 
   await unlock(page);
   await expect(accountSwitcher(page)).toBeVisible({ timeout: 60_000 });
-  expect(await heldLocks(page)).toContain('bulwark-app-lock-holder');
-  await expect.poll(() => heldLocks(page), { timeout: 30_000 }).toContain('bulwark-store-owner');
+  expect(await heldLocks(page)).toContain('xploresuite-app-lock-holder');
+  await expect.poll(() => heldLocks(page), { timeout: 30_000 }).toContain('xploresuite-store-owner');
   await context.close();
 });
 
@@ -284,9 +284,9 @@ test('an open composer\'s text is saved first, is unreadable while locked, and n
 
   // As the timer does it, with the composer open.
   await page.evaluate(() => {
-    const raw = JSON.parse(localStorage.getItem('bulwark-app-lock') ?? '{}');
-    localStorage.setItem('bulwark-app-lock', JSON.stringify({ ...raw, locked: true }));
-    new BroadcastChannel('bulwark:app-lock').postMessage({ type: 'lock' });
+    const raw = JSON.parse(localStorage.getItem('xploresuite-app-lock') ?? '{}');
+    localStorage.setItem('xploresuite-app-lock', JSON.stringify({ ...raw, locked: true }));
+    new BroadcastChannel('xploresuite:app-lock').postMessage({ type: 'lock' });
   });
   await expect(lockForm(page)).toBeVisible({ timeout: 60_000 });
   expect(prompts).toEqual([]);
@@ -367,7 +367,7 @@ test('a passkey with PRF unlocks without the PIN, and the PIN keeps working', as
   await page.getByTestId('app-lock-passkey').click();
   await expect(lockForm(page)).toBeHidden({ timeout: 60_000 });
   await expect(accountSwitcher(page)).toBeVisible({ timeout: 60_000 });
-  await expect.poll(() => heldLocks(page), { timeout: 30_000 }).toContain('bulwark-store-owner');
+  await expect.poll(() => heldLocks(page), { timeout: 30_000 }).toContain('xploresuite-store-owner');
 
   await lockNow(page);
   await unlock(page);
@@ -426,7 +426,7 @@ test('a login without "Remember me" has to sign in again after a lock, and its l
   await page.fill('#password', ENT_PASSWORD);
   await page.click('button[type="submit"]');
   await pastLock(accountSwitcher(page));
-  await expect.poll(() => heldLocks(page), { timeout: 60_000 }).toContain('bulwark-store-owner');
+  await expect.poll(() => heldLocks(page), { timeout: 60_000 }).toContain('xploresuite-store-owner');
   await context.close();
 });
 
@@ -451,11 +451,11 @@ test('turning it off needs the PIN and takes the layer off', async ({ browser })
 
 /** What must be gone once the PIN is forgotten, however the server behaved. */
 async function expectNothingLeft(page: Page): Promise<void> {
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-app-lock'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-app-lock'))).toBeNull();
   await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name)), { timeout: 30_000 })
-    .not.toEqual(expect.arrayContaining(['bulwark-app-lock']));
+    .not.toEqual(expect.arrayContaining(['xploresuite-app-lock']));
   await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name)), { timeout: 30_000 })
-    .not.toEqual(expect.arrayContaining(['bulwark-store']));
+    .not.toEqual(expect.arrayContaining(['xploresuite-store']));
   // The encrypted files themselves, in the browser's private folder.
   await expect.poll(() => page.evaluate(async () => {
     const names: string[] = [];
@@ -481,7 +481,7 @@ test('a forgotten PIN: local data goes, everyone signs out, and the login page i
   await expect(page.locator('#username')).toBeVisible({ timeout: 60_000 });
   await expectNothingLeft(page);
   await expect.poll(async () => (await context.cookies()).filter((cookie) => SESSION_COOKIE.test(cookie.name)).map((cookie) => cookie.name), { timeout: 30_000 }).toEqual([]);
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-cookies-to-clear'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-cookies-to-clear'))).toBeNull();
   await context.close();
 });
 
@@ -501,13 +501,13 @@ test('a forgotten PIN with a server that hangs: nothing waits for it, and nobody
   expect(Date.now() - started, 'bounded, whatever the server does').toBeLessThan(45_000);
   await expectNothingLeft(page);
   // The session cookie stays, as the server never heard. The mark keeps it from signing anyone in.
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-cookies-to-clear'))).toBe('1');
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-cookies-to-clear'))).toBe('1');
   await context.unroute(/\/api\/(auth|settings|devices)/);
   await page.goto('/');
   await expect(page.locator('#username')).toBeVisible({ timeout: 60_000 });
   await expect(accountSwitcher(page)).toHaveCount(0);
   await expect.poll(async () => (await context.cookies()).filter((cookie) => SESSION_COOKIE.test(cookie.name)).map((cookie) => cookie.name), { timeout: 30_000 }).toEqual([]);
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-cookies-to-clear'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-cookies-to-clear'))).toBeNull();
   await context.close();
 });
 
@@ -535,8 +535,8 @@ test('a forgotten PIN offline: the cookie that stays signs nobody in, then or wh
   // What a real outage leaves: the cookies too (held back above, so this changes nothing).
   await context.addCookies(sessionCookies);
   const stored = (await context.storageState()).origins.flatMap((origin) => origin.localStorage).map((entry) => entry.name);
-  expect(stored).toContain('bulwark-cookies-to-clear');
-  expect(stored).not.toContain('bulwark-app-lock');
+  expect(stored).toContain('xploresuite-cookies-to-clear');
+  expect(stored).not.toContain('xploresuite-app-lock');
   const asked: string[] = [];
   context.on('request', (request) => {
     if (/\/api\/auth\/session/.test(request.url())) asked.push(request.method());
@@ -548,7 +548,7 @@ test('a forgotten PIN offline: the cookie that stays signs nobody in, then or wh
   await expect(accountSwitcher(page)).toHaveCount(0);
   await expectNothingLeft(page);
   await expect.poll(async () => (await context.cookies()).filter((cookie) => SESSION_COOKIE.test(cookie.name)).map((cookie) => cookie.name), { timeout: 30_000 }).toEqual([]);
-  expect(await page.evaluate(() => localStorage.getItem('bulwark-cookies-to-clear'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('xploresuite-cookies-to-clear'))).toBeNull();
   expect(asked[0], 'the DELETE goes before anything could adopt the cookie').toBe('DELETE');
   await context.close();
 });
@@ -556,7 +556,7 @@ test('a forgotten PIN offline: the cookie that stays signs nobody in, then or wh
 test('locked offline, with the shell kept: the page still reloads, so nothing stays in memory', async ({ browser }) => {
   const { page, context } = await fresh(browser);
   await enableOffline(page);
-  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration()) ? (await caches.keys()).filter((key) => key.startsWith('bulwark-shell-')).length : 0), { timeout: 60_000 }).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration()) ? (await caches.keys()).filter((key) => key.startsWith('xploresuite-shell-')).length : 0), { timeout: 60_000 }).toBeGreaterThan(0);
   await enableLock(page);
   await page.goto('/settings/privacy');
   await expect(lockForm(page)).toBeVisible({ timeout: 30_000 });
@@ -604,7 +604,7 @@ test('a device at the lock screen hears a remote wipe, and what it hears takes t
   await enableOffline(page);
   await enableLock(page);
   await expect.poll(() => page.evaluate(() => new Promise<number>((resolve) => {
-    const open = indexedDB.open('bulwark-store');
+    const open = indexedDB.open('xploresuite-store');
     open.onsuccess = () => {
       const all = open.result.transaction('keys').objectStore('keys').getAllKeys();
       all.onsuccess = () => {

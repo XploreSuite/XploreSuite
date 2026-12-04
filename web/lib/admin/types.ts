@@ -311,7 +311,7 @@ export const CONFIG_ENV_MAP: Record<string, { envVar?: string; fileEnvVar?: stri
   // browsers keep using jmapServerUrl (#1294, lib/stalwart/internal-url.ts).
   jmapInternalServerUrl: { envVar: 'JMAP_INTERNAL_SERVER_URL', type: 'url', defaultValue: '' },
   stalwartFeaturesEnabled: { envVar: 'STALWART_FEATURES', type: 'boolean', defaultValue: true },
-  // Server-side switch for /api/account/stalwart/jmap. Independent of the UI
+  // Server-side switch for /api/account/xploresuite/jmap. Independent of the UI
   // flag above so operators can keep the client features but block the
   // credential-bearing passthrough entirely (#904).
   stalwartJmapPassthroughEnabled: { envVar: 'STALWART_JMAP_PASSTHROUGH_ENABLED', type: 'boolean', defaultValue: true },

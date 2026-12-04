@@ -38,6 +38,7 @@ import { getOutboxHooks } from '../outbox-hooks';
 import { shellFiles } from '../shell';
 import { DEFAULT_SCOPE } from '@/lib/store/area';
 import { isOfflineNow, OFFLINE_ACCOUNTS_KEY, OFFLINE_EVICTED_KEY, OFFLINE_SCOPE_KEY, offlineScopeFor, setServerDown, useOfflineStore, writeEnabled } from '../state';
+import { LEGACY_DB_NAME } from '@/lib/offline/legacy-db-name';
 
 function fakeClient(server = 'https://mail.example.org', overrides: Record<string, unknown> = {}) {
   return {
@@ -112,7 +113,7 @@ describe('1: two tabs never send the same message', () => {
     Object.defineProperty(window.navigator, 'locks', { configurable: true, value: { request } });
     try {
       await flushQueue('acc', fakeClient() as unknown as JMAPClient, { notify: vi.fn(), allowed: () => true });
-      expect(request).toHaveBeenCalledWith('bulwark-offline-flush:acc', expect.any(Function));
+      expect(request).toHaveBeenCalledWith('xploresuite-offline-flush:acc', expect.any(Function));
     } finally {
       delete (window.navigator as { locks?: unknown }).locks;
     }
@@ -203,7 +204,7 @@ describe('5: another tab switching it off sticks', () => {
     expect(useOfflineStore.getState().enabled).toEqual([]);
     await new Promise((r) => setTimeout(r, 20));
     expect(store.has('acc')).toBe(false);
-    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('bulwark-store');
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('xploresuite-store');
   });
 });
 
@@ -277,7 +278,7 @@ describe('10: no decision on an account whose groups aren’t known yet', () => 
 describe('11: starting from the device', () => {
   it('uses the policy kept from the last fetch, never the defaults', async () => {
     writeEnabled(['acc']);
-    localStorage.setItem('bulwark-policy-last', JSON.stringify({ ...usePolicyStore.getState().policy, organisation: { ...DEFAULT_ORGANISATION_POLICY, devices: { ...DEFAULT_ORGANISATION_POLICY.devices, noOffline: true } } }));
+    localStorage.setItem('xploresuite-policy-last', JSON.stringify({ ...usePolicyStore.getState().policy, organisation: { ...DEFAULT_ORGANISATION_POLICY, devices: { ...DEFAULT_ORGANISATION_POLICY.devices, noOffline: true } } }));
     usePolicyStore.setState({ loaded: false, fetching: false, source: 'none' });
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     try {
@@ -314,7 +315,7 @@ describe('11: starting from the device', () => {
     const legacy = indexedDB.open;
     vi.spyOn(indexedDB, 'open').mockImplementation(((name: string, version?: number) => {
       // A database that never opens.
-      if (name === 'bulwark-offline') return { result: null } as never;
+      if (name === LEGACY_DB_NAME) return { result: null } as never;
       return legacy.call(indexedDB, name, version);
     }) as never);
     vi.useFakeTimers();
@@ -573,7 +574,7 @@ describe('old files', () => {
 describe('a browser that can\'t run the store', () => {
   it('says so when the old database holds unsent mail', async () => {
     await new Promise<void>((resolve) => {
-      const request = indexedDB.open('bulwark-offline', 1);
+      const request = indexedDB.open(LEGACY_DB_NAME, 1);
       request.onupgradeneeded = () => { request.result.createObjectStore('queue', { keyPath: 'id' }); };
       request.onsuccess = () => {
         const put = request.result.transaction('queue', 'readwrite').objectStore('queue');
@@ -590,7 +591,7 @@ describe('a browser that can\'t run the store', () => {
     await vi.waitFor(() => expect(notify).toHaveBeenCalledWith({ kind: 'legacy-stranded' }));
     store.isSupported = true;
     await new Promise<void>((resolve) => {
-      const remove = indexedDB.deleteDatabase('bulwark-offline');
+      const remove = indexedDB.deleteDatabase(LEGACY_DB_NAME);
       remove.onsuccess = () => resolve();
     });
     expect(await strandedLegacyMessages()).toBe(0);

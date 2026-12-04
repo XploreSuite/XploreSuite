@@ -52,7 +52,7 @@ beforeAll(() => {
       const a = [A, B][Number(m[1])];
       return new Response(JSON.stringify({ serverUrl: a.serverUrl, username: a.username, password: 'pw' }), { status: 200 });
     }
-    if (url.includes('/api/account/stalwart/jmap')) {
+    if (url.includes('/api/account/xploresuite/jmap')) {
       const h = new Headers(init?.headers);
       passthrough.push({ slot: h.get('X-JMAP-Cookie-Slot'), body: JSON.parse(String(init?.body)) });
       return new Response(JSON.stringify({ methodResponses: [['x:AppPassword/set', { destroyed: ['a'] }, '0'], ['x:AccountPassword/get', { list: [{}] }, '0'], ['x:AppPassword/query', { ids: [] }, '1'], ['x:ApiKey/query', { ids: [] }, '2']] }), { status: 200 });

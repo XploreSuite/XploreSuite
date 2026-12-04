@@ -56,7 +56,7 @@ describe('proxy: a signed-out first visit goes straight to the sign-in page', ()
     const response = await load('https://mail.example.com/');
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe('https://mail.example.com/login');
-    const start = response.cookies.get('bulwark_start');
+    const start = response.cookies.get('xploresuite_start');
     expect(start?.value).toBe('1');
     expect(start?.maxAge).toBe(60);
     expect(start?.httpOnly).toBeFalsy();
@@ -77,7 +77,7 @@ describe('proxy: a signed-out first visit goes straight to the sign-in page', ()
   });
 
   it('starts the mail view as before with a session cookie or kept accounts', async () => {
-    for (const cookie of ['jmap_session_0=abc', 'jmap_rt=x', 'bulwark_local=1']) {
+    for (const cookie of ['jmap_session_0=abc', 'jmap_rt=x', 'xploresuite_local=1']) {
       const response = await load('https://mail.example.com/', { cookie });
       expect(response.headers.get('location'), cookie).toBeNull();
       expect(response.headers.get('x-middleware-rewrite'), cookie).toBe('https://mail.example.com/en');

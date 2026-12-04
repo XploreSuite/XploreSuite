@@ -15,7 +15,7 @@ const PREVIEW = {
   login: 'fp',
   email: { id: 'e1', threadId: 't1', subject: 'Secret subject 482913', from: [{ name: 'Secret sender', email: 's@example.org' }] },
 };
-const HOLDER = 'bulwark-app-lock-holder';
+const HOLDER = 'xploresuite-app-lock-holder';
 
 function client(id: string, path = '/mail/folder/inbox') {
   return { id, url: `${ORIGIN}${path}`, frameType: 'top-level', focused: false, visibilityState: 'visible', postMessage: () => {} };

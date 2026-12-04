@@ -13,11 +13,11 @@ import type { PersistState } from './storage-health';
 import type { SyncProgress } from './sync-progress';
 
 /** localStorage: the local account ids that keep mail on this device. */
-export const OFFLINE_ACCOUNTS_KEY = 'bulwark-offline-accounts';
+export const OFFLINE_ACCOUNTS_KEY = 'xploresuite-offline-accounts';
 /** localStorage: what each account chose to keep offline, on top of the defaults. Numbers and switches only. */
-export const OFFLINE_SCOPE_KEY = 'bulwark-offline-scope';
+export const OFFLINE_SCOPE_KEY = 'xploresuite-offline-scope';
 /** localStorage: what's known about each account's store with the store gone. Numbers only, never content. */
-export const OFFLINE_HEALTH_KEY = 'bulwark-offline-health';
+export const OFFLINE_HEALTH_KEY = 'xploresuite-offline-health';
 
 export interface UserChoice extends Partial<Pick<StoreScope, 'days' | 'attachments' | 'maxAttachmentBytes'>> {
   /** Bytes for all attachments and kept files together. Null is no limit, which only the desktop app offers. */
@@ -229,7 +229,7 @@ export function offlineScopeFor(account: string): StoreScope {
 }
 
 /** localStorage: accounts the app dropped by itself, and when. Their data waits for a new sign-in. */
-export const OFFLINE_EVICTED_KEY = 'bulwark-offline-evicted';
+export const OFFLINE_EVICTED_KEY = 'xploresuite-offline-evicted';
 /** How long that data waits. */
 export const EVICTED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -268,7 +268,7 @@ export function clearEvicted(account: string): void {
  * `username@host`, and an address can move to another person, so that alone doesn't vouch for a
  * store that waits for a sign-in.
  */
-export const OFFLINE_OWNERS_KEY = 'bulwark-offline-owners';
+export const OFFLINE_OWNERS_KEY = 'xploresuite-offline-owners';
 
 export interface StoreOwner {
   jmap: string;
@@ -316,9 +316,9 @@ export async function checkStoreOwner(account: string, jmap: string, serverUrl: 
  * names the server's origin and mount path (mailServerKey), and the ones kept from before, which
  * name the origin only, are listed under OFFLINE_ORIGIN_ONLY_OWNERS_KEY.
  */
-export const OFFLINE_OWNERS_FORMAT_KEY = 'bulwark-offline-owners-format';
+export const OFFLINE_OWNERS_FORMAT_KEY = 'xploresuite-offline-owners-format';
 /** localStorage: the accounts whose owner record is from before mount paths were noted. */
-export const OFFLINE_ORIGIN_ONLY_OWNERS_KEY = 'bulwark-offline-owners-origin-only';
+export const OFFLINE_ORIGIN_ONLY_OWNERS_KEY = 'xploresuite-offline-owners-origin-only';
 
 /** The accounts whose owner record names the origin only, sorting the records on the first call. */
 function originOnlyOwners(): Record<string, true> {
@@ -386,7 +386,7 @@ function originOf(url: string): string {
 }
 
 /** localStorage: who a dropped account was, only in the desktop app: its plugin secrets are on this device's server, under this. */
-export const OFFLINE_EVICTED_OWNERS_KEY = 'bulwark-offline-evicted-owners';
+export const OFFLINE_EVICTED_OWNERS_KEY = 'xploresuite-offline-evicted-owners';
 
 export interface EvictedOwner {
   username: string;

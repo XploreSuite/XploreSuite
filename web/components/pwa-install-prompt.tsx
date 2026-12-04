@@ -37,7 +37,7 @@ function remember(key: string, value: string): void {
 }
 
 export const PWA_INSTALL_PROMPT_VISIBILITY_EVENT =
-  "bulwark:pwa-install-prompt-visibility";
+  "xploresuite:pwa-install-prompt-visibility";
 
 // Mirrors the last dispatched visibility so a listener that mounts after the
 // event was fired can still read the current state instead of assuming hidden.

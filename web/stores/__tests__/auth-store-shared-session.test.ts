@@ -231,7 +231,7 @@ describe('a token the server refused in a pop-out', () => {
     } finally {
       Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
     }
-    expect(locks.request.mock.calls[0][0]).toBe('bulwark-token-refresh:0');
+    expect(locks.request.mock.calls[0][0]).toBe('xploresuite-token-refresh:0');
     expect(tokenCalls()).toHaveLength(1);
   });
 
@@ -269,7 +269,7 @@ describe('renewals in a main window', () => {
     } finally {
       Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
     }
-    expect(locks.request.mock.calls.map((call) => call[0])).toContain('bulwark-token-refresh:0');
+    expect(locks.request.mock.calls.map((call) => call[0])).toContain('xploresuite-token-refresh:0');
   });
 
   /** One window holds the lock until `release`; this one queues behind it. */

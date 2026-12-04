@@ -22,6 +22,7 @@ import { locales, defaultLocale } from "@/i18n/routing";
 import { IS_LITE, LITE_MOUNT_GLOBAL } from "@/lib/lite";
 import { accessibilityBootScript } from "@/lib/accessibility-settings";
 import { bootSkeletonScript } from "@/lib/boot-skeleton/boot-script";
+import { legacyStorageBootScript } from "@/lib/storage-rename";
 import { WindowControlsHost } from "@/components/layout/window-controls-host";
 import "../globals.css";
 import "../print.css";
@@ -360,7 +361,7 @@ export default async function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
-              (function() {${IS_LITE ? liteLocaleBootstrap() : ""}
+              (function() {${legacyStorageBootScript()}${IS_LITE ? liteLocaleBootstrap() : ""}
                 ${desktopBootScript()}
                 ${IS_LITE ? "" : appLockBootScript()}
                 ${IS_LITE ? "" : signedOutStartScript(process.env.NEXT_PUBLIC_BASE_PATH ?? "")}

@@ -10,12 +10,12 @@ import { openSealedLocal, sealDraft, sealLocal } from './vault';
  * Subjects and senders: a list snapshot for a fast start, and the Pro tabs' names. And which
  * opened messages passed the sender check (lib/receipt-answers.ts), by login, account and blob id.
  */
-const LOCAL_KEYS = ['email-snapshot', 'pro-tabs', 'bulwark-receipt-checked'];
+const LOCAL_KEYS = ['email-snapshot', 'pro-tabs', 'xploresuite-receipt-checked'];
 /** People's names, and what notices said. Nothing fetches these back, so they wait sealed for the unlock. */
 const SEALED_LOCAL_KEYS = ['contact-storage', 'notification-center'];
-const SESSION_KEYS = ['bulwark-offline-lost'];
-const SESSION_PREFIXES = ['bulwark-popout-compose:'];
-const RESCUED_KEY = 'bulwark-rescued-drafts';
+const SESSION_KEYS = ['xploresuite-offline-lost'];
+const SESSION_PREFIXES = ['xploresuite-popout-compose:'];
+const RESCUED_KEY = 'xploresuite-rescued-drafts';
 
 function removeSessionKeys(): void {
   for (const key of SESSION_KEYS) sessionStorage.removeItem(key);

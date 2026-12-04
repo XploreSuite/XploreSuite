@@ -213,7 +213,7 @@ export interface DesktopDialogsBridge {
   cancel?: (id: string) => void;
   /**
    * Shows the window this page opened with `window.open('', name)`, a name starting
-   * `bulwark-dialog-`: main made it a frameless, transparent modal child the size of this
+   * `xploresuite-dialog-`: main made it a frameless, transparent modal child the size of this
    * page, and the page has drawn one of its dialogs into it (lib/desktop/dialog-surface.ts).
    * False when there is no such window. Absent on older shells.
    */
@@ -223,7 +223,7 @@ export interface DesktopDialogsBridge {
 /**
  * The shell's print preview (src/main/print-preview.ts in the desktop repo): this page as
  * its print CSS lays it out, a print window it opened as `window.open('', name)` with a
- * name `bulwark-print-…` (main keeps it hidden), or a PDF's bytes.
+ * name `xploresuite-print-…` (main keeps it hidden), or a PDF's bytes.
  */
 export type DesktopPrintPreviewRequest = (
   | { source: 'page' }

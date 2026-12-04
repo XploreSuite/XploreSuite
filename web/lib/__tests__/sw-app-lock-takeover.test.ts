@@ -9,7 +9,7 @@ import { FakeCaches, loadWorker } from './sw-harness';
 // (lib/app-lock/__tests__/service-worker-state.test.ts).
 
 const ORIGIN = 'https://mail.example.com';
-const PUSH_CACHE = 'bulwark-push-state-v1';
+const PUSH_CACHE = 'xploresuite-push-state-v1';
 const PREVIEW = {
   unreadTotal: 1,
   slot: 0,

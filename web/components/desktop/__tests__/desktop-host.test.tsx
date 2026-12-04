@@ -352,11 +352,11 @@ describe('DesktopHost', () => {
       render(<DesktopHost />);
       const heard: unknown[] = [];
       const listen = (e: Event) => { e.preventDefault(); heard.push((e as CustomEvent).detail); };
-      window.addEventListener('bulwark:mail-search', listen);
+      window.addEventListener('xploresuite:mail-search', listen);
       try {
         shell.run(searchFor('  quarterly report \n'));
       } finally {
-        window.removeEventListener('bulwark:mail-search', listen);
+        window.removeEventListener('xploresuite:mail-search', listen);
       }
       expect(heard).toEqual([{ text: 'quarterly report' }]);
       expect(push).not.toHaveBeenCalled();

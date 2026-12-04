@@ -71,7 +71,7 @@ describe('what an import keeps on disk', () => {
 
   it('a database from before this version keeps its checkpoints', async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('bulwark-mail-import', 1);
+      const request = indexedDB.open('xploresuite-mail-import', 1);
       request.onupgradeneeded = () => {
         request.result.createObjectStore('checkpoints', { keyPath: 'key' }).createIndex('scope', 'scope');
       };

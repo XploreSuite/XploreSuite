@@ -38,7 +38,7 @@ describe('always write messages in a new window', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(readDesktopPrefs().composeInWindow).toBe(true);
-    expect(JSON.parse(localStorage.getItem('bulwark-desktop-window-prefs') ?? '{}').composeInWindow).toBe(true);
+    expect(JSON.parse(localStorage.getItem('xploresuite-desktop-window-prefs') ?? '{}').composeInWindow).toBe(true);
   });
 
   it('a forced policy shows its value and locks the switch', async () => {

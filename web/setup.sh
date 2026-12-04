@@ -1376,7 +1376,7 @@ run_deployment() {
             echo -e "  ${BOLD}To run the container:${RESET}"
             echo ""
             echo -e "    ${CYAN}docker run -d \\${RESET}"
-            echo -e "    ${CYAN}  --name bulwark-webmail \\${RESET}"
+            echo -e "    ${CYAN}  --name xploresuite-web \\${RESET}"
             echo -e "    ${CYAN}  -p ${CFG_PORT}:3000 \\${RESET}"
             echo -e "    ${CYAN}  --env-file .env.local \\${RESET}"
             echo -e "    ${CYAN}  --restart unless-stopped \\${RESET}"

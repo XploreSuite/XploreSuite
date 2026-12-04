@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appBadgeMark, parseAppBadgeMessage } from '../sidebar-app-frames-store';
 
 describe('parseAppBadgeMessage', () => {
-  const base = { type: 'bulwark:app-badge', version: 1 };
+  const base = { type: 'xploresuite:app-badge', version: 1 };
 
   it('reads a count, with or without mentions', () => {
     expect(parseAppBadgeMessage({ ...base, state: 'ok', count: 4, mentions: 1 })).toEqual({ count: 4, mentions: 1 });
@@ -17,7 +17,7 @@ describe('parseAppBadgeMessage', () => {
   it('ignores anything that is not exactly this message', () => {
     for (const data of [
       null,
-      'bulwark:app-badge',
+      'xploresuite:app-badge',
       { ...base, version: 2, count: 1 },
       { type: 'other', version: 1, count: 1 },
       { ...base, count: -1 },

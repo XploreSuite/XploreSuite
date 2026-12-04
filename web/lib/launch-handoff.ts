@@ -29,6 +29,7 @@
  * app's window, so that goes for app windows too. Only a bridge skips it.
  */
 
+import { legacyName } from '@/lib/legacy-names';
 import { stripBidiControls } from '@/lib/bidi';
 import { matchSurface } from '@/lib/deep-links';
 import { cleanMailtoBody, cleanMailtoSubject } from '@/lib/protocol-handlers/mailto';
@@ -51,12 +52,12 @@ export interface Handoff {
 }
 
 /** The service worker writes this cache too, in the same layout and with the same limits. */
-export const HANDOFF_CACHE = 'bulwark-launch-handoff-v1';
+export const HANDOFF_CACHE = 'xploresuite-launch-handoff-v1';
 export const HANDOFF_TTL_MS = 15 * 60 * 1000;
 export const HANDOFF_MAX_ENTRIES = 5;
 export const HANDOFF_MAX_BYTES = 100 * 1024 * 1024;
-const STORE_PREFIX = '/__bulwark/handoff/';
-const TAB_KEYS_KEY = 'bulwark:launch-handoffs';
+const STORE_PREFIX = '/__xploresuite/handoff/';
+const TAB_KEYS_KEY = 'xploresuite:launch-handoffs';
 /** A launch can arrive twice: as launchQueue's target and as the page's own address. */
 const NEW_MESSAGE_REPEAT_MS = 2000;
 
@@ -524,7 +525,10 @@ export function clearHandoffs(): void {
   if (expiryTimer !== null) clearTimeout(expiryTimer);
   expiryTimer = null;
   const api = cacheApi();
-  if (api) void api.delete(HANDOFF_CACHE).catch(() => {});
+  if (api) {
+    void api.delete(HANDOFF_CACHE).catch(() => {});
+    void api.delete(legacyName(HANDOFF_CACHE)).catch(() => {});
+  }
 }
 
 export type LaunchLanding =

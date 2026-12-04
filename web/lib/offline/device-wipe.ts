@@ -38,6 +38,9 @@
  */
 
 import { clearAllCheckpoints } from '@/lib/mail-import/checkpoints';
+import { bothDatabaseNames } from '@/lib/idb-rename';
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
+import { LEGACY_DB_NAME } from './legacy-db-name';
 import { sweepPrivateExports } from '@/lib/mail-export/sinks';
 import { clearAllPluginStorage, clearPluginStorageForAccount } from '@/lib/plugin-sandbox/storage-scope';
 import { fileStorage } from '@/lib/plugin-storage';
@@ -113,21 +116,21 @@ export const MAIN_WIPE_BUDGET_MS = 60_000;
 /** How long a wipe waits for one database a running plugin frame holds open. */
 const DATABASE_BUDGET_MS = 2_000;
 
-const WIPE_CHANNEL = 'bulwark-device-wipe';
-const WIPE_LOCK = 'bulwark-device-wipe';
+const WIPE_CHANNEL = 'xploresuite-device-wipe';
+const WIPE_LOCK = 'xploresuite-device-wipe';
 
 /** The webmail's own databases. Any other on this origin was made by a privileged plugin. */
 const APP_DATABASES = new Set([
-  'bulwark-store',
-  'bulwark-plugins',
-  'bulwark-company-calendars',
-  'bulwark-mail-import',
-  'bulwark-offline',
+  'xploresuite-store',
+  'xploresuite-plugins',
+  'xploresuite-company-calendars',
+  'xploresuite-mail-import',
+  LEGACY_DB_NAME,
   // The other accounts' way in: it goes when no account is left, see `forgetLockIfNobodyLeft`.
   VAULT_DB,
 ]);
 /** Deleted by name too, for browsers without `indexedDB.databases()`. */
-const KNOWN_PLUGIN_DATABASES = ['smime-plugin-store', 'bulwark-openpgp', 'smime-capability-probe', 'openpgp-capability-probe'];
+const KNOWN_PLUGIN_DATABASES = ['smime-plugin-store', `${LEGACY_PREFIX}-openpgp`, 'smime-capability-probe', 'openpgp-capability-probe'];
 
 /**
  * What a sign-out keeps on purpose and a wipe takes. Anything of a user's belongs on the
@@ -273,7 +276,7 @@ async function endWebPushIfNobodyLeft(): Promise<void> {
   const registration = await pushRegistration();
   const subscription = await registration?.pushManager?.getSubscription();
   await subscription?.unsubscribe();
-  removeLocalKeys([], ['bulwark.push.']);
+  removeLocalKeys([], ['xploresuite.push.']);
 }
 
 /** With nobody left after this there's nothing to lock for, and a next person shouldn't meet it. */
@@ -406,7 +409,7 @@ async function scrubShared(account: string | null, leaving?: LeavingLogin): Prom
   await clearAllCheckpoints().catch(() => {});
   await sweepPrivateExports({ force: true }).catch(() => {});
   try {
-    indexedDB.deleteDatabase('bulwark-company-calendars');
+    for (const name of bothDatabaseNames('xploresuite-company-calendars')) indexedDB.deleteDatabase(name);
   } catch {
     /* storage unavailable */
   }
@@ -755,7 +758,7 @@ async function registerAccount(account: AccountEntry): Promise<void> {
     queueDrop(row);
     await flushConfirmations();
   };
-  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('bulwark-device-register', register);
+  if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('xploresuite-device-register', register);
   else await register();
 }
 

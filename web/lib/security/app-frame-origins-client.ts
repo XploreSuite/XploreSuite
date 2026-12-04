@@ -7,6 +7,8 @@ import { getPathPrefix } from '@/lib/browser-navigation';
 import {
   APP_FRAME_ORIGINS_COOKIE,
   APP_FRAME_ORIGINS_SECURE_COOKIE,
+  LEGACY_APP_FRAME_ORIGINS_COOKIE,
+  LEGACY_APP_FRAME_ORIGINS_SECURE_COOKIE,
   parseAppFrameOrigins,
   serializeAppFrameOrigins,
 } from './app-frame-origins';
@@ -29,9 +31,27 @@ function readRawCookie(name: string): string | null {
   return null;
 }
 
-/** Origins currently advertised to the proxy, validated. */
+/** The name versions before the rename used for cookieName(). */
+function legacyCookieName(): string {
+  return cookieName() === APP_FRAME_ORIGINS_SECURE_COOKIE ? LEGACY_APP_FRAME_ORIGINS_SECURE_COOKIE : LEGACY_APP_FRAME_ORIGINS_COOKIE;
+}
+
+/** Origins currently advertised to the proxy, validated. A cookie under the old name moves to the new one. */
 export function readAppFrameOrigins(): string[] {
-  return parseAppFrameOrigins(readRawCookie(cookieName()));
+  const current = readRawCookie(cookieName());
+  if (current !== null) return parseAppFrameOrigins(current);
+  const old = readRawCookie(legacyCookieName());
+  if (old === null) return [];
+  const origins = parseAppFrameOrigins(old);
+  if (writeAppFrameOrigins(origins)) expireCookie(legacyCookieName());
+  return origins;
+}
+
+function expireCookie(name: string): void {
+  const secure = name.startsWith('__Host-');
+  const attrs = [`${name}=`, `path=${secure ? '/' : getPathPrefix() || '/'}`, 'max-age=0', 'samesite=lax'];
+  if (secure) attrs.push('secure');
+  document.cookie = attrs.join('; ');
 }
 
 /**

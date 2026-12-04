@@ -25,7 +25,7 @@ import {
   withStalwartScopes,
 } from '@/lib/oauth/scopes';
 
-const CLIENT_ID = 'bulwark-webmail';
+const CLIENT_ID = 'xploresuite-web';
 const CLIENT_DESCRIPTION = 'Bulwark Webmail (auto-configured)';
 // Bulwark Mobile's own client (#1459). The webmail's can't serve the app: it
 // has a secret, which Stalwart wants at the token endpoint and the app

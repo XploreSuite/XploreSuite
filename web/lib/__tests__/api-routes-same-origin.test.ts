@@ -62,7 +62,7 @@ beforeEach(() => {
 describe('routePathOf', () => {
   it('decodes percent-escapes the route matcher decodes', () => {
     expect(routePathOf('/api/%61uth/session')).toBe('/api/auth/session');
-    expect(routePathOf('/api/account/stalwart/jmap')).toBe('/api/account/stalwart/jmap');
+    expect(routePathOf('/api/account/xploresuite/jmap')).toBe('/api/account/xploresuite/jmap');
   });
 
   it('keeps a malformed escape as it is', () => {
@@ -72,7 +72,7 @@ describe('routePathOf', () => {
 
 describe('proxy origin gate', () => {
   it.each([
-    '/api/account/stalwart/jmap',
+    '/api/account/xploresuite/jmap',
     '/api/settings',
     '/api/wopi/launch',
     '/api/plugin-approval-status',
@@ -88,12 +88,12 @@ describe('proxy origin gate', () => {
   });
 
   it('lets the SPA through', async () => {
-    const res = await proxy(post('/api/account/stalwart/jmap', SAME_ORIGIN));
+    const res = await proxy(post('/api/account/xploresuite/jmap', SAME_ORIGIN));
     expect(res.status).toBe(200);
   });
 
   it('lets native clients without browser headers through', async () => {
-    const res = await proxy(post('/api/account/stalwart/jmap', { host: HOST, 'content-type': 'application/json' }));
+    const res = await proxy(post('/api/account/xploresuite/jmap', { host: HOST, 'content-type': 'application/json' }));
     expect(res.status).toBe(200);
   });
 
@@ -110,7 +110,7 @@ describe('proxy origin gate', () => {
 
 describe('handler origin gate', () => {
   const HANDLERS: Array<[string, 'POST' | 'DELETE']> = [
-    ['@/app/api/account/stalwart/jmap/route', 'POST'],
+    ['@/app/api/account/xploresuite/jmap/route', 'POST'],
     ['@/app/api/settings/route', 'POST'],
     ['@/app/api/settings/route', 'DELETE'],
     ['@/app/api/wopi/launch/route', 'POST'],

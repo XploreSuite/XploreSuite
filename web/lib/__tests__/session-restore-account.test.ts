@@ -13,7 +13,7 @@ import { resetLocalStoreForTests } from '@/lib/shared-store/local';
 // on one server) keep their own synced settings, which are keyed on that
 // account. The restore itself never asks the mail server: a remembered
 // session that names no account gets no context, and the page's call to
-// /api/auth/stalwart-context resolves it through the login budget.
+// /api/auth/xploresuite-context resolves it through the login budget.
 
 vi.mock('@/lib/auth/session-secret', () => ({
   getSessionSecret: () => 's'.repeat(64),
@@ -84,8 +84,8 @@ async function restore(method: 'GET' | 'PUT' = 'GET') {
 
 /** What the page posts right after a restore: the slot's context, checked at the mail server. */
 async function storeContext(token: string) {
-  const { POST } = await import('@/app/api/auth/stalwart-context/route');
-  const res = await POST(new NextRequest('https://webmail.example/api/auth/stalwart-context', {
+  const { POST } = await import('@/app/api/auth/xploresuite-context/route');
+  const res = await POST(new NextRequest('https://webmail.example/api/auth/xploresuite-context', {
     method: 'POST',
     headers: { ...SAME_ORIGIN, 'content-type': 'application/json' },
     body: JSON.stringify({ serverUrl: SERVER, username: 'john', authHeader: `Bearer ${token}`, slot: 0 }),
@@ -139,7 +139,7 @@ describe('restoring a remembered token sign-in that claimed a bare name', () => 
     process.env.SETTINGS_SYNC_ENABLED = 'true';
     await Promise.all([
       import('@/app/api/auth/session/route'),
-      import('@/app/api/auth/stalwart-context/route'),
+      import('@/app/api/auth/xploresuite-context/route'),
       import('@/app/api/settings/route'),
     ]);
   }, 60_000);

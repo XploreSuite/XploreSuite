@@ -5,7 +5,7 @@ import type { BulwarkDesktopBridge, DesktopPrintPreviewRequest } from '../types'
 
 /**
  * Print in the desktop app goes to the shell's own preview: print windows open hidden under a
- * `bulwark-print-…` name and go over by that name, PDFs as bytes, pages as themselves. In a
+ * `xploresuite-print-…` name and go over by that name, PDFs as bytes, pages as themselves. In a
  * browser (no bridge) everything prints as before.
  */
 
@@ -55,7 +55,7 @@ describe('print windows', () => {
     setBridge(preview);
     const { openPrintWindow, printPrintWindow } = await import('../print');
     const win = openPrintWindow()!;
-    expect(opened[0].name).toMatch(/^bulwark-print-[0-9a-f]{16}$/);
+    expect(opened[0].name).toMatch(/^xploresuite-print-[0-9a-f]{16}$/);
     expect(await printPrintWindow(win, 'Quarterly report')).toBe('printed');
     expect(preview).toHaveBeenCalledOnce();
     expect(preview.mock.calls[0][0]).toMatchObject({ source: 'window', name: opened[0].name, title: 'Quarterly report' });
@@ -88,7 +88,7 @@ describe('a message', () => {
     const { printMessageInWindow } = await import('@/components/email/message-print-window');
     printMessageInWindow(fields as never, { externalBlocked: true, labels });
     await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
-    expect(opened[0].name).toMatch(/^bulwark-print-/);
+    expect(opened[0].name).toMatch(/^xploresuite-print-/);
     expect(opened[0].win.document.body.textContent).toContain('Hello');
     expect(preview.mock.calls[0][0]).toMatchObject({ source: 'window', name: opened[0].name, title: 'Lunch on Friday' });
     expect(opened[0].win.print).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('a message', () => {
     vi.doMock('@/lib/device-policy', async (original) => ({ ...(await original<typeof import('@/lib/device-policy')>()), canPrint: () => true }));
     const { requestPrint } = await import('@/hooks/use-message-file-actions');
     expect(requestPrint('k1')).toBe(true);
-    expect(opened[0].name).toMatch(/^bulwark-print-/);
+    expect(opened[0].name).toMatch(/^xploresuite-print-/);
     vi.doUnmock('@/lib/device-policy');
   });
 });
@@ -244,7 +244,7 @@ describe('a print copy (mail, calendar, contacts) in the desktop app', () => {
     app.textContent = 'Settings';
     const script = document.body.appendChild(document.createElement('script'));
     const { writePrintCopy } = await import('../print');
-    const win = fakeWindow('bulwark-print-x');
+    const win = fakeWindow('xploresuite-print-x');
     writePrintCopy(win, 'Settings');
     expect(win.document.body.textContent).toContain('Settings');
     expect(win.document.querySelector('script')).toBeNull();

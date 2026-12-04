@@ -28,7 +28,7 @@
  * Kept in localStorage per JMAP account: the registration (xs.push.direct.v1.<id>), a
  * registration still waiting for its verification code (xs.push.directPending.v1.<id>) and
  * the "show sender and subject" choice (xs.push.directPreviews.v1.<id>). The deviceClientId is
- * upstream's own per-account id (bulwark.push.deviceClientId.v1.<id>), so the device list in
+ * upstream's own per-account id (xploresuite.push.deviceClientId.v1.<id>), so the device list in
  * Settings recognises this browser. What the service worker needs (label, previews, the
  * notification settings, the words) goes to Cache Storage `xs-direct-push-v1`.
  */
@@ -68,9 +68,9 @@ export const VERIFICATION_MESSAGE = 'xs-push-verification';
 export const WORKER_CACHE = 'xs-direct-push-v1';
 
 // Upstream's keys (lib/web-push.ts), read so both modes agree on the device and on who opted in.
-const DEVICE_CLIENT_ID_PREFIX = 'bulwark.push.deviceClientId.v1.';
-const RELAY_SUBSCRIPTION_ID_PREFIX = 'bulwark.push.subscriptionId.v1.';
-const RELAY_KEYS = ['bulwark.push.subscriptionId.v1.', 'bulwark.push.relayBase.v1.', 'bulwark.push.endpoint.v1.'];
+const DEVICE_CLIENT_ID_PREFIX = 'xploresuite.push.deviceClientId.v1.';
+const RELAY_SUBSCRIPTION_ID_PREFIX = 'xploresuite.push.subscriptionId.v1.';
+const RELAY_KEYS = ['xploresuite.push.subscriptionId.v1.', 'xploresuite.push.relayBase.v1.', 'xploresuite.push.endpoint.v1.'];
 
 const RECORD_PREFIX = 'xs.push.direct.v1.';
 const PENDING_PREFIX = 'xs.push.directPending.v1.';
@@ -661,7 +661,7 @@ function oneTabAtATime<T>(run: () => Promise<T>): Promise<T> {
   };
   // The same lock as upstream's relay flow: one browser subscription, one setup at a time.
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  return locks ? (locks.request('bulwark-web-push', limited) as Promise<T>) : limited();
+  return locks ? (locks.request('xploresuite-web-push', limited) as Promise<T>) : limited();
 }
 
 /** Turns direct push on for the client's account, or brings its registration up to date. */

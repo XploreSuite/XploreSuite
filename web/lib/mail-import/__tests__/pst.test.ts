@@ -48,7 +48,7 @@ describe('PST import (Outlook.pst fixture)', () => {
     expect(text).toContain('Received: from xp');
     // The original multipart boundary is gone; ours names the new structure.
     expect(text.match(/^Content-Type:/gim)?.[0]).toBeTruthy();
-    expect(text).toContain('boundary="=_bulwark_test_');
+    expect(text).toContain('boundary="=_xploresuite_test_');
     const parsed = await parse(m.mime);
     expect(parsed.subject).toBe('Multiple attachments');
     expect(parsed.from?.address).toBe('saqib.razzaq@xp.local');

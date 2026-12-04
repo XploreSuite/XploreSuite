@@ -18,7 +18,7 @@ import { answerFields, oauthErrorCode } from '@/lib/oauth/answer-summary';
 // is enabled; 1.0 gets a client of its own, see defaultClientOptions), so
 // refreshing/revoking those tokens must fall back to the same id instead of
 // failing on the missing OAUTH_CLIENT_ID (#873).
-export const DEFAULT_CLIENT_ID = 'bulwark-webmail';
+export const DEFAULT_CLIENT_ID = 'xploresuite-web';
 
 export interface ClientConfigOptions {
   /**
@@ -50,7 +50,7 @@ function httpOrigin(url: string): string | null {
 // SSRF guard for OAuth discovery. `discoveryUrl` comes from admin config (the
 // issuer or the JMAP server, see getRequiredConfig), and discovery has already
 // connected to it, so endpoints on that same origin are trusted the way the
-// configured JMAP server is in stalwart-context. Rejecting them broke
+// configured JMAP server is in xploresuite-context. Rejecting them broke
 // split-horizon DNS, where the issuer's public hostname resolves to an
 // in-cluster address (#1028). Every other endpoint in the document must still
 // resolve publicly, so a spoofed or compromised document cannot aim the token

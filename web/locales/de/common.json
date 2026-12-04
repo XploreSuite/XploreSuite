@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server #{index}: Die ID „{id}“ kommt doppelt vor",
       "row_url_required": "Server #{index}: Die URL ist erforderlich",
       "row_url_scheme": "Server #{index}: Die URL muss mit http:// oder https:// beginnen",
-      "stalwart": "XploreSuite-spezifische Funktionen aktivieren",
-      "stalwart_hint": "Fügt die Seite Sicherheit (Passwort, Zwei-Faktor-Anmeldung und App-Passwörter) und das Wiederherstellen gelöschter Elemente hinzu. Kann auch bei anderen Servern bedenkenlos aktiviert werden."
+      "xploresuite_features": "XploreSuite-spezifische Funktionen aktivieren",
+      "xploresuite_features_hint": "Fügt die Seite Sicherheit (Passwort, Zwei-Faktor-Anmeldung und App-Passwörter) und das Wiederherstellen gelöschter Elemente hinzu. Kann auch bei anderen Servern bedenkenlos aktiviert werden."
     },
     "auth": {
       "title": "Anmeldung",
@@ -4037,7 +4037,7 @@
       "additional": "Weitere Server",
       "additional_count": "{count} eingerichtet",
       "additional_auto_pick": "{count} eingerichtet · Auswahl nach Domain",
-      "stalwart": "XploreSuite-Funktionen",
+      "xploresuite_features": "XploreSuite-Funktionen",
       "auth": "Anmeldung",
       "method": "Methode",
       "oauth_only": "Nur OAuth",

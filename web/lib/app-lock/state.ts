@@ -10,16 +10,16 @@
  * flush and the auth store all ask here.
  */
 
-export const APP_LOCK_KEY = 'bulwark-app-lock';
+export const APP_LOCK_KEY = 'xploresuite-app-lock';
 /** When someone last used a window or tab. Shared by all of them. */
-export const APP_LOCK_ACTIVITY_KEY = 'bulwark-app-lock-activity';
-export const APP_LOCK_CHANNEL = 'bulwark:app-lock';
+export const APP_LOCK_ACTIVITY_KEY = 'xploresuite-app-lock-activity';
+export const APP_LOCK_CHANNEL = 'xploresuite:app-lock';
 /** The IndexedDB database of lib/app-lock/vault.ts. */
-export const VAULT_DB = 'bulwark-app-lock';
+export const VAULT_DB = 'xploresuite-app-lock';
 /** Set by the head script once it knows this browser has no vault. */
 const NO_VAULT_GLOBAL = '__bulwarkNoAppLockVault';
 /** Web Lock held by the tab that has the lock key, for as long as it lives. */
-export const APP_LOCK_HOLDER = 'bulwark-app-lock-holder';
+export const APP_LOCK_HOLDER = 'xploresuite-app-lock-holder';
 
 export const DEFAULT_TIMEOUT_MINUTES = 10;
 export const TIMEOUT_CHOICES = [1, 5, 10, 15, 30, 60, 240] as const;

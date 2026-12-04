@@ -6,6 +6,7 @@
 // folders of the filters' own account that nobody else shares.
 
 import type { FilterAction, FilterCondition, FilterRule } from '../../jmap/sieve-types';
+import { isOwnRule } from '../../jmap/sieve-types';
 import type { IJMAPClient } from '../../jmap/client-interface';
 import type { Mailbox } from '../../jmap/types';
 import { useAuthStore } from '@/stores/auth-store';
@@ -63,7 +64,7 @@ function ruleToInfo(rule: FilterRule, mailboxes: Mailbox[]): FilterRuleInfo {
     id: rule.id,
     name: rule.name,
     isActive: rule.enabled,
-    editable: !rule.origin || rule.origin === 'bulwark',
+    editable: isOwnRule(rule),
     match: rule.matchType,
     conditions: rule.conditions.map((c) => ({
       field: c.field, op: c.comparator, value: Array.isArray(c.value) ? [...c.value] : c.value,

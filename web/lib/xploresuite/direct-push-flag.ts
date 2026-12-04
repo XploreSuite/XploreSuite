@@ -30,6 +30,6 @@ export const XS_SERVICE_WORKER_FILE = 'xs-sw.js';
  */
 export function xsLiteMount(): string {
   if (!liteStalwart || typeof window === 'undefined') return '';
-  const mount = (window as unknown as Record<string, unknown>).__BULWARK_LITE_MOUNT__;
+  const mount = (window as unknown as Record<string, unknown>).__XPLORESUITE_LITE_MOUNT__;
   return typeof mount === 'string' && /^(\/[A-Za-z0-9._~-]+)?$/.test(mount) ? mount : '';
 }

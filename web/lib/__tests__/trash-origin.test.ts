@@ -35,6 +35,6 @@ describe('where Restore puts a message', () => {
 
   it('Trash itself is never noted as where a message came from', () => {
     rememberTrashOrigins([{ id: 'e5', mailboxIds: { trash: true } }], mailboxes);
-    expect(localStorage.getItem('bulwark.trashOrigin.v1')).toBeNull();
+    expect(localStorage.getItem('xploresuite.trashOrigin.v1')).toBeNull();
   });
 });

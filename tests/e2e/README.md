@@ -46,7 +46,7 @@ wrong SMTP password.
 | `caldav_put_get_event` | Discovery (`/.well-known/caldav`, principal, calendar-home-set, Depth 1), PUT a VEVENT, GET it back, compare |
 | `carddav_put_get_vcard` | Same for CardDAV and a vCard 4.0 |
 | `jmap_filenode_upload_download` | Upload a blob, FileNode/set a File, FileNode/get, download, byte-for-byte compare |
-| `oauth_authcode_pkce_bulwark_webmail` | `/api/auth` authCode with PKCE S256 for client `bulwark-webmail` (as `scripts/dev-verify.sh` and Bulwark do), `/auth/token`, refresh token present, code replay refused, bearer token on `/jmap/session` |
+| `oauth_authcode_pkce_xploresuite_web` | `/api/auth` authCode with PKCE S256 for client `xploresuite-web` (as `scripts/dev-verify.py` and the web app do), `/auth/token`, refresh token present, code replay refused, bearer token on `/jmap/session` |
 | `oauth_pkce_wrong_verifier_rejected` | Token exchange with the wrong `code_verifier` is refused |
 | `server_sockets_loopback_only` | `lsof` snapshot of the server process: every socket endpoint is 127.0.0.1 |
 | `ops_api_auth_and_catalogue` | `/api/xs/*`: 401 without credentials, 403 for a user, 404 unknown route; admin gets the 27-metric catalogue, node list and the VAPID key that the JMAP session advertises |
@@ -85,7 +85,7 @@ verify it (localhost test only).
    the admin web UI application, so its bundle is not fetched again.
 3. **Normal mode.** As `admin@…`: `x:Domain/query` + `x:Domain/get` find the
    domain, then `x:Account/set` creates `alice` and `bob` (password
-   credentials, role User) and `x:OAuthClient/set` registers `bulwark-webmail`
+   credentials, role User) and `x:OAuthClient/set` registers `xploresuite-web`
    (redirect URIs `http://127.0.0.1:<port>/webmail/oauth/callback` and
    `/webmail/`; scopes mail, contacts, calendars, files), the same shape as the
    dev stack's client.

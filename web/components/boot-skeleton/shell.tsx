@@ -42,7 +42,7 @@ const RAIL_BORDER = { borderRight: "1px solid var(--color-border)" } as const;
 const DIVIDER = { borderColor: "var(--color-border)" } as const;
 
 /**
- * Hidden when the last session's rail didn't show the app (bulwark-boot-hints).
+ * Hidden when the last session's rail didn't show the app (xploresuite-boot-hints).
  * Tasks are an app of their own only when the user chose that, so they show
  * only when the last rail had them.
  */

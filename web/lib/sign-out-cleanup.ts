@@ -1,3 +1,6 @@
+import { isLegacyCacheName } from '@/lib/cache-rename';
+import { bothDatabaseNames } from '@/lib/idb-rename';
+import { LEGACY_DB_NAME } from '@/lib/offline/legacy-db-name';
 import { forgetAppLockAtSignOut } from '@/lib/app-lock/sign-out';
 import { SW_SCOPE } from '@/lib/app-update';
 import { fileStorage } from '@/lib/plugin-storage';
@@ -38,11 +41,11 @@ const SIGNED_OUT_STORAGE_KEYS = [
   'files-favorites',
   'files-recent-files',
   // Files on this computer's Recent activity (lib/files-sync/activity-store.ts): file names.
-  'bulwark-files-activity',
+  'xploresuite-files-activity',
   'files-last-parent-id',
   'files-path-stack',
   // Names of the people the user gave access to (Settings > Sharing).
-  'bulwark-delegate-names',
+  'xploresuite-delegate-names',
   // The bell's list (stores/notification-center-store.ts): file names, what plugins wrote.
   // The store's memory goes in the same step (onFullSignOut there).
   'notification-center',
@@ -57,23 +60,23 @@ const SIGNED_OUT_STORAGE_KEYS = [
   'dismissed-unsub-banners',
   // The last organisation policy (stores/policy-store.ts POLICY_CACHE_KEY):
   // its scopes, labels and notices are the signed-in user's.
-  'bulwark-policy-last',
+  'xploresuite-policy-last',
   // Offline mode's "Keep mail on this device" (lib/offline/state.ts): the
   // next person signing in here starts with it off.
-  'bulwark-offline-accounts',
+  'xploresuite-offline-accounts',
   // Which accounts' data waits for a new sign-in, and until when.
-  'bulwark-offline-evicted',
-  'bulwark-offline-evicted-owners',
-  'bulwark-offline-owners',
-  'bulwark-store-opened',
+  'xploresuite-offline-evicted',
+  'xploresuite-offline-evicted-owners',
+  'xploresuite-offline-owners',
+  'xploresuite-store-opened',
   // What each account chose to keep, and what's known about its store.
-  'bulwark-offline-scope',
-  'bulwark-offline-health',
+  'xploresuite-offline-scope',
+  'xploresuite-offline-health',
   // Which opened messages passed the sender check (lib/receipt-answers.ts): their logins, accounts and blob ids.
-  'bulwark-receipt-checked',
+  'xploresuite-receipt-checked',
 ];
 
-const LOCAL_STORE_KEYS = new Set(['bulwark-offline-accounts', 'bulwark-offline-evicted', 'bulwark-offline-evicted-owners', 'bulwark-store-opened', 'bulwark-offline-scope', 'bulwark-offline-health']);
+const LOCAL_STORE_KEYS = new Set(['xploresuite-offline-accounts', 'xploresuite-offline-evicted', 'xploresuite-offline-evicted-owners', 'xploresuite-store-opened', 'xploresuite-offline-scope', 'xploresuite-offline-health']);
 
 /** What's the accounts' but isn't the local store's: a wipe of one account that leaves others signed in takes these too. */
 export const ACCOUNT_STORAGE_KEYS = SIGNED_OUT_STORAGE_KEYS.filter((key) => !LOCAL_STORE_KEYS.has(key));
@@ -83,7 +86,7 @@ export const ACCOUNT_STORAGE_KEYS = SIGNED_OUT_STORAGE_KEYS.filter((key) => !LOC
  * paths an older version kept. Which team notes a login has seen, where the
  * server can't keep that (stores/team-mailbox-store.ts).
  */
-export const SIGNED_OUT_STORAGE_PREFIXES = ['webdav-', 'bulwark-team-seen:'];
+export const SIGNED_OUT_STORAGE_PREFIXES = ['webdav-', 'xploresuite-team-seen:'];
 
 /**
  * This tab's sessionStorage, which outlives the navigation to the login page: a
@@ -92,9 +95,9 @@ export const SIGNED_OUT_STORAGE_PREFIXES = ['webdav-', 'bulwark-team-seen:'];
  * expired session writes it right before, so that signing in again comes back to
  * the same page. Rescued drafts go through their own module (clearRescuedDrafts).
  */
-const SIGNED_OUT_SESSION_KEYS = ['bulwark:pending-mailto', 'bulwark:pending-webcal', 'plugin-oauth-callback'];
+const SIGNED_OUT_SESSION_KEYS = ['xploresuite:pending-mailto', 'xploresuite:pending-webcal', 'plugin-oauth-callback'];
 
-const SIGNED_OUT_SIGNAL = 'bulwark:signed-out';
+const SIGNED_OUT_SIGNAL = 'xploresuite:signed-out';
 export { SIGNED_OUT_SIGNAL as SIGNED_OUT_KEY };
 
 // Stores the auth store can't import (they import it) clear themselves here.
@@ -185,7 +188,7 @@ export function purgeSignedOutData(options: SignOutCleanupOptions = {}): void {
   // Company calendar events (lib/company-calendars.ts), also when the
   // calendar was never opened in this tab.
   try {
-    window.indexedDB?.deleteDatabase('bulwark-company-calendars');
+    for (const name of bothDatabaseNames('xploresuite-company-calendars')) window.indexedDB?.deleteDatabase(name);
   } catch {
     /* storage unavailable */
   }
@@ -199,7 +202,7 @@ export function purgeSignedOutData(options: SignOutCleanupOptions = {}): void {
   if (!options.keepLocalStore) {
     void purgeStoreFiles().catch(() => {});
     try {
-      window.indexedDB?.deleteDatabase('bulwark-offline');
+      window.indexedDB?.deleteDatabase(LEGACY_DB_NAME);
     } catch {
       /* storage unavailable */
     }
@@ -256,9 +259,9 @@ function forgetOfflineShell(): void {
       // The shell, and the push notifications' state (which messages were
       // shown, the quiet hours), which belongs to the accounts too.
       // XploreSuite: and direct push's (lib/xploresuite/direct-push.ts WORKER_CACHE).
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('bulwark-shell-') || key === 'bulwark-push-state-v1' || key === 'xs-direct-push-v1').map((key) => caches.delete(key))))
-      .then(() => caches.open('bulwark-sw-state-v1'))
-      .then((cache) => cache.put('/__bulwark/offline-shell', new Response(JSON.stringify({ on: false }), { headers: { 'Content-Type': 'application/json' } })))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('xploresuite-shell-') || isLegacyCacheName(key) || key === 'xploresuite-push-state-v1' || key === 'xs-direct-push-v1').map((key) => caches.delete(key))))
+      .then(() => caches.open('xploresuite-sw-state-v1'))
+      .then((cache) => cache.put('/__xploresuite/offline-shell', new Response(JSON.stringify({ on: false }), { headers: { 'Content-Type': 'application/json' } })))
       .catch(() => {});
   } catch {
     /* no Cache API */

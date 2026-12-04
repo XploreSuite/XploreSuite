@@ -111,7 +111,7 @@ function fixtureClient() {
 beforeEach(() => {
   clearAllHooks(); evictAll();
   vi.spyOn(usePolicyStore.getState(), 'fetchPolicy').mockResolvedValue(undefined);
-  localStorage.setItem('bulwark-demo-simulate', 'off');
+  localStorage.setItem('xploresuite-demo-simulate', 'off');
   network = vi.fn().mockRejectedValue(new Error('Unexpected network request'));
   vi.stubGlobal('fetch', network);
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });

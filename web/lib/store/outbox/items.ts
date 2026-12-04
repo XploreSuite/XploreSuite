@@ -6,6 +6,7 @@
  * final send, or the finished raw message of a plugin's send. Sending it later
  * can't skip any of that.
  */
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 
 /** The arguments of useEmailStore.sendEmail after the client (positional, as the client takes them). */
 export interface EmailSendItem {
@@ -75,10 +76,12 @@ export interface StoredOutboxEntry {
 }
 
 /** Stand-in blob ids of files kept on this device start with this. */
-export const LOCAL_BLOB_PREFIX = 'bulwark-local-';
+export const LOCAL_BLOB_PREFIX = 'xploresuite-local-';
+/** The same, as a store written before the rename has them (lib/legacy-names.ts). */
+export const LEGACY_LOCAL_BLOB_PREFIX = `${LEGACY_PREFIX}-local-`;
 
 export function isLocalBlobId(blobId: unknown): blobId is string {
-  return typeof blobId === 'string' && blobId.startsWith(LOCAL_BLOB_PREFIX);
+  return typeof blobId === 'string' && (blobId.startsWith(LOCAL_BLOB_PREFIX) || blobId.startsWith(LEGACY_LOCAL_BLOB_PREFIX));
 }
 
 /** The stand-in blob ids an outbox entry needs uploaded first. */

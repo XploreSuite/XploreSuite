@@ -91,7 +91,7 @@ function stalwartFetch(options: {
 }
 
 function liteStorageKeys(): string[] {
-  return [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k.startsWith('bulwark-lite:'));
+  return [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k.startsWith('xploresuite-lite:'));
 }
 
 function registerAccount(authMode: 'basic' | 'oauth'): string {
@@ -165,9 +165,9 @@ describe('auth-store in the static Lite build', () => {
     expect(state.accessToken).toBe('AT-1');
     expect(state.client?.getAuthHeader()).toBe('Bearer AT-1');
     // The client the token was issued to rides along, so refreshes present the same one.
-    expect(readLiteRefreshToken(0)).toEqual({ serverUrl: SERVER, username: 'alice', refreshToken: 'RT-1', clientId: 'bulwark-webmail' });
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
-    expect(localStorage.getItem('bulwark-lite:access:0')).not.toBeNull();
+    expect(readLiteRefreshToken(0)).toEqual({ serverUrl: SERVER, username: 'alice', refreshToken: 'RT-1', clientId: 'xploresuite-web' });
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:access:0')).not.toBeNull();
     expect(readLiteAccessToken(0)?.accessToken).toBe('AT-1');
     // No password and no token text anywhere in web storage.
     const dump = JSON.stringify({ ...localStorage, ...sessionStorage });
@@ -185,9 +185,9 @@ describe('auth-store in the static Lite build', () => {
     expect(ok).toBe(true);
     const loginCall = mock.mock.calls.find(([input]) => String(input) === `${SERVER}/api/auth`);
     expect(JSON.parse(String(loginCall?.[1]?.body)).mfaToken).toBe('123456');
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
-    expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
-    expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toContain('RT-1');
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toContain('RT-1');
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('RT-1');
   });
 
@@ -202,10 +202,10 @@ describe('auth-store in the static Lite build', () => {
     expect(useAuthStore.getState().authMode).toBe('oauth');
     expect(useAuthStore.getState().client?.getAuthHeader()).toBe('Bearer AT-1');
     // Tab-scoped: sessionStorage only, so a reload keeps the session and closing the tab ends it.
-    expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
-    expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toContain('RT-1');
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
+    expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toContain('RT-1');
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('RT-1');
-    expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
     expect(readLiteBasicSession(0)).toBeNull();
   });
 
@@ -242,8 +242,8 @@ describe('auth-store in the static Lite build', () => {
     expect(calls).toEqual([`POST ${SERVER}/api/auth`]);
     expect(useAuthStore.getState().authMode).toBe('basic');
     expect(readLiteBasicSession(0)).toEqual({ serverUrl: SERVER, username: 'alice', password: 'pw' });
-    expect(localStorage.getItem('bulwark-lite:basic:0')).toBeNull();
-    expect(liteStorageKeys().filter((k) => k.startsWith('bulwark-lite:refresh:'))).toEqual([]);
+    expect(localStorage.getItem('xploresuite-lite:basic:0')).toBeNull();
+    expect(liteStorageKeys().filter((k) => k.startsWith('xploresuite-lite:refresh:'))).toEqual([]);
   });
 
   it('a Basic account without "remember me" is restored from the tab session instead of being evicted', async () => {
@@ -316,7 +316,7 @@ describe('auth-store in the static Lite build', () => {
     expect(connectSpy).toHaveBeenCalledTimes(1);
     expect(readLiteRefreshToken(0)).toBeNull();
     expect(readLiteBasicSession(0)).toEqual({ serverUrl: SERVER, username: 'alice', password: 'pw' });
-    expect(localStorage.getItem('bulwark-lite:basic:0')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:basic:0')).toBeNull();
   });
 
   it('resumes a reload with the cached access token instead of renewing early (#552)', async () => {
@@ -493,7 +493,7 @@ describe('auth-store in the static Lite build', () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.com', refreshToken: 'RT-old', tokenEndpoint: `${SERVER}/auth/token`, revocationEndpoint: `${SERVER}/auth/revoke` }, true);
     vi.spyOn(JMAPClient.prototype, 'getUsername').mockReturnValue('alice@example.com');
     const redirect = `${SERVER}/webmail/oauth/callback`;
-    saveLiteOAuthFlow({ tokenEndpoint: `${SERVER}/auth/token`, clientId: 'bulwark-webmail', redirectUri: redirect, persistent: true });
+    saveLiteOAuthFlow({ tokenEndpoint: `${SERVER}/auth/token`, clientId: 'xploresuite-web', redirectUri: redirect, persistent: true });
     sessionStorage.setItem('oauth_cookie_slot', '1');
 
     expect(await useAuthStore.getState().loginWithOAuth(SERVER, 'CODE', 'VERIFIER', redirect)).toBe(true);
@@ -547,10 +547,10 @@ describe('auth-store in the static Lite build', () => {
       expect(readLiteRefreshToken(0)).toEqual({
         serverUrl: SERVER, username: 'alice@example.com', refreshToken: 'RT-sso', clientId: 'app-client', tokenEndpoint: PROVIDER_TOKEN,
       });
-      expect(localStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
+      expect(localStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
       // The reload that follows sign-in resumes with this token (#552), stored sealed.
-      expect(localStorage.getItem('bulwark-lite:access:0')).not.toBeNull();
-      expect(localStorage.getItem('bulwark-lite:access:0')).not.toContain('AT-sso');
+      expect(localStorage.getItem('xploresuite-lite:access:0')).not.toBeNull();
+      expect(localStorage.getItem('xploresuite-lite:access:0')).not.toContain('AT-sso');
       expect(readLiteAccessToken(0)?.accessToken).toBe('AT-sso');
       // A code is good for one attempt.
       expect(readLiteOAuthFlow()).toBeNull();
@@ -566,10 +566,10 @@ describe('auth-store in the static Lite build', () => {
 
       expect(await useAuthStore.getState().loginWithOAuth(SERVER, 'CODE', 'VERIFIER', REDIRECT)).toBe(true);
 
-      expect(localStorage.getItem('bulwark-lite:refresh:0')).toBeNull();
-      expect(sessionStorage.getItem('bulwark-lite:refresh:0')).not.toBeNull();
-      expect(localStorage.getItem('bulwark-lite:access:0')).toBeNull();
-      expect(sessionStorage.getItem('bulwark-lite:access:0')).not.toBeNull();
+      expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
+      expect(sessionStorage.getItem('xploresuite-lite:refresh:0')).not.toBeNull();
+      expect(localStorage.getItem('xploresuite-lite:access:0')).toBeNull();
+      expect(sessionStorage.getItem('xploresuite-lite:access:0')).not.toBeNull();
     });
 
     it('refuses a callback it did not start', async () => {

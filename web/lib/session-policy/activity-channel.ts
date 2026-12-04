@@ -6,8 +6,8 @@
  * a long pause starts from it rather than from the page load.
  */
 
-const CHANNEL = 'bulwark-session-activity';
-export const LAST_ACTIVITY_KEY = 'bulwark-last-activity';
+const CHANNEL = 'xploresuite-session-activity';
+export const LAST_ACTIVITY_KEY = 'xploresuite-last-activity';
 
 export interface ActivityChannel {
   /** Tell the other tabs about activity at `at` (ms). */

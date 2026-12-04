@@ -29,7 +29,7 @@ describe('Lite tokens when the key database never answers', () => {
 
   it('still finishes a renewal', async () => {
     const tokens = await import('@/lib/auth/lite-tokens');
-    tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0001', clientId: 'bulwark-webmail' }, true);
+    tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0001', clientId: 'xploresuite-web' }, true);
     tokens.saveLiteAccessToken(0, 'made-up-access-token-0001', 3600, true);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'made-up-access-token-0002', expires_in: 3600 }), { status: 200 })));
 
@@ -44,13 +44,13 @@ describe('Lite tokens when the key database never answers', () => {
 
   it('keeps the session in the page and leaves no half-written record behind', async () => {
     const tokens = await import('@/lib/auth/lite-tokens');
-    tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0003', clientId: 'bulwark-webmail' }, true);
+    tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0003', clientId: 'xploresuite-web' }, true);
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     // The page still has its token.
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-token-0003');
     // A record that will never get its sealed token is of no use to the next page load.
-    const stored = window.localStorage.getItem('bulwark-lite:refresh:0');
+    const stored = window.localStorage.getItem('xploresuite-lite:refresh:0');
     expect(stored === null || typeof JSON.parse(stored).sealed === 'string').toBe(true);
   });
 });
@@ -60,7 +60,7 @@ function storedLiteText(): string {
   for (const store of [window.localStorage, window.sessionStorage]) {
     for (let i = 0; i < store.length; i++) {
       const key = store.key(i)!;
-      if (key.startsWith('bulwark-lite:')) parts.push(key, store.getItem(key) ?? '');
+      if (key.startsWith('xploresuite-lite:')) parts.push(key, store.getItem(key) ?? '');
     }
   }
   return parts.join('\n');
@@ -159,7 +159,7 @@ describe('Lite tokens when the key database fails', () => {
       const tokens = await import('@/lib/auth/lite-tokens');
       const started = Date.now();
       tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-token-0201' }, true);
-      await vi.waitFor(() => expect(window.localStorage.getItem('bulwark-lite:refresh:0')).toBeNull(), { timeout: 2000 });
+      await vi.waitFor(() => expect(window.localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull(), { timeout: 2000 });
       // Well inside the time limit: the failure was heard, not waited out.
       expect(Date.now() - started).toBeLessThan(4000);
       await tokens.settleLiteTokenStorage();
@@ -186,7 +186,7 @@ describe('Lite tokens when the key database fails', () => {
     before.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-token-0401' }, true);
     before.saveLiteAccessToken(0, 'made-up-access-token-0401', 3600, true);
     await before.settleLiteTokenStorage();
-    expect(JSON.parse(window.localStorage.getItem('bulwark-lite:refresh:0')!).sealed).toEqual(expect.any(String));
+    expect(JSON.parse(window.localStorage.getItem('xploresuite-lite:refresh:0')!).sealed).toEqual(expect.any(String));
 
     // The next page load: the database takes the request and never answers.
     vi.resetModules();

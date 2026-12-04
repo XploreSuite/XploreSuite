@@ -14,7 +14,7 @@ import { isOpenableLinkHref } from '@/lib/email-sanitization';
  * this page and nowhere else.
  */
 
-export const LINK_GATE_CHANNEL = 'bulwark:link-gate';
+export const LINK_GATE_CHANNEL = 'xploresuite:link-gate';
 
 /** The page asks: which address does this token open? */
 export interface LinkGateRequest { type: 'open-link'; id: string; token: string }

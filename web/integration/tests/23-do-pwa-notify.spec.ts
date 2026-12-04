@@ -82,7 +82,7 @@ async function click(sw: Worker, action: string, data: Record<string, unknown>, 
 async function pushed(sw: Worker, accountId: string, emailId: string, keepShown = false): Promise<ShownNotification> {
   return sw.evaluate(async ({ accountId: account, emailId: id, keepShown: keep }) => {
     const registration_ = (self as unknown as { registration: ServiceWorkerRegistration }).registration;
-    if (!keep) for (const old of await registration_.getNotifications({ tag: `bulwark-mail:${account}` })) old.close();
+    if (!keep) for (const old of await registration_.getNotifications({ tag: `xploresuite-mail:${account}` })) old.close();
     const waits: Promise<unknown>[] = [];
     const event = new Event('push') as Event & Record<string, unknown>;
     Object.assign(event, {
@@ -92,7 +92,7 @@ async function pushed(sw: Worker, accountId: string, emailId: string, keepShown 
     self.dispatchEvent(event);
     await Promise.all(waits);
     const registration = (self as unknown as { registration: ServiceWorkerRegistration }).registration;
-    const [shown] = await registration.getNotifications({ tag: `bulwark-mail:${account}` });
+    const [shown] = await registration.getNotifications({ tag: `xploresuite-mail:${account}` });
     return { title: shown.title, data: shown.data, actions: [...(shown as unknown as { actions: ShownNotification['actions'] }).actions] };
   }, { accountId, emailId, keepShown });
 }
@@ -150,7 +150,7 @@ test.describe('with the app open', () => {
     sw = await workerOf(context, page);
     // The mirror reaches the worker's store after the app has started.
     await expect.poll(() => sw.evaluate(async () => {
-      const cache = await caches.open('bulwark-push-state-v1');
+      const cache = await caches.open('xploresuite-push-state-v1');
       const hit = await cache.match(`${self.location.origin}/__push-state/actions`);
       return hit ? (await hit.json()).labels?.archive : null;
     }), { timeout: 30_000 }).toBe('Archive');
@@ -276,14 +276,14 @@ test.describe('Background Sync', () => {
 
     // The tab queues the change, as it does for its own Mark read button.
     await click(sw, 'mark-read', shown.data);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __syncTags: string[] }).__syncTags)).toContain('bulwark-outbox');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __syncTags: string[] }).__syncTags)).toContain('xploresuite-outbox');
     expect((await serverCopy(mail.id)).keywords.$seen).toBeFalsy();
 
     await context.unroute(block);
     await sw.evaluate(async () => {
       const waits: Promise<unknown>[] = [];
       const event = new Event('sync') as Event & Record<string, unknown>;
-      Object.assign(event, { tag: 'bulwark-outbox', waitUntil: (p: Promise<unknown>) => waits.push(p) });
+      Object.assign(event, { tag: 'xploresuite-outbox', waitUntil: (p: Promise<unknown>) => waits.push(p) });
       self.dispatchEvent(event);
       await Promise.all(waits);
     });
@@ -313,7 +313,7 @@ test.describe('with no tab open', () => {
     await context.grantPermissions(['notifications']);
     sw = await workerOf(context, page);
     await expect.poll(() => sw.evaluate(async () => {
-      const cache = await caches.open('bulwark-push-state-v1');
+      const cache = await caches.open('xploresuite-push-state-v1');
       return !!(await cache.match(`${self.location.origin}/__push-state/actions`));
     }), { timeout: 30_000 }).toBe(true);
   });
@@ -348,7 +348,7 @@ test.describe('with no tab open', () => {
     const mail = await oneUnread();
     const shown = await pushed(sw, mail.accountId, mail.id);
     await sw.evaluate(async () => {
-      const cache = await caches.open('bulwark-push-state-v1');
+      const cache = await caches.open('xploresuite-push-state-v1');
       const key = `${self.location.origin}/__push-state/actions`;
       const prefs = await (await cache.match(key))!.json();
       await cache.put(key, new Response(JSON.stringify({ ...prefs, archiveMode: 'month' })));
@@ -372,7 +372,7 @@ test.describe('with no tab open', () => {
     const mail = await oneUnread();
     const shown = await pushed(sw, mail.accountId, mail.id);
     await sw.evaluate(async () => {
-      const cache = await caches.open('bulwark-push-state-v1');
+      const cache = await caches.open('xploresuite-push-state-v1');
       const key = `${self.location.origin}/__push-state/actions`;
       const prefs = await (await cache.match(key))!.json();
       await cache.put(key, new Response(JSON.stringify({ ...prefs, archiveMode: 'month' })));
@@ -408,7 +408,7 @@ test.describe('with no tab open', () => {
     const mail = await oneUnread();
     const shown = await pushed(sw, mail.accountId, mail.id);
     await sw.evaluate(async () => {
-      const cache = await caches.open('bulwark-push-state-v1');
+      const cache = await caches.open('xploresuite-push-state-v1');
       const key = `${self.location.origin}/__push-state/actions`;
       const prefs = await (await cache.match(key))!.json();
       await cache.put(key, new Response(JSON.stringify({ ...prefs, pluginsMayVeto: true })));

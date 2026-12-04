@@ -200,7 +200,7 @@ describe('plugin sandbox runtime on the plugin origin', () => {
   /** The key the server writes into the document. */
   function nameKey(content: string = rawKey(server.publicKey)): void {
     const meta = document.createElement('meta');
-    meta.name = 'bulwark-bundle-key';
+    meta.name = 'xploresuite-bundle-key';
     meta.content = content;
     document.head.appendChild(meta);
   }
@@ -218,13 +218,13 @@ describe('plugin sandbox runtime on the plugin origin', () => {
 
   function nameHost(content: string): void {
     const meta = document.createElement('meta');
-    meta.name = 'bulwark-host-origin';
+    meta.name = 'xploresuite-host-origin';
     meta.content = content;
     document.head.appendChild(meta);
   }
 
   afterEach(() => {
-    document.head.querySelectorAll('meta[name="bulwark-host-origin"], meta[name="bulwark-bundle-key"]').forEach((meta) => meta.remove());
+    document.head.querySelectorAll('meta[name="xploresuite-host-origin"], meta[name="xploresuite-bundle-key"]').forEach((meta) => meta.remove());
   });
 
   it('takes the webmail the document names as its host', async () => {

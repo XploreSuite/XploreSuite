@@ -57,7 +57,7 @@ describe('a server at the root of a host and a second one under a path', () => {
   });
 
   it('a record kept from before paths were noted, for a server that is mounted under a path, is not wiped at the upgrade', async () => {
-    localStorage.setItem('bulwark-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: ROOT } }));
+    localStorage.setItem('xploresuite-offline-owners', JSON.stringify({ [ACCOUNT]: { jmap: 'ee', server: ROOT } }));
     await checkStoreOwner(ACCOUNT, 'ee', MOUNTED);
     expect(wiped).toEqual([]);
     // From then on the record names the path, and another path is another server.

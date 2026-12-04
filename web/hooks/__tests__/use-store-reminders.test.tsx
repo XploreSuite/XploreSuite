@@ -364,7 +364,7 @@ describe('in a browser', () => {
     await advance(FIRE - Date.now());
     expect(toastTitles()).toEqual(['Standup']);
     const key = `${Object.keys(CALENDAR_SESSION.accounts)[0]}:uid-1:a:${FIRE}`;
-    const other = new BroadcastChannel('bulwark-calendar-reminders');
+    const other = new BroadcastChannel('xploresuite-calendar-reminders');
     other.postMessage({ kind: 'acknowledged', keys: [key] });
     other.close();
     vi.useRealTimers();

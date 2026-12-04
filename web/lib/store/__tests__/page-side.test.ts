@@ -6,6 +6,7 @@ import { purgeStoreFiles } from '../client/purge';
 import { StoreClient, StoreOwnerGoneError } from '../client/store-client';
 import { storeFilesToPrune } from '../worker/host';
 import { FAKE_SESSION } from './helpers/fake-jmap';
+import { LEGACY_POOL_DIRECTORY, POOL_COPY_MARKER } from '@/lib/store/worker/pool-rename';
 
 /** Everything on one page: a BroadcastChannel that also reaches other objects here, as in a browser. */
 class FakeChannel {
@@ -164,7 +165,7 @@ describe('re-encrypting a store', () => {
 
 describe('a tab that starts after the owner', () => {
   it('asks who owns the store, so its calls don\'t wait for an announcement that never comes', async () => {
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     const asked: unknown[] = [];
     owner.onmessage = (event) => {
       asked.push(event.data);
@@ -182,7 +183,7 @@ describe('a tab that starts after the owner', () => {
   });
 
   it('passes the error\'s name over the channel, so a caller can wait for the account to open', async () => {
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     owner.onmessage = (event) => {
       if ((event.data as { kind: string }).kind === 'who-owns') owner.postMessage({ kind: 'owner-changed', owner: 'other-tab' });
       if ((event.data as { kind: string }).kind === 'rpc') {
@@ -202,7 +203,7 @@ describe('an owner that stopped answering', () => {
 
   async function clientWithOwner(answers: () => boolean) {
     vi.useFakeTimers();
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     owner.onmessage = (event) => {
       const data = event.data as { kind: string };
       if (data.kind === 'who-owns' && answers()) owner.postMessage({ kind: 'owner-changed', owner: 'elsewhere' });
@@ -240,7 +241,7 @@ describe('an owner that stopped answering', () => {
 
 describe('the owner tab calling its own worker', () => {
   it('waits for the worker on the channel, since a call posted before that is lost', async () => {
-    const worker = new FakeChannel('bulwark-store-rpc');
+    const worker = new FakeChannel('xploresuite-store-rpc');
     const heard: Array<{ kind: string; id?: string; from?: string }> = [];
     worker.onmessage = (event) => heard.push(event.data as { kind: string });
     const client = new StoreClient();
@@ -268,7 +269,7 @@ describe('a sign-out in any tab', () => {
     const halted = vi.fn();
     const client = new StoreClient({ onHalted: halted });
     client.start();
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     owner.postMessage({ kind: 'owner-changed', owner: 'x' });
     const pending = client.area('a', 'x.y');
     await Promise.resolve();
@@ -291,7 +292,7 @@ describe('purgeStoreFiles', () => {
 
   it('forgets the keys first, tells every tab, and deletes the pool holding the owner lock', async () => {
     const seen: unknown[] = [];
-    const tab = new FakeChannel('bulwark-store-rpc');
+    const tab = new FakeChannel('xploresuite-store-rpc');
     tab.onmessage = (event) => seen.push(event.data);
     const order: string[] = [];
     Object.defineProperty(window.navigator, 'locks', {
@@ -303,8 +304,15 @@ describe('purgeStoreFiles', () => {
     });
     await purgeStoreFiles();
     expect(seen).toEqual([{ kind: 'shutdown' }]);
-    expect(order).toEqual(['lock bulwark-store-owner', 'remove .bulwark-store {"recursive":true}', 'unlock']);
-    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('bulwark-store');
+    // The pool under its old name and an unfinished copy of it go too (lib/store/worker/pool-rename.ts).
+    expect(order).toEqual([
+      'lock xploresuite-store-owner',
+      'remove .xploresuite-store {"recursive":true}',
+      `remove ${LEGACY_POOL_DIRECTORY} {"recursive":true}`,
+      `remove ${POOL_COPY_MARKER} {"recursive":true}`,
+      'unlock',
+    ]);
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('xploresuite-store');
   });
 
   it('deletes what it can when another tab never lets go of the owner lock', async () => {
@@ -323,7 +331,7 @@ describe('purgeStoreFiles', () => {
     });
     await purgeStoreFiles();
     expect(waited).toBeInstanceOf(AbortSignal);
-    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledTimes(3);
   });
 
   it('waits out a worker that still holds the files, and shrugs at a pool that isn\'t there', async () => {
@@ -332,7 +340,8 @@ describe('purgeStoreFiles', () => {
       .mockResolvedValue(undefined);
     storage(remove);
     await purgeStoreFiles();
-    expect(remove).toHaveBeenCalledTimes(2);
+    // The busy one again, then the old-named pool and the copy marker.
+    expect(remove).toHaveBeenCalledTimes(4);
 
     storage(async () => { throw Object.assign(new Error('none'), { name: 'NotFoundError' }); });
     await expect(purgeStoreFiles()).resolves.toBeUndefined();
@@ -503,7 +512,7 @@ describe('the page\'s store', () => {
     await vi.waitFor(() => expect(worker.posted.some((m) => m.kind === 'open')).toBe(true));
     expect(await getAccountRecord('a@x')).not.toBeNull();
 
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     owner.postMessage({ kind: 'owner-changed', owner: 'worker' });
     const removed: unknown[] = [];
     owner.onmessage = (event) => {
@@ -546,7 +555,7 @@ describe('the page\'s store', () => {
     const store = getStore();
     await store.ensureOpen('a@x');
     const worker = FakeWorker.all[0];
-    const owner = new FakeChannel('bulwark-store-rpc');
+    const owner = new FakeChannel('xploresuite-store-rpc');
     const sent: string[] = [];
     owner.onmessage = (event) => {
       const message = event.data as { kind: string; id: string; from: string; method: string };

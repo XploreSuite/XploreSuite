@@ -205,13 +205,13 @@ describe('command palette', () => {
 
   it('hands compose to the mail page, or opens mail first and parks it', () => {
     const taken = vi.fn((e: Event) => e.preventDefault());
-    window.addEventListener('bulwark:app-command', taken);
+    window.addEventListener('xploresuite:app-command', taken);
     render(<CommandPaletteHost />);
     pressCtrlK();
     act(() => { fireEvent.click(screen.getByRole('option', { name: 'compose' })); });
     expect(taken).toHaveBeenCalled();
     expect(nav.push).not.toHaveBeenCalled();
-    window.removeEventListener('bulwark:app-command', taken);
+    window.removeEventListener('xploresuite:app-command', taken);
 
     pressCtrlK();
     act(() => { fireEvent.click(screen.getByRole('option', { name: 'compose' })); });

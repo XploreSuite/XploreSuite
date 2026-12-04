@@ -18,7 +18,7 @@ const HANDOFF_RETRY_MS = 1000;
 /** How long the opening window waits for the composer to be on screen before it keeps the draft. */
 export const HANDOFF_RENDER_WAIT_MS = 30_000;
 
-const STORAGE_PREFIX = 'bulwark-popout-compose:';
+const STORAGE_PREFIX = 'xploresuite-popout-compose:';
 
 interface Pending {
   requested: boolean;

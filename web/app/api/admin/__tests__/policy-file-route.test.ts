@@ -46,7 +46,7 @@ afterEach(async () => {
 describe('policy file', () => {
   it('exports the stored policy as a dated download and logs it', async () => {
     const res = await GET(new NextRequest(url()));
-    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="bulwark-policy-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="xploresuite-policy-\d{4}-\d{2}-\d{2}\.json"$/);
     const body = JSON.parse(await res.text());
     expect(body.scopes.map((s: { id: string }) => s.id)).toEqual(['team']);
     expect(body.organisation.session.idleMinutes).toBe(30);

@@ -43,7 +43,7 @@ describe('Lite sign-in tokens in web storage', () => {
 
   for (const persistent of [true, false]) {
     it(`does not leave the refresh token readable (${persistent ? 'remembered' : 'this tab only'})`, () => {
-      saveLiteRefreshToken(0, { serverUrl: 'https://mail.example.org', username: 'alice@example.org', refreshToken: REFRESH, clientId: 'bulwark-webmail' }, persistent);
+      saveLiteRefreshToken(0, { serverUrl: 'https://mail.example.org', username: 'alice@example.org', refreshToken: REFRESH, clientId: 'xploresuite-web' }, persistent);
       expect(everythingAScriptCanRead()).not.toContain(REFRESH);
     });
 
@@ -55,7 +55,7 @@ describe('Lite sign-in tokens in web storage', () => {
 
   // Control: the session still resumes for the app itself.
   it('still gives the app its own token back', () => {
-    saveLiteRefreshToken(0, { serverUrl: 'https://mail.example.org', username: 'alice@example.org', refreshToken: REFRESH, clientId: 'bulwark-webmail' }, true);
+    saveLiteRefreshToken(0, { serverUrl: 'https://mail.example.org', username: 'alice@example.org', refreshToken: REFRESH, clientId: 'xploresuite-web' }, true);
     expect(readLiteRefreshToken(0)?.username).toBe('alice@example.org');
   });
 });
@@ -63,9 +63,9 @@ describe('Lite sign-in tokens in web storage', () => {
 /** What IndexedDB holds for the tokens: database names, and every stored value of the key database. */
 async function indexedDbContents(): Promise<{ names: string[]; values: unknown[] }> {
   const names = (await indexedDB.databases()).map((db) => db.name ?? '');
-  if (!names.includes('bulwark-lite-keys')) return { names, values: [] };
+  if (!names.includes('xploresuite-lite-keys')) return { names, values: [] };
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open('bulwark-lite-keys');
+    const open = indexedDB.open('xploresuite-lite-keys');
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });
@@ -94,7 +94,7 @@ describe('sealed Lite tokens', () => {
     forgetLiteTokenMemory();
     await settleLiteTokenStorage();
     await new Promise<void>((resolve) => {
-      const request = indexedDB.deleteDatabase('bulwark-lite-keys');
+      const request = indexedDB.deleteDatabase('xploresuite-lite-keys');
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
     });
@@ -107,7 +107,7 @@ describe('sealed Lite tokens', () => {
   });
 
   it('stores only the sealed tokens, under a key script cannot copy out, and resumes after a reload', async () => {
-    saveLiteRefreshToken(2, { serverUrl: `${SERVER}/`, username: 'alice@example.org', refreshToken: REFRESH, clientId: 'bulwark-webmail' }, true);
+    saveLiteRefreshToken(2, { serverUrl: `${SERVER}/`, username: 'alice@example.org', refreshToken: REFRESH, clientId: 'xploresuite-web' }, true);
     saveLiteAccessToken(2, ACCESS, 1800, true);
     await settleLiteTokenStorage();
 
@@ -115,8 +115,8 @@ describe('sealed Lite tokens', () => {
     expect(stored).not.toContain(REFRESH);
     expect(stored).not.toContain(ACCESS);
     // Whose token it is stays readable.
-    expect(JSON.parse(localStorage.getItem('bulwark-lite:refresh:2')!)).toEqual({
-      serverUrl: SERVER, username: 'alice@example.org', clientId: 'bulwark-webmail', id: expect.any(String), sealed: expect.any(String),
+    expect(JSON.parse(localStorage.getItem('xploresuite-lite:refresh:2')!)).toEqual({
+      serverUrl: SERVER, username: 'alice@example.org', clientId: 'xploresuite-web', id: expect.any(String), sealed: expect.any(String),
     });
     const db = await indexedDbContents();
     expect(db.values).toHaveLength(1);
@@ -130,22 +130,22 @@ describe('sealed Lite tokens', () => {
     expect(readLiteAccessToken(2)).toBeNull();
     await expect(liteRefreshTokens(2)).resolves.toMatchObject({ accessToken: ACCESS, refreshToken: REFRESH });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(readLiteRefreshToken(2)).toEqual({ serverUrl: SERVER, username: 'alice@example.org', clientId: 'bulwark-webmail', refreshToken: REFRESH });
+    expect(readLiteRefreshToken(2)).toEqual({ serverUrl: SERVER, username: 'alice@example.org', clientId: 'xploresuite-web', refreshToken: REFRESH });
     expect(readLiteAccessToken(2)?.accessToken).toBe(ACCESS);
 
     // Once that one is used up, the renewal presents the unsealed refresh token.
     fetchMock.mockResolvedValue(jsonResponse({ access_token: 'fake-access-2', expires_in: 900 }));
     forgetLiteTokenMemory();
-    localStorage.removeItem('bulwark-lite:access:2');
+    localStorage.removeItem('xploresuite-lite:access:2');
     await liteRefreshTokens(2);
     expect(new URLSearchParams(String(fetchMock.mock.calls[0][1]?.body)).get('refresh_token')).toBe(REFRESH);
   });
 
   it('seals tokens a browser kept in plain form, in every slot, and keeps the user signed in', async () => {
     const expiresAt = Math.floor(Date.now() / 1000) + 1800;
-    localStorage.setItem('bulwark-lite:refresh:1', JSON.stringify({ serverUrl: SERVER, username: 'bob', refreshToken: REFRESH, clientId: 'bulwark-webmail' }));
-    localStorage.setItem('bulwark-lite:access:1', JSON.stringify({ accessToken: ACCESS, expiresAt }));
-    sessionStorage.setItem('bulwark-lite:refresh:3', JSON.stringify({ serverUrl: SERVER, username: 'carol', refreshToken: 'fake-tab-refresh-3' }));
+    localStorage.setItem('xploresuite-lite:refresh:1', JSON.stringify({ serverUrl: SERVER, username: 'bob', refreshToken: REFRESH, clientId: 'xploresuite-web' }));
+    localStorage.setItem('xploresuite-lite:access:1', JSON.stringify({ accessToken: ACCESS, expiresAt }));
+    sessionStorage.setItem('xploresuite-lite:refresh:3', JSON.stringify({ serverUrl: SERVER, username: 'carol', refreshToken: 'fake-tab-refresh-3' }));
 
     // The first read seals every slot; the plain copies are gone at once.
     expect(readLiteRefreshToken(1)?.refreshToken).toBe(REFRESH);
@@ -154,8 +154,8 @@ describe('sealed Lite tokens', () => {
     expect(everythingAScriptCanRead()).not.toContain('fake-tab-refresh-3');
     expect(readLiteAccessToken(1)?.accessToken).toBe(ACCESS);
     await settleLiteTokenStorage();
-    expect(JSON.parse(localStorage.getItem('bulwark-lite:refresh:1')!).sealed).toEqual(expect.any(String));
-    expect(JSON.parse(sessionStorage.getItem('bulwark-lite:refresh:3')!).sealed).toEqual(expect.any(String));
+    expect(JSON.parse(localStorage.getItem('xploresuite-lite:refresh:1')!).sealed).toEqual(expect.any(String));
+    expect(JSON.parse(sessionStorage.getItem('xploresuite-lite:refresh:3')!).sealed).toEqual(expect.any(String));
 
     // After a reload the sealed copies sign the same accounts in.
     forgetLiteTokenMemory();
@@ -185,7 +185,7 @@ describe('sealed Lite tokens', () => {
       await settleLiteTokenStorage();
       expect(everythingAScriptCanRead(), name).not.toContain(REFRESH);
       expect(everythingAScriptCanRead(), name).not.toContain(ACCESS);
-      expect(localStorage.getItem('bulwark-lite:refresh:0'), name).toBeNull();
+      expect(localStorage.getItem('xploresuite-lite:refresh:0'), name).toBeNull();
       // The page itself still has the session...
       expect(readLiteRefreshToken(0)?.refreshToken, name).toBe(REFRESH);
       expect(readLiteAccessToken(0)?.accessToken, name).toBe(ACCESS);
@@ -237,8 +237,8 @@ describe('sealed Lite tokens', () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: REFRESH }, false);
     saveLiteAccessToken(0, ACCESS, 1800, false);
     await settleLiteTokenStorage();
-    expect(Object.keys(localStorage).filter((key) => key.startsWith('bulwark-lite:'))).toEqual([]);
-    expect(Object.keys(sessionStorage).sort()).toEqual(['bulwark-lite:access:0', 'bulwark-lite:refresh:0']);
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('xploresuite-lite:'))).toEqual([]);
+    expect(Object.keys(sessionStorage).sort()).toEqual(['xploresuite-lite:access:0', 'xploresuite-lite:refresh:0']);
     expect(everythingAScriptCanRead()).not.toContain(REFRESH);
     // A new tab of the same profile has no sessionStorage: nothing to resume.
     sessionStorage.clear();
@@ -260,22 +260,22 @@ describe('sealed Lite tokens', () => {
     forgetLiteTokenMemory();
     await revokeLiteSlot(1);
     expect(new URLSearchParams(String(fetchMock.mock.calls[0][1]?.body)).get('token')).toBe('fake-refresh-1');
-    expect(Object.keys(sessionStorage).filter((key) => key.startsWith('bulwark-lite:'))).toEqual([]);
+    expect(Object.keys(sessionStorage).filter((key) => key.startsWith('xploresuite-lite:'))).toEqual([]);
     await settleLiteTokenStorage();
     expect((await indexedDbContents()).values).toHaveLength(1);
 
     // Removing an account.
     await retireLiteSlot(2, true);
-    expect(localStorage.getItem('bulwark-lite:refresh:2')).toBeNull();
-    expect(localStorage.getItem('bulwark-lite:access:2')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:refresh:2')).toBeNull();
+    expect(localStorage.getItem('xploresuite-lite:access:2')).toBeNull();
     await settleLiteTokenStorage();
-    expect((await indexedDbContents()).names).toContain('bulwark-lite-keys');
+    expect((await indexedDbContents()).names).toContain('xploresuite-lite-keys');
 
     // The last one: the key goes too.
     await revokeAllLiteSessions(true);
     await settleLiteTokenStorage();
-    expect(Object.keys(localStorage).filter((key) => key.startsWith('bulwark-lite:'))).toEqual([]);
-    expect((await indexedDbContents()).names).not.toContain('bulwark-lite-keys');
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('xploresuite-lite:'))).toEqual([]);
+    expect((await indexedDbContents()).names).not.toContain('xploresuite-lite-keys');
     const revoked = fetchMock.mock.calls.map(([, init]) => new URLSearchParams(String(init?.body)).get('token'));
     expect(revoked.sort()).toEqual(['fake-refresh-0', 'fake-refresh-1', 'fake-refresh-2']);
 

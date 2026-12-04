@@ -16,6 +16,7 @@ import { holdFile, readQueue } from '../queue';
 import { forgetLegacyMove } from '../migrate-legacy';
 import { useOfflineStore, writeEnabled, OFFLINE_ACCOUNTS_KEY } from '../state';
 import type { JMAPClient } from '@/lib/jmap/client';
+import { LEGACY_DB_NAME } from '@/lib/offline/legacy-db-name';
 
 let server: FakeJmapMail;
 let store: InProcessStore;
@@ -503,11 +504,11 @@ describe('wiping offline data', () => {
   it('deletes the old database, the key database and the switch at a full sign-out', async () => {
     writeEnabled(['acc']);
     await new Promise<void>((resolve) => {
-      const request = indexedDB.open('bulwark-offline');
+      const request = indexedDB.open(LEGACY_DB_NAME);
       request.onsuccess = () => { request.result.close(); resolve(); };
     });
     await new Promise<void>((resolve) => {
-      const request = indexedDB.open('bulwark-store');
+      const request = indexedDB.open('xploresuite-store');
       request.onsuccess = () => { request.result.close(); resolve(); };
     });
     const removeEntry = vi.fn(async () => {});
@@ -518,11 +519,11 @@ describe('wiping offline data', () => {
       expect(localStorage.getItem(OFFLINE_ACCOUNTS_KEY)).toBeNull();
       await vi.waitFor(async () => {
         const dbs = (await indexedDB.databases()).map((d) => d.name);
-        expect(dbs).not.toContain('bulwark-offline');
-        expect(dbs).not.toContain('bulwark-store');
+        expect(dbs).not.toContain(LEGACY_DB_NAME);
+        expect(dbs).not.toContain('xploresuite-store');
       });
       // With no worker running: straight from the page.
-      await vi.waitFor(() => expect(removeEntry).toHaveBeenCalledWith('.bulwark-store', { recursive: true }));
+      await vi.waitFor(() => expect(removeEntry).toHaveBeenCalledWith('.xploresuite-store', { recursive: true }));
       expect(store.stopped).toBeGreaterThan(0);
     } finally {
       delete (window.navigator as { storage?: unknown }).storage;
@@ -548,6 +549,6 @@ describe('after a sign-out', () => {
     await refreshUsage();
     stopHere();
     expect(store.engines.size).toBe(0);
-    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('bulwark-store');
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('xploresuite-store');
   });
 });

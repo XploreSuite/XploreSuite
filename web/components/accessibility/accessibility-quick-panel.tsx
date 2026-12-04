@@ -12,7 +12,7 @@ import { lazyComponent } from '@/lib/lazy-component';
 // The panel's code comes with its first open: the host only listens until then.
 const QuickPanel = lazyComponent(() => import('./accessibility-quick-panel-body').then((m) => m.QuickPanel));
 
-export const ACCESSIBILITY_PANEL_EVENT = 'bulwark:accessibility-panel';
+export const ACCESSIBILITY_PANEL_EVENT = 'xploresuite:accessibility-panel';
 
 /** Opens the quick accessibility panel from anywhere (rail button, palette). */
 export function openAccessibilityPanel(): void {

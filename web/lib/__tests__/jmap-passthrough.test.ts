@@ -29,14 +29,14 @@ describe('stalwartJmap', () => {
     vi.restoreAllMocks();
   });
 
-  it('POSTs to /api/account/stalwart/jmap with the standard using array', async () => {
+  it('POSTs to /api/account/xploresuite/jmap with the standard using array', async () => {
     mockedFetch.mockResolvedValueOnce(jsonResponse(200, { methodResponses: [] }));
 
     await stalwartJmap([['x:Account/get', { accountId: 'a', ids: ['a'] }, '0']]);
 
     expect(mockedFetch).toHaveBeenCalledTimes(1);
     const [url, init] = mockedFetch.mock.calls[0];
-    expect(url).toBe('/api/account/stalwart/jmap');
+    expect(url).toBe('/api/account/xploresuite/jmap');
     expect(init.method).toBe('POST');
 
     const body = JSON.parse(init.body as string);

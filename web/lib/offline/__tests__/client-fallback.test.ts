@@ -251,7 +251,7 @@ describe('what the store answers and is told', () => {
     const { client, stop } = await ready();
     await offline(async () => {
       const held = await client.uploadBlob(new File(['hello'], 'note.txt', { type: 'text/plain' }));
-      expect(held.blobId).toMatch(/^bulwark-local-/);
+      expect(held.blobId).toMatch(/^xploresuite-local-/);
       const blob = await client.fetchBlob(held.blobId);
       expect(await blob.text()).toBe('hello');
     });

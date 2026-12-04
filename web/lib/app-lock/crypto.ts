@@ -8,6 +8,7 @@
  */
 
 import type { WrapLayer } from '@/lib/store/client/keys';
+import { LEGACY_PREFIX } from '@/lib/legacy-names';
 
 export const LOCK_LAYER = 'applock';
 export const SHELL_LAYER = 'safeStorage';
@@ -17,10 +18,12 @@ export const PBKDF2_ITERATIONS = 600_000;
 export const MIN_PIN_LENGTH = 5;
 
 const AES = { name: 'AES-GCM', length: 256 } as const;
-const PRF_INFO = new TextEncoder().encode('bulwark-app-lock-prf-v1');
-const PROOF_INFO = new TextEncoder().encode('bulwark-app-lock-main-proof-v1');
-const PIN_STEP_INFO = new TextEncoder().encode('bulwark-app-lock-pin-step-v1');
-const HELLO_INFO = new TextEncoder().encode('bulwark-app-lock-hello-v1');
+// Key derivation labels: fixed bytes inside every lock already set up, so they keep
+// the old name's spelling (lib/legacy-names.ts); a new label would lock users out.
+const PRF_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-prf-v1`);
+const PROOF_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-main-proof-v1`);
+const PIN_STEP_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-pin-step-v1`);
+const HELLO_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-hello-v1`);
 /** What main's Hello challenge takes from the page: a new one with every wrap. */
 export const HELLO_SALT_BYTES = 32;
 

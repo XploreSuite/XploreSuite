@@ -5,7 +5,7 @@
 
 import type { ComposerDraftData } from '@/components/email/email-composer';
 
-const STORAGE_KEY = 'bulwark-rescued-drafts';
+const STORAGE_KEY = 'xploresuite-rescued-drafts';
 
 const listeners = new Set<() => void>();
 

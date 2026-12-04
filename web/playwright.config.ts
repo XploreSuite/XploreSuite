@@ -45,7 +45,7 @@ import { stalwartClientId, stalwartPrefixes } from "./scripts/lite/smoke/playwri
 import { XS_E2E_CLIENT_ID, XS_E2E_ORIGIN, XS_E2E_PORT, XS_E2E_PREFIXES } from "./e2e/support/env";
 
 /** STALWART_ENTRY_MARKER of scripts/lite/lib.mjs (an ES module, which this CommonJS-loaded config cannot import). */
-const STALWART_ENTRY_MARKER = "data-bulwark-lite-entry";
+const STALWART_ENTRY_MARKER = "data-xploresuite-lite-entry";
 
 const contractPort = Number(process.env.LITE_STALWART_SMOKE_PORT || 4183);
 if (contractPort === 8080) throw new Error("LITE_STALWART_SMOKE_PORT must not be 8080 (reserved for the dev server)");

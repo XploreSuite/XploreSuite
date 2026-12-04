@@ -606,7 +606,7 @@ describe('a composer coming back', () => {
     await settle();
     const returned = takeReturnedComposer();
     expect(returned?.payload).toEqual(PAYLOAD);
-    expect(lockRequests).toContain('bulwark-popout-return:r1');
+    expect(lockRequests).toContain('xploresuite-popout-return:r1');
     const claim = returned!.claim();
     await settle();
     expect(heard).toContainEqual({ type: 'composer-return-ready', returnId: 'r1' });

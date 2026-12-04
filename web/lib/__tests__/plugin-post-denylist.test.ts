@@ -28,7 +28,7 @@ describe('routes no plugin may POST to', () => {
     '/api/account-archive',
     '/api/%70lugin-proxy',
     '/api//plugin-secrets',
-    '/api/account/stalwart/jmap',
+    '/api/account/xploresuite/jmap',
     '/api/push/action',
   ])('%s is denied', (path) => {
     expect(isPluginPostDenied(path)).toBe(true);

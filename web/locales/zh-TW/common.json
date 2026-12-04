@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "伺服器 {index}：ID「{id}」重複",
       "row_url_required": "伺服器 {index}：URL 為必填",
       "row_url_scheme": "伺服器 {index}：URL 必須以 http:// 或 https:// 開頭",
-      "stalwart": "啟用 XploreSuite 專屬功能",
-      "stalwart_hint": "新增「安全」頁面（密碼、雙重驗證與應用程式密碼）及復原已刪除項目。在其他伺服器上啟用也沒有問題。"
+      "xploresuite_features": "啟用 XploreSuite 專屬功能",
+      "xploresuite_features_hint": "新增「安全」頁面（密碼、雙重驗證與應用程式密碼）及復原已刪除項目。在其他伺服器上啟用也沒有問題。"
     },
     "auth": {
       "title": "驗證",
@@ -4037,7 +4037,7 @@
       "additional": "其他伺服器",
       "additional_count": "已設定 {count} 台",
       "additional_auto_pick": "已設定 {count} 台 · 依網域選擇",
-      "stalwart": "XploreSuite 功能",
+      "xploresuite_features": "XploreSuite 功能",
       "auth": "驗證",
       "method": "方式",
       "oauth_only": "僅 OAuth",

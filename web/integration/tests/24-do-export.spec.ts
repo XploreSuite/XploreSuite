@@ -176,7 +176,7 @@ async function spoolReport(): Promise<{ left: string[]; bytes: number; readable:
     const root = await navigator.storage.getDirectory();
     const left: string[] = [];
     try {
-      const dir = await root.getDirectoryHandle('bulwark-exports');
+      const dir = await root.getDirectoryHandle('xploresuite-exports');
       for await (const name of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) left.push(name);
     } catch { /* never made */ }
     return {

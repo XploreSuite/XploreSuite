@@ -8,7 +8,7 @@
 import type { Email, Mailbox } from "./jmap/types";
 import { resolveMoveOwnerAccountId } from "./move-targets";
 
-const KEY = "bulwark.trashOrigin.v1";
+const KEY = "xploresuite.trashOrigin.v1";
 const KEPT = 2000;
 
 type Store = Record<string, string>;

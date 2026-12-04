@@ -73,7 +73,7 @@ describe('Mountain View top bar', () => {
 describe('phone header', () => {
   it('offers only the command palette in its menu when no plugin declared buttons', () => {
     const opened = vi.fn();
-    window.addEventListener('bulwark:command-palette', opened);
+    window.addEventListener('xploresuite:command-palette', opened);
     render(<MobileHeader title="Inbox" />);
     fireEvent.click(screen.getByRole('button', { name: 'more' }));
 
@@ -83,7 +83,7 @@ describe('phone header', () => {
     expect(items.map((m) => m.textContent)).toEqual(['title', 'title']);
     fireEvent.click(items[1]);
     expect(opened).toHaveBeenCalled();
-    window.removeEventListener('bulwark:command-palette', opened);
+    window.removeEventListener('xploresuite:command-palette', opened);
   });
 
   it('lists plugin buttons in its overflow menu', async () => {

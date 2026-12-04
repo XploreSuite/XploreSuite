@@ -19,7 +19,9 @@ const repoRoot = resolveRepoRoot(import.meta.url);
 /** The target recorded by postbuild, so `node verify.mjs` needs no flags. */
 function recordedTarget(outDir) {
   try {
-    return JSON.parse(readFileSync(join(outDir, "lite-build.json"), "utf8")).target ?? "static";
+    const target = JSON.parse(readFileSync(join(outDir, "lite-build.json"), "utf8")).target ?? "static";
+    // postbuild records the Application target as "application" (recordedTargetName).
+    return target === "application" ? "stalwart" : target;
   } catch {
     return "static";
   }

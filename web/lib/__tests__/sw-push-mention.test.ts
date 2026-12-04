@@ -77,7 +77,7 @@ describe('a mention of you in a team note', () => {
     expect(shown[0].title).toBe('Mabel mentioned you in “Offer for the Mulberry project”');
     expect(shown[0].options.tag).toBe('mention-bob@example.org:g:n1');
     expect(shown[0].options.body).toBe('bob@example.org');
-    expect(shade.has('bulwark-mail:g')).toBe(false);
+    expect(shade.has('xploresuite-mail:g')).toBe(false);
     expect(await click(shown[0])).toBe('/mail/message/offer?slot=0&owner=g&note=n1');
   });
 
@@ -135,7 +135,7 @@ describe('a mention of you in a team note', () => {
     }));
     await push(stateChange);
     expect(shade.get('mention-bob@example.org:g:n1')?.title).toBe('Mabel mentioned you in “Offer for the Mulberry project”');
-    expect(shade.get('bulwark-mail:g')?.title).toBe('Client (bob@example.org)');
+    expect(shade.get('xploresuite-mail:g')?.title).toBe('Client (bob@example.org)');
   });
 });
 

@@ -47,7 +47,7 @@ describe('proxy matcher', () => {
   it('runs for every other path, including near misses and other spellings', async () => {
     const runs = await proxied();
     for (const p of [
-      '/', '/en/mail', '/admin', '/setup', '/api/settings', '/api/auth/session', '/api/account/stalwart/jmap',
+      '/', '/en/mail', '/admin', '/setup', '/api/settings', '/api/auth/session', '/api/account/xploresuite/jmap',
       '/api/webdav/', '/api/webdav/x', '/api/webdavx', '/api/plugin-proxy/x', '/api/plugin-proxy2',
       '/api/wopi/files/f123', '/api/wopi/files/f123/contents/x', '/api/wopi/launch', '/api/wopi/files//contents',
       '/api/%77ebdav', '/api/wopi/files/a%2Fb/contents', '/x/api/webdav', '/_next/static/chunk.js',

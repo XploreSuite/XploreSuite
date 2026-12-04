@@ -470,7 +470,7 @@ describe("PushNotificationPrompt", () => {
     fireEvent.click(screen.getByText("dont_remind"));
 
     expect(
-      localStorage.getItem("bulwark.push.onboarding.dismissed.v1.account-1"),
+      localStorage.getItem("xploresuite.push.onboarding.dismissed.v1.account-1"),
     ).toBe("1");
 
     unmount();

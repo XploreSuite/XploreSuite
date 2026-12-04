@@ -60,7 +60,7 @@
 @custom-variant boot-files-grid (&:where([data-boot-files-view="grid"] *));
 @custom-variant boot-files-details (&:where([data-boot-files-details="on"] *));
 
-/* What the rail showed last time (bulwark-boot-hints). Without hints every
+/* What the rail showed last time (xploresuite-boot-hints). Without hints every
    app is drawn: the rail of a server with all of them. */
 @custom-variant boot-no-calendar (&:where([data-boot-rail]:not([data-boot-rail~="calendar"]) *));
 @custom-variant boot-no-contacts (&:where([data-boot-rail]:not([data-boot-rail~="contacts"]) *));
@@ -242,7 +242,7 @@
   [data-boot-settings-tab="about"] [data-sk-settings-tab="about"]
 ));
 
-/* Settings pages the nav listed last time (bulwark-boot-hints). Without
+/* Settings pages the nav listed last time (xploresuite-boot-hints). Without
    hints every page is drawn except recovery (an Enterprise feature). */
 @custom-variant boot-no-settings-security (&:where([data-boot-settings-tabs]:not([data-boot-settings-tabs~="security"]) *));
 @custom-variant boot-no-settings-sharing (&:where([data-boot-settings-tabs]:not([data-boot-settings-tabs~="sharing"]) *));

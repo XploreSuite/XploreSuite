@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Serwer nr {index}: ID „{id}” się powtarza",
       "row_url_required": "Serwer nr {index}: adres URL jest wymagany",
       "row_url_scheme": "Serwer nr {index}: adres URL musi zaczynać się od http:// lub https://",
-      "stalwart": "Włącz funkcje specyficzne dla XploreSuite",
-      "stalwart_hint": "Dodaje stronę Bezpieczeństwo (hasło, uwierzytelnianie dwuskładnikowe i hasła aplikacji) oraz odzyskiwanie usuniętych elementów. Można bezpiecznie włączyć także na innych serwerach."
+      "xploresuite_features": "Włącz funkcje specyficzne dla XploreSuite",
+      "xploresuite_features_hint": "Dodaje stronę Bezpieczeństwo (hasło, uwierzytelnianie dwuskładnikowe i hasła aplikacji) oraz odzyskiwanie usuniętych elementów. Można bezpiecznie włączyć także na innych serwerach."
     },
     "auth": {
       "title": "Uwierzytelnianie",
@@ -4037,7 +4037,7 @@
       "additional": "Dodatkowe serwery",
       "additional_count": "Skonfigurowane: {count}",
       "additional_auto_pick": "Skonfigurowane: {count} · wybór według domeny",
-      "stalwart": "Funkcje XploreSuite",
+      "xploresuite_features": "Funkcje XploreSuite",
       "auth": "Uwierzytelnianie",
       "method": "Metoda",
       "oauth_only": "Tylko OAuth",

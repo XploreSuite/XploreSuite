@@ -1,3 +1,4 @@
+import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
 import { generateCodeVerifier, generateCodeChallenge, generateState } from '@/lib/oauth/pkce';
 import { IS_LITE_STALWART, getLiteInjectedClientId } from '@/lib/lite';
 import {
@@ -51,7 +52,7 @@ import {
  * lib/oauth/token-exchange.ts, which cannot be imported here: that module
  * reads secrets from the filesystem and must stay out of the browser bundle.
  */
-export const LITE_CLIENT_ID = 'bulwark-webmail';
+export const LITE_CLIENT_ID = 'xploresuite-web';
 
 /**
  * The client id Lite presents to Stalwart: the `oauthClientId` of the
@@ -139,9 +140,9 @@ type StoredBasicSession =
   | { serverUrl: string; username: string; password: string; token?: undefined }
   | { serverUrl: string; username: string; token: string; password?: undefined };
 
-const REFRESH_KEY_PREFIX = 'bulwark-lite:refresh:';
-const ACCESS_KEY_PREFIX = 'bulwark-lite:access:';
-const BASIC_KEY_PREFIX = 'bulwark-lite:basic:';
+const REFRESH_KEY_PREFIX = 'xploresuite-lite:refresh:';
+const ACCESS_KEY_PREFIX = 'xploresuite-lite:access:';
+const BASIC_KEY_PREFIX = 'xploresuite-lite:basic:';
 
 /**
  * Seconds of life a cached access token needs left to be reused. Mirrors
@@ -244,7 +245,7 @@ function refreshFields(record: RefreshRecord): Omit<StoredRefreshToken, 'refresh
 // Sealing
 // ---------------------------------------------------------------------------
 
-const KEY_DB_NAME = 'bulwark-lite-keys';
+const KEY_DB_NAME = 'xploresuite-lite-keys';
 const KEY_STORE = 'keys';
 const TOKEN_KEY_ID = 'tokens';
 
@@ -327,7 +328,7 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
 async function withKeyDb<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
   let db: IDBDatabase;
   try {
-    const open = indexedDB.open(KEY_DB_NAME, 1);
+    const open = indexedDB.open(await databaseName(KEY_DB_NAME), 1);
     open.onupgradeneeded = () => {
       if (!open.result.objectStoreNames.contains(KEY_STORE)) open.result.createObjectStore(KEY_STORE);
     };
@@ -432,16 +433,16 @@ function forgetKeyIfUnused(): void {
   if (!canSeal()) return;
   void inKeyQueue(async () => {
     if (slotsWithRecords(REFRESH_KEY_PREFIX).length > 0 || slotsWithRecords(ACCESS_KEY_PREFIX).length > 0) return;
-    await new Promise<void>((resolve) => {
+    await Promise.all(bothDatabaseNames(KEY_DB_NAME).map((name) => new Promise<void>((resolve) => {
       try {
-        const request = indexedDB.deleteDatabase(KEY_DB_NAME);
+        const request = indexedDB.deleteDatabase(name);
         request.onsuccess = () => resolve();
         request.onerror = () => resolve();
         request.onblocked = () => resolve();
       } catch {
         resolve();
       }
-    });
+    })));
   }).catch(() => {
     // Not answered in time: the key stays until the next sign-out tries again.
   });

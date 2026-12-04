@@ -66,7 +66,7 @@ describe('server rules region', () => {
     const script = `${base.trimEnd().replace('require [', 'require ["include", ')}\n\n${region()}`;
     const parsed = parseScript(script);
     expect(parsed.serverRules).toBe(SERVER);
-    expect(parsed.rules.some(r => r.origin && r.origin !== 'bulwark')).toBe(false);
+    expect(parsed.rules.some(r => r.origin && r.origin !== 'xploresuite')).toBe(false);
     const written = generateScript(parsed.rules, undefined, {
       extensions: EXTENSIONS, externalRequires: parsed.externalRequires, serverRules: parsed.serverRules,
     });

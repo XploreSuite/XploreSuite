@@ -12,7 +12,7 @@ import { UpstreamBodyTooLargeError, readTextCapped } from '@/lib/security/capped
 const MAX_RESPONSE_BYTES = 50 * 1024 * 1024;
 
 /**
- * POST /api/account/stalwart/jmap
+ * POST /api/account/xploresuite/jmap
  *
  * Passthrough to Stalwart's JMAP endpoint using the stored basic-auth
  * context so the browser does not need access to the user's credentials.

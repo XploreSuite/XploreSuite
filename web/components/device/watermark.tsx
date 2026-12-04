@@ -39,7 +39,7 @@ export function Watermark({ text, fixed = false }: { text: string | null; fixed?
   return (
     <>
       <style>{WATERMARK_CSS}</style>
-      <div className="bulwark-watermark" aria-hidden="true" data-testid="watermark" data-fixed={fixed ? '' : undefined}>
+      <div className="xploresuite-watermark" aria-hidden="true" data-testid="watermark" data-fixed={fixed ? '' : undefined}>
         {Array.from({ length: WATERMARK_ROWS * WATERMARK_COLUMNS }, (_, i) => <span key={i}>{text}</span>)}
       </div>
     </>

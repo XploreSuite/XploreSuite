@@ -3965,8 +3965,8 @@
       "row_id_duplicate": "Server #{index}: the ID \"{id}\" is used twice",
       "row_url_required": "Server #{index}: the URL is required",
       "row_url_scheme": "Server #{index}: the URL must start with http:// or https://",
-      "stalwart": "Enable XploreSuite-specific features",
-      "stalwart_hint": "Adds the Security page (password, two-factor authentication and app passwords) and recovering deleted items. Safe to enable on other servers."
+      "xploresuite_features": "Enable XploreSuite-specific features",
+      "xploresuite_features_hint": "Adds the Security page (password, two-factor authentication and app passwords) and recovering deleted items. Safe to enable on other servers."
     },
     "auth": {
       "title": "Authentication",
@@ -4037,7 +4037,7 @@
       "additional": "Additional servers",
       "additional_count": "{count} configured",
       "additional_auto_pick": "{count} configured · picked by domain",
-      "stalwart": "XploreSuite features",
+      "xploresuite_features": "XploreSuite features",
       "auth": "Authentication",
       "method": "Method",
       "oauth_only": "OAuth only",

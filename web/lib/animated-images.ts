@@ -112,8 +112,8 @@ export interface PauseLabels {
   pause: string;
 }
 
-const TOGGLE_ATTR = 'data-bulwark-animation';
-const STILL_ATTR = 'data-bulwark-still';
+const TOGGLE_ATTR = 'data-xploresuite-animation';
+const STILL_ATTR = 'data-xploresuite-still';
 
 const STYLE = `[${TOGGLE_ATTR}-wrap]{position:relative;display:inline-block;max-width:100%;line-height:0}
 canvas[${STILL_ATTR}]{max-width:100%;height:auto}

@@ -172,7 +172,7 @@ describe('sidebar app hooks', () => {
     const opened = listen(sidebarAppHooks.onSidebarAppOpen);
     const closed = listen(sidebarAppHooks.onSidebarAppClose);
     // An app picked just before a reload opens on mount.
-    sessionStorage.setItem('bulwark:pending-inline-app', JSON.stringify({ id: 'wiki', url: 'https://wiki.example.org', name: 'Wiki' }));
+    sessionStorage.setItem('xploresuite:pending-inline-app', JSON.stringify({ id: 'wiki', url: 'https://wiki.example.org', name: 'Wiki' }));
     const { unmount } = renderHook(() => useSidebarApps());
 
     expect(opened).toHaveBeenCalledWith({ appId: 'wiki' });
@@ -183,7 +183,7 @@ describe('sidebar app hooks', () => {
 
   it('reports an app the user closes', () => {
     const closed = listen(sidebarAppHooks.onSidebarAppClose);
-    sessionStorage.setItem('bulwark:pending-inline-app', JSON.stringify({ id: 'wiki', url: 'https://wiki.example.org', name: 'Wiki' }));
+    sessionStorage.setItem('xploresuite:pending-inline-app', JSON.stringify({ id: 'wiki', url: 'https://wiki.example.org', name: 'Wiki' }));
     const { result } = renderHook(() => useSidebarApps());
 
     act(() => { result.current.closeInlineApp(); });

@@ -7,7 +7,7 @@ import { DEMO_SIGNATURE_DETAILS } from './fixtures/identities';
 
 /** Bump when the seeded preferences change, so returning visitors get them. */
 const SEED_VERSION = '2026-11';
-export const DEMO_SEED_KEY = 'bulwark-demo-seed';
+export const DEMO_SEED_KEY = 'xploresuite-demo-seed';
 
 /**
  * Device-local preferences the demo needs to show its data: the persona's

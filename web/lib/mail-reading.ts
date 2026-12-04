@@ -86,7 +86,7 @@ export interface MailTextSizeOptions {
   sizesFromCss?: boolean;
 }
 
-const DONE_ATTR = 'data-bulwark-text-size';
+const DONE_ATTR = 'data-xploresuite-text-size';
 
 /**
  * Scales the text of a rendered mail document and raises text below the
