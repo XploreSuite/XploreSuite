@@ -77,8 +77,9 @@ describe('message details panel', () => {
   it('keeps sign-in result chips inside the panel, the long part cut with the whole on hover', () => {
     openDetails();
     const domain = screen.getByText(SPF_DOMAIN);
-    expect(domain.className).toContain('truncate');
+    // .xs-reader-auth-extra cuts with an ellipsis; .xs-reader-auth keeps the chip inside (max-width 100%).
+    expect(domain).toHaveClass('xs-reader-auth-extra');
     expect(domain.getAttribute('title')).toBe(SPF_DOMAIN);
-    expect(domain.parentElement!.className).toContain('max-w-full');
+    expect(domain.parentElement!).toHaveClass('xs-reader-auth');
   });
 });

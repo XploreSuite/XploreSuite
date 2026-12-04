@@ -9,6 +9,8 @@ import { getSecurityStatus, getSenderVerification, isImportedMessage, type extra
 import { AlertTriangle, Brain, Check, ChevronDown, ChevronUp, Minus, Shield, ShieldAlert, X } from "@/components/icons";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { BreakableAddress } from "@/components/ui/breakable-address";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { BrandVerifiedBadge } from "@/components/email/brand-verified-badge";
 import { ExternalSenderChip } from "./external-sender-chip";
 import { ReceivedLabelChip } from "./received-label-chip";
@@ -38,9 +40,9 @@ export function renderClickableRecipients(
           email={r.email}
           displayLabel={isMe ? t('recipient_me') : undefined}
           onViewContact={onViewContact}
-          className="text-sm"
+          size="sm"
         />
-        {index < visible.length - 1 && <span className="text-muted-foreground">,</span>}
+        {index < visible.length - 1 && <Text tone="muted">,</Text>}
       </span>
     );
   });
@@ -93,68 +95,51 @@ export function MessageRecipientsLine({
 }) {
   const t = useTranslations('email_viewer');
   return (
-    <div className={cn("flex items-center text-sm text-muted-foreground flex-wrap", phone ? "mt-0.5 gap-1" : "mt-1 gap-2", className)} data-message-recipients="">
+    <Text as="div" size="sm" tone="muted" className={cn("flex items-center flex-wrap", phone ? "mt-0.5 gap-1" : "mt-1 gap-2", className)} data-message-recipients="">
       {email.to && email.to.length > 0 && (
         <>
           <span>{phone ? `→ ${t('recipient_to_prefix')}` : t('recipient_to_prefix')}</span>
           {renderClickableRecipients(email.to, currentUserEmail, t, onViewContact)}
           {email.to.length > 2 && (
-            <button
-              type="button"
-              onClick={onToggle}
-              className="text-primary hover:underline text-sm"
-            >
+            <Button variant="link" onClick={onToggle}>
               {t('more_count', { count: email.to.length - 2 })}
-            </button>
+            </Button>
           )}
         </>
       )}
       {email.cc && email.cc.length > 0 && (
         <>
-          <span className="text-muted-foreground">|</span>
+          <span aria-hidden="true">|</span>
           <span>{t('cc')}:</span>
           {renderClickableRecipients(email.cc, currentUserEmail, t, onViewContact)}
           {email.cc.length > 2 && (
-            <button
-              type="button"
-              onClick={onToggle}
-              className="text-primary hover:underline text-sm"
-            >
+            <Button variant="link" onClick={onToggle}>
               {t('more_count', { count: email.cc.length - 2 })}
-            </button>
+            </Button>
           )}
         </>
       )}
       {!phone && email.bcc && email.bcc.length > 0 && (
         <>
-          <span className="text-muted-foreground">|</span>
+          <span aria-hidden="true">|</span>
           <span>{t('bcc')}:</span>
           {renderClickableRecipients(email.bcc, currentUserEmail, t, onViewContact)}
           {email.bcc.length > 2 && (
-            <span className="text-muted-foreground">+{email.bcc.length - 2}</span>
+            <span>+{email.bcc.length - 2}</span>
           )}
         </>
       )}
-      <button
-        type="button"
+      <Button
+        variant="link"
         onClick={onToggle}
         aria-expanded={expanded}
         data-message-details-toggle=""
-        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors ms-1 whitespace-nowrap"
+        className="ms-1 gap-0.5 whitespace-nowrap"
+        leadingIcon={expanded ? <ChevronUp className="xs-ic" data-size="xs" /> : <ChevronDown className="xs-ic" data-size="xs" />}
       >
-        {expanded ? (
-          <>
-            <ChevronUp className="w-3 h-3" />
-            {t('hide_details')}
-          </>
-        ) : (
-          <>
-            <ChevronDown className="w-3 h-3" />
-            {t('show_details')}
-          </>
-        )}
-      </button>
-    </div>
+        <Text size="xs">{expanded ? t('hide_details') : t('show_details')}</Text>
+      </Button>
+    </Text>
   );
 }
 
@@ -247,17 +232,14 @@ export function MessageDetailsPanel({
   const totalAttachmentSize = attachments.reduce((s, a) => s + (a.size || 0), 0);
   const topMimeType = email.bodyStructure?.type;
   const SectionHeader = ({ children }: { children: React.ReactNode }) => (
-    <div className="text-[0.6875rem] font-semibold text-muted-foreground mb-1.5">
+    <Text as="div" size="xs" weight="semibold" tone="muted" className="mb-1.5">
       {children}
-    </div>
+    </Text>
   );
   const Row = ({ label, children, mono }: { label: string; children: React.ReactNode; mono?: boolean }) => (
     <>
-      <dt className="text-muted-foreground text-xs @sm:pt-1">{label}</dt>
-      <dd className={cn(
-        "text-sm text-foreground min-w-0 break-words",
-        mono && "font-mono text-xs",
-      )}>{children}</dd>
+      <Text as="dt" size="xs" tone="muted" className="@sm:pt-1">{label}</Text>
+      <Text as="dd" size={mono ? "xs" : "sm"} tone="default" mono={mono} className="min-w-0 break-words">{children}</Text>
     </>
   );
   const AuthChip = ({ name, result, extra, tooltip }: { name: string; result?: string; extra?: React.ReactNode; tooltip?: string }) => {
@@ -267,27 +249,18 @@ export function MessageDetailsPanel({
       : status.icon === 'x' ? X
       : status.icon === 'alert' ? AlertTriangle
       : Minus;
+    const tone = status.icon === 'check' ? 'ok' : status.icon === 'x' ? 'bad' : status.icon === 'alert' ? 'warn' : undefined;
     return (
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs max-w-full min-w-0",
-          tooltip && "cursor-help",
-          status.icon === 'check' && "bg-success/[0.07] border-success/30",
-          status.icon === 'x' && "bg-destructive/[0.07] border-destructive/30",
-          status.icon === 'alert' && "bg-warning/[0.07] border-warning/30",
-          status.icon === 'minus' && "bg-muted/40 border-border",
-        )}
-        title={tooltip}
-      >
-        <Icon className={cn("w-3.5 h-3.5 flex-shrink-0", status.color)} />
-        <span className="font-medium text-foreground whitespace-nowrap">{name}</span>
-        <span className={cn("text-[0.6875rem] whitespace-nowrap", status.color)}>
+      <span className="xs-reader-auth" data-tone={tone} title={tooltip}>
+        <Icon aria-hidden="true" />
+        <span className="xs-reader-auth-name">{name}</span>
+        <span className="xs-reader-auth-result">
           {translateAuthResult(result)}
         </span>
         {extra && (
           <>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground truncate min-w-0" title={typeof extra === 'string' ? extra : undefined}>{extra}</span>
+            <span className="xs-reader-auth-extra" aria-hidden="true">·</span>
+            <span className="xs-reader-auth-extra" title={typeof extra === 'string' ? extra : undefined}>{extra}</span>
           </>
         )}
       </span>
@@ -306,7 +279,7 @@ export function MessageDetailsPanel({
   );
 
   return (
-    <div className={cn("@container bg-background border-b border-border", className ?? "px-4 lg:px-6")} style={{ paddingBlock: 'var(--density-header-py)' }} data-message-details="">
+    <div className={cn("xs-reader-band @container", className ?? "px-4 lg:px-6")} data-edge="bottom" style={{ paddingBlock: 'var(--density-header-py)' }} data-message-details="">
       <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-x-10 gap-y-5">
         <section className="min-w-0">
           <SectionHeader>{t('details.recipients_routing')}</SectionHeader>
@@ -320,23 +293,21 @@ export function MessageDetailsPanel({
                   name={sender?.name}
                   email={sender?.email || ''}
                   onViewContact={onViewContact}
-                  className="text-sm text-start"
+                  size="sm"
+                  className="text-start"
                 />
                 <BrandVerifiedBadge domain={brandDomain} />
                 <ExternalSenderChip from={email.from} accountId={email.sourceClientAccountId} />
                 <ReceivedLabelChip email={email} />
                 {senderVerification && (
                   <span
-                    className={cn(
-                      "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-xs whitespace-nowrap cursor-help",
-                      senderVerification.status === 'failed'
-                        ? "bg-destructive/[0.07] border-destructive/30 text-destructive"
-                        : "bg-warning/[0.07] border-warning/30 text-warning",
-                    )}
+                    className="xs-reader-auth"
+                    data-size="sm"
+                    data-tone={senderVerification.status === 'failed' ? "bad" : "warn"}
                     title={senderVerificationMessage}
                   >
-                    <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-                    {senderVerificationLabel}
+                    <AlertTriangle aria-hidden="true" />
+                    <span className="xs-reader-auth-result">{senderVerificationLabel}</span>
                   </span>
                 )}
               </div>
@@ -345,12 +316,13 @@ export function MessageDetailsPanel({
                   name={sender.name}
                   email={sender.email}
                   label={(
-                    <bdi className="block text-muted-foreground" title={sender.email}>
+                    <bdi className="xs-text block" data-tone="muted" title={sender.email}>
                       <BreakableAddress text={sender.email} />
                     </bdi>
                   )}
                   onViewContact={onViewContact}
-                  className="block text-sm text-start"
+                  size="sm"
+                  className="block text-start"
                 />
               )}
             </Row>
@@ -358,7 +330,7 @@ export function MessageDetailsPanel({
               <Row label={t('reply_to_label').replace(':', '')}>
                 <div className="flex flex-wrap items-center gap-1">
                   {email.replyTo!.map((r, i) => (
-                    <RecipientPopover key={r.email + i} name={r.name} email={r.email} onViewContact={onViewContact} className="text-sm" />
+                    <RecipientPopover key={r.email + i} name={r.name} email={r.email} onViewContact={onViewContact} size="sm" />
                   ))}
                 </div>
               </Row>
@@ -390,7 +362,7 @@ export function MessageDetailsPanel({
             <Row label={t('details.received')}>
               {shownDate(email.receivedAt)}
               {deliveryDeltaMs > 60000 && (
-                <span className="text-muted-foreground"> · {formatDelta(deliveryDeltaMs)} {t('details.delivery_time').toLowerCase()}</span>
+                <Text tone="muted"> · {formatDelta(deliveryDeltaMs)} {t('details.delivery_time').toLowerCase()}</Text>
               )}
             </Row>
           </dl>
@@ -432,53 +404,33 @@ export function MessageDetailsPanel({
                 <AuthChip name={t('details.iprev')} result={auth.iprev.result} extra={auth.iprev.ip} />
               )}
               {email.spamScore !== undefined && (
-                <span className={cn(
-                  "inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs max-w-full min-w-0",
-                  email.spamScore > 5 ? "bg-destructive/[0.07] border-destructive/30" :
-                  email.spamScore > 2 ? "bg-warning/[0.07] border-warning/30" :
-                  "bg-success/[0.07] border-success/30",
-                )}>
-                  <Shield className={cn(
-                    "w-3.5 h-3.5",
-                    email.spamScore > 5 ? "text-destructive" :
-                    email.spamScore > 2 ? "text-warning" :
-                    "text-success",
-                  )} />
-                  <span className="font-medium text-foreground">{t('authentication.spam_score')}</span>
-                  <span className={cn(
-                    "text-[0.6875rem]",
-                    email.spamScore > 5 ? "text-destructive" :
-                    email.spamScore > 2 ? "text-warning" :
-                    "text-success",
-                  )}>
+                <span className="xs-reader-auth" data-tone={email.spamScore > 5 ? "bad" : email.spamScore > 2 ? "warn" : "ok"}>
+                  <Shield aria-hidden="true" />
+                  <span className="xs-reader-auth-name">{t('authentication.spam_score')}</span>
+                  <span className="xs-reader-auth-result">
                     {email.spamScore.toFixed(1)}
                   </span>
                   {email.spamStatus && (
                     <>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="text-muted-foreground truncate min-w-0" title={email.spamStatus}>{email.spamStatus}</span>
+                      <span className="xs-reader-auth-extra" aria-hidden="true">·</span>
+                      <span className="xs-reader-auth-extra" title={email.spamStatus}>{email.spamStatus}</span>
                     </>
                   )}
                 </span>
               )}
             </div>
             {email.spamLLM && (
-              <div className="mt-2 flex items-start gap-2 text-sm" data-plugin-list-avoid="">
-                {email.spamLLM.verdict === 'LEGITIMATE' ? <Brain className="w-4 h-4 mt-0.5 flex-shrink-0 text-success" /> :
-                 email.spamLLM.verdict === 'SPAM' ? <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0 text-destructive" /> :
-                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-warning" />}
+              <Text as="div" size="sm" className="mt-2 flex items-start gap-2" data-plugin-list-avoid="">
+                {email.spamLLM.verdict === 'LEGITIMATE' ? <Brain className="xs-ic mt-0.5" data-size="sm" data-tone="ok" /> :
+                 email.spamLLM.verdict === 'SPAM' ? <ShieldAlert className="xs-ic mt-0.5" data-size="sm" data-tone="bad" /> :
+                 <AlertTriangle className="xs-ic mt-0.5" data-size="sm" data-tone="warn" />}
                 <div className="min-w-0">
-                  <span className={cn(
-                    "font-medium",
-                    email.spamLLM.verdict === 'LEGITIMATE' ? "text-success" :
-                    email.spamLLM.verdict === 'SPAM' ? "text-destructive" :
-                    "text-warning",
-                  )}>
+                  <Text weight="medium" tone={email.spamLLM.verdict === 'LEGITIMATE' ? "ok" : email.spamLLM.verdict === 'SPAM' ? "bad" : "warn"}>
                     {email.spamLLM.verdict}
-                  </span>
-                  <span className="text-muted-foreground"> · {email.spamLLM.explanation}</span>
+                  </Text>
+                  <Text tone="muted"> · {email.spamLLM.explanation}</Text>
                 </div>
-              </div>
+              </Text>
             )}
             {categorySlot("authentication_security")}
           </section>
@@ -501,13 +453,13 @@ export function MessageDetailsPanel({
               {email.references && email.references.length > 0 && (
                 <Row label={t('details.references')}>
                   <details className="group">
-                    <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition-colors list-none flex items-center gap-1">
-                      <ChevronDown className="w-3 h-3 group-open:rotate-180 transition-transform" />
+                    <summary className="xs-reader-summary">
+                      <ChevronDown aria-hidden="true" />
                       {t(email.references.length === 1 ? 'previous_messages' : 'previous_messages_plural', { count: email.references.length })}
                     </summary>
-                    <div className="mt-1 space-y-0.5 font-mono text-xs">
+                    <Text as="div" size="xs" mono className="mt-1 space-y-0.5">
                       {email.references.map((id, i) => <div key={i} className="break-all">{id}</div>)}
-                    </div>
+                    </Text>
                   </details>
                 </Row>
               )}
@@ -523,12 +475,12 @@ export function MessageDetailsPanel({
           <SectionHeader>{t('details.message_properties')}</SectionHeader>
           <dl className="grid grid-cols-1 @sm:grid-cols-[minmax(4.5rem,7rem)_minmax(0,1fr)] gap-x-4 gap-y-1.5">
             {email.subject !== undefined && (
-              <Row label={t('subject')}>{email.subject || <span className="italic text-muted-foreground">{t('details.no_subject')}</span>}</Row>
+              <Row label={t('subject')}>{email.subject || <Text tone="muted" className="italic">{t('details.no_subject')}</Text>}</Row>
             )}
             <Row label={t('details.size')}>
               <bdi>{formatFileSize(email.size)}</bdi>
               {topMimeType && (
-                <span className="text-muted-foreground"> · <span className="font-mono text-xs">{topMimeType}</span></span>
+                <Text tone="muted"> · <Text size="xs" mono>{topMimeType}</Text></Text>
               )}
             </Row>
             {attachments.length > 0 && (
