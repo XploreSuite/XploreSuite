@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Copy } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { CopyChip } from "@/components/ui/copy-chip";
 import { toast } from "@/stores/toast-store";
-import { CHIP_BOX_CLASS, CHIP_ICON_CLASS } from "../attachment-chips";
 
 interface CopyValueChipProps {
   /** What a click copies: a booking reference, order or tracking number. */
@@ -16,11 +14,14 @@ interface CopyValueChipProps {
   copiedMessage: string;
   /** A visible label in front of the value ("Booking reference"). */
   label?: string;
+  /** md: as tall as the buttons of an action row. */
+  size?: "sm" | "md";
+  /** Layout only. */
   className?: string;
 }
 
 /** A number from a booking or parcel card; a click copies it. Looks like the verification code chip. */
-export function CopyValueChip({ value, copyLabel, copiedMessage, label, className }: CopyValueChipProps) {
+export function CopyValueChip({ value, copyLabel, copiedMessage, label, size, className }: CopyValueChipProps) {
   const t = useTranslations("email_viewer.structured_mail");
   const [copied, setCopied] = useState(false);
 
@@ -40,20 +41,17 @@ export function CopyValueChip({ value, copyLabel, copiedMessage, label, classNam
     }
   };
 
-  const Icon = copied ? Check : Copy;
   return (
-    <button
-      type="button"
+    <CopyChip
+      value={value}
+      label={label}
+      copied={copied}
+      size={size}
       onClick={(e) => { e.stopPropagation(); void copy(); }}
       title={copyLabel}
       aria-label={copyLabel}
       data-testid="copy-value-chip"
-      className={cn(CHIP_BOX_CLASS, "max-w-full bg-background/60 font-medium text-foreground hover:bg-muted transition-colors", className)}
-    >
-      <Icon aria-hidden="true" className={cn(CHIP_ICON_CLASS, copied ? "text-success" : "text-muted-foreground")} />
-      {label && <span className="font-normal text-muted-foreground">{label}</span>}
-      {/* Digit groups keep their order in a right-to-left UI. */}
-      <bdi dir="ltr" className="min-w-0 break-all font-mono tracking-wide">{value}</bdi>
-    </button>
+      className={className}
+    />
   );
 }

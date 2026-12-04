@@ -9,25 +9,28 @@ import {
   CalendarPlus,
   CalendarX,
   ChevronDown,
-  Loader2,
 } from '@/components/icons';
 import { sanitizeColor } from '@/components/calendar/event-card';
 import { ContextMenu, ContextMenuHeader, ContextMenuItem } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { StatusPill } from '@/components/ui/status-pill';
+import { Swatch } from '@/components/ui/smart-card';
+import { Text } from '@/components/ui/text';
 import type { Email } from '@/lib/jmap/types';
 import type { StructuredCard } from '@/lib/structured-mail';
 import { useBookingCalendar } from './use-booking-calendar';
 import { useCollectionNames } from "@/hooks/use-collection-names";
 
-const BUTTON = 'inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px] disabled:opacity-50';
 /** A calendar's colour as a menu row's icon, one component per colour. */
 const dots = new Map<string, React.ComponentType<{ className?: string }>>();
 function colorDot(color: string): React.ComponentType<{ className?: string }> {
   let Dot = dots.get(color);
   if (!Dot) {
     Dot = function CalendarDot({ className }: { className?: string }) {
-      return <span className={cn(className, "rounded-full")} style={{ backgroundColor: color }} aria-hidden="true" />;
+      return <span className={cn(className, "grid place-items-center")} aria-hidden="true"><Swatch color={color} /></span>;
     };
     dots.set(color, Dot);
   }
@@ -97,19 +100,19 @@ export function BookingCalendarActions({ booking, email }: { booking: Structured
     <div ref={rowRef} className="flex flex-wrap items-center gap-1.5">
       {status === 'add' && (
         <>
-          <button
+          <Button
             ref={triggerRef}
-            type="button"
+            variant="secondary"
+            size="sm"
             onClick={onAdd}
             disabled={busy}
             aria-haspopup={calendars.length > 1 ? 'menu' : undefined}
             aria-expanded={calendars.length > 1 ? pickerOpen : undefined}
-            className={BUTTON}
+            leadingIcon={<CalendarPlus className="xs-ic" aria-hidden="true" />}
+            trailingIcon={calendars.length > 1 ? <ChevronDown className="xs-ic" aria-hidden="true" /> : undefined}
           >
-            <CalendarPlus className="w-3.5 h-3.5" />
             {t('add_to_calendar')}
-            {calendars.length > 1 && <ChevronDown className="w-3 h-3" />}
-          </button>
+          </Button>
           {calendars.length > 1 && (
             <ContextMenu
               ref={picker.menuRef}
@@ -136,52 +139,51 @@ export function BookingCalendarActions({ booking, email }: { booking: Structured
       )}
 
       {status === 'update' && (
-        <button type="button" onClick={() => act(calendar.update)} disabled={busy} className={BUTTON}>
-          <CalendarCheck className="w-3.5 h-3.5" />
+        <Button variant="secondary" size="sm" onClick={() => act(calendar.update)} disabled={busy} leadingIcon={<CalendarCheck className="xs-ic" aria-hidden="true" />}>
           {t('update_in_calendar')}
-        </button>
+        </Button>
       )}
 
       {status === 'remove' && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => act(calendar.remove)}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive px-3 py-1.5 rounded-md border border-border hover:border-destructive/30 hover:bg-destructive/10 transition-colors min-h-[36px] disabled:opacity-50"
+          leadingIcon={<CalendarX className="xs-ic" aria-hidden="true" />}
         >
-          <CalendarX className="w-3.5 h-3.5" />
           {t('remove_from_calendar')}
-        </button>
+        </Button>
       )}
 
       {status === 'in-calendar' && !noticeText && (
-        <span className="rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-medium text-success">{t('in_calendar')}</span>
+        <StatusPill tone="ok">{t('in_calendar')}</StatusPill>
       )}
 
       {noticeText && (
-        <span role="status" tabIndex={-1} className="rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-medium text-success focus:outline-none">{noticeText}</span>
+        <StatusPill tone="ok" role="status" tabIndex={-1}>{noticeText}</StatusPill>
       )}
 
       {blocked && (
-        <span role="status" tabIndex={-1} className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground focus:outline-none">{t('blocked')}</span>
+        <StatusPill tone="neutral" role="status" tabIndex={-1}>{t('blocked')}</StatusPill>
       )}
 
       {showView && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={calendar.viewInCalendar}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md hover:bg-muted transition-colors min-h-[36px]"
+          leadingIcon={<CalendarIcon className="xs-ic" aria-hidden="true" />}
+          trailingIcon={<ArrowRight className="xs-ic" data-flip-rtl="" aria-hidden="true" />}
         >
-          <CalendarIcon className="w-3.5 h-3.5" />
           {t('view_in_calendar')}
-          <ArrowRight className="w-3 h-3" />
-        </button>
+        </Button>
       )}
 
-      {busy && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+      {busy && <Spinner size="sm" />}
 
       {error && (
-        <p role="alert" tabIndex={-1} className="basis-full text-xs text-destructive focus:outline-none">{error}</p>
+        <Text as="p" role="alert" tabIndex={-1} size="xs" tone="bad" className="basis-full">{error}</Text>
       )}
     </div>
   );

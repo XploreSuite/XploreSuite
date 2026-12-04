@@ -29,13 +29,13 @@ import type {
   TransportLeg,
 } from "@/lib/structured-mail/types";
 import { cn } from "@/lib/utils";
+import { SmartCardHint, SmartCardValue } from "@/components/ui/smart-card";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
-  ACTION_CHIP_CLASS,
   BookingStatusPill,
   CardLink,
   CardShell,
   MetaRow,
-  PILL_CLASS,
   When,
   brandText,
   eyebrowText,
@@ -83,7 +83,7 @@ function BookingActions({ booking, calendarActions, children }: Pick<BookingCard
           label={t("reference")}
           copyLabel={t("copy_reference", { value: booking.reference })}
           copiedMessage={t("copied_reference")}
-          className={ACTION_CHIP_CLASS}
+          size="md"
         />
       )}
       {children}
@@ -122,17 +122,17 @@ function Leg({ leg, kind, bookingCancelled }: { leg: TransportLeg; kind: Transpo
       {(service || (cancelled && !bookingCancelled)) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           {service && (
-            <span className={cn("flex items-center gap-1.5 min-w-0 font-medium text-foreground", cancelled && "line-through text-muted-foreground")}>
-              <Icon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" />
+            <SmartCardValue strong struck={cancelled} className="flex items-center gap-1.5 min-w-0">
+              <Icon aria-hidden="true" className="xs-ic" data-size="xs" />
               <span className="break-words">
                 {leg.carrier && <bdi>{leg.carrier}</bdi>}
                 {leg.carrier && number && " "}
                 {number && <bdi>{number}</bdi>}
               </span>
-            </span>
+            </SmartCardValue>
           )}
           {cancelled && !bookingCancelled && (
-            <span className={cn(PILL_CLASS, "bg-destructive/15 text-destructive")}>{t("status_cancelled")}</span>
+            <StatusPill tone="bad">{t("status_cancelled")}</StatusPill>
           )}
         </div>
       )}
@@ -223,11 +223,11 @@ function StayEnd({ label, at, edge }: { label: string; at: Moment; edge: "from" 
   return (
     <MetaRow icon={Clock}>
       <span>{label} </span>
-      <span className="text-foreground/90">{formatMomentDate(at, opts)}</span>
+      <SmartCardValue>{formatMomentDate(at, opts)}</SmartCardValue>
       {time && (
         <>
           <span>, </span>
-          <span className="text-foreground/90">{edge === "from" ? t("from_time", { time }) : t("until_time", { time })}</span>
+          <SmartCardValue>{edge === "from" ? t("from_time", { time }) : t("until_time", { time })}</SmartCardValue>
           <LocalHint at={at} />
         </>
       )}
@@ -241,7 +241,7 @@ function LocalHint({ at }: { at: Moment }) {
   const { readerZone } = useCardFormat();
   // When renders the mark next to its own text; here the text is the from/until phrase.
   return isOtherZone(at, readerZone) ? (
-    <span className="ms-1 text-xs text-muted-foreground" title={t("local_time_title")} data-testid="local-time-hint">{t("local_time")}</span>
+    <SmartCardHint title={t("local_time_title")} data-testid="local-time-hint">{t("local_time")}</SmartCardHint>
   ) : null;
 }
 
@@ -342,7 +342,7 @@ export function EventCard({ booking, emailId, calendarActions, senderDomain }: B
       {booking.tickets.length > 0 && (
         <MetaRow icon={Ticket}>
           <span>{t("tickets")}: </span>
-          <bdi dir="ltr" className="font-mono break-all" data-testid="structured-mail-tickets">{booking.tickets.join(", ")}</bdi>
+          <SmartCardValue as="bdi" mono dir="ltr" data-testid="structured-mail-tickets">{booking.tickets.join(", ")}</SmartCardValue>
         </MetaRow>
       )}
       <PassengersRow names={booking.passengers} />

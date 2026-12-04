@@ -5,21 +5,23 @@ import { useTranslations } from "next-intl";
 import { Clock, ExternalLink, Package, ShoppingBag, Truck } from "@/components/icons";
 import { formatMomentDate, formatMoney, isWebLink, shipmentItems, summarizeItems } from "@/lib/structured-mail/format";
 import type { Item, OrderStatus, Parcel, Shipment } from "@/lib/structured-mail/types";
-import { cn } from "@/lib/utils";
+import { SmartCardThumbs, SmartCardValue } from "@/components/ui/smart-card";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { Text } from "@/components/ui/text";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
 import { proxiedResourceUrl } from "@/lib/remote-content-proxy";
-import { CardLink, CardShell, MetaRow, PILL_CLASS, brandText, useCardFormat } from "./card-parts";
+import { CardLink, CardShell, MetaRow, brandText, useCardFormat } from "./card-parts";
 import { CopyValueChip } from "./copy-value-chip";
 
-const STATUS_TONE: Record<OrderStatus, string> = {
-  payment_due: "bg-warning/15 text-warning",
-  processing: "bg-muted text-muted-foreground",
-  problem: "bg-destructive/15 text-destructive",
-  in_transit: "bg-info/15 text-info",
-  pickup_available: "bg-success/15 text-success",
-  returned: "bg-muted text-muted-foreground",
-  delivered: "bg-success/15 text-success",
-  cancelled: "bg-destructive/15 text-destructive",
+const STATUS_TONE: Record<OrderStatus, StatusTone> = {
+  payment_due: "warn",
+  processing: "neutral",
+  problem: "bad",
+  in_transit: "info",
+  pickup_available: "ok",
+  returned: "neutral",
+  delivered: "ok",
+  cancelled: "bad",
 };
 
 /** States in which an expected arrival date is out of date. */
@@ -37,7 +39,7 @@ function OrderStatusPill({ status }: { status: OrderStatus }) {
     delivered: t("order_status_delivered"),
     cancelled: t("order_status_cancelled"),
   };
-  return <span className={cn(PILL_CLASS, STATUS_TONE[status])}>{labels[status]}</span>;
+  return <StatusPill tone={STATUS_TONE[status]}>{labels[status]}</StatusPill>;
 }
 
 /**
@@ -54,7 +56,7 @@ function ItemImages({ items }: { items: Item[] }) {
   });
   if (shown.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 pt-0.5">
+    <SmartCardThumbs>
       {shown.map((src, i) => (
         <img
           key={`${src}-${i}`}
@@ -62,10 +64,10 @@ function ItemImages({ items }: { items: Item[] }) {
           alt=""
           referrerPolicy="no-referrer"
           loading="lazy"
-          className="h-10 w-10 rounded-md border border-border bg-background object-cover"
+          className="xs-smart-thumb"
         />
       ))}
-    </div>
+    </SmartCardThumbs>
   );
 }
 
@@ -81,7 +83,7 @@ function ParcelRows({ parcel, showExpected, senderDomain }: { parcel: Parcel; sh
       {(carrier || parcel.trackingNumber) && (
         <MetaRow icon={Truck}>
           <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
-            {carrier && <bdi className="text-foreground/90">{carrier}</bdi>}
+            {carrier && <SmartCardValue as="bdi">{carrier}</SmartCardValue>}
             {!carrier && parcel.trackingNumber && <span>{t("tracking_number")}</span>}
             {parcel.trackingNumber && <CopyValueChip
                 value={parcel.trackingNumber}
@@ -158,23 +160,23 @@ export function ShipmentCard({ shipment, emailId, allowRemoteImages, senderDomai
       )}
       {shown.length > 0 && (
         <MetaRow icon={Package}>
-          <span className="text-foreground/90">
+          <SmartCardValue>
             {shown.map((item, i) => (
               <Fragment key={`${item.name}-${i}`}>
                 {i > 0 && ", "}
                 <bdi>{item.name}</bdi>
               </Fragment>
             ))}
-          </span>
+          </SmartCardValue>
           {more > 0 && <span> {t("items_more", { count: more })}</span>}
           {allowRemoteImages && <ItemImages items={shown} />}
         </MetaRow>
       )}
       {(items.length > 0 || total) && (
-        <div className="ps-5 text-sm text-muted-foreground">
+        <Text as="div" tone="muted" className="ps-5">
           {[items.length > 0 ? t("items_count", { count }) : undefined, total ? t("total", { total }) : undefined]
             .filter(Boolean).join(" · ")}
-        </div>
+        </Text>
       )}
       {shipment.parcels.map((parcel, i) => <ParcelRows key={`${parcel.trackingNumber ?? ""}-${i}`} parcel={parcel} showExpected={!ARRIVED_OR_STOPPED.has(shipment.status ?? "processing")} senderDomain={senderDomain} />)}
     </CardShell>

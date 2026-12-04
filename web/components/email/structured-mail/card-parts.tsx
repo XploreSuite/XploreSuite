@@ -9,16 +9,13 @@ import { getRootDomain } from "@/lib/root-domain";
 import { formatMoment, formatMomentTime, isOtherZone, isWebLink, type FormatOptions } from "@/lib/structured-mail/format";
 import { isTransport, type Item, type Link, type Moment, type Place, type ReservationStatus, type Shipment, type StructuredCard } from "@/lib/structured-mail/types";
 import { resolveTimeZone } from "@/lib/timezone";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { SmartCard, SmartCardEyebrowNote, SmartCardHint, SmartCardMeta, SmartCardValue } from "@/components/ui/smart-card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useSettingsStore } from "@/stores/settings-store";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
-export const ACTION_CLASS =
-  "inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]";
-export const PILL_CLASS = "rounded-full px-2 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap";
-/** The copy chip in an action row, as tall as the buttons beside it. */
-export const ACTION_CHIP_CLASS = "min-h-[36px] px-3 text-sm";
 
 /** Locale, clock and the reader's zone, for formatting a card's times. */
 export function useCardFormat(): { opts: FormatOptions; readerZone: string } {
@@ -43,11 +40,11 @@ export function When({ at, timeOnly = false, struck = false }: { at: Moment; tim
   const other = isOtherZone(at, readerZone);
   return (
     <>
-      <span className={cn("text-foreground/90 whitespace-nowrap", struck && "line-through")}>{text}</span>
+      <SmartCardValue struck={struck} className="whitespace-nowrap">{text}</SmartCardValue>
       {other && (
-        <span className="ms-1 text-xs text-muted-foreground" title={t("local_time_title")} data-testid="local-time-hint">
+        <SmartCardHint title={t("local_time_title")} data-testid="local-time-hint">
           {t("local_time")}
-        </span>
+        </SmartCardHint>
       )}
     </>
   );
@@ -56,17 +53,16 @@ export function When({ at, timeOnly = false, struck = false }: { at: Moment; tim
 /** One meta row: a small icon and text that wraps instead of overflowing. */
 export function MetaRow({ icon: Icon, children, className }: { icon: IconType; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-start gap-1.5 min-w-0", className)}>
-      <Icon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0 mt-[0.1875rem]" />
-      <div className="min-w-0 break-words">{children}</div>
-    </div>
+    <SmartCardMeta icon={<Icon aria-hidden="true" className="xs-ic" />} className={className}>
+      {children}
+    </SmartCardMeta>
   );
 }
 
-const STATUS_TONE: Record<Exclude<ReservationStatus, "confirmed">, string> = {
-  cancelled: "bg-destructive/15 text-destructive",
-  pending: "bg-warning/15 text-warning",
-  hold: "bg-warning/15 text-warning",
+const STATUS_TONE: Record<Exclude<ReservationStatus, "confirmed">, "bad" | "warn"> = {
+  cancelled: "bad",
+  pending: "warn",
+  hold: "warn",
 };
 
 /** Cancelled, Pending or On hold; nothing for a confirmed booking. */
@@ -74,7 +70,7 @@ export function BookingStatusPill({ status }: { status?: ReservationStatus }) {
   const t = useTranslations("email_viewer.structured_mail");
   if (!status || status === "confirmed") return null;
   const label = status === "cancelled" ? t("status_cancelled") : status === "pending" ? t("status_pending") : t("status_hold");
-  return <span className={cn(PILL_CLASS, STATUS_TONE[status])}>{label}</span>;
+  return <StatusPill tone={STATUS_TONE[status]}>{label}</StatusPill>;
 }
 
 /** A host name in ASCII form, lower case, without a trailing dot. */
@@ -722,12 +718,14 @@ export function CardLink({ link, label, icon: Icon = ExternalLink, emailId, send
   if (!link || !isWebLink(link)) return null;
   const outside = isOutsideSender(link.host, senderDomain);
   return (
+    <Button asChild variant="secondary" size="sm">
     <a
       href={link.url}
       target="_blank"
       rel="noopener noreferrer"
       title={outside ? tTrust("outside_link_title", { host: link.host, domain: senderDomain }) : undefined}
-      className={cn(ACTION_CLASS, "flex-wrap gap-y-0")}
+      className="max-w-full min-w-0 flex-wrap"
+      data-wrap=""
       data-testid="structured-mail-link"
       data-outside={outside || undefined}
       onClick={(e) => {
@@ -742,16 +740,17 @@ export function CardLink({ link, label, icon: Icon = ExternalLink, emailId, send
         void openExternalLink({ href: link.url, target: "_blank", emailId, text: label });
       }}
     >
-      <Icon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" />
+      <Icon aria-hidden="true" className="xs-ic" />
       <span className="whitespace-nowrap">{label}</span>
       {/* The host is how a reader judges the link: wrapped, never cut off. */}
-      <span className="max-w-full [overflow-wrap:anywhere] text-muted-foreground/80">· <bdi dir="ltr">{link.host}</bdi></span>
+      <span className="xs-smart-link-host max-w-full">· <bdi dir="ltr">{link.host}</bdi></span>
       {outside && (
-        <span className={cn(PILL_CLASS, "bg-warning/15 text-warning")} data-testid="structured-mail-outside-link">
+        <StatusPill tone="warn" dot={false} data-testid="structured-mail-outside-link">
           {tTrust("outside_link")}
-        </span>
+        </StatusPill>
       )}
     </a>
+    </Button>
   );
 }
 
@@ -785,47 +784,38 @@ export function CardShell({ name, icon: Icon, cancelled = false, eyebrow, title,
   const tTrust = useTranslations("sender_trust");
   const shownTitle = typeof title === "string" ? <bdi>{title}</bdi> : title;
   return (
-    <section aria-label={name} className="flex items-start gap-3 min-w-0" data-testid="structured-mail-card" data-kind={kind}>
-      <div
-        aria-hidden="true"
-        className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm",
-          cancelled ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary",
-        )}
-      >
-        <Icon aria-hidden="true" className="w-5 h-5" />
-      </div>
-      <div className="flex-1 min-w-0 space-y-2">
-        <div className="min-w-0">
-          <div className="text-[0.6875rem] font-semibold text-muted-foreground break-words">
-            {eyebrow}
-            {senderDomain && (
-              <>
-                {" · "}
-                <span
-                  className="font-normal [overflow-wrap:anywhere]"
-                  title={tTrust("card_sender_title", { domain: senderDomain })}
-                  data-testid="structured-mail-sender-domain"
-                >
-                  {tTrust("card_sender", { domain: senderDomain })}
-                </span>
-              </>
-            )}
-          </div>
-          <h3 className={cn("text-sm font-semibold leading-snug break-words", cancelled ? "line-through text-muted-foreground" : "text-foreground")}>
-            {titleLabel ? (
-              <>
-                <span className="sr-only">{titleLabel}</span>
-                <span aria-hidden="true" data-testid="structured-mail-title-visual">{shownTitle}</span>
-              </>
-            ) : shownTitle}
-          </h3>
-        </div>
-        {pills && <div className="flex flex-wrap items-center gap-1.5">{pills}</div>}
-        {children && <div className="flex flex-col gap-1 text-sm text-muted-foreground">{children}</div>}
-        {actions && <div className="flex flex-wrap items-center gap-1.5 pt-0.5" data-testid="structured-mail-actions">{actions}</div>}
-      </div>
-    </section>
+    <SmartCard
+      name={name}
+      icon={<Icon aria-hidden="true" className="xs-ic" />}
+      tone={cancelled ? "bad" : "info"}
+      struck={cancelled}
+      className="min-w-0"
+      data-testid="structured-mail-card"
+      data-kind={kind}
+      eyebrow={
+        <>
+          {eyebrow}
+          {senderDomain && (
+            <>
+              {" · "}
+              <SmartCardEyebrowNote
+                title={tTrust("card_sender_title", { domain: senderDomain })}
+                data-testid="structured-mail-sender-domain"
+              >
+                {tTrust("card_sender", { domain: senderDomain })}
+              </SmartCardEyebrowNote>
+            </>
+          )}
+        </>
+      }
+      title={shownTitle}
+      titleLabel={titleLabel}
+      pills={pills}
+      actions={actions}
+      actionsProps={{ "data-testid": "structured-mail-actions" }}
+    >
+      {children}
+    </SmartCard>
   );
 }
 

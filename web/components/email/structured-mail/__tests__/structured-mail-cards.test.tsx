@@ -123,7 +123,9 @@ describe('StructuredMailCards', () => {
     show([card('flight-cancelled')]);
     const region = screen.getByRole('region', { name: 'region_flight' });
     expect(within(region).getByText('status_cancelled')).toBeInTheDocument();
-    expect(within(region).getByRole('heading')).toHaveClass('line-through');
+    // The library SmartCard strikes its title through when the card is struck.
+    expect(region).toHaveAttribute('data-struck');
+    expect(within(region).getByRole('heading')).toHaveClass('xs-smart-title');
   });
 
   it('marks a single cancelled leg of a live booking', () => {
@@ -133,7 +135,7 @@ describe('StructuredMailCards', () => {
     const legs = screen.getAllByTestId('structured-mail-leg');
     expect(within(legs[1]).getByText('status_cancelled')).toBeInTheDocument();
     expect(within(legs[0]).queryByText('status_cancelled')).toBeNull();
-    expect(screen.getByRole('heading')).not.toHaveClass('line-through');
+    expect(screen.getByRole('region', { name: 'region_flight' })).not.toHaveAttribute('data-struck');
   });
 
   it('shows Pending and On hold', () => {

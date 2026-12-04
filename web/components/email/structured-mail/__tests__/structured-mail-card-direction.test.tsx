@@ -111,8 +111,8 @@ describe('right-to-left text on a card', () => {
     const shared: string[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!HEBREW.test(node.textContent ?? '')) continue;
-      // The route's text for screen readers is clipped (sr-only) and drawn in no line.
-      if (node.parentElement?.closest('.sr-only')) continue;
+      // The route's text for screen readers is clipped (xs-sr / sr-only) and drawn in no line.
+      if (node.parentElement?.closest('.sr-only, .xs-sr')) continue;
       const isolate = node.parentElement?.closest('bdi');
       if (!isolate || !root.contains(isolate)) {
         unisolated.push(node.textContent ?? '');
