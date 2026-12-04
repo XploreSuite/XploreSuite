@@ -170,14 +170,14 @@
 :root[data-boot-pro-split-active="6"] [data-sk-pro-pane="split"] [data-sk-pro-tab]:nth-child(7),
 :root[data-boot-pro-split-active="7"] [data-sk-pro-pane="split"] [data-sk-pro-tab]:nth-child(8) {
   /* ProTabBar's active tab; its bottom edge covers the strip's border. */
-  background-color: var(--color-background);
-  border-inline-color: var(--color-border);
+  background-color: var(--xs-c-surface);
+  border-inline-color: var(--xs-c-border);
   --sk-pro-tab-accent: var(--sk-pro-pane-accent);
 }
 :root:not([data-boot-pro-focus="split"]) [data-sk-pro-pane="main"],
 :root[data-boot-pro-focus="split"] [data-sk-pro-pane="split"] {
   /* The focused pane's active tab carries the accent top edge. */
-  --sk-pro-pane-accent: var(--color-primary);
+  --sk-pro-pane-accent: var(--xs-c-primary);
 }
 :root:not([data-boot-pro-main-kind]) [data-sk-pro-pane="main"] [data-sk-pro-body="mail"],
 :root:not([data-boot-pro-split-kind]) [data-sk-pro-pane="split"] [data-sk-pro-body="mail"],

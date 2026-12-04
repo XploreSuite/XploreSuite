@@ -3,8 +3,9 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export interface SkeletonProps extends React.HTMLAttributes<HTMLSpanElement> {
-  /** line: 12px text line; title: 22px heading at 70%; avatar: 32px circle; block: a 72px panel. */
-  shape?: "line" | "title" | "avatar" | "block";
+  /** line: 12px text line; title: 22px heading at 70%; avatar: 32px circle; block: a 72px panel;
+   *  pill: a line with the badge radius (a tab, a chip). */
+  shape?: "line" | "title" | "avatar" | "block" | "pill";
 }
 
 /**

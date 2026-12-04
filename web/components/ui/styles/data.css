@@ -257,6 +257,7 @@ th[data-numeric] .xs-th-sort { flex-direction: row-reverse; }
 .xs-skel-line[data-shape="title"] { height: 22px; width: 70%; }
 .xs-skel-line[data-shape="avatar"] { width: 32px; height: 32px; border-radius: 50%; flex: none; }
 .xs-skel-line[data-shape="block"] { height: 72px; border-radius: var(--xs-r-card); }
+.xs-skel-line[data-shape="pill"] { border-radius: var(--xs-r-badge); }
 .xs-skel[data-layout="row"] .xs-skel-line:nth-child(1) { visibility: hidden; }
 .xs-skel[data-layout="row"] .xs-skel-line:nth-child(3) { width: 40px; }
 .xs-skel[data-layout="row"] .xs-skel-line:nth-child(n + 4) { grid-column: 2 / 4; }
