@@ -18,6 +18,8 @@ const { Button: AppButton } = await import('@/components/ui/button');
 const { Input: AppInput } = await import('@/components/ui/input');
 
 const ROOT = path.resolve(__dirname, '../..');
+/** plugin-kit.css built (unminified): measured 54,052 bytes on 05 Dec 2026; ~7% margin. */
+const BUDGET = 58_000;
 const source = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
 const classesOf = (el: Element) => el.getAttribute('class')!.split(/\s+/).filter((c) => c !== 'bk').sort();
 
@@ -475,6 +477,18 @@ describe('Combobox floating dropdown bridge', () => {
 });
 
 describe('plugin-kit.css', () => {
+  it('carries the library rules the kit renders, generated from the library stylesheets', async () => {
+    // Stale when the library or the kit's classes changed since the file was generated:
+    // run node scripts/build-plugin-kit-library-css.mjs.
+    const { buildKitLibraryCss, OUTPUT } = await import('@/scripts/build-plugin-kit-library-css.mjs');
+    const css = buildKitLibraryCss(ROOT);
+    for (const cls of ['.xs-btn[data-variant="danger"]', '.xs-select-native', '.xs-switch-track', '.xs-set-row', '.xs-empty-icon', '@keyframes xs-spin']) {
+      expect(css).toContain(cls);
+    }
+    expect(css).not.toContain('.xs-scope');
+    expect(source(OUTPUT)).toBe(css);
+  });
+
   it('builds the kit\'s utilities without the global Tailwind reset', async () => {
     const postcss = (await import('postcss')).default;
     const tailwind = (await import('@tailwindcss/postcss')).default;
@@ -488,9 +502,9 @@ describe('plugin-kit.css', () => {
     expect(out).not.toMatch(/(^|\n)\s*html,\s*:host\s*\{/);
     // Only the kit's sources are scanned: an app-only class stays out.
     expect(out).not.toContain('.email-content-wrapper');
-    // ~32 KB of kit utilities plus ~84 KB of the library stylesheets the kit's app components are
-    // drawn with (actions, inputs, data, settings: plugin-kit.css); the frame caches it by hash.
-    expect(out.length).toBeLessThan(140_000);
+    // The kit's utilities plus only the library rules its components render
+    // (plugin-kit-library.generated.css), not the whole library.
+    expect(out.length).toBeLessThan(BUDGET);
     // Kit components whose root is the button itself (SidebarRow, RowAction)
     // get the reset too, not only buttons inside a kit element.
     // (The library stylesheets have their own font: inherit rules, on xs- classes.)
