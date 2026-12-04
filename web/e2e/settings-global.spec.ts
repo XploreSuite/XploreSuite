@@ -51,8 +51,13 @@ test.describe("one Settings for the whole suite", () => {
     expect(labels.slice(0, 5)).toEqual(["Account", "Appearance", "Language & region", "Notifications", "Security"]);
     const mail = labels.indexOf("Mail");
     expect(mail).toBe(5);
-    expect(labels.indexOf("Calendar")).toBeGreaterThan(mail);
-    expect(labels.indexOf("Contacts")).toBeGreaterThan(labels.indexOf("Calendar"));
+    // Then the other apps in suite order. Calendar and Files/Docs are listed only when the server offers
+    // them (the e2e server has neither), so the order is checked over the apps that are there.
+    const apps = ["Mail", "Calendar", "Contacts", "Files", "Docs, Sheets & Slides"]
+      .map((name) => labels.indexOf(name))
+      .filter((i) => i >= 0);
+    expect(apps).toContain(labels.indexOf("Contacts"));
+    expect(apps).toEqual([...apps].sort((a, b) => a - b));
     // Mail's pages sit under Mail and open at /settings/mail/<page>.
     await nav.getByTestId("settings-tab-reading").click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/settings\/mail\/reading$/);
@@ -89,7 +94,8 @@ test.describe("one Settings for the whole suite", () => {
     await page.goto("/admin/en/Management/x:Domain");
     await expect(consoleToolbar(page)).toBeVisible({ timeout: 30_000 });
     await consoleToolbar(page).getByRole("button", { name: "User menu" }).click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    // exact: the console's own "Server settings" section is in the same menu.
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
     await expectSettingsPage(page, /\/settings\/appearance$/);
   });
 
