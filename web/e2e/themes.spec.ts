@@ -174,7 +174,12 @@ for (const theme of XS_THEMES) {
       const topBar = await styleOf(page.locator("xs-bar .bar"));
       const primaryButton = await styleOf(page.getByRole("button", { name: "Create domain" }));
       const outlineButton = await styleOf(page.getByRole("button", { name: "User menu" }));
-      const input = await styleOf(page.getByPlaceholder("Search name..."));
+      // The list's filter fields sit in its collapsed "Filters" panel; open it to reach the text input.
+      await page.getByRole("button", { name: "Filters" }).click();
+      const nameFilter = page.getByPlaceholder("Search name...");
+      await expect(nameFilter).toBeVisible();
+      await settle(nameFilter);
+      const input = await styleOf(nameFilter);
 
       await page.getByRole("button", { name: /Search pages, fields, settings/ }).first().click();
       // Hidden dialogs (the bar's About) are not in the accessibility tree, so this is the palette.
