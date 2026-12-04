@@ -26,7 +26,7 @@
 
 /* ---------- An avatar that is a selection checkbox (AvatarCheck) ----------
  *   <button class="xs-avatar-check" role="checkbox" aria-checked> <span class="xs-avatar"> <span class="xs-avatar-check-mark"> */
-.xs-avatar-check { position: relative; display: inline-grid; flex: none; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.xs-avatar-check { position: relative; display: inline-grid; place-items: center; flex: none; min-width: 24px; min-height: 24px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .xs-avatar-check:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 .xs-avatar-check-mark {
   position: absolute; inset: 0; display: grid; place-items: center;
