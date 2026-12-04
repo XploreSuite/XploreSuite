@@ -100,24 +100,52 @@ function TabsCount({ className, ...props }: React.HTMLAttributes<HTMLSpanElement
   return <span data-slot="tabs-count" className={cn("xs-tab-count", className)} {...props} />;
 }
 
-// ─── The same look without Radix ─────────
-// For a screen that keeps the selection and the keys itself (it moves focus synchronously, owns the
-// tab and panel ids): the tab list and its tabs, drawn exactly like TabsList / TabsTrigger.
+// ─── The same tabs without Radix ─────────
+// Screens use Tabs (above). TabStrip / TabButton / TabPanel are only for a screen whose focus must move
+// synchronously with the key (Radix's roving focus moves it in a timeout) or that owns the tab and
+// panel ids itself. They are the full tabs pattern with the TabsList look: role tablist / tab /
+// tabpanel, aria-selected, aria-controls, a roving tab stop (the selected tab), Left / Right (swapped
+// in RTL), Up / Down, Home and End, which focus the tab and select it (automatic activation: the tab
+// is clicked, so its onClick is the one place a screen selects).
 
 export interface TabStripProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: "sm" | "md" | "lg";
   overflow?: "visible" | "scroll";
 }
 
-/** role="tablist" with the TabsList look. The screen handles the arrow keys (TabButton is one tab). */
-const TabStrip = React.forwardRef<HTMLDivElement, TabStripProps>(({ className, size = "md", overflow = "visible", ...props }, ref) => (
+/** role="tablist" with the TabsList look; the arrow keys, Home and End move to a tab and select it. */
+const TabStrip = React.forwardRef<HTMLDivElement, TabStripProps>(({ className, size = "md", overflow = "visible", onKeyDown, ...props }, ref) => (
   <div
     ref={ref}
     role="tablist"
+    aria-orientation="horizontal"
     data-slot="tabs-list"
     data-size={size}
     data-overflow={overflow === "scroll" ? "scroll" : undefined}
     className={cn("xs-tabs-list", className)}
+    onKeyDown={(e) => {
+      onKeyDown?.(e);
+      if (e.defaultPrevented) return;
+      const list = e.currentTarget;
+      const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]')).filter(
+        (tab) => tab.closest('[role="tablist"]') === list && !tab.disabled,
+      );
+      const i = tabs.indexOf(e.target as HTMLButtonElement);
+      if (i < 0 || tabs.length === 0) return;
+      const rtl = getComputedStyle(list).direction === "rtl";
+      const forward = rtl ? "ArrowLeft" : "ArrowRight";
+      const back = rtl ? "ArrowRight" : "ArrowLeft";
+      const next =
+        e.key === forward || e.key === "ArrowDown" ? (i + 1) % tabs.length
+          : e.key === back || e.key === "ArrowUp" ? (i - 1 + tabs.length) % tabs.length
+            : e.key === "Home" ? 0
+              : e.key === "End" ? tabs.length - 1
+                : null;
+      if (next === null) return;
+      e.preventDefault();
+      tabs[next].focus();
+      if (tabs[next].getAttribute("aria-selected") !== "true") tabs[next].click();
+    }}
     {...props}
   />
 ));
@@ -126,15 +154,18 @@ TabStrip.displayName = "TabStrip";
 export interface TabButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** The selected tab: aria-selected, the theme's selection mark, the tab stop. */
   selected: boolean;
+  /** The id of the TabPanel it shows (aria-controls). */
+  controls?: string;
 }
 
-/** One tab of a TabStrip: role="tab", aria-selected, tabIndex 0 when selected (-1 otherwise). */
-const TabButton = React.forwardRef<HTMLButtonElement, TabButtonProps>(({ selected, className, type = "button", tabIndex, ...props }, ref) => (
+/** One tab of a TabStrip: role="tab", aria-selected, aria-controls, the tab stop when selected. */
+const TabButton = React.forwardRef<HTMLButtonElement, TabButtonProps>(({ selected, controls, className, type = "button", tabIndex, ...props }, ref) => (
   <button
     ref={ref}
     type={type}
     role="tab"
     aria-selected={selected}
+    aria-controls={controls}
     tabIndex={tabIndex ?? (selected ? 0 : -1)}
     data-slot="tabs-trigger"
     data-state={selected ? "active" : "inactive"}
@@ -144,4 +175,24 @@ const TabButton = React.forwardRef<HTMLButtonElement, TabButtonProps>(({ selecte
 ));
 TabButton.displayName = "TabButton";
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, TabsCount, TabStrip, TabButton };
+export interface TabPanelProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The id of the selected TabButton (aria-labelledby). */
+  labelledBy: string;
+}
+
+/** The selected tab's panel: role="tabpanel", named by its tab, one Tab stop (as Radix's TabsContent). */
+const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(({ labelledBy, className, tabIndex = 0, ...props }, ref) => (
+  <div
+    ref={ref}
+    role="tabpanel"
+    aria-labelledby={labelledBy}
+    tabIndex={tabIndex}
+    data-slot="tabs-content"
+    data-state="active"
+    className={cn("xs-tabs-panel", className)}
+    {...props}
+  />
+));
+TabPanel.displayName = "TabPanel";
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, TabsCount, TabStrip, TabButton, TabPanel };
