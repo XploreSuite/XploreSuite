@@ -20,7 +20,10 @@
 // The editor's layers come from its layout query, window.XploreSuiteOfficeLayout() (CSS px of the
 // editor's page). A layer fails if any channel differs from the token by more than 2.
 // Theme: localStorage 'xs-style' (the page's runtime re-reads it; the editor's frame gets the storage
-// event); mode: the OS scheme (emulated), with the preference left at 'system'. Exit 0 only if every
+// event); mode: the OS scheme (emulated), with the preference left at 'system'. Then, with the editor still open,
+// live switches as a user makes them: the top bar's light/dark toggle, and Settings > Appearance in another tab
+// (a theme, then Dark): the editor's chrome is the new tokens within XS_OFFICE_LIVE_MS (default 1000 ms, timed
+// until the menu bar changed), and the editor's page never navigates (no reload). Exit 0 only if every
 // layer passed; 2 = SKIP. All traffic goes to 127.0.0.1; nothing here deletes files.
 'use strict';
 const fs = require('fs');
@@ -37,6 +40,8 @@ if (!PW) { console.log('SKIP: no Playwright (set XS_PLAYWRIGHT or build the web 
 const { chromium } = require(PW);
 
 const TOLERANCE = 2;
+/** A live switch (the top bar, Settings in another tab) shows in the editor within this. */
+const LIVE_MS = Number(process.env.XS_OFFICE_LIVE_MS || 1000);
 const OUT = process.env.XS_OFFICE_COLOURS_DIR
   || path.join(ROOT, 'build/office-colours', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
 fs.mkdirSync(OUT, { recursive: true });
@@ -149,6 +154,58 @@ async function settle(frame, themeId) {
   await frame.page().waitForTimeout(600);
 }
 
+/** Each layer's colour against `tokens` (rows {layer, ok, got, want, token}). */
+async function measure(page, frameEl, frame, kind, tokens) {
+  const rows = [];
+  const box = await frameEl.boundingBox();
+  const layout = await frame.evaluate(() => window.XploreSuiteOfficeLayout());
+  const at = (r) => ({ x: box.x + r.x, y: box.y + r.y, w: r.w, h: r.h });
+  const checks = [];
+  const top = await page.locator('.xs-top').first().boundingBox();
+  if (top) checks.push(['top bar', { x: top.x, y: top.y, w: top.width, h: top.height - 1 }, 'topBg']);
+  const header = await page.locator('[data-testid=xs-office-header]').boundingBox();
+  checks.push(['document header', header && { x: header.x, y: header.y, w: header.width, h: header.height - 1 }, 'surface']);
+  for (const [name, key] of [['menuBar', 'surface'], ['toolbar', 'surface'], ['statusBar', 'surface']]) {
+    checks.push([name, layout[name] && at(layout[name]), key]);
+  }
+  for (const [name, region, key] of checks) {
+    const want = hexRgb(tokens[key]);
+    if (!region || region.w < 2 || region.h < 2) { rows.push({ layer: name, ok: false, detail: 'not found' }); continue; }
+    const col = await colours(page, region);
+    rows.push({ layer: name, ok: near(col.mode, want), got: hex(col.mode), want: tokens[key], token: key });
+  }
+  // The desk: the area around the page or slide (the sheet's grid covers its own).
+  if (kind !== 'xlsx') {
+    const want = hexRgb(tokens.bg);
+    if (!layout.desk) rows.push({ layer: 'desk', ok: false, detail: 'not found' });
+    else {
+      const col = await colours(page, at(layout.desk));
+      const s = share(col, want);
+      rows.push({ layer: 'desk', ok: s >= 0.05, got: `${(s * 100).toFixed(1)}% bg (most ${hex(col.mode)})`, want: tokens.bg, token: 'bg' });
+    }
+  }
+  return rows;
+}
+
+/**
+ * Waits until the editor's menu bar is the tokens' surface (one small screenshot a try, so the time is the editor's, not the
+ * measuring's), or `ms` passed; then measures every layer. The rows, and the time from `t0` until the menu bar changed.
+ */
+async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
+  const want = hexRgb(tokens.surface);
+  let elapsed;
+  for (;;) {
+    const box = await frameEl.boundingBox();
+    const bar = (await frame.evaluate(() => window.XploreSuiteOfficeLayout())).menuBar;
+    elapsed = Date.now() - t0;
+    if (bar && near((await colours(page, { x: box.x + bar.x, y: box.y + bar.y, w: bar.w, h: bar.h })).mode, want)) { elapsed = Date.now() - t0; break; }
+    if (elapsed > ms * 3) break;
+    await page.waitForTimeout(20);
+  }
+  await page.waitForTimeout(300);
+  return { rows: await measure(page, frameEl, frame, kind, tokens), elapsed };
+}
+
 (async () => {
   const inst = await instance();
   const gpuArgs = process.platform === 'darwin'
@@ -182,34 +239,7 @@ async function settle(frame, themeId) {
             try {
               await setTheme(page, theme.id, mode);
               await settle(frame, theme.id);
-              const box = await frameEl.boundingBox();
-              const layout = await frame.evaluate(() => window.XploreSuiteOfficeLayout());
-              const at = (r) => ({ x: box.x + r.x, y: box.y + r.y, w: r.w, h: r.h });
-              const checks = [];
-              const top = await page.locator('.xs-top').first().boundingBox();
-              if (top) checks.push(['top bar', top && { x: top.x, y: top.y, w: top.width, h: top.height - 1 }, 'topBg']);
-              const header = await page.locator('[data-testid=xs-office-header]').boundingBox();
-              checks.push(['document header', header && { x: header.x, y: header.y, w: header.width, h: header.height - 1 }, 'surface']);
-              for (const [name, key] of [['menuBar', 'surface'], ['toolbar', 'surface'], ['statusBar', 'surface']]) {
-                checks.push([name, layout[name] && at(layout[name]), key]);
-              }
-              for (const [name, region, key] of checks) {
-                const want = hexRgb(tokens[key]);
-                if (!region || region.w < 2 || region.h < 2) { rows.push({ label, layer: name, ok: false, detail: 'not found' }); continue; }
-                const col = await colours(page, region);
-                const ok = near(col.mode, want);
-                rows.push({ label, layer: name, ok, got: hex(col.mode), want: tokens[key], token: key });
-              }
-              // The desk: the area around the page or slide (the sheet's grid covers its own).
-              if (kind !== 'xlsx') {
-                const want = hexRgb(tokens.bg);
-                if (!layout.desk) rows.push({ label, layer: 'desk', ok: false, detail: 'not found' });
-                else {
-                  const col = await colours(page, at(layout.desk));
-                  const s = share(col, want);
-                  rows.push({ label, layer: 'desk', ok: s >= 0.05, got: `${(s * 100).toFixed(1)}% bg (most ${hex(col.mode)})`, want: tokens.bg, token: 'bg' });
-                }
-              }
+              for (const r of await measure(page, frameEl, frame, kind, tokens)) rows.push({ label, ...r });
               if (SCREENS && SCREEN_SET.has(`${theme.id}/${mode}`)) {
                 await page.screenshot({ path: path.join(SCREENS, `${kind}-${theme.id}-${mode}.png`) });
               }
@@ -219,6 +249,38 @@ async function settle(frame, themeId) {
             }
           }
         }
+        // Live switches, as a user makes them, with the editor open (no reload): the editor's chrome is the new tokens within ~1 s.
+        const navigations = [];
+        page.on('framenavigated', (f) => navigations.push(f.url()));
+        const tokensOf = (id, mode) => THEMES.find((t) => t.id === id).colors[mode];
+        const live = async (label, t0, id, mode) => {
+          const { rows: got, elapsed } = await untilMatch(page, frameEl, frame, kind, tokensOf(id, mode), t0, LIVE_MS);
+          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${elapsed} ms)`, ...r, ok: r.ok && elapsed <= LIVE_MS });
+          await page.screenshot({ path: path.join(OUT, `${kind}-live-${label.replace(/\W+/g, '-')}.png`) });
+        };
+        // (a) the top bar's light/dark toggle (the last theme of the matrix is showing, dark).
+        await page.evaluate(() => localStorage.setItem('xs-theme', 'system'));
+        const last = THEMES[THEMES.length - 1].id;
+        const toggle = page.locator('.xs-top button[aria-label="Switch to light mode"]');
+        await toggle.waitFor({ state: 'visible', timeout: 10000 });
+        let t0 = Date.now();
+        await toggle.click();
+        await live('top bar toggle', t0, last, 'light');
+        // (b) Settings > Appearance in another tab: a theme, then dark.
+        const other = await page.context().newPage();
+        await other.goto(`${inst.base}/webmail/settings/appearance`, { waitUntil: 'load' });
+        const pick = other.locator('[data-testid=xs-theme-picker] [role=radio][data-theme-id="friendly-rounded"]');
+        await pick.waitFor({ state: 'visible', timeout: 60000 });
+        t0 = Date.now();
+        await pick.click();
+        await live('settings theme in another tab', t0, 'friendly-rounded', 'light');
+        const dark = other.locator('[data-settings-section="theme"]').getByRole('radio', { name: 'Dark', exact: true });
+        t0 = Date.now();
+        await dark.click();
+        await live('settings mode in another tab', t0, 'friendly-rounded', 'dark');
+        await other.close();
+        const reloads = navigations.filter((u) => u.includes('/office/'));
+        rows.push({ label: `${kind} live`, layer: 'no reload', ok: reloads.length === 0, got: `${reloads.length} editor navigation(s)`, want: '0', token: '-' });
       } catch (e) {
         rows.push({ label: kind, layer: '*', ok: false, detail: e.message });
         await page.screenshot({ path: path.join(OUT, `${kind}-failed.png`) }).catch(() => {});
