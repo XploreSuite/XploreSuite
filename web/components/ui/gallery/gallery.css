@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
  * The gallery page's own layout (not part of the library look). Tokens only. */
+/* The gallery shows the TopBar as specimens; the product's shared bar (xs-shell.js <xs-bar>, fixed at the
+ * top of the body) is not part of it and would sit over the sections in screenshots and the baselines. */
+body:has(.xs-gal) > xs-bar { display: none; }
+html:has(.xs-gal) { --xs-bar-h: 0px; }
 .xs-gal { min-height: 100dvh; background: var(--xs-c-bg); color: var(--xs-c-text); font-family: var(--xs-font-ui); }
 .xs-gal-head {
   position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
