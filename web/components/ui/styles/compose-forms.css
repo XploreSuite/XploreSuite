@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Compose forms (mail lane L3): parts the template and identity forms need beyond Input / Textarea.
+ * Source: brand/style-options page.css .side .field .inp (a field's border, radius, ground, error colour).
+ *
+ *   EditorFrame (compose-forms.tsx): a field that holds a rich editor (signature, template body), drawn
+ *   like .xs-input around the editor's toolbar and text.
+ *   <div class="xs-compose-frame" [data-invalid] [data-disabled]>
+ */
+
+.xs-compose-frame {
+  display: flex; flex-direction: column; min-width: 0;
+  overflow: hidden;
+  background: var(--xs-c-input-bg); color: var(--xs-c-text);
+  border: var(--xs-ui-input-bw) solid var(--xs-c-ctrl);
+  border-radius: var(--xs-r-input);
+  transition: border-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-compose-frame:hover { border-color: var(--xs-c-text); }
+.xs-compose-frame:focus-within { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-compose-frame[data-invalid] { border-color: var(--xs-c-bad-fg); }
+.xs-compose-frame[data-disabled] { background: var(--xs-c-surface2); }

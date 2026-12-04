@@ -100,4 +100,48 @@ function TabsCount({ className, ...props }: React.HTMLAttributes<HTMLSpanElement
   return <span data-slot="tabs-count" className={cn("xs-tab-count", className)} {...props} />;
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, TabsCount };
+// ─── The same look without Radix ─────────
+// For a screen that keeps the selection and the keys itself (it moves focus synchronously, owns the
+// tab and panel ids): the tab list and its tabs, drawn exactly like TabsList / TabsTrigger.
+
+export interface TabStripProps extends React.HTMLAttributes<HTMLDivElement> {
+  size?: "sm" | "md" | "lg";
+  overflow?: "visible" | "scroll";
+}
+
+/** role="tablist" with the TabsList look. The screen handles the arrow keys (TabButton is one tab). */
+const TabStrip = React.forwardRef<HTMLDivElement, TabStripProps>(({ className, size = "md", overflow = "visible", ...props }, ref) => (
+  <div
+    ref={ref}
+    role="tablist"
+    data-slot="tabs-list"
+    data-size={size}
+    data-overflow={overflow === "scroll" ? "scroll" : undefined}
+    className={cn("xs-tabs-list", className)}
+    {...props}
+  />
+));
+TabStrip.displayName = "TabStrip";
+
+export interface TabButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** The selected tab: aria-selected, the theme's selection mark, the tab stop. */
+  selected: boolean;
+}
+
+/** One tab of a TabStrip: role="tab", aria-selected, tabIndex 0 when selected (-1 otherwise). */
+const TabButton = React.forwardRef<HTMLButtonElement, TabButtonProps>(({ selected, className, type = "button", tabIndex, ...props }, ref) => (
+  <button
+    ref={ref}
+    type={type}
+    role="tab"
+    aria-selected={selected}
+    tabIndex={tabIndex ?? (selected ? 0 : -1)}
+    data-slot="tabs-trigger"
+    data-state={selected ? "active" : "inactive"}
+    className={cn("xs-tab", className)}
+    {...props}
+  />
+));
+TabButton.displayName = "TabButton";
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, TabsCount, TabStrip, TabButton };
