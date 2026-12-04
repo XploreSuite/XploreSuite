@@ -95,3 +95,37 @@ test("reduced motion: the theme's motion tokens collapse", async ({ browser }) =
   expect(v.dialog).toBe("none");
   await ctx.close();
 });
+
+test("display utilities: a screen can show and hide a library element per breakpoint", async ({ page }) => {
+  // styles/display.css: the library is unlayered, so without it <Button className="md:hidden"> never hides.
+  const probe = async () =>
+    page.evaluate(() => {
+      const make = (cls: string) => {
+        const b = document.createElement("button");
+        b.className = cls;
+        document.body.appendChild(b);
+        const d = getComputedStyle(b).display;
+        b.remove();
+        return d;
+      };
+      return {
+        mdHidden: make("xs-btn md:hidden"),
+        hiddenMdFlex: make("xs-btn hidden md:inline-flex"),
+        maxDeskHidden: make("xs-icon-btn max-desk:hidden"),
+        plainFlexKept: make("xs-btn flex"),
+        hidden: make("xs-btn hidden"),
+      };
+    });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "theme=calm-indigo&mode=light&only=button");
+  const wide = await probe();
+  expect(wide.mdHidden).toBe("none");
+  expect(wide.hiddenMdFlex).toBe("inline-flex");
+  expect(wide.maxDeskHidden).not.toBe("none");
+  expect(wide.hidden).toBe("none");
+  await page.setViewportSize({ width: 390, height: 800 });
+  const narrow = await probe();
+  expect(narrow.mdHidden).not.toBe("none");
+  expect(narrow.hiddenMdFlex).toBe("none");
+  expect(narrow.maxDeskHidden).toBe("none");
+});
