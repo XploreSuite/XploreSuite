@@ -83,7 +83,7 @@
 .xs-tag[data-truncate] > .xs-tag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A label in a colour the user picked (a classification label): the colour is data, set by the caller
  * as --xs-swatch, with --xs-swatch-fg the readable text colour on it. */
-.xs-tag[data-tone="swatch"] { background: var(--xs-swatch, var(--xs-c-surface2)); color: var(--xs-swatch-fg, var(--xs-c-text)); border-color: transparent; }
+.xs-tag[data-tone="swatch"] { background: var(--xs-swatch, var(--xs-c-surface2)); color: var(--xs-swatch-fg, var(--xs-c-text)); border-color: var(--xs-swatch-border, transparent); }
 /* A mail tag in the user's tag colour: the tag palette (stores/settings-store.ts KEYWORD_PALETTE, the
  * user's data) colours it, so the library's own colours step back to it. */
 .xs-tag[data-tone="label"] { color: revert-layer; background: revert-layer; border-color: revert-layer; }
