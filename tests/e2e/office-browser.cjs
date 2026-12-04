@@ -125,7 +125,13 @@ async function shot(page, name) { await page.screenshot({ path: path.join(OUT, n
   const originalBlob = docx.blobId;
   const originalBytes = await download(an, anAcc, originalBlob);
 
-  const browser = await chromium.launch({ headless: !HEADED, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+  // macOS: WebGPU on Metal. Linux build server (no GPU): headless SwiftShader WebGPU initialises
+  // but draws nothing, so WebGPU is off there and the editor takes its own WebGL2 fallback
+  // (SwiftShader), the path of a browser without WebGPU.
+  const gpuArgs = process.platform === 'darwin'
+    ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=metal', '--ignore-gpu-blocklist']
+    : ['--disable-features=WebGPU', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const browser = await chromium.launch({ headless: !HEADED, args: gpuArgs });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];

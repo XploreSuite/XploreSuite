@@ -94,10 +94,11 @@ async function step(name, fn) {
 }
 
 (async () => {
-  // WebGPU for the office editor without a GPU: SwiftShader (Linux) or Metal (macOS)
+  // office editor: WebGPU on Metal (macOS); on a Linux server without a GPU, headless SwiftShader
+  // WebGPU initialises but draws nothing, so WebGPU is off and the editor uses its WebGL2 fallback
   const gpu = process.platform === 'darwin'
     ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=metal', '--ignore-gpu-blocklist']
-    : ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'];
+    : ['--disable-features=WebGPU', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const browser = await chromium.launch({ args: gpu });
 
   for (const theme of THEMES) {
