@@ -2,6 +2,8 @@
 
 import { ChevronDown, ChevronRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { GroupToggle } from "@/components/ui/group-toggle";
+import { ListBar } from "@/components/ui/list-bar";
 
 /** The list's row height for a date header; estimateSize in EmailList returns it. */
 export const LIST_DATE_GROUP_HEADER_HEIGHT = 36;
@@ -16,16 +18,15 @@ interface ListDateGroupHeaderProps {
 export function ListDateGroupHeader({ title, collapsed, onToggle }: ListDateGroupHeaderProps) {
   const Chevron = collapsed ? ChevronRight : ChevronDown;
   return (
-    <div className="flex h-9 items-center border-b border-border px-2" data-list-date-group="">
-      <button
-        type="button"
+    <ListBar className="flex h-9 items-center px-2" data-list-date-group="">
+      <GroupToggle
+        size="sm"
+        expanded={!collapsed}
         onClick={onToggle}
-        aria-expanded={!collapsed}
-        className="flex min-w-0 items-center gap-2 rounded-md py-1 ps-2 pe-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+        icon={<Chevron className={cn("xs-ic", collapsed && "rtl:rotate-180")} aria-hidden="true" />}
       >
-        <Chevron className={cn("h-4 w-4 shrink-0", collapsed && "rtl:rotate-180")} />
-        <span className="truncate">{title}</span>
-      </button>
-    </div>
+        {title}
+      </GroupToggle>
+    </ListBar>
   );
 }
