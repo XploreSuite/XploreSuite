@@ -98,7 +98,8 @@ export const AppRail = React.forwardRef<HTMLElement, AppRailProps>(function AppR
   const onKeyDown = useRovingFocus(orientation, ".xs-app");
   const Link = (linkAs ?? "a") as LinkLike;
   const currentIndex = items.findIndex((it) => it.id === current);
-  const say = badgeLabel ?? ((it: AppRailItem, n: number) => `${it.label}, ${n} unread`);
+  // The name starts with the label and the count as the badge shows it (WCAG 2.5.3): "Mail, 12 unread".
+  const say = badgeLabel ?? ((it: AppRailItem, n: number) => `${it.label}, ${n > 99 ? "99+" : n} unread`);
   return (
     <nav
       ref={ref}
@@ -125,13 +126,15 @@ export const AppRail = React.forwardRef<HTMLElement, AppRailProps>(function AppR
           onClick: (e: React.MouseEvent<HTMLElement>) => onSelect?.(item.id, e),
           ...item.attrs,
         };
+        // The label comes first in the source, so the visible text reads "Mail 12" like the name; CSS
+        // (order) still draws it after the icon.
         const body = (
           <>
+            <span className="xs-app-lbl" aria-hidden="true">{item.label}</span>{" "}
             <span className="xs-app-ic">
               {item.icon ?? (isAppGlyph(item.id) ? <AppIcon app={item.id} /> : null)}
               {item.badge === "dot" ? <span className="xs-app-badge" data-dot="" aria-hidden="true" /> : count ? <span className="xs-app-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span> : null}
             </span>
-            <span className="xs-app-lbl" aria-hidden="true">{item.label}</span>
           </>
         );
         return item.href ? (

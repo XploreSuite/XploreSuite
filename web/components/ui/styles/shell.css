@@ -189,6 +189,7 @@
   transform: scale(var(--xs-ui-app-ic-act-scale));
 }
 .xs-app-lbl {
+  order: 1; /* after the icon; first in the source (app-rail.tsx) */
   display: var(--xs-ui-rail-label);
   font-size: var(--xs-ui-rail-label-fs); font-weight: var(--xs-ui-rail-label-w);
   line-height: 1.2;

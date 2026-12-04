@@ -87,6 +87,15 @@ describe("AppRail", () => {
     expect(onSelect).toHaveBeenCalledWith("calendar", expect.anything());
   });
 
+  it("reads the label before the count, as the name does (WCAG 2.5.3); counts over 99 as shown", () => {
+    render(<AppRail current="mail" items={[{ id: "mail", label: "Mail", badge: 12 }, { id: "calendar", label: "Calendar", badge: 150 }]} />);
+    const mail = screen.getByRole("button", { name: "Mail, 12 unread" });
+    expect(mail.textContent).toBe("Mail 12");
+    // the label is first in the source; CSS draws it after the icon
+    expect(mail.firstElementChild).toHaveClass("xs-app-lbl");
+    expect(screen.getByRole("button", { name: "Calendar, 99+ unread" }).textContent).toBe("Calendar 99+");
+  });
+
   it("collapses through a data attribute (the width and labels animate in CSS)", () => {
     render(<AppRail collapsed />);
     expect(screen.getByRole("navigation")).toHaveAttribute("data-collapsed");
