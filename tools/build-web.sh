@@ -15,7 +15,8 @@
 # 5. copy the zip to build/web/ (max 100 MiB, Stalwart's MAX_APP_SIZE) and add LICENSE,
 #    NOTICE and THIRD_PARTY_LICENSES (tools/add-notices-to-bundle.sh)
 #
-# Node: Homebrew's (/opt/homebrew/bin/node, npm 11), the one fixed path the firewall knows.
+# Node: Homebrew's (/opt/homebrew/bin/node, npm 11) on the Mac, the one fixed path the firewall knows;
+# elsewhere (the Linux build server) the node on PATH (XS_NODE_BIN overrides the folder).
 # node_modules are a copy-on-write clone of web/node_modules (see below), `npm ci` only without it. Nothing is deleted by this script (stale bundle files are
 # moved to build/brand-stale/).
 set -eu
@@ -26,7 +27,8 @@ SRC="$ROOT/build/bulwark-brand-src"
 SEED="$ROOT/build/bulwark-lite-src3"
 OUT="$ROOT/build/web"
 LOGS="$ROOT/build/logs"
-NODE_BIN=/opt/homebrew/bin
+NODE_BIN=${XS_NODE_BIN:-/opt/homebrew/bin}
+[ -x "$NODE_BIN/node" ] || NODE_BIN=$(dirname "$(command -v node)")
 export PATH="$NODE_BIN:/usr/bin:/bin:/usr/sbin:/sbin"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 export NEXT_TELEMETRY_DISABLED=1
@@ -74,7 +76,8 @@ fi
 if [ ! -d "$SRC/node_modules" ]; then
   if [ -d "$VENDOR/node_modules" ]; then
     echo "== node_modules: copy-on-write clone of $VENDOR/node_modules"
-    cp -c -R "$VENDOR/node_modules" "$SRC/node_modules"
+    if [ "$(uname)" = Darwin ]; then cp -c -R "$VENDOR/node_modules" "$SRC/node_modules"
+    else cp -R --reflink=auto "$VENDOR/node_modules" "$SRC/node_modules"; fi
   else
     echo "== node_modules: npm ci (no $VENDOR/node_modules to clone)"
     (cd "$SRC" && "$NODE_BIN/npm" ci --no-audit --no-fund) >"$LOGS/webmail-npm-ci.log" 2>&1

@@ -378,7 +378,8 @@ run_protocol_e2e() {
 # by scripts/provision-dev.py): open/edit/save/reload a .docx, new spreadsheet, conflict, read-only share.
 run_office_live() {
     local log="$LOGS/office-live.log" rc p f
-    /opt/homebrew/bin/node "$ROOT/tests/e2e/office-browser.cjs" >"$log" 2>&1; rc=$?
+    local node=/opt/homebrew/bin/node; [ -x "$node" ] || node="$(command -v node)"
+    "$node" "$ROOT/tests/e2e/office-browser.cjs" >"$log" 2>&1; rc=$?
     p="$(grep -c '^PASS ' "$log")"; f="$(grep -c '^FAIL ' "$log")"
     if [ $rc -eq 2 ]; then record office-live SKIP 0 0 1 "$(grep -m1 '^SKIP' "$log")"
     elif [ $rc -eq 0 ]; then record office-live PASS "$p" "$f" 0 ""
