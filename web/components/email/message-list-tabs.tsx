@@ -6,7 +6,7 @@
 // mailbox query by email-store.fetchEmails. Plugins only contribute tab
 // DEFINITIONS (stores/message-list-tabs-store.ts) - no plugin iframe here.
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { iconForName } from '@/components/icons';
 import { useMessageListTabsStore } from '@/stores/message-list-tabs-store';
@@ -138,21 +138,6 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
     if (client) void useEmailStore.getState().fetchEmails(client);
   }, [tabs, client]);
 
-  // The list this strip filters is the panel of the active tab. The library's
-  // TabsTrigger drops aria-controls when no TabsContent of its own is mounted
-  // (navigation tabs), and the panel here is the list's own box elsewhere in the
-  // mail view: point the active tab at it after each render.
-  // TODO(ui-library): drop once tabs.tsx keeps an aria-controls passed in.
-  const stripRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const strip = stripRef.current;
-    if (!strip) return;
-    for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('[role="tab"]'))) {
-      if (tab.getAttribute('aria-selected') === 'true') tab.setAttribute('aria-controls', panelId);
-      else tab.removeAttribute('aria-controls');
-    }
-  });
-
   if (!visible) return null;
   // One tab stop: the active tab, or the first while none is.
   const tabStopId = tabs.some((tab) => tab.id === activeTabId) ? activeTabId : tabs[0]?.id;
@@ -197,7 +182,6 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
       className="shrink-0"
     >
       <TabsList
-        ref={stripRef}
         size="sm"
         overflow="scroll"
         aria-label={t('category_tabs')}
@@ -218,6 +202,7 @@ export function MessageListTabs({ panelId }: { panelId: string }) {
               key={tab.id}
               value={tab.id}
               id={categoryTabDomId(panelId, tab.id)}
+              aria-controls={isActive ? panelId : undefined}
               tabIndex={tab.id === tabStopId ? 0 : -1}
               onClick={() => handleSelect(tab.id)}
               onKeyDown={handleKeyDown}

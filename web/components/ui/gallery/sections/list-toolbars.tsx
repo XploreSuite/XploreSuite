@@ -155,8 +155,8 @@ function ListBarDemo() {
       </Specimen>
       <Specimen label="Secondary with danger tone · quiet muted · tinted icon">
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <Button variant="secondary" size="sm" data-tone="danger" leadingIcon={<Trash2 {...ic} data-tone="bad" />}>Delete</Button>
-          <Button variant="quiet" size="sm" data-tone="muted">Clear selection</Button>
+          <Button variant="secondary" size="sm" tone="danger" leadingIcon={<Trash2 {...ic} data-tone="bad" />}>Delete</Button>
+          <Button variant="quiet" size="sm" tone="muted">Clear selection</Button>
           <Tag {...ic} data-tint="" style={{ "--xs-tint": "var(--xs-c-ok-fg)" } as CSSProperties} />
         </div>
       </Specimen>

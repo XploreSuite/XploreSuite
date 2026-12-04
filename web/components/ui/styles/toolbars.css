@@ -4,8 +4,6 @@
  *   <div class="xs-list-bar" [data-tone="head"]>          ListBar: a strip of a list pane over the rows
  *   <button class="xs-group-toggle" data-size="sm|md" aria-expanded>   GroupToggle: folds a group of rows
  *   <svg class="xs-ic" data-tint style="--xs-tint: <data colour>">      an icon in a colour that is data
- *   <button class="xs-btn" data-variant="secondary" data-tone="danger"> a destructive verb among secondaries
- *   <button class="xs-btn" data-variant="quiet" data-tone="muted">       a quiet way out (Clear selection)
  */
 
 /* ListBar: a strip above or between list rows (filter chips, category tabs, a section or date group
@@ -54,11 +52,3 @@
 
 /* An icon in a colour that is data (a plugin's tab colour, a user's label colour), passed as --xs-tint. */
 .xs-ic[data-tint] { color: var(--xs-tint, currentColor); }
-
-/* A destructive verb in a row of secondary buttons: red on hover, like danger-ghost. */
-.xs-btn[data-variant="secondary"][data-tone="danger"]:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg);
-}
-/* A quiet button in the muted text colour until hovered (a way out under a set of actions). */
-.xs-btn[data-variant="quiet"][data-tone="muted"] { color: var(--xs-c-muted); }
-.xs-btn[data-variant="quiet"][data-tone="muted"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--xs-c-text); }

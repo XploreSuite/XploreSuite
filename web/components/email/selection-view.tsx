@@ -138,8 +138,8 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
       size: "sm" as const,
       style: { width: cell },
       className: "gap-2 min-w-0 justify-center",
-      // A destructive verb turns red on hover (styles/toolbars.css).
-      "data-tone": entry.kind === "item" && entry.destructive ? "danger" : undefined,
+      // A destructive verb turns red on hover.
+      tone: entry.kind === "item" && entry.destructive ? ("danger" as const) : undefined,
       onFocus: (e: React.FocusEvent<HTMLButtonElement>) => { focused.current = { el: e.currentTarget, index }; },
     };
     const label = <span className="truncate" data-selection-label="">{entry.label}</span>;
@@ -225,7 +225,7 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
         size="sm"
         onClick={onClear}
         disabled={disabled}
-        data-tone="muted"
+        tone="muted"
         className="mt-3 gap-2"
         aria-keyshortcuts="Escape"
         data-testid="selection-clear"
