@@ -20,5 +20,6 @@ import { sections as mailDialogs } from "./mail-dialogs";
 import { sections as mailApp } from "./mail-app";
 import { sections as mailShell } from "./mail-shell";
 import { sections as composeForms } from "./compose-forms";
+import { sections as editorToolbarSections } from "./editor-toolbar";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms, ...editorToolbarSections];
