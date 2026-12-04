@@ -397,7 +397,8 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
             let bytes = await blankTemplate(target.ext);
             // An office bundle without blank templates: the engine makes the empty document.
             bytes ??= await blankFromEngine(target.ext as OfficeExt, editorOptions);
-            const node = await createOfficeFile(client, target.parentStoreId, fileName, mimeOf(fileName), bytes.slice(0));
+            // The click's key goes with the file; a second try of the same click looks for it first.
+            const node = await createOfficeFile(client, target.parentStoreId, fileName, mimeOf(fileName), bytes.slice(0), { key: requestId });
             mark("created");
             useXsOfficeStore.getState().resolvePending(requestId, { storeId: node.storeId, name: node.name, size: node.size, blobId: node.blobId, modified: node.modified });
             finishCreating(requestId);

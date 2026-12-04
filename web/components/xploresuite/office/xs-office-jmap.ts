@@ -331,6 +331,55 @@ function refusal(err: { type?: string; description?: string } | undefined, what:
 }
 
 class InlineUnsupported extends Error {}
+class KeyRefused extends Error {}
+
+const METADATA_CAPABILITY = "urn:ietf:params:jmap:metadata";
+/** Vendor metadata namespace of a new file's creation key (vendor names need a dot). */
+export const CREATE_KEY_NAMESPACE = "org.xploresuite.create";
+
+/**
+ * Where the creation key of a new file goes: the user's private metadata of the node (only they see
+ * it, no share right needed), else its shared metadata, else nowhere (a server without FileNode
+ * metadata: a retry cannot check, see createOfficeFile).
+ */
+export type CreateKeyRoot = "privateMetadata" | "metadata";
+
+export function createKeyRoot(client: IJMAPClient, accountId: string): CreateKeyRoot | null {
+  const c = client as unknown as ClientCapabilities;
+  const cap = (c.getAccountCapability?.(METADATA_CAPABILITY, accountId) ?? c.getAccountCapability?.(METADATA_CAPABILITY, ownAccountId(client))) as
+    | { dataTypes?: Record<string, { supportsVendorNamespaces?: boolean; supportsPrivate?: boolean }> }
+    | undefined;
+  const fileNode = cap?.dataTypes?.FileNode;
+  if (!fileNode?.supportsVendorNamespaces) return null;
+  return fileNode.supportsPrivate ? "privateMetadata" : "metadata";
+}
+
+/** The JMAP creation id of the node: the key's letters and digits (creation ids take [A-Za-z0-9_-]). */
+export function creationIdOf(key: string | undefined): string {
+  const short = (key ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
+  return short ? `n${short}` : "n";
+}
+
+/**
+ * The node made with creation key `key`, wherever it is now (renamed "(2)" on a clash, renamed or
+ * moved since): FileNode/query on the key in the node's metadata + FileNode/get, one request.
+ * null: none. Throws when the server cannot answer (offline, an error): the caller must not create.
+ */
+async function findByCreateKey(client: IJMAPClient, accountId: string, root: CreateKeyRoot, key: string): Promise<OfficeNodeInfo | null> {
+  const filter = { [root === "privateMetadata" ? "privateMetadataTextEquals" : "metadataTextEquals"]: { path: `${CREATE_KEY_NAMESPACE}/key`, value: key } };
+  const res = await requester(client).request([
+    ["FileNode/query", { accountId, filter, limit: 2 }, "q"],
+    ["FileNode/get", { accountId, "#ids": { resultOf: "q", name: "FileNode/query", path: "/ids" }, properties: NODE_PROPERTIES }, "g"],
+  ], [...USING, METADATA_CAPABILITY], { networkOnly: true });
+  const q = res.methodResponses?.find((r) => r[2] === "q");
+  const g = res.methodResponses?.find((r) => r[2] === "g");
+  if (!q || q[0] === "error" || !g || g[0] === "error") {
+    const err = q?.[0] === "error" ? q[1] : g?.[1];
+    throw new OfficeFileError("other", `Could not check whether the file was already made (${String(err?.description ?? err?.type ?? "no answer")}). Try again.`);
+  }
+  const node = ((g[1].list as Record<string, unknown>[] | undefined) ?? [])[0];
+  return node ? await nodeInfo(client, accountId, node) : null;
+}
 
 /**
  * One request: Blob/upload with the bytes inline (RFC 9404), FileNode/set create of the node with
@@ -343,6 +392,7 @@ async function createInOneRequest(
   name: string,
   type: string,
   bytes: ArrayBuffer,
+  key?: { root: CreateKeyRoot; value: string },
 ): Promise<OfficeNodeInfo> {
   const limits = fileNodeLimits(client, accountId);
   const rules = client.getFileNameRules?.(accountId) ?? null;
@@ -360,11 +410,13 @@ async function createInOneRequest(
       ? { "@type": "File", name: fileName, blobId: "#b", mediaType: nodeType }
       : { name: fileName, blobId: "#b", type: nodeType };
     if (parentId !== null) props.parentId = parentId;
+    if (key) props[key.root] = { [CREATE_KEY_NAMESPACE]: { key: key.value } };
+    const cid = creationIdOf(key?.value);
     const res = await requester(client).request([
       ["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"],
-      ["FileNode/set", { accountId, onExists: "rename", create: { n: props } }, "c"],
-      ["FileNode/get", { accountId, ids: ["#n"], properties: NODE_PROPERTIES }, "g"],
-    ], [...USING, BLOB_CAPABILITY], { networkOnly: true });
+      ["FileNode/set", { accountId, onExists: "rename", create: { [cid]: props } }, "c"],
+      ["FileNode/get", { accountId, ids: [`#${cid}`], properties: NODE_PROPERTIES }, "g"],
+    ], key ? [...USING, BLOB_CAPABILITY, METADATA_CAPABILITY] : [...USING, BLOB_CAPABILITY], { networkOnly: true });
     const byId = new Map((res.methodResponses ?? []).map((r) => [r[2], r] as const));
     const up = byId.get("u");
     if (!up) throw new OfficeFileError("other", "The server gave no answer to the new file.");
@@ -377,9 +429,11 @@ async function createInOneRequest(
     const made = byId.get("c");
     if (!made) throw new OfficeFileError("other", "The server gave no answer to the new file.");
     if (made[0] === "error") throw classify(new Error(String(made[1]?.description ?? made[1]?.type ?? "FileNode/set failed")));
-    const createdId = (made[1].created as Record<string, { id?: string }> | undefined)?.n?.id;
+    const createdId = (made[1].created as Record<string, { id?: string }> | undefined)?.[cid]?.id;
     if (!createdId) {
-      const err = (made[1].notCreated as Record<string, { type?: string; description?: string }> | undefined)?.n;
+      const err = (made[1].notCreated as Record<string, { type?: string; description?: string; properties?: string[] }> | undefined)?.[cid];
+      // Refused for the key alone (metadata off for this user): nothing was made, so make it without.
+      if (key && err && ((err.properties ?? []).some((p) => p.startsWith(key.root)) || /metadata/i.test(err.description ?? ""))) throw new KeyRefused();
       // Servers before 0.16.6 ignore onExists and refuse the clash instead.
       if ((err?.type === "alreadyExists" || /already exists/i.test(err?.description ?? "")) && attempt < NAME_ATTEMPTS) continue;
       throw refusal(err, "the new file");
@@ -398,12 +452,31 @@ async function createInOneRequest(
  * One JMAP request (inline upload + create + read back) when the server takes Blob/upload; else the
  * upload, the create and the read back one after the other.
  */
+export interface CreateOptions {
+  /** The click's creation key (one per New click, the same for every retry of it). */
+  key?: string;
+  /**
+   * A retry of `key`: an earlier try may have made the file even though its answer was lost.
+   * Default: whether this page already sent `key` once.
+   */
+  retry?: boolean;
+}
+
+/** Creation keys this page has sent: their next try checks for the file first. */
+const sentKeys = new Set<string>();
+
+/** Tests: forget the keys sent. */
+export function resetCreateKeysForTest(): void {
+  sentKeys.clear();
+}
+
 export async function createOfficeFile(
   client: IJMAPClient,
   parentStoreId: string | null,
   name: string,
   type: string,
   bytes: ArrayBuffer,
+  options: CreateOptions = {},
 ): Promise<OfficeNodeInfo> {
   try {
     const parent = parentStoreId ? splitStoreId(client, parentStoreId) : { accountId: ownAccountId(client), id: null as string | null };
@@ -411,9 +484,23 @@ export async function createOfficeFile(
     if (max > 0 && bytes.byteLength > max) {
       throw new OfficeFileError("tooLarge", `The file is ${(bytes.byteLength / 1048576).toFixed(1)} MB; the server accepts at most ${(max / 1048576).toFixed(0)} MB.`);
     }
+    const root = options.key ? createKeyRoot(client, parent.accountId) : null;
+    const key = root && options.key ? { root, value: options.key } : undefined;
+    // A retry looks for the first try's file before it makes one; if it cannot look, it fails
+    // (the caller shows the error and Try again), never creates blind.
+    if (key && (options.retry ?? sentKeys.has(key.value))) {
+      const found = await findByCreateKey(client, parent.accountId, key.root, key.value);
+      if (found) return found;
+    }
+    if (key) sentKeys.add(key.value);
     if (supportsInlineUpload(client) && bytes.byteLength <= INLINE_UPLOAD_MAX) {
       try {
-        return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes);
+        try {
+          return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes, key);
+        } catch (e) {
+          if (!(e instanceof KeyRefused)) throw e;
+          return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes);
+        }
       } catch (e) {
         if (!(e instanceof InlineUnsupported)) throw e;
       }

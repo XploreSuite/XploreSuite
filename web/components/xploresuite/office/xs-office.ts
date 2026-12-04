@@ -108,9 +108,18 @@ interface OfficeState {
 }
 
 let requestSeq = 0;
+/**
+ * The key of one New click: a random UUID, kept with the pending row and stored with the new file
+ * (see createOfficeFile), so "Try again" after a lost answer finds the file instead of making a
+ * second one. Every click gets a new key.
+ */
 function nextRequestId(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  if (typeof c?.randomUUID === "function") return c.randomUUID();
   requestSeq += 1;
-  return `${Date.now().toString(36)}-${requestSeq}`;
+  const bytes = new Uint8Array(16);
+  if (typeof c?.getRandomValues === "function") c.getRandomValues(bytes);
+  return `${Date.now().toString(36)}-${requestSeq}-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export const useXsOfficeStore = create<OfficeState>((set, get) => ({

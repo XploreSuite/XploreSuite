@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
-import { OfficeFileError, createOfficeFile, renameOfficeFile, toBase64 } from '../xs-office-jmap';
+import { CREATE_KEY_NAMESPACE, OfficeFileError, createOfficeFile, creationIdOf, renameOfficeFile, resetCreateKeysForTest, toBase64 } from '../xs-office-jmap';
 
 type Call = [string, Record<string, unknown>, string];
 type Reply = [string, Record<string, unknown>, string];
@@ -14,6 +14,8 @@ function fakeClient(opts: {
   blob?: boolean;
   draft18?: boolean;
   maxUpload?: number;
+  /** FileNode metadata in the account's metadata capability (vendor namespaces; private or not). */
+  metadata?: { private: boolean };
 } = {}) {
   const requests: { calls: Call[]; using?: string[]; opts?: unknown }[] = [];
   const cap: Record<string, unknown> = opts.draft18 === false
@@ -23,7 +25,10 @@ function fakeClient(opts: {
     getAccountId: () => 'A',
     getFilesAccountId: () => 'A',
     hasCapability: (c: string) => c === 'urn:ietf:params:jmap:blob' ? opts.blob !== false : true,
-    getAccountCapability: (c: string) => (c === 'urn:ietf:params:jmap:filenode' ? cap : undefined),
+    getAccountCapability: (c: string) => (c === 'urn:ietf:params:jmap:filenode' ? cap
+      : c === 'urn:ietf:params:jmap:metadata' && opts.metadata
+        ? { dataTypes: { FileNode: { supportsVendorNamespaces: true, supportsPrivate: opts.metadata.private } } }
+        : undefined),
     getFileNameRules: () => ({ forbiddenChars: '/', forbiddenNames: ['.', '..'], maxNameBytes: 255 }),
     getMaxSizeUpload: () => opts.maxUpload ?? 50_000_000,
     request: vi.fn(async (calls: Call[], using?: string[], o?: unknown) => {
@@ -171,6 +176,161 @@ describe('createOfficeFile: one JMAP request', () => {
     const info = await createOfficeFile(client, 'X:D1', 'a.docx', DOCX, new ArrayBuffer(4));
     expect(requests[0].calls[0][1].accountId).toBe('X');
     expect(info).toMatchObject({ storeId: 'X:F1', accountId: 'X', parentStoreId: 'X:D1', canWrite: true });
+  });
+});
+
+/**
+ * A server with FileNode metadata that keeps its files: applies FileNode/set creates (with the
+ * "(2)" rename of onExists), answers FileNode/query on a metadata key and FileNode/get.
+ * `drop(n)`: request n is applied but its answer is lost (a fetch error); `fail(n)`: request n
+ * never reaches the server.
+ */
+function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: boolean; existing?: string[] } = {}) {
+  const nodes: { id: string; name: string; parentId: string | null; meta: Record<string, unknown> }[] =
+    (opts.existing ?? []).map((name, i) => ({ id: `E${i}`, name, parentId: 'P1', meta: {} }));
+  let seq = 0;
+  const replies = (calls: Call[], n: number): Reply[] => {
+    if (opts.fail?.includes(n)) throw new TypeError('Failed to fetch');
+    const out: Reply[] = [];
+    const created: Record<string, string> = {};
+    let queried: string[] = [];
+    for (const [method, args, tag] of calls) {
+      if (method === 'Blob/upload') out.push([method, { created: { b: { id: 'Bnew' } } }, tag]);
+      else if (method === 'FileNode/set') {
+        const done: Record<string, { id: string }> = {};
+        for (const [cid, props] of Object.entries(args.create as Record<string, Record<string, unknown>>)) {
+          let name = props.name as string;
+          for (let k = 2; nodes.some((x) => x.name === name); k++) name = (props.name as string).replace(/\.docx$/, ` (${k}).docx`);
+          const id = `N${++seq}`;
+          nodes.push({ id, name, parentId: (props.parentId as string) ?? null, meta: (props.privateMetadata ?? props.metadata ?? {}) as Record<string, unknown> });
+          done[cid] = { id };
+          created[cid] = id;
+        }
+        out.push([method, { created: done }, tag]);
+      } else if (method === 'FileNode/query') {
+        if (opts.queryError) { out.push(['error', { type: 'unsupportedFilter', description: 'no metadata here' }, tag]); continue; }
+        const f = args.filter as Record<string, { path: string; value: string }>;
+        const cond = f.privateMetadataTextEquals ?? f.metadataTextEquals;
+        const [ns, member] = cond.path.split('/');
+        queried = nodes.filter((x) => (x.meta[ns] as Record<string, unknown> | undefined)?.[member] === cond.value).map((x) => x.id);
+        out.push([method, { ids: queried }, tag]);
+      } else if (method === 'FileNode/get') {
+        const ids = args['#ids'] ? queried : (args.ids as string[]).map((id) => (id.startsWith('#') ? created[id.slice(1)] : id));
+        const list = nodes.filter((x) => ids.includes(x.id)).map((x) => ({ id: x.id, name: x.name, blobId: 'Bstored', size: 3, parentId: x.parentId, modified: '2026-12-05T10:00:00Z' }));
+        out.push([method, { list }, tag]);
+      }
+    }
+    if (opts.drop?.includes(n)) throw new TypeError('Failed to fetch');
+    return out;
+  };
+  return { nodes, replies };
+}
+
+describe('createOfficeFile: a creation key per click (idempotent retry)', () => {
+  beforeEach(() => resetCreateKeysForTest());
+  const KEY = '0b9c2f4e-6a1d-4c3b-9e8f-1a2b3c4d5e6f';
+
+  it('stores the key in the new node\'s private metadata and uses it as the creation id', async () => {
+    const server = keepingServer();
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    const set = requests[0].calls[1];
+    const cid = creationIdOf(KEY);
+    expect(cid).toMatch(/^n[A-Za-z0-9]+$/);
+    expect((set[1].create as Record<string, Record<string, unknown>>)[cid].privateMetadata).toEqual({ [CREATE_KEY_NAMESPACE]: { key: KEY } });
+    expect(requests[0].calls[2][1].ids).toEqual([`#${cid}`]);
+    expect(requests[0].using).toContain('urn:ietf:params:jmap:metadata');
+  });
+
+  it('a lost answer after the server made the file: the retry finds and opens it, exactly one file', async () => {
+    const server = keepingServer({ drop: [1] });
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    const first = createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    await expect(first).rejects.toMatchObject({ reason: 'network' });
+    expect(server.nodes).toHaveLength(1);
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(server.nodes).toHaveLength(1);
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].calls.map((c) => c[0])).toEqual(['FileNode/query', 'FileNode/get']);
+    expect(requests[1].calls[0][1].filter).toEqual({ privateMetadataTextEquals: { path: `${CREATE_KEY_NAMESPACE}/key`, value: KEY } });
+  });
+
+  it('finds the file even when the server renamed it "(2)" on a clash', async () => {
+    const server = keepingServer({ drop: [1], existing: ['Untitled document.docx'] });
+    const { client } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toBeInstanceOf(OfficeFileError);
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(info.name).toBe('Untitled document (2).docx');
+    expect(server.nodes).toHaveLength(2);
+  });
+
+  it('the first try never reached the server (offline): the retry looks, finds nothing, creates once', async () => {
+    const server = keepingServer({ fail: [1] });
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toMatchObject({ reason: 'network' });
+    expect(server.nodes).toHaveLength(0);
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(server.nodes).toHaveLength(1);
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(requests.map((r) => r.calls[0][0])).toEqual(['Blob/upload', 'FileNode/query', 'Blob/upload']);
+  });
+
+  it('a failed lookup is an error, never a second create', async () => {
+    const server = keepingServer({ drop: [1], queryError: true });
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toBeInstanceOf(OfficeFileError);
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toThrow(/already made/);
+    expect(server.nodes).toHaveLength(1);
+    expect(requests.filter((r) => r.calls.some((c) => c[0] === 'FileNode/set'))).toHaveLength(1);
+  });
+
+  it('the lookup offline (still no connection) is a network error, no create', async () => {
+    const server = keepingServer({ drop: [1], fail: [2] });
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toBeInstanceOf(OfficeFileError);
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toMatchObject({ reason: 'network' });
+    // back online: found, still one file
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(server.nodes).toHaveLength(1);
+    expect(requests).toHaveLength(3);
+  });
+
+  it('a fresh key creates at once (no lookup); two clicks are two keys and two files', async () => {
+    const server = keepingServer();
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    const a = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    const b = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: '7d3e1c2b-0000-4000-8000-000000000002' });
+    expect(a.id).not.toBe(b.id);
+    expect(server.nodes.map((x) => x.name)).toEqual(['Untitled document.docx', 'Untitled document (2).docx']);
+    expect(requests.map((r) => r.calls[0][0])).toEqual(['Blob/upload', 'Blob/upload']);
+  });
+
+  it('shared metadata when the server keeps no private metadata', async () => {
+    const server = keepingServer();
+    const { client, requests } = fakeClient({ metadata: { private: false }, replies: server.replies });
+    await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    const props = (requests[0].calls[1][1].create as Record<string, Record<string, unknown>>)[creationIdOf(KEY)];
+    expect(props.metadata).toEqual({ [CREATE_KEY_NAMESPACE]: { key: KEY } });
+    expect(props.privateMetadata).toBeUndefined();
+  });
+
+  it('metadata refused for this user: made without the key (nothing was created by the refused try)', async () => {
+    let n = 0;
+    const { client, requests } = fakeClient({
+      metadata: { private: true },
+      replies: (calls) => {
+        n += 1;
+        const cid = Object.keys(calls[1][1].create as object)[0];
+        if (n === 1) return [['Blob/upload', { created: { b: { id: 'B' } } }, 'u'], ['FileNode/set', { notCreated: { [cid]: { type: 'invalidProperties', properties: ['privateMetadata'] } } }, 'c'], ['FileNode/get', { list: [] }, 'g']];
+        return [['Blob/upload', { created: { b: { id: 'B' } } }, 'u'], ['FileNode/set', { created: { [cid]: { id: 'N1' } } }, 'c'], ['FileNode/get', { list: [{ id: 'N1', name: 'Untitled document.docx', blobId: 'B', size: 3 }] }, 'g']];
+      },
+    });
+    const info = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(info.id).toBe('N1');
+    expect(requests).toHaveLength(2);
+    expect((requests[1].calls[1][1].create as Record<string, Record<string, unknown>>).n.privateMetadata).toBeUndefined();
   });
 });
 
