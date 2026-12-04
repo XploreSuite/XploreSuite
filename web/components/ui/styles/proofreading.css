@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Proofreading (proofreading.tsx): the underline marks in the text an editor checks, the kind dot,
+ * the issue rows of the issues panel and the issue card of the plain-text composer. The kind shows in
+ * the line's style as well as its colour, so it survives forced colours and colour blindness:
+ * spelling wavy, grammar double, style dotted, other dashed. See base.css for the conventions.
+ *
+ *   <span class="xs-issue-mark" data-kind="spelling|grammar|style|other" [data-active]>   (a decoration)
+ *   <span class="xs-issue-dot" data-kind="...">
+ *   <button class="xs-issue-row">   <div class="xs-issue-card" tabindex="-1">
+ *
+ * A writing area drawn on light paper in a dark theme sets --xs-issue-<kind> to colours that read on
+ * the paper (app/globals.css, emailAlwaysLightMode); elsewhere the theme's tokens are used. */
+
+.xs-issue-mark {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+.xs-issue-mark[data-kind="spelling"] { text-decoration-style: wavy; text-decoration-color: var(--xs-issue-spelling, var(--xs-c-bad-fg)); }
+.xs-issue-mark[data-kind="grammar"] { text-decoration-style: double; text-decoration-color: var(--xs-issue-grammar, var(--xs-c-link)); }
+.xs-issue-mark[data-kind="style"] { text-decoration-style: dotted; text-decoration-thickness: 2px; text-decoration-color: var(--xs-issue-style, var(--xs-c-warn-fg)); }
+.xs-issue-mark[data-kind="other"] { text-decoration-style: dashed; text-decoration-color: var(--xs-issue-other, var(--xs-c-muted)); }
+/* the issue whose popup is open */
+.xs-issue-mark[data-active] {
+  background: var(--xs-c-sel);
+  outline: 1px solid var(--xs-c-primary);
+  outline-offset: 1px;
+  border-radius: var(--xs-ui-mark-r);
+}
+
+/* More contrast (Settings > Accessibility, or the system's): the soft kind takes the text colour,
+ * every line is thicker. */
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) .xs-issue-mark { text-decoration-thickness: 2px; }
+  :root:not([data-contrast="normal"]) .xs-issue-mark[data-kind="other"] { text-decoration-color: var(--xs-issue-other, var(--xs-c-text)); }
+}
+:root[data-contrast="more"] .xs-issue-mark { text-decoration-thickness: 2px; }
+:root[data-contrast="more"] .xs-issue-mark[data-kind="other"] { text-decoration-color: var(--xs-issue-other, var(--xs-c-text)); }
+
+/* Forced colours: one colour, so the line styles tell the kinds apart. */
+@media (forced-colors: active) {
+  .xs-issue-mark { text-decoration-color: CanvasText; text-decoration-thickness: 2px; }
+  .xs-issue-mark[data-active] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
+/* The kind dot beside an issue (its kind is always written next to it too) */
+.xs-issue-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--xs-c-muted); }
+.xs-issue-dot[data-kind="spelling"] { background: var(--xs-c-bad-fg); }
+.xs-issue-dot[data-kind="grammar"] { background: var(--xs-c-link); }
+.xs-issue-dot[data-kind="style"] { background: var(--xs-c-warn-fg); }
+.xs-issue-dot[data-kind="other"] { background: var(--xs-c-muted); }
+@media (forced-colors: active) { .xs-issue-dot { background: CanvasText; } }
+
+/* One issue in the issues panel: a full-width row button (word, suggestion, kind and message) */
+.xs-issue-row {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%;
+  padding: 6px 8px;
+  border: 0; border-radius: var(--xs-r-control);
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; text-align: start;
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-issue-row:hover { background: var(--xs-c-hover); }
+.xs-issue-row:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-issue-row > .xs-issue-dot { margin-block-start: 6px; }
+
+/* One issue of the plain-text composer, its actions in place */
+.xs-issue-card {
+  padding: 8px;
+  border: 1px solid var(--xs-c-border);
+  border-radius: var(--xs-r-control);
+}
+.xs-issue-card:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+@media (pointer: coarse) { .xs-issue-row { min-height: 44px; } }
