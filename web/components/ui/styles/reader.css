@@ -12,7 +12,7 @@
  *   <div class="xs-reader-empty">                               no message open
  *   <div class="xs-reader-notices"> <div class="xs-reader-notice" data-tone="info|warn|bad|ok">
  *   <nav class="xs-reader-dock"> <button class="xs-reader-dock-btn" [data-tone="primary"]>
- *   <div class="xs-reader-more" role="menu" data-open="true|false" [data-animate]>
+ *   <MenuPanel class="xs-menu xs-reader-more" data-open="true|false" [data-animate]>
  *   <button class="xs-reader-avatar-btn">  <button class="xs-reader-fold">  <svg class="xs-reader-star" [data-on]>
  *   <div class="xs-att"> <button class="xs-att-open"> <span class="xs-att-thumb">   <button class="xs-att" data-more>
  *   <span class="xs-att-chip [xs-att-chip-pill]"> <span class="xs-att-chip-badge">   <svg class="xs-ftype-pdf"> */
@@ -127,14 +127,16 @@
 .xs-reader-dock-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
 
 /* ---------------------------------------------------------------- the phone's More panel */
-.xs-reader-more {
-  display: flex; flex-direction: column;
+/* the library's MenuPanel (.xs-menu) drawn as a sheet: edge to edge, no card corners, no pop-in */
+.xs-menu.xs-reader-more {
+  display: flex; flex-direction: column; min-width: 0; padding: 0;
   background: var(--xs-c-surface); color: var(--xs-c-text);
-  border-inline-start: 1px solid var(--xs-c-border); box-shadow: var(--xs-shadow-pop);
+  border: 0; border-inline-start: 1px solid var(--xs-c-border); border-radius: 0; box-shadow: var(--xs-shadow-pop);
+  animation: none;
   transform: translateX(100%);
 }
-.xs-reader-more:dir(rtl) { transform: translateX(-100%); }
-.xs-reader-more[data-open="true"] { transform: none; }
+.xs-menu.xs-reader-more:dir(rtl) { transform: translateX(-100%); }
+.xs-menu.xs-reader-more[data-open="true"] { transform: none; }
 .xs-reader-more[data-animate] { transition: transform var(--xs-dur-slow) var(--xs-ease-standard); }
 .xs-reader-more-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--xs-c-border); }
 .xs-reader-more-title { font-weight: 600; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }

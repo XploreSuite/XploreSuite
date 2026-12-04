@@ -12,6 +12,7 @@
 //   <AttachmentChipButton pill={false}>...</AttachmentChipButton>
 import * as React from "react";
 import { cn } from "@/lib/cn";
+import { MenuPanel } from "./dropdown-menu";
 
 /** The message's subject: the mock's .h2 (display font, heading weight). plain: the conversation layout's lighter one. */
 const ReaderSubject = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement> & { plain?: boolean }>(
@@ -105,12 +106,11 @@ export interface ReaderMorePanelProps extends React.HTMLAttributes<HTMLDivElemen
   label: string;
 }
 
-/** The phone's More panel: a menu that slides in from the inline-end edge. Position and width are the screen's. */
+/** The phone's More panel: the library's MenuPanel drawn as a sheet that slides in from the inline-end edge. Position and width are the screen's. */
 const ReaderMorePanel = React.forwardRef<HTMLDivElement, ReaderMorePanelProps>(({ open, animate, label, className, ...props }, ref) => (
-  <div
+  <MenuPanel
     ref={ref}
-    role="menu"
-    aria-label={label}
+    label={label}
     inert={!open}
     data-slot="reader-more-panel"
     data-open={open ? "true" : "false"}
