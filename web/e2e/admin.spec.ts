@@ -12,6 +12,12 @@ import { test, expect, signIn, expectSignedOut, expectMailReady, sharedBar, barT
 const DOMAINS = "/Management/x:Domain";
 const SYSTEM = "/Settings/x:SystemSettings";
 
+/** The mail app's sign-out: in its account menu (the "Switch account" button), as "Sign out of <account>". */
+async function signOutOfMail(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^switch account/i }).first().click();
+  await page.getByRole("menu", { name: "Switch account" }).getByRole("menuitem", { name: /^sign out/i }).first().click();
+}
+
 /** Client-side navigation: the sidebar's section switcher opens Settings at its landing page (System). */
 async function openSettingsSection(page: Page): Promise<void> {
   await page.getByRole("group", { name: "Sections" }).getByRole("button", { name: "Settings" }).click();
@@ -55,8 +61,10 @@ test.describe("one product shell", () => {
   test("exactly one top bar and one theme switch on every surface", async ({ page }) => {
     await signIn(page);
     for (const path of ["/webmail/en/mail", "/webmail/en/admin/", "/admin/", "/account/"]) {
+      // The mail app's own page, not the console mounted inside the web app at /webmail/en/admin/.
+      const isMail = path.endsWith("/mail");
       await page.goto(path);
-      if (path.includes("mail")) await expectMailReady(page);
+      if (isMail) await expectMailReady(page);
       else await expect(consoleToolbar(page)).toBeVisible({ timeout: 30_000 });
 
       await expect(sharedBar(page), `one shared bar on ${path}`).toHaveCount(1);
@@ -65,7 +73,7 @@ test.describe("one product shell", () => {
       await expect(page.getByRole("button", { name: /theme|dark mode|light mode/i }), `theme switches on ${path}`).toHaveCount(1);
 
       // The console's controls are a row below the bar, not a second fixed header over it.
-      if (!path.includes("mail")) {
+      if (!isMail) {
         const bar = await sharedBar(page).boundingBox();
         const toolbar = await consoleToolbar(page).boundingBox();
         expect(bar && toolbar).toBeTruthy();
@@ -288,8 +296,7 @@ test.describe("one session", () => {
     await signIn(page);
     await page.goto("/webmail/en/mail");
     await expectMailReady(page);
-    await page.getByRole("button", { name: "Sign out" }).first().click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await signOutOfMail(page);
     await expectSignedOut(page);
 
     for (const path of ["/admin/", "/webmail/en/admin/", "/account/"]) {
@@ -307,8 +314,7 @@ test.describe("one session", () => {
 
     await page.goto("/webmail/en/mail");
     await expectMailReady(page);
-    await page.getByRole("button", { name: "Sign out" }).first().click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await signOutOfMail(page);
     await expectSignedOut(page);
 
     // The other tab may notice at once (storage event) or at its next request; a reload must not show the console.
