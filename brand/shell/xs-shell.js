@@ -17,7 +17,10 @@
  *      .themeId() -> theme id, .themes() -> [{id, name}], .setTheme(id)
  * Theme (the contract is in the header of xs-tokens.css): two choices for the whole product, in
  * localStorage: 'xs-theme' = light/dark preference (default 'system', i.e. follow the OS) and
- * 'xs-style' = the visual theme (one of tokens.themes; default tokens.defaultTheme). The bar's toggle
+ * 'xs-style' = the visual theme (one of tokens.themes; default tokens.defaultTheme). A pick on the
+ * bar's toggle is also stamped in 'xs-theme-stamp' ({"v": preference, "at": ms, "chosen": true}),
+ * so the newest pick wins over the copy synced to the user's account (the web app's
+ * web/lib/xploresuite/color-mode.ts keeps the format). The bar's toggle
  * cycles the mode only (system -> light -> dark); the theme is chosen in Settings > Appearance. On
  * every change the shell sets data-xs-theme / data-xs-mode / the layout flags and html.dark /
  * html.light, and fires window event 'xs-themechange' {detail:{theme: mode, mode, preference, themeId}};
@@ -104,9 +107,17 @@
     lastApplied = state;
     if (bar && bar.refresh) bar.refresh();
   }
+  var STAMP_KEY = THEME_KEY + '-stamp';
   function setThemePreference(p) {
     if (p !== 'light' && p !== 'dark' && p !== 'system') return;
-    try { localStorage.setItem(THEME_KEY, p); } catch (e) {}
+    try {
+      // stamped after every stamp this browser holds (a clock behind the account's still wins)
+      var prev = null;
+      try { prev = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) {}
+      var last = prev && typeof prev.at === 'number' ? Math.max(prev.at, typeof prev.seen === 'number' ? prev.seen : 0) : 0;
+      localStorage.setItem(THEME_KEY, p);
+      localStorage.setItem(STAMP_KEY, JSON.stringify({ v: p, at: Math.max(Date.now(), last + 1), chosen: true }));
+    } catch (e) {}
     applyTheme(true);
   }
   function setTheme(id) {
