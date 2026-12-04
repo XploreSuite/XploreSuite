@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { cn, formatFileSize } from "@/lib/utils";
 import { LIST_COLUMN_CLASS } from "@/hooks/use-list-row-shape";
 import { densityShowsAvatar, type Density } from "@/lib/density";
+import { ListBar } from "@/components/ui/list-bar";
+import { Text } from "@/components/ui/text";
 
 /**
  * The width of what leads a list row before its From cell: the small avatar,
@@ -19,9 +21,9 @@ export function listLeadClass(density: Density, selecting: boolean): string | nu
 /** The Size column: the message's size on the server, or a conversation's total. */
 export function SizeCell({ bytes }: { bytes: number }) {
   return (
-    <span data-list-size="" className={cn(LIST_COLUMN_CLASS.size, 'text-xs tabular-nums text-muted-foreground')}>
+    <Text data-list-size="" size="xs" tone="muted" numeric className={LIST_COLUMN_CLASS.size}>
       {formatFileSize(bytes)}
-    </span>
+    </Text>
   );
 }
 
@@ -39,9 +41,10 @@ export function ListColumnsHeader({ density, selecting, showRecipient }: {
   const t = useTranslations('email_list.columns');
   const lead = listLeadClass(density, selecting);
   return (
-    <div
+    <ListBar
+      tone="head"
       data-testid="list-columns-header"
-      className="flex items-center border-b border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground"
+      className="flex items-center px-3 py-1"
       // The rows sit in a scroller; keep the scrollbar's width free here too.
       style={{ gap: 'var(--density-item-gap)', scrollbarGutter: 'stable', overflowY: 'hidden' }}
     >
@@ -59,6 +62,6 @@ export function ListColumnsHeader({ density, selecting, showRecipient }: {
           <span className={LIST_COLUMN_CLASS.size}>{t('size')}</span>
         </div>
       </div>
-    </div>
+    </ListBar>
   );
 }
