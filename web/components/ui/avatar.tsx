@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useQuietState } from "@/hooks/use-quiet-state";
 import { cn } from "@/lib/utils";
@@ -235,6 +236,55 @@ function getProfilePictureUrl(email: string, domain: string, devMode: boolean, n
   return `https://randomuser.me/api/portraits/thumb/${gender}/${id}.jpg`;
 }
 
+export type AvatarSize = "xs" | "sm" | "top" | "md" | "lg" | "xl";
+
+export interface AvatarFaceProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
+  /** The letters shown without a picture (see avatarInitials). */
+  initials?: string;
+  /** A picture instead of the initials. */
+  src?: string | null;
+  /** The picture is a logo (favicon, BIMI): drawn on white inside a hairline. */
+  logo?: boolean;
+  size?: AvatarSize;
+  /** theme: --xs-c-avatar-bg/-fg (default); person: `color` behind the initials; warning: the bad tint. */
+  tone?: "theme" | "person" | "warning";
+  /** The person's colour (tone="person"); the initials take white or black, whichever reads at 4.5:1. */
+  color?: string;
+  /** Shown instead of initials or picture (the warning shield). */
+  glyph?: React.ReactNode;
+  onImageError?: () => void;
+  onImageLoad?: React.ReactEventHandler<HTMLImageElement>;
+  imgRef?: React.Ref<HTMLImageElement>;
+}
+
+/**
+ * The avatar's look without its lookups (styles/data.css .xs-avatar, the mock's .av): a circle with
+ * initials on the theme's avatar colours or a person's colour, or a picture. Avatar uses it; screens
+ * that already know what to show (the top bar's own account) can use it directly.
+ */
+export const AvatarFace = React.forwardRef<HTMLSpanElement, AvatarFaceProps>(function AvatarFace(
+  { initials, src, logo, size = "md", tone = "theme", color, glyph, onImageError, onImageLoad, imgRef, className, style, ...props },
+  ref,
+) {
+  const kind = glyph ? "glyph" : src ? (logo ? "logo" : "photo") : "initials";
+  const personStyle =
+    kind === "initials" && tone === "person" && color ? { backgroundColor: color, color: initialsColor(color) } : kind === "logo" ? { backgroundColor: "#ffffff" } : kind === "photo" ? { backgroundColor: "transparent" } : null;
+  return (
+    <span
+      ref={ref}
+      data-slot="avatar"
+      data-size={size}
+      data-tone={tone}
+      data-kind={kind}
+      className={cn("xs-avatar", className)}
+      style={personStyle ? { ...personStyle, ...style } : style}
+      {...props}
+    >
+      {glyph ?? (src ? <img ref={imgRef} src={src} alt="" onError={onImageError} onLoad={onImageLoad} /> : initials)}
+    </span>
+  );
+});
+
 interface AvatarProps {
   name?: string;
   email?: string;
@@ -244,7 +294,14 @@ interface AvatarProps {
    * contact has no photo, so no other card's photo is borrowed.
    */
   contactPhoto?: ContactPhotoRef | null;
-  size?: "sm" | "md" | "lg";
+  /** xs 24px (chips), sm 32px (rows), top 30px (the top bar), md 40px, lg 48px, xl 64px (a contact card). */
+  size?: AvatarSize;
+  /**
+   * person (default): the initials sit on this person's own colour (from the address), so one person
+   * looks the same everywhere. theme: the theme's avatar colours (--xs-c-avatar-bg/-fg: primary-based),
+   * as the signed-in user's avatar in the top bar.
+   */
+  tone?: "person" | "theme";
   className?: string;
   /** When true, suppress all image sources (favicons, plugin avatars, profile pics, contact photos) and render initials only. */
   disableImages?: boolean;
@@ -278,7 +335,7 @@ function initialsColor(background: string): string {
   return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? '#ffffff' : '#000000';
 }
 
-export function Avatar({ name, email, contactPhoto, size = "md", className, disableImages = false, disableFavicon = false, fallbackColor, senderWarning, brandDomain }: AvatarProps) {
+export function Avatar({ name, email, contactPhoto, size = "md", tone = "person", className, disableImages = false, disableFavicon = false, fallbackColor, senderWarning, brandDomain }: AvatarProps) {
   const [imgError, setImgError] = useQuietState(false);
   // The BIMI logo of this domain answered with no logo (or didn't load).
   const [failedBrand, setFailedBrand] = useQuietState<string | null>(null);
@@ -336,17 +393,6 @@ export function Avatar({ name, email, contactPhoto, size = "md", className, disa
   const domainFailed = faviconDomain ? failedFaviconDomains.has(faviconDomain) : false;
 
 
-  const sizeClasses = {
-    sm: "w-8 h-8 text-xs",
-    md: "w-10 h-10 text-sm",
-    lg: "w-12 h-12 text-base",
-  };
-  const warningIconClasses = {
-    sm: "w-4 h-4",
-    md: "w-5 h-5",
-    lg: "w-6 h-6",
-  };
-
   const profilePic = email && domain ? getProfilePictureUrl(email, domain, devMode, name) : null;
   // Sender favicons come from the /api/favicon proxy, absent in the static
   // build and off while third-party traffic is (#903).
@@ -395,53 +441,38 @@ export function Avatar({ name, email, contactPhoto, size = "md", className, disa
 
   if (senderWarning) {
     return (
-      <div
-        className={cn(
-          "rounded-full flex items-center justify-center overflow-hidden bg-(--xs-c-bad-bg) text-(--xs-c-bad-fg)",
-          sizeClasses[size],
-          className
-        )}
+      <AvatarFace
+        size={size}
+        tone="warning"
+        className={className}
         title={`${name || email || ""} (${senderWarning})`}
         data-sender-warning=""
-      >
-        <ShieldAlert className={warningIconClasses[size]} aria-hidden />
-      </div>
+        glyph={<ShieldAlert className="xs-ic" aria-hidden />}
+      />
     );
   }
 
   return (
-    <div
+    <AvatarFace
       ref={observe}
-      className={cn(
-        "rounded-full flex items-center justify-center font-semibold text-white overflow-hidden",
-        sizeClasses[size],
-        className
-      )}
-      style={{
-        backgroundColor: imgSrc ? (isFavicon || isBrand ? "#ffffff" : "transparent") : initialsBackground,
-        color: imgSrc ? undefined : initialsColor(initialsBackground),
-      }}
+      size={size}
+      tone={tone === "theme" && !fallbackColor ? "theme" : "person"}
+      color={initialsBackground}
+      className={className}
       title={name || email}
-    >
-      {imgSrc ? (
-        <img
-          src={imgSrc}
-          alt=""
-          className="w-full h-full object-cover"
-          onError={handleImgError}
-          // /api/favicon and /api/bimi return a 1x1 transparent PNG (HTTP 200)
-          // when there is no icon, to avoid spamming the DevTools console with
-          // 404s. Detect that sentinel by naturalWidth and fall through.
-          onLoad={(e) => {
-            const img = e.currentTarget;
-            if ((isFavicon || isBrand) && img.naturalWidth <= 1) {
-              handleImgError();
-            }
-          }}
-        />
-      ) : (
-        avatarInitials(name, email)
-      )}
-    </div>
+      src={imgSrc}
+      logo={isFavicon || isBrand}
+      initials={avatarInitials(name, email)}
+      onImageError={handleImgError}
+      // /api/favicon and /api/bimi return a 1x1 transparent PNG (HTTP 200)
+      // when there is no icon, to avoid spamming the DevTools console with
+      // 404s. Detect that sentinel by naturalWidth and fall through.
+      onImageLoad={(e) => {
+        const img = e.currentTarget;
+        if ((isFavicon || isBrand) && img.naturalWidth <= 1) {
+          handleImgError();
+        }
+      }}
+    />
   );
 }

@@ -5,13 +5,19 @@ import * as React from "react";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { cn } from "@/lib/cn";
 
-/** A scrolling region with thin themed scrollbars; the viewport keeps native keyboard and wheel scrolling. */
+/**
+ * A scrolling region with thin themed scrollbars (styles/data.css .xs-scroll); the viewport keeps
+ * native keyboard and wheel scrolling. Give a region that holds no focusable content `viewportTabIndex={0}`
+ * and an aria-label so keyboard users can scroll it.
+ */
 const ScrollArea = React.forwardRef<
   React.ComponentRef<typeof ScrollAreaPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <ScrollAreaPrimitive.Root ref={ref} data-slot="scroll-area" className={cn("relative overflow-hidden", className)} {...props}>
-    <ScrollAreaPrimitive.Viewport className="size-full rounded-[inherit]">{children}</ScrollAreaPrimitive.Viewport>
+  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & { viewportTabIndex?: number }
+>(({ className, children, viewportTabIndex, ...props }, ref) => (
+  <ScrollAreaPrimitive.Root ref={ref} data-slot="scroll-area" className={cn("xs-scroll", className)} {...props}>
+    <ScrollAreaPrimitive.Viewport className="xs-scroll-viewport" tabIndex={viewportTabIndex}>
+      {children}
+    </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaPrimitive.Corner />
   </ScrollAreaPrimitive.Root>
@@ -22,17 +28,8 @@ const ScrollBar = React.forwardRef<
   React.ComponentRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
 >(({ className, orientation = "vertical", ...props }, ref) => (
-  <ScrollAreaPrimitive.ScrollAreaScrollbar
-    ref={ref}
-    orientation={orientation}
-    className={cn(
-      "flex touch-none select-none p-px transition-colors duration-(--xs-dur-fast)",
-      orientation === "vertical" ? "h-full w-2.5 border-s border-s-transparent" : "h-2.5 flex-col border-t border-t-transparent",
-      className
-    )}
-    {...props}
-  >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-(--xs-c-ctrl-soft)" />
+  <ScrollAreaPrimitive.ScrollAreaScrollbar ref={ref} orientation={orientation} className={cn("xs-scrollbar", className)} {...props}>
+    <ScrollAreaPrimitive.ScrollAreaThumb className="xs-scroll-thumb" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ));
 ScrollBar.displayName = "ScrollBar";

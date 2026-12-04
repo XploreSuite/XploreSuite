@@ -2,47 +2,56 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
-// A grouped block of content on the page. Without shadows (data-xs-shadows="off", Paper &
-// Ink) the border alone sets it apart: --xs-shadow-pop is none there.
+// A grouped block of content on the page (styles/data.css .xs-card): the surface, a hairline border,
+// the card radius. Without shadows (Paper & Ink) the border alone sets it apart; an interactive card
+// lifts its border on hover and draws the focus ring.
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+export interface CardProps extends React.ComponentProps<"div"> {
+  /** The whole card is a target (hover, press, focus ring). Make it reachable: put a CardLink inside, or give it role/tabIndex and a handler. */
+  interactive?: boolean;
+  /** Drawn as chosen (a picked plan, the current theme). Pair it with aria-current / aria-selected where ARIA has one. */
+  selected?: boolean;
+  /** sunken: the second surface, for a card on a surface. */
+  ground?: "surface" | "sunken";
+}
+
+function Card({ className, interactive, selected, ground, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "rounded-(--xs-r-card) border border-(--xs-c-border) bg-(--xs-c-surface) text-(--xs-c-text)",
-        className
-      )}
+      data-interactive={interactive ? "" : undefined}
+      data-selected={selected ? "" : undefined}
+      data-ground={ground === "sunken" ? "sunken" : undefined}
+      className={cn("xs-card", className)}
       {...props}
     />
   );
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-header" className={cn("flex flex-col gap-1.5 p-(--xs-pad-lg)", className)} {...props} />;
+function CardHeader({ className, divider, ...props }: React.ComponentProps<"div"> & { divider?: boolean }) {
+  return <div data-slot="card-header" data-divider={divider ? "" : undefined} className={cn("xs-card-header", className)} {...props} />;
 }
 
-/** The card's heading. Pass `asChild`-free markup: it renders a <div>; give it role="heading" where it is one. */
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="card-title"
-      className={cn("font-heading [font-weight:var(--xs-h-weight)] leading-tight", className)}
-      {...props}
-    />
-  );
+/** The card's heading. Renders a <div>; pass role="heading" aria-level where it is one, or use `as`. */
+function CardTitle({ className, as: As = "div", ...props }: React.ComponentProps<"div"> & { as?: "div" | "h2" | "h3" | "h4" }) {
+  return <As data-slot="card-title" className={cn("xs-card-title", className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-description" className={cn("text-sm text-(--xs-c-muted)", className)} {...props} />;
+  return <div data-slot="card-description" className={cn("xs-card-desc", className)} {...props} />;
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("p-(--xs-pad-lg) pt-0", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("xs-card-content", className)} {...props} />;
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("flex items-center p-(--xs-pad-lg) pt-0", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("xs-card-footer", className)} {...props} />;
 }
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };
+/** A link that makes the whole interactive card its target (one Tab stop, the card draws the ring). */
+function CardLink({ className, ...props }: React.ComponentProps<"a">) {
+  return <a data-slot="card-link" className={cn("xs-card-link", className)} {...props} />;
+}
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardLink };
