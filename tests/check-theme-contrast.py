@@ -77,6 +77,11 @@ LIBRARY_PAIRS = [
     ("on", "inputBg", 3, "checked control fill against the field background"),
     ("topFg", "topBg", 4.5, "inverse buttons and top-bar text"),
     ("text", "surface2", 4.5, "table header and side panel text"),
+    ("unread", "sel", 4.5, "unread count text on the current sidebar item (shell.css .xs-sidenav-count)"),
+    ("unread", "hover", 4.5, "unread count text on a hovered sidebar item"),
+    ("unread", "surface", 4.5, "unread count text in a sidebar on the surface"),
+    ("unread", "surface2", 4.5, "unread count text in a sidebar on the side panel"),
+    ("unread", "bg", 4.5, "unread count text in a sidebar on the ground"),
 ]
 
 
