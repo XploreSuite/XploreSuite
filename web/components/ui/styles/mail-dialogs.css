@@ -7,6 +7,8 @@
 
 /* A row of tags clipped to one line (list rows): the tag's text size, so the row's 1lh is a tag's line */
 .xs-tag-row { font-size: 11.5px; line-height: 1.45; }
+/* a tag in the row keeps its size and is capped, so a long name shortens instead of squeezing the row */
+.xs-tag-row > .xs-tag { flex: none; max-width: min(12rem, 100%); }
 
 /* ---------- A team mailbox's internal note: the warn tint, so it never reads as mail ---------- */
 .xs-note {
