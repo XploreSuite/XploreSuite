@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { densityVarsFor, isDensity, type Density } from '@/lib/density';
 import { persist } from 'zustand/middleware';
 import { useThemeStore } from './theme-store';
+import { adoptColorMode, chooseColorMode, readColorMode } from '@/lib/xploresuite/color-mode';
 import { useLocaleStore } from './locale-store';
 import { usePolicyStore } from './policy-store';
 import type { SettingsPolicy, SettingRestriction } from '@/lib/admin/types';
@@ -143,6 +144,22 @@ function getLocalStamps(): LocalSettingStamps {
   }
 }
 
+/**
+ * XploreSuite: the stamps a push carries, with the mode's from the one place
+ * it is kept (lib/xploresuite/color-mode) instead of this store's.
+ */
+function withColorModeStamps(stamps: Record<string, number>): Record<string, number> {
+  const out = { ...stamps };
+  delete out.theme;
+  delete out.themeChosen;
+  const { at } = readColorMode();
+  if (at > 0) {
+    out.theme = at;
+    out.themeChosen = at;
+  }
+  return out;
+}
+
 function saveLocalStamps(local: LocalSettingStamps): void {
   try {
     if (typeof window !== 'undefined') window.localStorage.setItem(SETTINGS_STAMPS_KEY, JSON.stringify(local));
@@ -250,10 +267,7 @@ export function readLocalSettingStamps(): Record<string, number> {
 export function adoptSettingStamps(stamps: Record<string, number>): void {
   if (Object.keys(stamps).length === 0) return;
   const local = getLocalStamps();
-  for (const [key, at] of Object.entries(stamps)) {
-    local.stamps[key] = at;
-    if (key === 'theme') local.stamps.themeChosen = at;
-  }
+  for (const [key, at] of Object.entries(stamps)) local.stamps[key] = at;
   saveLocalStamps(local);
 }
 
@@ -2071,13 +2085,14 @@ export const useSettingsStore = create<SettingsState>()(
           explicitSettings: state.explicitSettings,
           // When each setting last changed, so the server keeps whichever
           // device changed it last (lib/settings-sync-stamps).
-          ...(opts?.forSync ? { [SETTINGS_STAMPS_FIELD]: { ...getLocalStamps().stamps } } : {}),
+          // XploreSuite: the mode's stamp is the one place's (lib/xploresuite/color-mode).
+          ...(opts?.forSync ? { [SETTINGS_STAMPS_FIELD]: withColorModeStamps(getLocalStamps().stamps) } : {}),
           emailAlwaysLightMode: state.emailAlwaysLightMode,
           showToolbarLabels: state.showToolbarLabels,
           ...Object.fromEntries(ACCESSIBILITY_KEYS.map((key) => [key, state[key]])),
           // Cross-store settings
-          theme: useThemeStore.getState().theme,
-          themeChosen: useThemeStore.getState().themeChosen,
+          theme: readColorMode().pref,
+          themeChosen: readColorMode().chosen,
           locale: useLocaleStore.getState().locale,
           // Omitted entirely (rather than emitted empty) if the bridge has
           // not registered, so an importing device leaves its templates alone.
@@ -2389,14 +2404,22 @@ export const useSettingsStore = create<SettingsState>()(
           applyVisualSettings();
 
           // Apply cross-store settings
-          if (settings.theme && !keepsLocal('theme')) {
+          if (settings.theme === 'light' || settings.theme === 'dark' || settings.theme === 'system') {
             // A mode the user never chose leaves room for the operator's
             // default (#1280). Blobs from before themeChosen count any mode
             // but the built-in default as chosen.
             const themeChosen = typeof settings.themeChosen === 'boolean' ? settings.themeChosen : settings.theme !== 'system';
-            useThemeStore.getState().setTheme(settings.theme, { chosen: themeChosen });
-            takeOverStamp('theme');
-            takeOverStamp('themeChosen');
+            if (fromServer) {
+              // XploreSuite: the server's copy only wins with a newer stamp than
+              // this browser's pick (lib/xploresuite/color-mode); a copy without
+              // a stamp only fills in for a browser that never had one.
+              const at = serverStamps?.theme ?? 0;
+              const mine = readColorMode();
+              if (at > mine.at || (mine.at === 0 && !mine.chosen)) adoptColorMode(themeChosen ? settings.theme : null, at);
+            } else {
+              // A settings file the user imported: their pick, now.
+              chooseColorMode(settings.theme, { chosen: themeChosen });
+            }
           }
           if (settings.locale && !keepsLocal('locale')) {
             useLocaleStore.getState().setLocale(settings.locale);
@@ -2683,15 +2706,9 @@ export const useSettingsStore = create<SettingsState>()(
         unstampedWrites++;
         try {
           const patch: Record<string, unknown> = {};
-          for (const [key, value] of Object.entries(values)) {
-            if (key === 'theme') useThemeStore.getState().setTheme(value as 'light' | 'dark' | 'system', { chosen: true });
-            else patch[key] = value;
-          }
-          for (const key of resets) {
-            // A mode nobody chose leaves room for the operator's default.
-            if (key === 'theme') useThemeStore.getState().setTheme('system', { chosen: false });
-            else patch[key] = builtInDefault(key);
-          }
+          // (The mode is not among them: stores/xs-theme-store syncs it.)
+          for (const [key, value] of Object.entries(values)) patch[key] = value;
+          for (const key of resets) patch[key] = builtInDefault(key);
           const explicit = new Set(get().explicitSettings.filter((key) => !dropped.has(key)));
           for (const key of Object.keys(patch)) if (!dropped.has(key)) explicit.add(key);
           set({ ...patch, explicitSettings: [...explicit] } as Partial<SettingsState>);
@@ -2708,10 +2725,6 @@ export const useSettingsStore = create<SettingsState>()(
           if (!at) continue;
           local.stamps[key] = at;
           local.dirty[key] = at;
-          if (key === 'theme') {
-            local.stamps.themeChosen = at;
-            local.dirty.themeChosen = at;
-          }
         }
         saveLocalStamps(local);
         void settingsHooks.onSettingsSync.emit({ direction: 'pulled' });
@@ -2721,7 +2734,7 @@ export const useSettingsStore = create<SettingsState>()(
     },
     {
       name: 'settings-storage',
-      version: 17,
+      version: 18,
       migrate: migrateSettings,
       onRehydrateStorage: () => {
         return (state) => {
@@ -2961,16 +2974,16 @@ export function migrateUndoSendDefault(state: Record<string, unknown>): void {
 }
 
 /**
- * v16: the focus outline is off by default. Normal that the user never
- * picked was only the old default and turns off; Normal they picked stays,
- * and so do Thick and Extra thick. Someone who switched on Always show focus
- * wants an outline, so theirs stays too. Imports and server copies from
- * older builds still carry the old default and go through this too.
+ * v18 (XploreSuite): the keyboard focus outline is on (Normal) by default again. The component
+ * library draws a focus ring only for keyboard focus (:focus-visible), so a mouse click on a button
+ * shows none; with Off as the default nobody working by keyboard could see where they are (WCAG
+ * 2.4.7). Off that the user never picked was only the old default (v16) and turns back to Normal;
+ * Off they picked stays. Imports and server copies from older builds go through this too.
  */
 export function migrateFocusOutlineDefault(state: Record<string, unknown>): void {
-  if (state.focusRing !== 'normal' || state.focusAlwaysVisible === true) return;
+  if (state.focusRing !== 'off') return;
   const chosen = Array.isArray(state.explicitSettings) && state.explicitSettings.includes('focusRing');
-  if (!chosen) state.focusRing = 'off';
+  if (!chosen) state.focusRing = 'normal';
 }
 
 /**
@@ -3116,11 +3129,7 @@ if (typeof window !== 'undefined') {
     }
     if (changed.length > 0) markLocalChange(changed);
   });
-  // A mode the user didn't choose is the operator's default, not a change.
-  useThemeStore.subscribe((state, prev) => {
-    if (stampsPaused() || !state.themeChosen) return;
-    if (state.theme !== prev.theme || state.themeChosen !== prev.themeChosen) markLocalChange(['theme', 'themeChosen']);
-  });
+  // (The mode's change stamp is kept by lib/xploresuite/color-mode, not here.)
   useLocaleStore.subscribe((state, prev) => {
     if (stampsPaused() || state.locale === prev.locale) return;
     markLocalChange(['locale']);

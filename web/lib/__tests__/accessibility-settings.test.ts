@@ -27,14 +27,14 @@ describe('applyAccessibilityTo', () => {
 
   it('writes nothing for "follow the system", so the media queries decide', () => {
     applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, fontSize: 'medium' });
-    // The focus outline is the one default that is not the stylesheet's own.
-    expect(root().getAttributeNames().filter((n) => n.startsWith('data-'))).toEqual(['data-focus-ring']);
+    // Every default is the stylesheet's own (the focus outline too: Normal writes nothing).
+    expect(root().getAttributeNames().filter((n) => n.startsWith('data-'))).toEqual([]);
   });
 
-  it('leaves the focus outline off by default', () => {
-    expect(ACCESSIBILITY_DEFAULTS.focusRing).toBe('off');
+  it('shows the keyboard focus outline by default (Normal: no attribute, the stylesheet ring)', () => {
+    expect(ACCESSIBILITY_DEFAULTS.focusRing).toBe('normal');
     applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, fontSize: 'medium' });
-    expect(root().dataset.focusRing).toBe('off');
+    expect(root().dataset.focusRing).toBeUndefined();
   });
 
   it('marks explicit overrides either way', () => {
@@ -68,12 +68,12 @@ describe('applyAccessibilityTo', () => {
   });
 
   // A Windows contrast theme keeps the outline unless Off was chosen.
-  it('tells an Off the user chose from Off as the default', () => {
-    applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, fontSize: 'medium', explicitSettings: [] });
+  it('tells an Off the user chose from Off that was not chosen', () => {
+    applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, focusRing: 'off', fontSize: 'medium', explicitSettings: [] });
     expect(root().dataset.focusRing).toBe('off');
     expect(root().dataset.focusRingChosen).toBeUndefined();
 
-    applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, fontSize: 'medium', explicitSettings: ['fontSize', 'focusRing'] });
+    applyAccessibilityTo(root(), { ...ACCESSIBILITY_DEFAULTS, focusRing: 'off', fontSize: 'medium', explicitSettings: ['fontSize', 'focusRing'] });
     expect(root().dataset.focusRing).toBe('off');
     expect(root().dataset.focusRingChosen).toBe('on');
 

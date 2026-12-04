@@ -12,11 +12,22 @@ describe('IconButton', () => {
     expect(button).toHaveAttribute('type', 'button');
   });
 
-  it('defaults to ghost icon-sm and takes another size', () => {
+  it('defaults to the plain small icon button and takes another size', () => {
     const { rerender } = render(<IconButton label="More"><X /></IconButton>);
-    expect(screen.getByRole('button')).toHaveClass('h-8', 'w-8', 'hover:bg-(--xs-c-hover)');
+    expect(screen.getByRole('button')).toHaveClass('xs-icon-btn');
+    expect(screen.getByRole('button')).toHaveAttribute('data-size', 'sm');
     rerender(<IconButton label="More" size="icon-lg"><X /></IconButton>);
-    expect(screen.getByRole('button')).toHaveClass('h-11', 'w-11');
+    expect(screen.getByRole('button')).toHaveAttribute('data-size', 'lg');
+  });
+
+  it('is a toggle with pressed, and a square Button with a filled variant', () => {
+    const { rerender } = render(<IconButton label="Bold" pressed><X /></IconButton>);
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
+    rerender(<IconButton label="New" variant="primary"><X /></IconButton>);
+    const b = screen.getByRole('button', { name: 'New' });
+    expect(b).toHaveClass('xs-btn');
+    expect(b).toHaveAttribute('data-variant', 'primary');
+    expect(b).toHaveAttribute('data-icon-only');
   });
 
   it('forwards the ref and other props', () => {

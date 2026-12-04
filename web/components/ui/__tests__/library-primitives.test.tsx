@@ -38,20 +38,30 @@ beforeAll(() => {
 });
 
 describe('Button (one button for web and admin)', () => {
-  it('draws every variant with theme tokens', () => {
-    const variants = ['default', 'primary', 'secondary', 'outline', 'ghost', 'destructive', 'link', 'ghost-danger', 'field', 'ink', 'ink-danger'] as const;
-    for (const variant of variants) {
-      const { unmount } = render(<Button variant={variant}>{variant}</Button>);
+  it('draws every variant with the library stylesheet; older names map onto the new ones', () => {
+    const map = {
+      default: 'primary', primary: 'primary', secondary: 'secondary', outline: 'secondary', ghost: 'ghost', quiet: 'quiet',
+      destructive: 'danger', danger: 'danger', link: 'link', 'ghost-danger': 'danger-ghost', field: 'field',
+      ink: 'inverse', 'ink-danger': 'inverse-danger',
+    } as const;
+    for (const [variant, drawn] of Object.entries(map)) {
+      const { unmount } = render(<Button variant={variant as keyof typeof map}>{variant}</Button>);
       const button = screen.getByRole('button', { name: variant });
-      expect(button).toHaveAttribute('data-variant', variant);
-      expect(button.className).toMatch(/--xs-/);
+      expect(button).toHaveClass('xs-btn');
+      expect(button).toHaveAttribute('data-variant', drawn);
+      // the look is the stylesheet's (styles/actions.css): no Tailwind colour, radius or font classes
+      expect(button.className).not.toMatch(/(^|\s)(bg|text|rounded|shadow|font)-/);
       unmount();
     }
   });
 
-  it('takes its shape from the radius token, so pill, rounded and square follow the theme', () => {
-    render(<Button>Go</Button>);
-    expect(screen.getByRole('button')).toHaveClass('rounded-(--xs-r-btn)');
+  it('takes its shape, size and weight from tokens (styles/actions.css), so each theme draws it its own way', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'styles', 'actions.css'), 'utf8');
+    const rule = css.slice(css.indexOf('.xs-btn {'), css.indexOf('}', css.indexOf('.xs-btn {')));
+    expect(rule).toContain('border-radius: var(--xs-r-btn)');
+    expect(rule).toContain('min-height: var(--xs-ui-btn-h)');
+    expect(rule).toContain('font-weight: var(--xs-btn-weight)');
+    expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|\d+ms/i);
   });
 
   it('renders its child with asChild', () => {
@@ -61,13 +71,28 @@ describe('Button (one button for web and admin)', () => {
       </Button>,
     );
     const link = screen.getByRole('link', { name: 'Link' });
-    expect(link).toHaveAttribute('data-variant', 'outline');
+    expect(link).toHaveClass('xs-btn');
+    expect(link).toHaveAttribute('data-variant', 'secondary');
   });
 
   it('has a keyboard focus ring in the focus token', () => {
-    expect(buttonClasses('ghost')).toContain('focus-visible:outline-(--xs-c-focus)');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'styles', 'actions.css'), 'utf8');
+    expect(css).toContain('.xs-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }');
+    expect(buttonClasses('ghost')).toContain('xs-btn');
+  });
+
+  it('is busy while loading: aria-busy, a spinner, clicks ignored, label kept', () => {
+    const onClick = vi.fn();
+    render(<Button loading onClick={onClick}>Saving</Button>);
+    const b = screen.getByRole('button', { name: 'Saving' });
+    expect(b).toHaveAttribute('aria-busy', 'true');
+    expect(b).toHaveAttribute('aria-disabled', 'true');
+    expect(b.querySelector('.xs-btn-spinner')).not.toBeNull();
+    fireEvent.click(b);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
+
 
 describe('Label, Textarea, Badge, Card, Separator', () => {
   it('names a field with Label', () => {
@@ -268,7 +293,7 @@ describe('Combobox', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const search = (document.querySelector('[cmdk-input]') as HTMLInputElement);
+    const search = screen.getByRole('combobox', { name: 'search_placeholder' });
     fireEvent.change(search, { target: { value: 'Deutsch' } });
     expect(screen.queryByText('English')).not.toBeInTheDocument();
     fireEvent.keyDown(search, { key: 'Enter' });
@@ -278,7 +303,7 @@ describe('Combobox', () => {
   it('says nothing matches', async () => {
     render(<Combobox aria-label="Language" options={options} value="en" onValueChange={vi.fn()} emptyText="Nothing" />);
     fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));
-    fireEvent.change((document.querySelector('[cmdk-input]') as HTMLInputElement), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'search_placeholder' }), { target: { value: 'zzz' } });
     expect(screen.getByText('Nothing')).toBeInTheDocument();
   });
 

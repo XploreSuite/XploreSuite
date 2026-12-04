@@ -34,26 +34,27 @@ describe('Button', () => {
     expect(screen.getByText('Destructive')).toBeInTheDocument();
   });
 
-  it('draws the dense sizes from R1', () => {
+  it('draws sm / md / lg and square icon sizes; older size names map onto them', () => {
     const { rerender } = render(<Button size="xs">Dense</Button>);
-    expect(screen.getByText('Dense')).toHaveClass('h-8', 'px-2.5', 'text-sm');
+    expect(screen.getByText('Dense')).toHaveAttribute('data-size', 'sm');
     rerender(<Button size="icon-sm" aria-label="Small" />);
-    expect(screen.getByLabelText('Small')).toHaveClass('h-8', 'w-8');
+    expect(screen.getByLabelText('Small')).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByLabelText('Small')).toHaveAttribute('data-icon-only');
     rerender(<Button size="icon-lg" aria-label="Large" />);
-    expect(screen.getByLabelText('Large')).toHaveClass('h-11', 'w-11');
+    expect(screen.getByLabelText('Large')).toHaveAttribute('data-size', 'lg');
+    rerender(<Button size="lg">Big</Button>);
+    expect(screen.getByText('Big')).not.toHaveAttribute('data-icon-only');
   });
 
-  it('keeps the drawn size and adds a 44px hit area on coarse pointers only', () => {
-    render(<Button size="icon-sm" aria-label="Hit" />);
-    const button = screen.getByLabelText('Hit');
-    expect(button).toHaveClass('relative', 'large-targets:after:min-h-11', 'large-targets:after:min-w-11');
-    expect(button.className).not.toMatch(/(^|\s)after:/);
+  it('keeps a native button type unless one is given (a Button in a form still submits)', () => {
+    render(<form><Button>Send</Button><Button type="button">Other</Button></form>);
+    expect(screen.getByText('Send')).not.toHaveAttribute('type');
+    expect(screen.getByText('Other')).toHaveAttribute('type', 'button');
   });
 
-  it('lets a positioned className replace relative', () => {
+  it('takes layout classes from the caller', () => {
     render(<Button className="absolute bottom-4" aria-label="Fab" />);
     const button = screen.getByLabelText('Fab');
-    expect(button).toHaveClass('absolute');
-    expect(button).not.toHaveClass('relative');
+    expect(button).toHaveClass('xs-btn', 'absolute', 'bottom-4');
   });
 });

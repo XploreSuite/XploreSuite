@@ -118,10 +118,9 @@ export const ACCESSIBILITY_DEFAULTS: AccessibilitySettings = {
   readingMask: false,
   reduceMotion: 'system',
   pauseAnimatedImages: 'system',
-  // Off: most people use a pointer and find a box round every field they
-  // click into distracting. Whoever works by keyboard turns it on in the
-  // settings or the accessibility panel (Alt+Shift+A), which keeps its outline.
-  focusRing: 'off',
+  // XploreSuite: Normal. The ring is drawn for keyboard focus only (:focus-visible), so pointer
+  // users rarely see it, and keyboard users always know where they are (WCAG 2.4.7).
+  focusRing: 'normal',
   focusAlwaysVisible: false,
   singleKeyShortcuts: true,
   largeTargets: 'system',
