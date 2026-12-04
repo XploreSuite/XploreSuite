@@ -17,5 +17,6 @@ import { sections as reader } from "./reader";
 import { sections as textRoles } from "./text-roles";
 import { sections as compose } from "./compose";
 import { sections as mailDialogs } from "./mail-dialogs";
+import { sections as mailApp } from "./mail-app";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp];
