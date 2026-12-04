@@ -110,13 +110,13 @@ fn fetch(typeface_id: &'static str, family: &'static str, cx: &mut App) {
 mod tests {
     use super::*;
 
-    #[test]
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn names_and_addresses_are_the_generators() {
         assert_eq!(file_name("IBM Plex Sans", 600), "IBMPlexSans-600.ttf");
         assert_eq!(url("https://x.example/office", "inter", "Inter", 400), "https://x.example/office/assets/ui-fonts/inter/Inter-400.ttf");
     }
 
-    #[test]
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn the_theme_font_once_loaded_else_the_fallback() {
         let loaded = vec!["IBM Plex Sans".to_string(), "inter".to_string()];
         assert_eq!(family_for("Inter", &loaded), "Inter");
@@ -124,7 +124,7 @@ mod tests {
     }
 
     /// Every theme names a typeface whose TTFs tools/office-ui-fonts.py made (office/asset/ui-fonts/<id>/).
-    #[test]
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn every_theme_font_is_generated() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../asset/ui-fonts");
         let document = (ibis_calc::xploresuite_brand::DOCUMENT_FONT_ID, ibis_calc::xploresuite_brand::DOCUMENT_FONT);

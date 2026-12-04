@@ -265,14 +265,14 @@ pub fn layers_json() -> String {
 mod tests {
     use super::*;
 
-    #[test]
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn pane_ids_are_the_contract_names() {
         assert_eq!(pane_id("outline"), "pane:navigation");
         assert_eq!(pane_id("notes-pane"), "pane:notes");
         assert_eq!(pane_id("other"), "pane:other");
     }
 
-    #[test]
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn a_menu_is_flattened_with_its_submenus() {
         let h: Handler = Rc::new(|_, _, _| {});
         let entries = vec![
