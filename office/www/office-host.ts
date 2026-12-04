@@ -573,12 +573,82 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
     wait.cancel();
   }
   const { host, print } = prepareHost(init.host, init.options);
-  return loader.connect({
+  const handle = await loader.connect({
     options: init.options,
     host,
     onEvent: init.onEvent,
     bridge: { printBegin: () => print.begin(), printCancel: () => print.cancel() },
   });
+  // XploreSuite: the editor follows the host page's theme and light/dark as they change (Settings, the bar's toggle, another tab).
+  const hostDocument = iframe.ownerDocument ?? (typeof document === 'undefined' ? null : document);
+  const stopTheme = hostDocument ? followPageTheme(hostDocument, iframe.contentWindow) : () => undefined;
+  const destroy = handle.destroy.bind(handle);
+  handle.destroy = () => {
+    stopTheme();
+    destroy();
+  };
+  return handle;
+}
+
+/** The attributes of the host's `<html>` that carry its theme (the theme id, the resolved mode `light`/`dark`). */
+export const PAGE_THEME_ATTRIBUTES = ['data-xs-theme', 'data-xs-mode'] as const;
+
+/**
+ * XploreSuite: keeps the editor's page (same origin) on the host page's theme. The host's theme runtime sets `<html data-xs-theme>` and
+ * `<html data-xs-mode>` for every change (its own Settings and bar, and another tab through 'storage'); each change is copied onto the
+ * editor's `<html>` (with the `dark`/`light` class and color-scheme) and announced there with 'xs-themechange', on which the editor
+ * re-applies its theme (gpui-pre-web reads data-xs-mode, the palette data-xs-theme). Copied at once, then on each change; nothing is
+ * sent when nothing changed. Mode absent or `system` on the host: the editor's page keeps following the system's scheme. Returns the stop.
+ */
+export function followPageTheme(host: Document, editor: Window | null): () => void {
+  if (!editor) {
+    return () => undefined;
+  }
+  const copy = () => {
+    let target: HTMLElement | undefined;
+    try {
+      target = editor.document?.documentElement;
+    } catch {
+      target = undefined; // the editor's page went away (another origin, closed)
+    }
+    const source = host.documentElement;
+    if (!target || !source) {
+      return;
+    }
+    let changed = false;
+    for (const name of PAGE_THEME_ATTRIBUTES) {
+      const value = source.getAttribute(name);
+      const usable = value !== null && (name !== 'data-xs-mode' || value === 'light' || value === 'dark');
+      if (usable && target.getAttribute(name) !== value) {
+        target.setAttribute(name, value);
+        changed = true;
+      }
+    }
+    if (!changed) {
+      return;
+    }
+    const mode = target.getAttribute('data-xs-mode');
+    if (mode === 'light' || mode === 'dark') {
+      target.classList.toggle('dark', mode === 'dark');
+      target.classList.toggle('light', mode === 'light');
+      target.style.colorScheme = mode;
+    }
+    try {
+      // source 'shell': the editor page's shell takes the attributes as set (it does not re-read its storage over them).
+      const detail = { theme: mode, mode, themeId: target.getAttribute('data-xs-theme'), source: 'shell' };
+      editor.dispatchEvent(new (editor as Window & typeof globalThis).CustomEvent('xs-themechange', { detail }));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  copy();
+  const MO = (host.defaultView as (Window & typeof globalThis) | null)?.MutationObserver;
+  if (!MO) {
+    return () => undefined;
+  }
+  const observer = new MO(copy);
+  observer.observe(host.documentElement, { attributes: true, attributeFilter: [...PAGE_THEME_ATTRIBUTES] });
+  return () => observer.disconnect();
 }
 
 interface PortRequest {

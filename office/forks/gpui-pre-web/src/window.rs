@@ -589,6 +589,25 @@ impl WebWindowInner {
         Some(result)
     }
 
+    /// XploreSuite: the page's own light/dark and theme choice (Settings > Appearance, the shared
+    /// bar's toggle, another tab) changes without the system's `prefers-color-scheme` changing. The
+    /// page's theme runtime fires `xs-themechange` on the window after it sets `<html data-xs-mode>`
+    /// and `data-xs-theme`; that is an appearance change too (`current_appearance` reads the mode,
+    /// the editor's palette re-reads the theme on the same callback).
+    pub(crate) fn register_page_theme_change(self: &Rc<Self>) -> Option<EventListenerHandle> {
+        let this = Rc::clone(self);
+        Some(EventListenerHandle::add(
+            self.browser_window.as_ref(),
+            "xs-themechange",
+            move |_event: JsValue| {
+                this.with_callback(
+                    |callbacks| &mut callbacks.appearance_changed,
+                    |callback| callback(),
+                );
+            },
+        ))
+    }
+
     pub(crate) fn register_appearance_change(self: &Rc<Self>) -> Option<EventListenerHandle> {
         let mql = self
             .browser_window
@@ -645,6 +664,17 @@ impl Drop for WebWindow {
 }
 
 fn current_appearance(browser_window: &web_sys::Window) -> WindowAppearance {
+    // XploreSuite: the page's chosen mode (`<html data-xs-mode>`, resolved: "light" or "dark",
+    // set by the theme runtime) wins over the system's; without it, the system's.
+    let page_mode = browser_window
+        .document()
+        .and_then(|document| document.document_element())
+        .and_then(|element| element.get_attribute("data-xs-mode"));
+    match page_mode.as_deref() {
+        Some("dark") => return WindowAppearance::Dark,
+        Some("light") => return WindowAppearance::Light,
+        _ => {}
+    }
     let is_dark = browser_window
         .match_media("(prefers-color-scheme: dark)")
         .ok()

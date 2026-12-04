@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { installHostLoader, resolveOptionUrls, waitForEditor, isAllowedUrl, callTimeoutMs, type LoaderWindow, type LoaderHooks } from '../host-loader.js';
-import { attachIframe, IbisOfficeConnectError, OFFICE_HOST_PROTOCOL, type IbisOfficeEvent, type IbisOfficeHost } from '../office-host.js';
+import { attachIframe, followPageTheme, IbisOfficeConnectError, OFFICE_HOST_PROTOCOL, type IbisOfficeEvent, type IbisOfficeHost } from '../office-host.js';
 
 type Listener = (event: { origin: string; source: unknown; data: unknown; ports: readonly MessagePort[] }) => void;
 
@@ -459,4 +459,67 @@ test('resources.fontListUrl is made absolute against the loader page like listUr
   assert.equal(both.resources?.fontListUrl, 'https://works.example.com/f.txt', 'and does not take the font list with it');
   const keep = resolveOptionUrls({ resources: { listUrl: '/r.txt', fontListUrl: '/f.txt' } }, page);
   assert.deepEqual(keep.resources, { listUrl: 'https://works.example.com/r.txt', fontListUrl: 'https://works.example.com/f.txt' });
+});
+
+// ---- XploreSuite: the editor follows the host page's theme ----
+
+function fakeElement(attrs: Record<string, string> = {}) {
+  const a = new Map(Object.entries(attrs));
+  const classes = new Set<string>();
+  return {
+    attrs: a,
+    classes,
+    style: { colorScheme: '' },
+    getAttribute: (n: string) => (a.has(n) ? a.get(n)! : null),
+    setAttribute: (n: string, v: string) => void a.set(n, v),
+    classList: { toggle: (c: string, on: boolean) => void (on ? classes.add(c) : classes.delete(c)) },
+  };
+}
+
+test('XploreSuite: the editor page takes the host page theme and mode at once and on every change, announced once per change', () => {
+  const observers: { cb: () => void; filter: string[] }[] = [];
+  class MO {
+    cb: () => void;
+    constructor(cb: () => void) { this.cb = cb; }
+    observe(_t: unknown, o: { attributeFilter: string[] }) { observers.push({ cb: this.cb, filter: o.attributeFilter }); }
+    disconnect() { observers.splice(observers.findIndex((x) => x.cb === this.cb), 1); }
+  }
+  const hostEl = fakeElement({ 'data-xs-theme': 'crisp-grid', 'data-xs-mode': 'dark' });
+  const host = { documentElement: hostEl, defaultView: { MutationObserver: MO } } as unknown as Document;
+  const editorEl = fakeElement({ 'data-xs-theme': 'calm-indigo', 'data-xs-mode': 'light' });
+  const fired: unknown[] = [];
+  class CE { type: string; detail: unknown; constructor(t: string, i: { detail: unknown }) { this.type = t; this.detail = i.detail; } }
+  const editor = { document: { documentElement: editorEl }, CustomEvent: CE, dispatchEvent: (e: CE) => void fired.push(e) } as unknown as Window;
+  const stop = followPageTheme(host, editor);
+  assert.equal(editorEl.getAttribute('data-xs-theme'), 'crisp-grid');
+  assert.equal(editorEl.getAttribute('data-xs-mode'), 'dark');
+  assert.ok(editorEl.classes.has('dark') && !editorEl.classes.has('light'));
+  assert.equal(editorEl.style.colorScheme, 'dark');
+  assert.equal(fired.length, 1);
+  assert.equal((fired[0] as CE).type, 'xs-themechange');
+  assert.deepEqual(observers[0].filter, ['data-xs-theme', 'data-xs-mode']);
+  // A change of the mode only (the bar's toggle).
+  hostEl.setAttribute('data-xs-mode', 'light');
+  observers[0].cb();
+  assert.equal(editorEl.getAttribute('data-xs-mode'), 'light');
+  assert.ok(editorEl.classes.has('light'));
+  assert.equal(fired.length, 2);
+  // Nothing changed: nothing announced (no second repaint).
+  observers[0].cb();
+  assert.equal(fired.length, 2);
+  // A mode that is not resolved is not copied (the editor page keeps following the system).
+  hostEl.setAttribute('data-xs-mode', 'system');
+  observers[0].cb();
+  assert.equal(editorEl.getAttribute('data-xs-mode'), 'light');
+  assert.equal(fired.length, 2);
+  stop();
+  assert.equal(observers.length, 0);
+});
+
+test('XploreSuite: no editor page, or one that went away: following the theme does nothing and does not throw', () => {
+  const host = { documentElement: fakeElement({ 'data-xs-theme': 'paper-ink' }), defaultView: {} } as unknown as Document;
+  followPageTheme(host, null)();
+  const gone = { get document(): Document { throw new Error('blocked'); } } as unknown as Window;
+  followPageTheme(host, gone)();
+  assert.ok(true, 'no throw');
 });

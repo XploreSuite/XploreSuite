@@ -179,6 +179,7 @@ impl WebWindowInner {
         handles.extend(self.register_selection_change());
         handles.extend(self.register_visibility_change());
         handles.extend(self.register_appearance_change());
+        handles.extend(self.register_page_theme_change());
         handles.extend(self.register_fullscreen_change());
         handles.extend(self.register_viewport_changes());
 
