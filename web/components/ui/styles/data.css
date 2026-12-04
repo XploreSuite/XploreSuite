@@ -287,7 +287,20 @@ th[data-numeric] .xs-th-sort { flex-direction: row-reverse; }
 }
 .xs-tree-row:hover { background: var(--xs-c-hover); }
 .xs-tree-item[aria-selected="true"] > .xs-tree-row { background: var(--xs-c-sel); font-weight: 600; box-shadow: var(--xs-ui-sel-mark); }
-.xs-tree-item:focus-visible > .xs-tree-row { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+/* A treeitem contains its open children, so the app's global ring (app/accessibility.css, !important) would
+ * box the whole folder. The ring goes on the item's own row instead, at the global width and colour; the
+ * selectors are padded to outweigh the global rules, as the composer's are there. Focus outline Off still
+ * hides it. */
+html:root .xs-tree-item:focus-visible:focus-visible:focus-visible:focus-visible:focus-visible,
+html:root[data-focus-always="on"] .xs-tree-item:focus:focus:focus:focus:focus { outline: none !important; }
+.xs-tree-item:focus-visible > .xs-tree-row,
+:root[data-focus-always="on"] .xs-tree-item:focus > .xs-tree-row {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--xs-c-focus));
+  outline-offset: calc(var(--focus-ring-width, 2px) * -1);
+}
+@media (forced-colors: none) {
+  html:root[data-focus-ring="off"] .xs-tree-item:is(:focus-visible, :focus) > .xs-tree-row:not([data-keep-focus-outline] *) { outline: none; }
+}
 .xs-tree-item[aria-disabled="true"] > .xs-tree-row { color: var(--xs-c-muted); cursor: not-allowed; }
 .xs-tree-twisty {
   display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px;
