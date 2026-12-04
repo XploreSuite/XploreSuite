@@ -203,11 +203,13 @@ async function bootEntry(prefix: string, clientId: string, shellHtml: string) {
 }
 
 describe('the entry writing a shell in', () => {
+  // XploreSuite: the boot script also names the home mount (data-home, sign-in and mail),
+  // which a section mount such as /admin redirects to; the entry's default is /webmail.
   it('puts the boot script first, as a file that carries the mount and client id', async () => {
     const shell = moveShellScriptsToFiles(SHELL, { buildId: 'b<1>' }).html;
     const { page, fetched } = await bootEntry('/webmail', 'my"client', shell);
     expect(fetched).toEqual(['/webmail/en/mail/index.html?v=b%3C1%3E']);
-    expect(page).toMatch(/^<!DOCTYPE html><html lang="en"><head><script src="\/webmail\/_next\/lite\/boot\.js\?v=b%3C1%3E" data-mount="\/webmail" data-client-id="my&quot;client" data-build="b&lt;1&gt;"><\/script><meta charSet="utf-8"\/>/);
+    expect(page).toMatch(/^<!DOCTYPE html><html lang="en"><head><script src="\/webmail\/_next\/lite\/boot\.js\?v=b%3C1%3E" data-mount="\/webmail" data-home="\/webmail" data-client-id="my&quot;client" data-build="b&lt;1&gt;"><\/script><meta charSet="utf-8"\/>/);
     // Nothing in the written page needs an inline script.
     expect(inlineScriptHashes(page)).toEqual([]);
     expect(page).not.toMatch(/"\/_next\//);
@@ -216,7 +218,7 @@ describe('the entry writing a shell in', () => {
   it('works at another mount with no client id', async () => {
     const shell = moveShellScriptsToFiles(SHELL, { buildId: 'b<1>' }).html;
     const { page } = await bootEntry('/bulwark', '', shell);
-    expect(page).toContain('<script src="/bulwark/_next/lite/boot.js?v=b%3C1%3E" data-mount="/bulwark" data-client-id="" data-build="b&lt;1&gt;"></script>');
+    expect(page).toContain('<script src="/bulwark/_next/lite/boot.js?v=b%3C1%3E" data-mount="/bulwark" data-home="/webmail" data-client-id="" data-build="b&lt;1&gt;"></script>');
     expect(page).toMatch(/<script src="\/bulwark\/_next\/lite\/[0-9a-f]{20}\.js"><\/script>/);
   });
 });
