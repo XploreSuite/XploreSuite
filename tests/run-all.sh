@@ -352,7 +352,8 @@ run_web_e2e() {
     { web_node_modules && dir="$(web_stage)"; } >"$log" 2>&1 \
         || { record web-e2e FAIL 0 1 0 "staging failed, see $log"; return; }
     if has_script "$dir" test:e2e; then
-        ( cd "$dir" && npm run test:e2e -- --reporter=list ) >>"$log" 2>&1
+        # the staged copy is not under the repository, so name the built bundle (playwright.config.ts)
+        ( cd "$dir" && XS_E2E_BUNDLE="${XS_E2E_BUNDLE:-$XS_BUILD/web/xploresuite-web.zip}" npm run test:e2e -- --reporter=list ) >>"$log" 2>&1
     else
         # before the one Playwright config: upstream's Lite smoke against its Stalwart emulator
         local excl="$LOGS/web-e2e-exclude.txt"
