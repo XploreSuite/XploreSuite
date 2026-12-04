@@ -576,7 +576,7 @@ function FileDropDemo() {
     <Specimens>
       <Specimen label="Empty (rest)">
         <div style={{ width: 300 }}>
-          <Field label="Supplier quote" hint="PDF or JPG, up to 10 MB">
+          <Field label="Supplier quote" hint="The signed copy from the supplier">
             <FileDrop accept=".pdf,image/jpeg" maxSize={10 * 1024 * 1024} description="PDF or JPG, up to 10 MB" />
           </Field>
         </div>

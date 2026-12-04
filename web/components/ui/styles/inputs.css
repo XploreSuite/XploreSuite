@@ -88,7 +88,7 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-select-trigger:disabled > .xs-ic, .xs-select-trigger[data-disabled] > .xs-ic { opacity: .6; }
 /* The compact trigger on a toolbar or a list header (Select variant="pill"): a secondary button's look */
 .xs-select-trigger[data-variant="pill"] {
-  width: auto; height: var(--xs-ui-btn-h-sm); padding: 0 8px 0 10px;
+  width: auto; align-self: flex-start; height: var(--xs-ui-btn-h-sm); padding: 0 8px 0 10px;
   border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-btn); box-shadow: none;
   background: var(--xs-c-surface); color: var(--xs-c-text);
   font: inherit; font-weight: 600; font-size: calc(var(--xs-fs) - 1px);
@@ -383,7 +383,8 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 
 /* RadioGroup: native radios in a fieldset; card options are a selectable tile */
 .xs-radio-group { gap: 10px; }
-.xs-radio-group[data-orientation="horizontal"] { gap: 10px 20px; }
+/* The fieldset stays a column (legend, options, note); only the options run in a row. */
+.xs-radio-group[data-orientation="horizontal"] { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
 .xs-radio-group > .xs-radio-options { display: flex; flex-direction: column; gap: 10px; }
 .xs-radio-group[data-orientation="horizontal"] > .xs-radio-options { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; }
 .xs-radio-group[data-variant="card"] > .xs-radio-options { gap: 8px; }
@@ -407,7 +408,7 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .xs-slider-head > output { font-variant-numeric: tabular-nums; font-weight: 600; font-size: calc(var(--xs-fs) - 1px); color: var(--xs-c-text); }
 .xs-slider-track { position: relative; }
-.xs-slider-marks { position: relative; height: 6px; margin-top: -4px; pointer-events: none; }
+.xs-slider-marks { position: relative; height: 6px; margin-top: -6px; pointer-events: none; }
 .xs-slider-marks > span { position: absolute; top: 0; width: 1px; height: 6px; background: var(--xs-c-ctrl); inset-inline-start: calc(9px + (100% - 18px) * var(--xs-mark)); }
 .xs-slider-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--xs-c-muted); font-variant-numeric: tabular-nums; }
 .xs-slider[aria-invalid="true"]::-webkit-slider-thumb { border-color: var(--xs-c-bad-fg); }
