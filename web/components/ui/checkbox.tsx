@@ -30,10 +30,18 @@ const CheckboxField = React.forwardRef<React.ComponentRef<typeof CheckboxPrimiti
     const cid = id ?? auto;
     return (
       <label className={cn("xs-check", className)} htmlFor={cid} data-disabled={disabled ? "" : undefined}>
-        <Checkbox ref={ref} id={cid} disabled={disabled} {...props} />
+        <Checkbox
+          ref={ref}
+          id={cid}
+          disabled={disabled}
+          {...props}
+          // Named by the label line alone; the second line is read as its description.
+          aria-labelledby={description ? `${cid}-label` : props["aria-labelledby"]}
+          aria-describedby={[description ? `${cid}-desc` : null, props["aria-describedby"]].filter(Boolean).join(" ") || undefined}
+        />
         <span>
-          {label}
-          {description ? <span className="xs-check-desc">{description}</span> : null}
+          <span id={`${cid}-label`}>{label}</span>
+          {description ? <span id={`${cid}-desc`} className="xs-check-desc">{description}</span> : null}
         </span>
       </label>
     );

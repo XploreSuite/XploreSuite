@@ -185,6 +185,8 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(({ value, la
         className="xs-radio"
         value={value}
         disabled={isDisabled}
+        // Named by the label line alone; the description is read as a description.
+        aria-labelledby={description ? `${rid}-label` : undefined}
         aria-describedby={descId}
         {...(group
           ? {
@@ -201,7 +203,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(({ value, la
         {...props}
       />
       <span>
-        <span className={card ? "xs-check-title" : undefined}>{label}</span>
+        <span id={`${rid}-label`} className={card ? "xs-check-title" : undefined}>{label}</span>
         {description ? <span id={descId} className="xs-check-desc">{description}</span> : null}
       </span>
     </label>
