@@ -139,6 +139,8 @@
 .xs-seg[aria-disabled="true"] { border-color: var(--xs-c-ctrl-soft); background: var(--xs-c-surface2); }
 .xs-seg[aria-disabled="true"] > .xs-seg-item { cursor: not-allowed; color: var(--xs-c-muted); }
 .xs-seg[aria-disabled="true"] > .xs-seg-thumb { opacity: .6; }
+/* the checked option keeps its on-thumb colour (a solid thumb in Bold Navy) */
+.xs-seg[aria-disabled="true"] > .xs-seg-item[aria-checked="true"] { color: var(--xs-ui-seg-on-fg); opacity: .7; }
 .xs-seg[data-size="sm"] > .xs-seg-item { min-height: calc(var(--xs-ui-btn-h-sm) - 6px); padding: 0 10px; font-size: calc(var(--xs-fs) - 1px); }
 .xs-seg[data-size="lg"] > .xs-seg-item { min-height: calc(var(--xs-ui-btn-h-lg) - 6px); padding: 0 16px; font-size: calc(var(--xs-fs) + 1px); }
 .xs-seg-item[data-icon-only] { padding: 0; aspect-ratio: 1; }
@@ -196,6 +198,7 @@ a.xs-crumb-link:hover, button.xs-crumb-link:hover { background: var(--xs-c-hover
 .xs-pager-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 .xs-pager-btn[aria-current="page"] { background: var(--xs-ui-seg-on-bg); color: var(--xs-ui-seg-on-fg); font-weight: 600; cursor: default; }
 .xs-pager-btn:disabled { color: var(--xs-c-muted); opacity: .55; cursor: not-allowed; }
+.xs-pager-btn[aria-current="page"]:disabled { color: var(--xs-ui-seg-on-fg); }
 .xs-pager-gap { display: inline-grid; place-items: center; min-width: 20px; color: var(--xs-c-muted); user-select: none; }
 .xs-pager-size { display: inline-flex; align-items: center; gap: 8px; color: var(--xs-c-muted); white-space: nowrap; }
 .xs-pager-size .xs-select-native { width: auto; }
