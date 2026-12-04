@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Office chrome colours: every layer around a document in Files is its theme token, in every theme and
+// mode, switched at run time (no reload), in headless Chromium against a throwaway instance on 127.0.0.1.
+//
+//   node tests/e2e/office-colours.cjs                        # starts its own instance (tests/e2e/office-instance.py)
+//   node tests/e2e/office-colours.cjs --base http://127.0.0.1:18481 --creds <credentials.env>   # a running one
+//   node tests/e2e/office-colours.cjs --screens <dir>        # also screenshots each kind in calm-indigo light/dark + crisp-grid light
+//
+// Env: XS_TEST_BIN (server binary, default bin/xploresuite), XS_OFFICE_COLOURS_PORT (first of 10 ports,
+// default 18492), XS_OFFICE_COLOURS_DIR (instance + results, default build/office-colours/<timestamp>),
+// XS_PLAYWRIGHT (a node_modules/playwright folder).
+//
+// For Docs, Sheets and Slides (a new file of each) x the 5 themes of brand/brand.json x light/dark, the
+// background of each layer is the colour most of its pixels have, compared with the token
+// (brand.json themes[].colors[mode], the source of web/components/ui/theme/themes.generated.ts):
+//   top bar (.xs-top)                         topBg
+//   document header (xs-office-header)        surface
+//   menu bar, toolbar, status bar (editor)    surface
+//   desk around the page / slide (editor)     bg   (Docs and Slides; the sheet's grid fills its desk)
+// The editor's layers come from its layout query, window.XploreSuiteOfficeLayout() (CSS px of the
+// editor's page). A layer fails if any channel differs from the token by more than 2.
+// Theme: localStorage 'xs-style' (the page's runtime re-reads it; the editor's frame gets the storage
+// event); mode: the OS scheme (emulated), with the preference left at 'system'. Exit 0 only if every
+// layer passed; 2 = SKIP. All traffic goes to 127.0.0.1; nothing here deletes files.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const { spawn } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '../..');
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+const PW = [process.env.XS_PLAYWRIGHT, path.join(ROOT, 'build/bulwark-brand-src/node_modules/playwright'),
+  path.join(ROOT, 'web/node_modules/playwright'), path.join(ROOT, 'build/bulwark-lite-src3/node_modules/playwright')]
+  .find((p) => p && fs.existsSync(p));
+if (!PW) { console.log('SKIP: no Playwright (set XS_PLAYWRIGHT or build the web app: tools/build-web.sh)'); process.exit(2); }
+const { chromium } = require(PW);
+
+const TOLERANCE = 2;
+const OUT = process.env.XS_OFFICE_COLOURS_DIR
+  || path.join(ROOT, 'build/office-colours', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
+fs.mkdirSync(OUT, { recursive: true });
+const SCREENS = arg('--screens');
+if (SCREENS) fs.mkdirSync(SCREENS, { recursive: true });
+const BRAND = JSON.parse(fs.readFileSync(path.join(ROOT, 'brand/brand.json'), 'utf8'));
+const THEMES = BRAND.themes.map((t) => ({ id: t.id, colors: t.colors }));
+const KINDS = ['docx', 'xlsx', 'pptx'];
+const SCREEN_SET = new Set(['calm-indigo/light', 'calm-indigo/dark', 'crisp-grid/light']);
+
+function readCreds(file) {
+  const c = {};
+  for (const l of fs.readFileSync(file, 'utf8').split('\n')) { const m = l.match(/^([A-Z_]+)='?(.*?)'?$/); if (m) c[m[1]] = m[2]; }
+  return c;
+}
+
+async function instance() {
+  if (arg('--base') && arg('--creds')) return { base: arg('--base'), creds: readCreds(arg('--creds')), stop: async () => {} };
+  const child = spawn('python3', ['-I', path.join(__dirname, 'office-instance.py'), '--port-base', process.env.XS_OFFICE_COLOURS_PORT || '18492', '--run-dir', path.join(OUT, 'instance')],
+    { stdio: ['ignore', 'pipe', 'inherit'], env: process.env });
+  const line = await new Promise((resolve) => {
+    let buf = '';
+    child.stdout.on('data', (d) => { buf += d; const m = buf.match(/^(READY|SKIP|FAIL).*$/m); if (m) resolve(m[0]); });
+    child.on('exit', () => resolve(buf.trim().split('\n').pop() || 'FAIL: the instance exited'));
+  });
+  if (!line.startsWith('READY')) {
+    child.kill('SIGTERM');
+    console.log(line.startsWith('SKIP') ? line : `FAIL instance: ${line}`);
+    process.exit(line.startsWith('SKIP') ? 2 : 1);
+  }
+  const [, base, credsFile] = line.split(' ');
+  return { base, creds: readCreds(credsFile), stop: () => new Promise((resolve) => { child.on('exit', resolve); child.kill('SIGTERM'); setTimeout(resolve, 40000); }) };
+}
+
+// ---- PNG (8-bit RGB/RGBA, not interlaced: what Chromium's screenshots are) ----
+function decodePng(buf) {
+  let pos = 8, width = 0, height = 0, type = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos), name = buf.toString('latin1', pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
+    if (name === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4); type = data[9];
+      if (data[8] !== 8 || (type !== 2 && type !== 6) || data[12] !== 0) throw new Error('unsupported PNG');
+    } else if (name === 'IDAT') idat.push(data);
+    else if (name === 'IEND') break;
+    pos += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : 3, stride = width * bpp, raw = zlib.inflateSync(Buffer.concat(idat));
+  const px = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), row = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? px[row + x - bpp] : 0, b = y ? px[row - stride + x] : 0, c = x >= bpp && y ? px[row - stride + x - bpp] : 0;
+      let v = src[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[row + x] = v & 255;
+    }
+  }
+  return { width, height, bpp, px };
+}
+
+/** The colours of a page area: the most common one and the share of each (counts by 'r,g,b'). */
+async function colours(page, clip) {
+  const c = { x: Math.max(0, Math.round(clip.x)), y: Math.max(0, Math.round(clip.y)), width: Math.max(1, Math.round(clip.w)), height: Math.max(1, Math.round(clip.h)) };
+  const img = decodePng(await page.screenshot({ clip: c, animations: 'disabled', caret: 'hide' }));
+  const counts = new Map();
+  for (let i = 0; i < img.px.length; i += img.bpp) {
+    const k = `${img.px[i]},${img.px[i + 1]},${img.px[i + 2]}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const total = img.width * img.height;
+  const [top] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  return { mode: top[0].split(',').map(Number), total, counts };
+}
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= TOLERANCE);
+const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+/** Share of the area within the tolerance of `want`. */
+function share(col, want) {
+  let n = 0;
+  for (const [k, v] of col.counts) if (near(k.split(',').map(Number), want)) n += v;
+  return n / col.total;
+}
+
+async function signIn(page, base, user, pw) {
+  await page.goto(`${base}/webmail/`, { waitUntil: 'load' });
+  await page.waitForSelector('#password', { timeout: 60000 });
+  const u = page.locator('#username');
+  if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
+  await page.locator('#password').fill(pw);
+  await page.locator('#submit-btn').click();
+  try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
+  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 60000 });
+}
+
+/** The theme and mode, as the web app's runtime and the editor's frame take a change from another tab. */
+async function setTheme(page, themeId, mode) {
+  await page.emulateMedia({ colorScheme: mode });
+  await page.evaluate((id) => {
+    localStorage.setItem('xs-style', id);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'xs-style', newValue: id, storageArea: localStorage }));
+  }, themeId);
+}
+
+/** Waits until the editor's frame shows the theme (its <html data-xs-theme>) and has drawn a few frames since. */
+async function settle(frame, themeId) {
+  await frame.waitForFunction((id) => document.documentElement.getAttribute('data-xs-theme') === id, themeId, { timeout: 20000 });
+  await frame.evaluate(() => new Promise((r) => { let n = 0; const f = () => (++n >= 10 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  await frame.page().waitForTimeout(600);
+}
+
+(async () => {
+  const inst = await instance();
+  const gpuArgs = process.platform === 'darwin'
+    ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=metal', '--ignore-gpu-blocklist']
+    : ['--disable-features=WebGPU', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const browser = await chromium.launch({ headless: !process.argv.includes('--headed'), args: gpuArgs });
+  const rows = [];
+  let failed = 0;
+  try {
+    for (const kind of KINDS) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      try {
+        await signIn(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+        await page.goto(`${inst.base}/webmail/files`, { waitUntil: 'load' });
+        const button = page.locator(`[data-testid=xs-office-new-${kind}]`);
+        await button.waitFor({ state: 'visible', timeout: 60000 });
+        await button.click();
+        await page.waitForFunction(() => ['ready', 'failed'].includes(document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase')), null, { timeout: 120000 });
+        if ((await page.locator('[data-testid=xs-office-editor]').getAttribute('data-phase')) === 'failed') throw new Error('the editor failed');
+        const frameEl = page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]');
+        const frame = await (await frameEl.elementHandle()).contentFrame();
+        await frame.waitForFunction(() => typeof window.XploreSuiteOfficeLayout === 'function', null, { timeout: 60000 });
+        await page.mouse.move(2, 899); // no hover over the bars
+        for (const theme of THEMES) {
+          for (const mode of ['light', 'dark']) {
+            const tokens = theme.colors[mode];
+            const label = `${kind} ${theme.id} ${mode}`;
+            try {
+              await setTheme(page, theme.id, mode);
+              await settle(frame, theme.id);
+              const box = await frameEl.boundingBox();
+              const layout = await frame.evaluate(() => window.XploreSuiteOfficeLayout());
+              const at = (r) => ({ x: box.x + r.x, y: box.y + r.y, w: r.w, h: r.h });
+              const checks = [];
+              const top = await page.locator('.xs-top').first().boundingBox();
+              if (top) checks.push(['top bar', top && { x: top.x, y: top.y, w: top.width, h: top.height - 1 }, 'topBg']);
+              const header = await page.locator('[data-testid=xs-office-header]').boundingBox();
+              checks.push(['document header', header && { x: header.x, y: header.y, w: header.width, h: header.height - 1 }, 'surface']);
+              for (const [name, key] of [['menuBar', 'surface'], ['toolbar', 'surface'], ['statusBar', 'surface']]) {
+                checks.push([name, layout[name] && at(layout[name]), key]);
+              }
+              for (const [name, region, key] of checks) {
+                const want = hexRgb(tokens[key]);
+                if (!region || region.w < 2 || region.h < 2) { rows.push({ label, layer: name, ok: false, detail: 'not found' }); continue; }
+                const col = await colours(page, region);
+                const ok = near(col.mode, want);
+                rows.push({ label, layer: name, ok, got: hex(col.mode), want: tokens[key], token: key });
+              }
+              // The desk: the area around the page or slide (the sheet's grid covers its own).
+              if (kind !== 'xlsx') {
+                const want = hexRgb(tokens.bg);
+                if (!layout.desk) rows.push({ label, layer: 'desk', ok: false, detail: 'not found' });
+                else {
+                  const col = await colours(page, at(layout.desk));
+                  const s = share(col, want);
+                  rows.push({ label, layer: 'desk', ok: s >= 0.05, got: `${(s * 100).toFixed(1)}% bg (most ${hex(col.mode)})`, want: tokens.bg, token: 'bg' });
+                }
+              }
+              if (SCREENS && SCREEN_SET.has(`${theme.id}/${mode}`)) {
+                await page.screenshot({ path: path.join(SCREENS, `${kind}-${theme.id}-${mode}.png`) });
+              }
+            } catch (e) {
+              rows.push({ label, layer: '*', ok: false, detail: e.message });
+              await page.screenshot({ path: path.join(OUT, `${kind}-${theme.id}-${mode}-failed.png`) }).catch(() => {});
+            }
+          }
+        }
+      } catch (e) {
+        rows.push({ label: kind, layer: '*', ok: false, detail: e.message });
+        await page.screenshot({ path: path.join(OUT, `${kind}-failed.png`) }).catch(() => {});
+      }
+      if (errors.length) console.log(`${kind}: page errors: ${errors.slice(0, 3).join(' | ')}`);
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    await inst.stop();
+  }
+  for (const r of rows) {
+    const what = r.detail ? r.detail : `${r.got} (${r.token} ${r.want})`;
+    console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.label} ${r.layer}: ${what}`);
+    if (!r.ok) failed += 1;
+  }
+  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ tolerance: TOLERANCE, rows }, null, 2));
+  console.log(`office-colours: ${rows.length - failed} passed, ${failed} failed; results in ${OUT}`);
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
