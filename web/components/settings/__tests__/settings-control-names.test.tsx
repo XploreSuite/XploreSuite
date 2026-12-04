@@ -32,7 +32,9 @@ afterEach(() => {
 
 function unnamedButtons(root: HTMLElement) {
   return Array.from(root.querySelectorAll('button, [role="switch"]')).filter((b) => {
-    const name = b.getAttribute('aria-label') || b.getAttribute('aria-labelledby') || b.textContent?.trim() || b.getAttribute('title');
+    // A <label for> names a control too (the library CheckboxField's checkbox is a button named by its label).
+    const labelled = Array.from((b as HTMLButtonElement).labels ?? []).some((l) => l.textContent?.trim());
+    const name = b.getAttribute('aria-label') || b.getAttribute('aria-labelledby') || b.textContent?.trim() || b.getAttribute('title') || labelled;
     return !name;
   });
 }

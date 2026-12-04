@@ -52,7 +52,7 @@ function openModal(props: Partial<React.ComponentProps<typeof RuleEditor>> = {})
   return { onSave, saved: () => onSave.mock.calls[0][0] as FilterRule };
 }
 
-const toggle = () => screen.getByLabelText('period_toggle') as HTMLInputElement;
+const toggle = () => screen.getByRole('checkbox', { name: 'period_toggle' });
 const startInput = () => screen.getByLabelText('period_start') as HTMLInputElement;
 const endInput = () => screen.getByLabelText('period_end') as HTMLInputElement;
 const save = () => fireEvent.click(screen.getByText('save'));
@@ -155,7 +155,7 @@ describe('filter rule period (dialog)', () => {
       rule: rule({ activeFrom: '2026-10-05T06:00:00.000Z', activeUntil: '2026-10-26T17:00:00.000Z' }),
       periodsSupported: true,
     });
-    expect(toggle().checked).toBe(true);
+    expect(toggle()).toBeChecked();
     expect(startInput().value).toBe('2026-10-05T08:00');
     expect(endInput().value).toBe('2026-10-26T18:00');
   });
@@ -194,10 +194,10 @@ describe('filter rule period (dialog)', () => {
 
   it('shows a saved period where the server does not offer periods, so it can be removed', () => {
     const { saved } = openModal({ rule: rule({ activeUntil: '2026-10-16T16:00:00.000Z' }) });
-    expect(toggle().checked).toBe(true);
+    expect(toggle()).toBeChecked();
     fireEvent.click(toggle());
     // The switch stays where it was, so a slip can be undone.
-    expect(toggle().checked).toBe(false);
+    expect(toggle()).not.toBeChecked();
     save();
     expect(saved().activeUntil).toBeUndefined();
   });

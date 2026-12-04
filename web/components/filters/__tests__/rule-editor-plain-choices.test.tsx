@@ -46,18 +46,18 @@ const folderRows = () => {
   fireEvent.click(folderButton());
   return screen.getAllByTestId(/^rule-folder:/).map((el) => ({ value: el.getAttribute('data-testid')!.slice('rule-folder:'.length), text: el.textContent ?? '', el }));
 };
-const continueBox = () => screen.getByLabelText('continue_rules') as HTMLInputElement;
+const continueBox = () => screen.getByRole('checkbox', { name: 'continue_rules' });
 
 describe('stopping later rules', () => {
   it('is no longer offered as an action, only as the checkbox', () => {
     openModal();
     expect(screen.queryByLabelText('action_types.stop')).toBeNull();
-    expect(continueBox().checked).toBe(true);
+    expect(continueBox()).toBeChecked();
   });
 
   it('folds an old "stop" action into the checkbox and saves it that way', () => {
     const { saved } = openModal({ rule: rule([{ type: 'move', value: 'Work', mailboxId: 'work' }, { type: 'stop' }]) });
-    expect(continueBox().checked).toBe(false);
+    expect(continueBox()).not.toBeChecked();
     expect(screen.queryByLabelText('action_types.stop')).toBeNull();
     fireEvent.click(screen.getByText('save'));
     expect(saved().stopProcessing).toBe(true);
@@ -73,8 +73,8 @@ describe('stopping later rules', () => {
 
   it('keeps the message in the inbox for a rule that only stopped', () => {
     const { saved } = openModal({ rule: rule([{ type: 'stop' }]) });
-    expect(continueBox().checked).toBe(false);
-    expect((screen.getByLabelText('action_types.keep') as HTMLInputElement).checked).toBe(true);
+    expect(continueBox()).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'action_types.keep' })).toBeChecked();
     fireEvent.click(screen.getByText('save'));
     expect(saved().stopProcessing).toBe(true);
     expect(saved().actions).toEqual([{ type: 'keep' }]);

@@ -52,13 +52,13 @@ describe('RuleEditor', () => {
 
   it('opens a rule with its actions ticked', () => {
     render(<RuleEditor rule={existing({ actions: [{ type: 'star' }] })} mailboxes={[]} onSave={() => {}} onClose={() => {}} />);
-    expect((screen.getByLabelText('Star message') as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText('Mark as read') as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole('checkbox', { name: 'Star message' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Mark as read' })).not.toBeChecked();
   });
 
   it('does not let a deleting rule also move the message', () => {
     render(<RuleEditor rule={existing({ actions: [{ type: 'discard' }] })} mailboxes={[]} onSave={() => {}} onClose={() => {}} />);
-    expect((screen.getByLabelText('Move to folder') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('checkbox', { name: 'Move to folder' })).toBeDisabled();
   });
 
   it('stops later rules when "Continue to apply other rules" is unticked, and can skip the rule', () => {

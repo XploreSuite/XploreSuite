@@ -76,7 +76,7 @@ export function ReaderViewDialog({ isOpen, onClose, title, description, html, la
           ref={articleRef}
           lang={lang ?? undefined}
           dir="auto"
-          className="xs-reading"
+          className="xs-prose max-w-none"
           style={{
             fontSize: reading.plainFontSize(18),
             lineHeight: 1.7,

@@ -5,6 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { sortFolderTree } from "@/lib/move-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Chip } from "@/components/ui/chip";
+import { DividedList } from "@/components/ui/divided-list";
+import { Field } from "@/components/ui/field";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Text } from "@/components/ui/text";
 import { ChevronDown, Plus, X } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { Dialog } from "@/components/ui/dialog";
@@ -149,9 +156,6 @@ function fromPeriodInput(value: string, saved: string | undefined): string | nul
   return isPeriodBoundary(boundary) ? boundary : null;
 }
 
-const fieldClass =
-  "px-2.5 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground focus:outline-hidden transition-colors duration-150 hover:border-muted-foreground";
-const selectClass = cn(fieldClass, "cursor-pointer");
 
 export function RuleEditor({
   rule,
@@ -439,17 +443,14 @@ export function RuleEditor({
     return (
       <div key={key} className="py-1">
         <div className="grid grid-cols-1 sm:grid-cols-[13rem_1fr] items-center gap-x-4 gap-y-1.5 min-h-9">
-          <label htmlFor={id} className={cn("flex items-center gap-2.5 text-sm", disabled ? "text-muted-foreground" : "text-foreground cursor-pointer")}>
-            <input
-              id={id}
-              type="checkbox"
-              checked={on}
-              disabled={disabled}
-              onChange={(e) => toggle(e.target.checked)}
-              className="rounded border-input disabled:opacity-50"
-            />
-            {t(`action_types.${{ markRead: "mark_read", tag: "add_label" }[key as string] ?? key}`)}
-          </label>
+          <CheckboxField
+            id={id}
+            checked={on}
+            disabled={disabled}
+            onCheckedChange={(v) => toggle(v === true)}
+            className="items-center gap-2.5"
+            label={t(`action_types.${{ markRead: "mark_read", tag: "add_label" }[key as string] ?? key}`)}
+          />
           {control && <div className={cn("min-w-0", !on && "opacity-60 focus-within:opacity-100 hover:opacity-100")}>{control}</div>}
         </div>
         {below}
@@ -458,9 +459,9 @@ export function RuleEditor({
   };
 
   const numberBadge = (n: number) => (
-    <span aria-hidden className="flex-shrink-0 w-7 h-7 rounded-full border border-border text-xs font-medium flex items-center justify-center text-muted-foreground">
+    <Badge aria-hidden variant="outline" className="w-7 h-7 justify-center tabular-nums">
       {n}
-    </span>
+    </Badge>
   );
 
   return (
@@ -476,12 +477,12 @@ export function RuleEditor({
         footer={
           <>
             {applyOffered && (
-              <div className="basis-full flex flex-wrap items-center gap-2 text-sm text-foreground" data-testid="rule-apply-existing">
+              <div className="basis-full flex flex-wrap items-center gap-2" data-testid="rule-apply-existing">
                 <span aria-hidden>{tEditor("apply_to")}</span>
-                <select
+                <NativeSelect
                   value={effectiveApply}
                   onChange={(e) => setApplyTo(e.target.value as ApplyScope)}
-                  className={cn(selectClass, "max-w-full min-w-0")}
+                  wrapperClassName="max-w-full min-w-0"
                   aria-label={tEditor("apply_to")}
                 >
                   <option value="new">{tEditor("apply_new")}</option>
@@ -491,11 +492,11 @@ export function RuleEditor({
                     </option>
                   )}
                   <option value="all">{applyLabel("apply_all", counted(previewCurrent!.total))}</option>
-                </select>
+                </NativeSelect>
               </div>
             )}
             {isEdit && onDelete && (
-              <Button variant="ghost" className="me-auto text-destructive hover:text-destructive" onClick={onDelete}>
+              <Button variant="danger-ghost" className="me-auto" onClick={onDelete}>
                 {t("delete_rule")}
               </Button>
             )}
@@ -506,32 +507,33 @@ export function RuleEditor({
       >
         <div className="pt-4 space-y-7">
           <section>
-            <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground mb-3">
+            <h3 className="xs-heading flex flex-wrap items-center gap-2 mb-3" data-level="3">
               {tEditor("if")}
-              <select
+              <NativeSelect
                 value={matchType}
                 onChange={(e) => setMatchType(e.target.value as "all" | "any")}
-                className={cn(selectClass, "font-semibold")}
                 aria-label={tEditor("match_type")}
               >
                 <option value="all">{tEditor("match_all")}</option>
                 <option value="any">{tEditor("match_any")}</option>
-              </select>
+              </NativeSelect>
               {tEditor("of_conditions")}
             </h3>
 
             {visibleSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label={t("suggestions")}>
                 {visibleSuggestions.map((suggestion) => (
-                  <button
+                  <Button
                     key={suggestion.id}
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => applySuggestion(suggestion)}
-                    className="inline-flex items-center gap-1 max-w-full px-2 py-1 text-xs rounded-full border border-border bg-muted hover:bg-accent text-foreground transition-colors duration-150"
+                    leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}
+                    className="max-w-full"
                   >
-                    <Plus className="w-3 h-3 flex-shrink-0" />
                     <span className="truncate">{suggestion.label}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -547,10 +549,9 @@ export function RuleEditor({
                   <li key={index} className="flex items-start gap-2">
                     <div className="pt-0.5">{numberBadge(index + 1)}</div>
                     <div className="flex flex-1 min-w-0 flex-wrap items-center gap-2">
-                      <select
+                      <NativeSelect
                         value={kind}
                         onChange={(e) => updateCondition(index, withKind(condition, e.target.value as ConditionKind, regexOffered))}
-                        className={selectClass}
                         aria-label={tEditor("condition_number", { number: index + 1 })}
                       >
                         {KINDS.map((k) => (
@@ -558,7 +559,7 @@ export function RuleEditor({
                             {k === "attachment_any" ? tEditor("has_attachment") : k === "attachment_type" ? tEditor("attachment_type") : t(`condition_fields.${k}`)}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
 
                       {kind === "header" && (
                         <Input
@@ -568,21 +569,20 @@ export function RuleEditor({
                           aria-label={t("header_name")}
                           aria-invalid={headerInvalid(condition)}
                           data-rule-error={headerInvalid(condition)}
-                          className={cn("w-32", headerInvalid(condition) && "border-destructive")}
+                          className="w-32"
                         />
                       )}
 
                       {comparators.length > 0 && (
-                        <select
+                        <NativeSelect
                           value={condition.comparator}
                           onChange={(e) => updateCondition(index, { ...condition, comparator: e.target.value as FilterComparator })}
-                          className={selectClass}
                           aria-label={tEditor("comparison")}
                         >
                           {comparators.map((c) => (
                             <option key={c} value={c}>{t(`comparators.${c}`)}</option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       )}
 
                       {size && (
@@ -596,18 +596,17 @@ export function RuleEditor({
                             aria-label={t("condition_value")}
                             aria-invalid={invalid}
                             data-rule-error={invalid}
-                            className={cn("flex-1", invalid && "border-destructive")}
+                            className="flex-1"
                           />
-                          <select
+                          <NativeSelect
                             value={size.unit}
                             onChange={(e) => updateCondition(index, { ...condition, value: formatSize(size.amount, e.target.value as SizeUnit) })}
-                            className={selectClass}
                             aria-label={tEditor("size_unit")}
                           >
                             {(["", "K", "M"] as SizeUnit[]).map((u) => (
                               <option key={u} value={u}>{tEditor(`size_units.${UNIT_KEYS[u]}`)}</option>
                             ))}
-                          </select>
+                          </NativeSelect>
                         </div>
                       )}
 
@@ -633,7 +632,7 @@ export function RuleEditor({
                           aria-invalid={invalid}
                           aria-describedby={invalid ? "rule-conditions-error" : undefined}
                           data-rule-error={invalid}
-                          className={cn("flex-1 min-w-[10rem]", invalid && "border-destructive")}
+                          className="flex-1 min-w-[10rem]"
                         />
                       )}
                       {takesNoValue(condition) && <div className="flex-1" />}
@@ -642,7 +641,7 @@ export function RuleEditor({
                       label={t("remove_condition")}
                       onClick={() => setConditions((prev) => prev.filter((_, i) => i !== index))}
                       disabled={conditions.length <= 1}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-30"
+                      tone="danger"
                     >
                       <X />
                     </IconButton>
@@ -651,58 +650,62 @@ export function RuleEditor({
               })}
             </ol>
             <div className="flex flex-wrap items-center justify-between gap-2 mt-2 ms-9">
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="sm"
                 onClick={() => setConditions((prev) => [...prev, { field: "from", comparator: "contains", value: "" }])}
-                className="flex items-center gap-1 text-sm text-primary hover:underline"
+                leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}
               >
-                <Plus className="w-3.5 h-3.5" />
                 {t("add_condition")}
-              </button>
+              </Button>
               {/* One live region that stays, so a screen reader hears the count when it replaces "Looking…". */}
               <div aria-live="polite" aria-atomic="true">
               {newMailOnly && (
-                <span className="text-xs text-muted-foreground" data-testid="rule-new-mail-only">{tEditor("delivered_to_new_only")}</span>
+                <Text size="xs" tone="muted" data-testid="rule-new-mail-only">{tEditor("delivered_to_new_only")}</Text>
               )}
               {previewKey && (
                 previewCurrent === undefined ? (
-                  <span className="text-xs text-muted-foreground">{tEditor("checking")}</span>
+                  <Text size="xs" tone="muted">{tEditor("checking")}</Text>
                 ) : previewCurrent && (
-                  <button
+                  <Button
                     type="button"
+                    variant="quiet"
+                    size="sm"
                     aria-expanded={previewOpen}
                     disabled={previewCurrent.items.length === 0}
                     onClick={() => setPreviewOpen((open) => !open)}
-                    className="flex items-center gap-1 text-xs text-muted-foreground enabled:hover:text-foreground"
+                    trailingIcon={previewCurrent.items.length > 0 ? (
+                      <ChevronDown className={cn("xs-ic", previewOpen && "rotate-180")} data-size="xs" aria-hidden="true" />
+                    ) : undefined}
                   >
-                    {tEditor(previewCurrent.complete ? "matching" : "matching_partial", { count: previewCurrent.total })}
-                    {previewCurrent.items.length > 0 && (
-                      <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", previewOpen && "rotate-180")} />
-                    )}
-                  </button>
+                    <Text size="xs" tone="muted">
+                      {tEditor(previewCurrent.complete ? "matching" : "matching_partial", { count: previewCurrent.total })}
+                    </Text>
+                  </Button>
                 )
               )}
               </div>
             </div>
             {previewOpen && previewCurrent && previewCurrent.items.length > 0 && (
-              <ul className="mt-2 ms-9 max-h-56 overflow-y-auto rounded-md border border-border divide-y divide-border" data-testid="rule-preview">
+              <DividedList className="mt-2 ms-9 max-h-56 overflow-y-auto" data-testid="rule-preview">
                 {previewCurrent.items.map((item) => (
-                  <li key={item.id} className="flex items-baseline gap-3 px-3 py-1.5 text-sm">
-                    <span className="w-32 flex-shrink-0 truncate font-medium text-foreground" dir="auto">{item.from}</span>
-                    <span className="flex-1 min-w-0 truncate text-muted-foreground" dir="auto">{item.subject}</span>
-                    <span className="flex-shrink-0 text-xs text-muted-foreground tabular-nums">
+                  <li key={item.id} className="flex items-baseline gap-3 px-3 py-1.5">
+                    <Text weight="medium" truncate className="w-32 flex-shrink-0" dir="auto">{item.from}</Text>
+                    <Text tone="muted" truncate className="flex-1" dir="auto">{item.subject}</Text>
+                    <Text size="xs" tone="muted" numeric className="flex-shrink-0">
                       {item.receivedAt ? new Date(item.receivedAt).toLocaleDateString(locale, { month: "short", day: "numeric", year: "2-digit" }) : ""}
-                    </span>
+                    </Text>
                   </li>
                 ))}
-              </ul>
+              </DividedList>
             )}
             <FieldError id="rule-conditions-error" text={shown(errors.conditions)} />
           </section>
 
           <section>
-            <h3 className="text-base font-semibold text-foreground mb-2">{t("then")}</h3>
-            <div className="divide-y divide-border/50">
+            <h3 className="xs-heading mb-2" data-level="3">{t("then")}</h3>
+            <div className="divide-y">
               {thenRow("markRead", checklist.markRead, (on) => update({ markRead: on }))}
               {thenRow("star", checklist.star, (on) => update({ star: on }))}
               {(tagIds.length > 0 || checklist.tag.on) && thenRow(
@@ -710,7 +713,7 @@ export function RuleEditor({
                 checklist.tag.on,
                 (on) => update({ tag: { ...checklist.tag, on } }),
                 <div
-                  className={cn("flex flex-wrap gap-1.5 rounded-md", actionInvalid("tag") && "ring-1 ring-destructive")}
+                  className="flex flex-wrap gap-1.5"
                   role="group"
                   aria-label={tEditor("tags")}
                   data-rule-error={actionInvalid("tag")}
@@ -719,21 +722,16 @@ export function RuleEditor({
                   {tagIds.map((id) => {
                     const chosen = checklist.tag.ids.includes(id);
                     return (
-                      <button
+                      <Chip
                         key={id}
-                        type="button"
-                        aria-pressed={chosen}
-                        onClick={() => {
+                        selected={chosen}
+                        onSelectedChange={() => {
                           const ids = chosen ? checklist.tag.ids.filter((x) => x !== id) : [...checklist.tag.ids, id];
                           update({ tag: { on: ids.length > 0, ids } });
                         }}
-                        className={cn(
-                          "px-2.5 py-1 text-xs rounded-full border transition-colors duration-150",
-                          chosen ? "bg-primary text-primary-foreground border-primary" : "bg-muted border-border text-foreground hover:bg-accent",
-                        )}
                       >
                         {tagName(id)}
-                      </button>
+                      </Chip>
                     );
                   })}
                 </div>,
@@ -764,15 +762,12 @@ export function RuleEditor({
                   className="w-full"
                 />,
                 filing && (
-                  <label className="flex items-center gap-2.5 mt-1.5 text-sm text-muted-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includeSpam}
-                      onChange={(e) => setIncludeSpam(e.target.checked)}
-                      className="rounded border-input"
-                    />
-                    {t("include_spam")}
-                  </label>
+                  <CheckboxField
+                    checked={includeSpam}
+                    onCheckedChange={(v) => setIncludeSpam(v === true)}
+                    className="items-center gap-2.5 mt-1.5"
+                    label={<Text tone="muted">{t("include_spam")}</Text>}
+                  />
                 ),
               )}
               {(!forwardUnavailable || checklist.forward.on) && thenRow(
@@ -788,22 +783,19 @@ export function RuleEditor({
                     title={tWords("filter_values_hint")}
                     aria-invalid={actionInvalid("forward")}
                     data-rule-error={actionInvalid("forward")}
-                    className={cn("flex-1 min-w-[12rem]", actionInvalid("forward") && "border-destructive")}
+                    className="flex-1 min-w-[12rem]"
                   />
-                  <label className="flex items-center gap-1.5 text-sm text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={checklist.forward.keepCopy}
-                      onChange={(e) => update({ forward: { ...checklist.forward, keepCopy: e.target.checked } })}
-                      className="rounded border-input"
-                    />
-                    {t("forward_keep_copy")}
-                  </label>
+                  <CheckboxField
+                    checked={checklist.forward.keepCopy}
+                    onCheckedChange={(v) => update({ forward: { ...checklist.forward, keepCopy: v === true } })}
+                    className="items-center gap-1.5"
+                    label={t("forward_keep_copy")}
+                  />
                 </div>,
                 (forwardOverLimit || (forwardUnavailable && forwardCount > 0)) && (
-                  <p className="mt-1.5 text-xs text-warning">
+                  <Text as="p" size="xs" tone="warn" className="mt-1.5">
                     {forwardUnavailable ? t("forward_unavailable") : t("forward_limit", { count: forwardLimit ?? 0 })}
-                  </p>
+                  </Text>
                 ),
               )}
               {(folded.actions.some((a) => a.type === "keep") || checklist.keep) && thenRow("keep", checklist.keep, (on) => update({ keep: on }))}
@@ -819,28 +811,24 @@ export function RuleEditor({
                   aria-label={t("reject_message")}
                   aria-invalid={actionInvalid("reject")}
                   data-rule-error={actionInvalid("reject")}
-                  className={cn("w-full", actionInvalid("reject") && "border-destructive")}
+                  className="w-full"
                 />,
               )}
               {thenRow("discard", checklist.discard, (on) => update({ discard: on }))}
               <div className="py-1">
-                <label className="flex items-center gap-2.5 min-h-9 text-sm text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={!stopProcessing}
-                    onChange={(e) => setStopProcessing(!e.target.checked)}
-                    className="rounded border-input"
-                  />
-                  {tEditor("continue_rules")}
-                </label>
+                <CheckboxField
+                  checked={!stopProcessing}
+                  onCheckedChange={(v) => setStopProcessing(v !== true)}
+                  className="items-center gap-2.5 min-h-9"
+                  label={tEditor("continue_rules")}
+                />
               </div>
             </div>
             <FieldError id="rule-actions-error" text={shown(errors.actions)} />
           </section>
 
           <section className="space-y-4">
-            <div>
-              <label htmlFor="rule-name" className="text-sm font-medium mb-1 block text-foreground">{t("rule_name")}</label>
+            <Field label={t("rule_name")}>
               <Input
                 id="rule-name"
                 value={name}
@@ -848,61 +836,55 @@ export function RuleEditor({
                 placeholder={autoName}
                 maxLength={200}
               />
-            </div>
+            </Field>
 
             {(periodsSupported || hadPeriod) && (
               <div>
-                <label className="flex items-center gap-2.5 text-sm text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={periodOn}
-                    onChange={(e) => setPeriodOn(e.target.checked)}
-                    className="rounded border-input"
-                  />
-                  {t("period_toggle")}
-                </label>
+                <CheckboxField
+                  checked={periodOn}
+                  onCheckedChange={(v) => setPeriodOn(v === true)}
+                  className="items-center gap-2.5"
+                  label={t("period_toggle")}
+                />
                 {periodOn && (
                   <div className="mt-2 ms-6 space-y-2">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        {t("period_start")}
-                        <input
+                      <label className="flex items-center gap-2">
+                        <Text tone="muted">{t("period_start")}</Text>
+                        <Input
                           ref={periodStartRef}
                           type="datetime-local"
                           max={PERIOD_INPUT_MAX}
                           value={periodStart}
                           onChange={(e) => { setPeriodStart(e.target.value); setHalfFilledPeriod(false); }}
-                          className={fieldClass}
+                          className="w-auto"
                         />
                       </label>
-                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        {t("period_end")}
-                        <input
+                      <label className="flex items-center gap-2">
+                        <Text tone="muted">{t("period_end")}</Text>
+                        <Input
                           ref={periodEndRef}
                           type="datetime-local"
                           max={PERIOD_INPUT_MAX}
                           value={periodEnd}
                           onChange={(e) => { setPeriodEnd(e.target.value); setHalfFilledPeriod(false); }}
-                          className={fieldClass}
+                          className="w-auto"
                         />
                       </label>
                     </div>
-                    <p className="text-xs text-muted-foreground">{t("period_hint")}</p>
+                    <Text as="p" size="xs" tone="muted">{t("period_hint")}</Text>
                     <FieldError text={shown(errors.period)} />
                   </div>
                 )}
               </div>
             )}
 
-            <label className="flex items-center gap-2.5 text-sm text-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={!enabled}
-                onChange={(e) => setEnabled(!e.target.checked)}
-                className="rounded border-input"
-              />
-              {tEditor("skip_rule")}
-            </label>
+            <CheckboxField
+              checked={!enabled}
+              onCheckedChange={(v) => setEnabled(v !== true)}
+              className="items-center gap-2.5"
+              label={tEditor("skip_rule")}
+            />
           </section>
         </div>
       </Dialog>
@@ -915,7 +897,7 @@ export function RuleEditor({
 function FieldError({ id, text: message }: { id?: string; text: string | null }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-xs text-destructive">
+    <p id={id} role="alert" className="xs-error mt-1.5">
       {message}
     </p>
   );
