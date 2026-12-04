@@ -194,14 +194,16 @@ describe('mail on the theme surface', () => {
     useThemeStore.setState({ resolvedTheme: 'dark' });
     const { container } = await show(message({ html: '<p>Some <b>formatted</b> text</p>' }));
     expect(wrapper(container).style.backgroundColor).toBe('');
-    expect(wrapper(container).className).toContain('bg-background');
+    // The library's reader body on the app surface (.xs-reader-body[data-canvas=app]).
+    expect(wrapper(container)).toHaveClass('xs-reader-body');
+    expect(wrapper(container)).toHaveAttribute('data-canvas', 'app');
   });
 
   it('gives a mail shown dark in a light theme the dark surface of that theme', async () => {
     const { container } = await show(message({ html: '<p>Some <b>formatted</b> text</p>' }));
     act(() => { screen.getByTitle('view_in_dark_mode').click(); });
     expect(wrapper(container).classList).toContain('dark');
-    expect(wrapper(container).classList).toContain('bg-background');
+    expect(wrapper(container)).toHaveAttribute('data-canvas', 'app');
     expect(wrapper(container).style.backgroundColor).toBe('');
   });
 
@@ -346,7 +348,7 @@ describe('message card', () => {
     expect(frame.contains(container.querySelector('iframe'))).toBe(true);
     expect(frame).toHaveTextContent('Alice');
     // Its look comes from the theme: surface, border and corner tokens.
-    expect(frame).toHaveClass('bg-card', 'border', 'border-border', 'rounded-xl');
+    expect(frame).toHaveClass('xs-reader-card');
     // Centred, and no wider than the 80-character column it frames.
     expect(frame).toHaveClass('mx-auto', 'max-w-(--reading-card-width)');
     expect(frame.style.getPropertyValue('--reading-card-width')).toBe('calc(0.875rem * 44 + 2.5rem)');
@@ -358,9 +360,10 @@ describe('message card', () => {
     const { container } = await show(message({ html: '<p>Some text</p>' }));
     // Inside the card the page colour is the card colour, so the sections and
     // the element that hosts the mail paint the card's surface...
-    expect(card(container)!.className).toContain('[--color-background:var(--color-card)]');
+    // (.xs-reader-card sets --color-background to the card's surface.)
+    expect(card(container)!).toHaveClass('xs-reader-card');
     const host = container.querySelector<HTMLElement>('[data-reader-body]')!;
-    expect(host).toHaveClass('bg-background');
+    expect(host).toHaveAttribute('data-canvas', 'app');
     // ...and no fixed colour paints over it.
     expect(host.style.backgroundColor).toBe('');
   });
@@ -374,7 +377,7 @@ describe('message card', () => {
       expect(container.querySelector('iframe')!.getAttribute('srcdoc')).toContain('html{background:#141414!important}');
       // The mail paints the card colour itself; painting it again behind the
       // mail would show where the card colour is translucent (Aurora Glass).
-      expect(container.querySelector('[data-reader-body]')).toHaveClass('bg-transparent');
+      expect(container.querySelector('[data-reader-body]')).toHaveAttribute('data-canvas', 'none');
     } finally {
       document.documentElement.style.removeProperty('--color-background');
       document.documentElement.style.removeProperty('--color-card');
@@ -386,13 +389,14 @@ describe('message card', () => {
     const { container } = await show(message({ html: '<p>Some text</p>' }));
     expect(card(container)).toBeNull();
     const pane = container.querySelector<HTMLElement>('[data-reader-scroll]')!;
-    expect(pane.className).toBe('flex-1 overflow-auto overscroll-contain bg-muted/30');
+    expect(pane.className).toBe('xs-reader-scroll flex-1 overflow-auto overscroll-contain');
+    expect(pane).toHaveAttribute('data-ground', 'sunken');
     const wrapper = pane.firstElementChild as HTMLElement;
     expect(wrapper.className).toBe('min-h-full flex flex-col');
     expect(wrapper.getAttribute('style')).toBeNull();
     const body = container.querySelector<HTMLElement>('[data-reader-body]')!;
     expect(body.style.backgroundColor).toBe('');
-    expect(body).toHaveClass('bg-background');
+    expect(body).toHaveAttribute('data-canvas', 'app');
   });
 
   it('draws no card on a phone, where the column already fills the screen', async () => {

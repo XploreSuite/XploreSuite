@@ -5,6 +5,10 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Mail, Phone, Building, ExternalLink, Copy, Send, UserPlus } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
+import { Button, buttonAttrs, buttonClasses } from "@/components/ui/button";
+import { PopoverPanel } from "@/components/ui/popover";
+import { ReaderNameButton } from "@/components/ui/reader";
+import { Text, type TextSize, type TextWeight } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { MailtoLink } from "@/components/ui/mailto-link";
 import { useContactStore, getContactDisplayName } from "@/stores/contact-store";
@@ -14,9 +18,6 @@ import type { ContactCard } from "@/lib/jmap/types";
 import { useAddressContextMenu } from "./address-context-menu";
 
 const CARD_WIDTH = 300;
-
-const actionClass =
-  "flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 rounded hover:bg-muted transition-colors";
 
 export interface RecipientCardProps {
   name?: string;
@@ -83,19 +84,19 @@ export function RecipientCard({ name, email, onViewContact, onClose, children, a
           size="md"
         />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-sm truncate">
+          <Text as="div" size="sm" weight="semibold" truncate>
             {contactName || shownEmail}
-          </div>
+          </Text>
           {contactName && contactName.toLowerCase() !== email.toLowerCase() && (
-            <div className="text-xs text-muted-foreground truncate">
+            <Text as="div" size="xs" tone="muted" truncate>
               {shownEmail}
-            </div>
+            </Text>
           )}
           {orgs.length > 0 && orgs[0].name && (
-            <div className="text-xs text-muted-foreground truncate flex items-center gap-1">
-              <Building className="w-3 h-3 shrink-0" />
+            <Text as="div" size="xs" tone="muted" truncate className="flex items-center gap-1">
+              <Building className="xs-ic" data-size="xs" />
               {orgs[0].name}
-            </div>
+            </Text>
           )}
         </div>
       </div>
@@ -106,10 +107,10 @@ export function RecipientCard({ name, email, onViewContact, onClose, children, a
         {emails.length > 1 && (
           <div className="space-y-1">
             {emails.slice(1).map((e, i) => (
-              <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Mail className="w-3 h-3 shrink-0" />
+              <Text as="div" key={i} size="xs" tone="muted" className="flex items-center gap-2">
+                <Mail className="xs-ic" data-size="xs" />
                 <span className="truncate">{e.address}</span>
-              </div>
+              </Text>
             ))}
           </div>
         )}
@@ -118,12 +119,12 @@ export function RecipientCard({ name, email, onViewContact, onClose, children, a
         {phones.length > 0 && (
           <div className="space-y-1">
             {phones.map((p, i) => (
-              <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Phone className="w-3 h-3 shrink-0" />
-                <a href={`tel:${p.number}`} className="hover:text-foreground hover:underline truncate">
+              <Text as="div" key={i} size="xs" tone="muted" className="flex items-center gap-2">
+                <Phone className="xs-ic" data-size="xs" />
+                <a href={`tel:${p.number}`} className="xs-link truncate">
                   {p.number}
                 </a>
-              </div>
+              </Text>
             ))}
           </div>
         )}
@@ -132,34 +133,36 @@ export function RecipientCard({ name, email, onViewContact, onClose, children, a
       </div>
 
       {/* Actions */}
-      <div className="border-t border-border px-2 py-2 flex items-center gap-1">
-        <button
-          type="button"
+      <div className="xs-reader-band px-2 py-2 flex items-center gap-1" data-edge="top">
+        <Button
+          variant="quiet"
+          size="sm"
           onClick={() => handleCopyEmail(email)}
-          className={actionClass}
           title={t("action_copy_title")}
+          leadingIcon={<Copy className="xs-ic" data-size="xs" />}
         >
-          <Copy className="w-3.5 h-3.5" />
           {t("action_copy")}
-        </button>
+        </Button>
         <MailtoLink
           to={email}
-          className={actionClass}
+          className={buttonClasses("quiet", "sm")}
+          {...buttonAttrs("quiet", "sm")}
           title={t("action_email_title")}
         >
-          <Send className="w-3.5 h-3.5" />
+          <Send className="xs-ic" data-size="xs" />
           {t("action_email")}
         </MailtoLink>
         {onViewContact && (
-          <button
-            type="button"
+          <Button
+            variant="quiet"
+            size="sm"
             onClick={handleViewContact}
-            className={cn(actionClass, "ms-auto")}
+            className="ms-auto"
             title={contact ? t("view_contact") : t("view_details")}
+            leadingIcon={contact ? <ExternalLink className="xs-ic" data-size="xs" /> : <UserPlus className="xs-ic" data-size="xs" />}
           >
-            {contact ? <ExternalLink className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
             {contact ? t("view_contact") : t("view_details")}
-          </button>
+          </Button>
         )}
         {actions}
       </div>
@@ -184,8 +187,8 @@ export function placeCard(anchor: CardAnchor, height: number): { top: number; le
   return { top, left };
 }
 
-export const recipientCardClass =
-  "fixed z-50 w-[300px] max-w-[calc(100vw-16px)] bg-background rounded-lg shadow-lg border border-border animate-in fade-in-0 zoom-in-95 animation-duration-100";
+/** The floating card's layout; its look is the library's popover (PopoverPanel). */
+export const recipientCardClass = "fixed z-50 w-[300px] max-w-[calc(100vw-16px)] p-0";
 
 interface RecipientCardPopoverProps extends RecipientCardProps {
   anchor: CardAnchor;
@@ -234,15 +237,15 @@ export function RecipientCardPopover({ anchor, onClose, ignoreRef, ...card }: Re
   }, [ignoreRef]);
 
   return createPortal(
-    <div
+    <PopoverPanel
       ref={popoverRef}
-      role="dialog"
       aria-label={card.name || card.email}
+      data-state="open"
       className={recipientCardClass}
       style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? undefined : "hidden" }}
     >
       <RecipientCard {...card} onClose={onClose} />
-    </div>,
+    </PopoverPanel>,
     document.body
   );
 }
@@ -256,10 +259,13 @@ interface RecipientPopoverProps {
   label?: React.ReactNode;
   /** Called when user clicks "View contact" - receives the contact and email */
   onViewContact?: (contact: ContactCard | null, email: string) => void;
+  /** The name's text role (default: the line's own size and weight). */
+  size?: TextSize;
+  weight?: TextWeight;
   className?: string;
 }
 
-export function RecipientPopover({ name, email, displayLabel, label, onViewContact, className }: RecipientPopoverProps) {
+export function RecipientPopover({ name, email, displayLabel, label, onViewContact, size, weight, className }: RecipientPopoverProps) {
   const [anchor, setAnchor] = useState<CardAnchor | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const shownEmail = useOwnDomainAddress()(email);
@@ -276,20 +282,19 @@ export function RecipientPopover({ name, email, displayLabel, label, onViewConta
 
   return (
     <>
-      <button
+      <ReaderNameButton
         ref={triggerRef}
         onClick={handleToggle}
         onContextMenu={(e) => {
           setAnchor(null);
           addressMenu.onContextMenu(e, { name, email });
         }}
-        className={cn(
-          "text-foreground hover:text-primary hover:underline cursor-pointer transition-colors min-w-0 break-words text-start",
-          className
-        )}
+        size={size}
+        weight={weight}
+        className={cn("min-w-0 break-words text-start", className)}
       >
         {label ?? <bdi>{displayLabel || name || shownEmail}</bdi>}
-      </button>
+      </ReaderNameButton>
 
       {anchor && (
         <RecipientCardPopover

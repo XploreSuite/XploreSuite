@@ -200,7 +200,9 @@ describe("the phone's More panel", () => {
     fireEvent.click(screen.getByRole('button', { name: 'more_actions' }));
     const panel = screen.getByRole('menu', { name: 'more_actions' });
     const pin = within(panel).getByTestId('panel-pin');
-    expect(pin.className).toContain('min-h-[44px]');
+    // 44px rows come from the sheet's library style (.xs-reader-more .xs-menu-item).
+    expect(panel).toHaveClass('xs-reader-more');
+    expect(pin).toHaveClass('xs-menu-item');
     // The star is by the subject, on the phone too.
     expect(within(panel).queryByTestId('panel-star')).toBeNull();
     for (const id of ['panel-export', 'panel-print', 'panel-view_source', 'panel-copy_message_link']) {

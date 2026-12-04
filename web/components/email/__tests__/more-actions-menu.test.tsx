@@ -167,19 +167,19 @@ describe('email viewer More actions menu', () => {
     // the fresh panel from on-screen to off-screen on the first paint.
     const panel = screen.getByRole('menu', { name: 'more_actions' });
     expect(panel).toHaveAttribute('inert');
-    expect(panel.className).toContain('translate-x-full');
-    expect(panel.className).not.toContain('transition-transform');
+    expect(panel).toHaveAttribute('data-open', 'false');
+    expect(panel).not.toHaveAttribute('data-animate');
 
     openMoreMenu();
 
-    expect(panel.className).toContain('translate-x-0');
-    expect(panel.className).toContain('transition-transform');
+    expect(panel).toHaveAttribute('data-open', 'true');
+    expect(panel).toHaveAttribute('data-animate');
 
     fireEvent.mouseDown(document.body);
 
     // Closing keeps the transition so the panel slides out instead of vanishing.
-    expect(panel.className).toContain('translate-x-full');
-    expect(panel.className).toContain('transition-transform');
+    expect(panel).toHaveAttribute('data-open', 'false');
+    expect(panel).toHaveAttribute('data-animate');
   });
 });
 

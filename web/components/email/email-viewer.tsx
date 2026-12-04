@@ -39,7 +39,17 @@ import { fitEmailBodyWidth, type FitOptions } from "@/lib/email-fit-width";
 import { hasFullBleedCanvas } from "@/lib/email-full-bleed";
 import { withBasePath } from "@/lib/browser-navigation";
 import { buildContactsPath } from "@/lib/deep-links";
-import { Button } from "@/components/ui/button";
+import { Button, buttonAttrs, buttonClasses } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Banner } from "@/components/ui/banner";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
+import { MenuPanelItem, MenuPanelSeparator, MenuPanelLabel } from "@/components/ui/dropdown-menu";
+import { ReaderSubject, ReaderNotice, ReaderDockButton, ReaderAvatarButton, ReaderFold, ReaderStar, ReaderMorePanel } from "@/components/ui/reader";
 import { IconButton } from "@/components/ui/icon-button";
 import { Avatar } from "@/components/ui/avatar";
 import { ContextMenu, ContextMenuSeparator } from "@/components/ui/context-menu";
@@ -102,7 +112,6 @@ import {
   ChevronRight,
   Mail,
   MailOpen,
-  Loader2,
   Printer,
   ExternalLink,
   FileText,
@@ -558,12 +567,12 @@ export function ContactSidebarPanel({
   };
 
   return (
-    <div className="w-[320px] shrink-0 border-s border-border bg-background flex flex-col h-full animate-in slide-in-from-right-5 duration-200">
+    <div className="xs-reader-side w-[320px] shrink-0 flex flex-col h-full" data-enter="">
       {/* Header - h-14 with the border on the wrapper so it lines up with
           the viewer toolbar and the folder sidebar header. */}
-      <div className="border-b border-border shrink-0">
+      <div className="xs-reader-band shrink-0" data-edge="bottom">
         <div className="flex items-center justify-between gap-2 h-14 ps-4 pe-2">
-          <h3 className="text-sm font-semibold text-foreground truncate">{t('contact_sidebar.title')}</h3>
+          <Text as="h3" size="sm" weight="semibold" tone="default" truncate>{t('contact_sidebar.title')}</Text>
           <Button
             variant="ghost"
             size="icon"
@@ -586,19 +595,19 @@ export function ContactSidebarPanel({
             size="lg"
           />
           <div className="mt-3 min-w-0 w-full">
-            <div className="font-semibold text-base truncate">
+            <Text as="div" size="md" weight="semibold" truncate>
               {name || email}
-            </div>
+            </Text>
             {name && (
-              <div className="text-sm text-muted-foreground truncate mt-0.5">
+              <Text as="div" size="sm" tone="muted" truncate className="block mt-0.5">
                 {primaryEmail}
-              </div>
+              </Text>
             )}
             {orgs.length > 0 && orgs[0].name && (
-              <div className="text-sm text-muted-foreground flex items-center justify-center gap-1 mt-1">
+              <Text as="div" size="sm" tone="muted" className="flex items-center justify-center gap-1 mt-1">
                 <Building className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{orgs[0].name}</span>
-              </div>
+              </Text>
             )}
           </div>
         </div>
@@ -608,7 +617,8 @@ export function ContactSidebarPanel({
         <div className="px-4 pb-5 flex flex-col gap-2">
           <MailtoLink
             to={primaryEmail}
-            className="inline-flex items-center justify-center gap-2 h-9 px-3 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow transition-all duration-200 focus-visible:outline-hidden"
+            className={buttonClasses("primary", "sm")}
+            {...buttonAttrs("primary", "sm")}
             title={t('contact_sidebar.action_email_title')}
           >
             <Send className="w-4 h-4" />
@@ -648,15 +658,16 @@ export function ContactSidebarPanel({
               <SidebarSection icon={Mail} title={t('contact_sidebar.section_emails')}>
                 {emails.map((e, i) => (
                   <div key={i} className="flex items-center gap-2 group">
-                    <MailtoLink to={e.address} className="text-sm text-primary hover:underline truncate">
+                    <MailtoLink to={e.address} className="xs-text truncate hover:underline" data-size="sm" data-tone="primary">
                       {e.address}
                     </MailtoLink>
                     <IconButton
                       label={t('copy')}
                       onClick={() => handleCopy(e.address)}
-                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 shrink-0 text-muted-foreground"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 shrink-0"
+                      tone="muted"
                     >
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="xs-ic" data-size="xs" />
                     </IconButton>
                   </div>
                 ))}
@@ -668,15 +679,16 @@ export function ContactSidebarPanel({
               <SidebarSection icon={Phone} title={t('contact_sidebar.section_phones')}>
                 {phones.map((p, i) => (
                   <div key={i} className="flex items-center gap-2 group">
-                    <a href={`tel:${p.number}`} className="text-sm text-primary hover:underline">
+                    <a href={`tel:${p.number}`} className="xs-text hover:underline" data-size="sm" data-tone="primary">
                       {p.number}
                     </a>
                     <IconButton
                       label={t('copy')}
                       onClick={() => handleCopy(p.number)}
-                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 shrink-0 text-muted-foreground"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 shrink-0"
+                      tone="muted"
                     >
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="xs-ic" data-size="xs" />
                     </IconButton>
                   </div>
                 ))}
@@ -687,12 +699,12 @@ export function ContactSidebarPanel({
             {orgs.length > 1 && (
               <SidebarSection icon={Building} title={t('contact_sidebar.section_organizations')}>
                 {orgs.map((o, i) => (
-                  <div key={i} className="text-sm">
+                  <Text as="div" key={i} size="sm">
                     {o.name}
                     {o.units && o.units.length > 0 && (
-                      <span className="text-muted-foreground"> - {o.units.map(u => u.name).join(", ")}</span>
+                      <Text tone="muted"> - {o.units.map(u => u.name).join(", ")}</Text>
                     )}
-                  </div>
+                  </Text>
                 ))}
               </SidebarSection>
             )}
@@ -701,13 +713,13 @@ export function ContactSidebarPanel({
             {addresses.length > 0 && (
               <SidebarSection icon={MapPin} title={t('contact_sidebar.section_addresses')}>
                 {addresses.map((a, i) => (
-                  <div key={i} className="text-sm text-muted-foreground">
+                  <Text as="div" key={i} size="sm" tone="muted">
                     {a.full || a.fullAddress
                       ? (a.full || a.fullAddress)
                       : a.components && a.components.length > 0
                         ? a.components.filter(c => c.kind !== 'separator').map(c => c.value).filter(Boolean).join(", ")
                         : [a.street, a.locality, a.region, a.postcode, a.country].filter(Boolean).join(", ")}
-                  </div>
+                  </Text>
                 ))}
               </SidebarSection>
             )}
@@ -716,7 +728,7 @@ export function ContactSidebarPanel({
             {notes.length > 0 && (
               <SidebarSection icon={StickyNote} title={t('contact_sidebar.section_notes')}>
                 {notes.map((n, i) => (
-                  <p key={i} className="text-sm text-muted-foreground whitespace-pre-wrap">{n.note}</p>
+                  <Text as="p" key={i} size="sm" tone="muted" className="whitespace-pre-wrap">{n.note}</Text>
                 ))}
               </SidebarSection>
             )}
@@ -726,17 +738,18 @@ export function ContactSidebarPanel({
         {/* No contact found message */}
         {!contact && (
           <div className="px-4 pb-4 text-center space-y-3">
-            <p className="text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted">
               {t('contact_sidebar.not_in_contacts')}
-            </p>
+            </Text>
             {onAddToContacts && (
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => onAddToContacts(email, senderName)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 px-3 py-2 rounded-md hover:bg-muted transition-colors border border-border"
+                leadingIcon={<Mail className="xs-ic" />}
               >
-                <Mail className="w-3.5 h-3.5" />
                 {t('contact_sidebar.add_to_contacts')}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -888,9 +901,9 @@ function useKeyTip() {
 function ConversationDate({ date, timeFormat, variant, className }: { date: string; timeFormat: '12h' | '24h'; variant: 'mv' | 'list' | 'short'; className?: string }) {
   const shown = variant === 'mv' ? mvSenderDate(date, timeFormat) : variant === 'list' ? formatDate(date) : conversationShortDate(date, timeFormat);
   return (
-    <time dateTime={date} title={conversationFullDate(date, timeFormat)} className={cn("text-xs text-muted-foreground whitespace-nowrap", className ?? "ms-auto ps-2")} data-conversation-date="">
+    <Text as="time" size="xs" tone="muted" dateTime={date} title={conversationFullDate(date, timeFormat)} className={cn("whitespace-nowrap", className ?? "ms-auto ps-2")} data-conversation-date="">
       {shown}
-    </time>
+    </Text>
   );
 }
 
@@ -908,31 +921,30 @@ function MvConversationCard({ email, onOpen, timeFormat, compact, shortDates }: 
   const brandDomain = useBrandDomain(pluginSender ? undefined : email);
   const unread = !email.keywords?.$seen;
   return (
-    <button
-      type="button"
+    <ReaderFold
       onClick={() => onOpen?.(email)}
       data-mv-conversation-card=""
       data-plugin-list-avoid=""
       data-email-id={email.id}
-      className={cn("w-full flex items-start py-3 border-t border-border text-start hover:bg-muted/40 transition-colors", compact ? "gap-3 px-4" : "gap-4 px-6")}
+      className={cn("items-start py-3", compact ? "gap-3 px-4" : "gap-4 px-6")}
     >
       <Avatar name={sender?.name} email={sender?.email} size="md" className="w-10 h-10 flex-shrink-0" senderWarning={senderWarning} brandDomain={brandDomain} />
       <span className="flex-1 min-w-0">
         <span className="flex items-baseline gap-2">
-          <span dir="auto" className={cn("text-sm truncate", unread ? "font-bold" : "font-semibold")}>
+          <Text dir="auto" size="sm" weight={unread ? "bold" : "semibold"} truncate>
             {sender?.name || sender?.email || ''}
-          </span>
+          </Text>
           {email.isScheduled && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] font-medium bg-primary/10 text-primary shrink-0">
-              <CalendarClock className="w-3 h-3" />
+            <Badge variant="info" className="shrink-0">
+              <CalendarClock className="xs-ic" data-size="xs" />
               {email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : tSidebar('scheduled')}
-            </span>
+            </Badge>
           )}
           <ConversationDate date={emailListDate(email)} timeFormat={timeFormat} variant={compact ? 'list' : shortDates ? 'short' : 'mv'} />
         </span>
-        <span className="block text-sm text-muted-foreground truncate">{cleanPreview(email.preview)}</span>
+        <Text size="sm" tone="muted" truncate className="block">{cleanPreview(email.preview)}</Text>
       </span>
-    </button>
+    </ReaderFold>
   );
 }
 
@@ -1025,7 +1037,7 @@ export function MvExpandedConversationCard({
   return (
     // Focusable by a click (tabIndex -1), so Ctrl+P and File > Print know
     // which message of the conversation the user is in.
-    <div className="border-t border-border outline-none" data-mv-conversation-expanded="" data-email-id={email.id} {...{ [CONVERSATION_MESSAGE_ATTR]: email.id }} tabIndex={-1}>
+    <div className="xs-reader-band" data-edge="top" data-mv-conversation-expanded="" data-email-id={email.id} {...{ [CONVERSATION_MESSAGE_ATTR]: email.id }} tabIndex={-1}>
       <div
         role="button"
         tabIndex={0}
@@ -1049,17 +1061,18 @@ export function MvExpandedConversationCard({
         <Avatar name={sender?.name} email={sender?.email} size="md" className="w-10 h-10 flex-shrink-0" senderWarning={senderWarning} brandDomain={brandDomain} />
         <span className="flex-1 min-w-0">
           <span className="flex items-baseline gap-2">
-            <SenderNameLine
-              className="text-sm font-semibold"
-              name={sender?.name || sender?.email || ''}
-              address={compact ? null : sender?.email}
-              badge={<BrandVerifiedBadge domain={brandDomain} />}
-            />
+            <Text size="sm" weight="semibold" className="flex min-w-0">
+              <SenderNameLine
+                name={sender?.name || sender?.email || ''}
+                address={compact ? null : sender?.email}
+                badge={<BrandVerifiedBadge domain={brandDomain} />}
+              />
+            </Text>
             {email.isScheduled && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] font-medium bg-primary/10 text-primary shrink-0">
-                <CalendarClock className="w-3 h-3" />
+              <Badge variant="info" className="shrink-0">
+                <CalendarClock className="xs-ic" data-size="xs" />
                 {email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : tSidebar('scheduled')}
-              </span>
+              </Badge>
             )}
             <ExternalSenderChip from={email.from} accountId={email.sourceClientAccountId} className="self-center" />
             <ReceivedLabelChip email={email} className="self-center" />
@@ -1078,49 +1091,46 @@ export function MvExpandedConversationCard({
         {(showReplies || onPrint || canViewSource) && (
           <span className="flex items-center gap-1 -my-2 -me-2 flex-shrink-0" data-mv-conversation-actions="">
             {showReplies && onReply && (
-              <button
-                type="button"
+              <IconButton
+                size="icon-lg"
+                tone="muted"
                 onClick={() => onReply(email)}
-                className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 title={keyTip(t('reply'), 'reply')}
-                aria-label={t('reply')}
+                label={t('reply')}
               >
-                <Reply className="w-5 h-5" />
-              </button>
+                <Reply className="xs-ic" data-size="lg" />
+              </IconButton>
             )}
             {showReplies && onReplyAll && (
-              <button
-                type="button"
+              <IconButton
+                size="icon-lg"
+                tone="muted"
                 onClick={() => onReplyAll(email)}
-                className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 title={keyTip(t('reply_all'), 'reply_all')}
-                aria-label={t('reply_all')}
+                label={t('reply_all')}
               >
-                <ReplyAll className="w-5 h-5" />
-              </button>
+                <ReplyAll className="xs-ic" data-size="lg" />
+              </IconButton>
             )}
             {showReplies && onForward && (
-              <button
-                type="button"
+              <IconButton
+                size="icon-lg"
+                tone="muted"
                 onClick={() => onForward(email)}
-                className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 title={keyTip(t('forward'), 'forward')}
-                aria-label={t('forward')}
+                label={t('forward')}
               >
-                <Forward className="w-5 h-5" />
-              </button>
+                <Forward className="xs-ic" data-size="lg" />
+              </IconButton>
             )}
             <ConversationMessageMenu email={email} blobSource={blobSource} onPrint={onPrint} />
           </span>
         )}
       </div>
       {email.isScheduled && (
-        <div className={cn("border-b border-border bg-primary/10 py-2 flex items-center gap-2 text-primary text-xs font-medium", compact ? "px-4" : "ps-[80px] pe-6")}>
-          <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-          <span>
-            {t('scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
-          </span>
-        </div>
+        <Banner variant="info" icon={<CalendarClock className="xs-ic" />} className={compact ? "px-4" : "ps-[80px] pe-6"}>
+          {t('scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
+        </Banner>
       )}
       {showDetails && (
         <div data-mv-conversation-details="">
@@ -1151,11 +1161,11 @@ export function MvExpandedConversationCard({
           onCard={onCard}
         />
       ) : (
-        <div className={cn("pb-4 pt-1 space-y-2 animate-pulse", compact ? "px-4" : "ps-[80px] pe-6")} data-mv-conversation-loading="">
-          <div className="h-2 bg-muted rounded w-full" />
-          <div className="h-2 bg-muted rounded w-5/6" />
-          <div className="h-2 bg-muted rounded w-4/6" />
-        </div>
+        <SkeletonGroup className={cn("pb-4 pt-1", compact ? "px-4" : "ps-[80px] pe-6")} data-mv-conversation-loading="">
+          <Skeleton className="w-full" />
+          <Skeleton className="w-5/6" />
+          <Skeleton className="w-4/6" />
+        </SkeletonGroup>
       )}
     </div>
   );
@@ -1198,17 +1208,18 @@ export function MvConversationRun({ emails, onOpen, timeFormat, collapseLongRun,
   return (
     <>
       {renderOne(emails[0])}
-      <div className="relative border-t border-border h-4">
-        <button
-          type="button"
+      <div className="xs-reader-band relative h-4" data-edge="top">
+        <Button
+          variant="secondary"
+          size="icon-lg"
           onClick={() => setShowAll(true)}
           aria-label={tPane('show_older', { count: middle.length })}
           title={tPane('show_older', { count: middle.length })}
           data-mv-conversation-more=""
-          className="absolute start-6 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full border border-border bg-background text-sm text-muted-foreground hover:bg-muted transition-colors"
+          className="absolute start-6 top-1/2 -translate-y-1/2"
         >
           {middle.length}
-        </button>
+        </Button>
       </div>
       {renderOne(emails[emails.length - 1])}
     </>
@@ -1228,29 +1239,29 @@ function MvPager({
   const t = useTranslations('email_viewer');
   return (
     <div className="ms-auto flex items-center gap-0.5 flex-shrink-0" data-mv-pager="">
-      <span className="text-xs text-muted-foreground tabular-nums me-2 whitespace-nowrap">
+      <Text size="xs" tone="muted" numeric className="me-2 whitespace-nowrap">
         {t('mv_position', { index: position.index.toLocaleString(), total: position.total.toLocaleString() })}
-      </span>
-      <button
-        type="button"
+      </Text>
+      <IconButton
+        size="icon"
+        tone="muted"
         onClick={onPrev}
         disabled={!onPrev}
-        className="grid place-items-center w-9 h-9 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
         title={t('tooltips.previous')}
-        aria-label={t('tooltips.previous')}
+        label={t('tooltips.previous')}
       >
-        <ChevronLeft className="w-5 h-5" />
-      </button>
-      <button
-        type="button"
+        <ChevronLeft className="xs-ic" data-size="lg" data-flip-rtl="" />
+      </IconButton>
+      <IconButton
+        size="icon"
+        tone="muted"
         onClick={onNext}
         disabled={!onNext}
-        className="grid place-items-center w-9 h-9 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
         title={t('tooltips.next')}
-        aria-label={t('tooltips.next')}
+        label={t('tooltips.next')}
       >
-        <ChevronRight className="w-5 h-5" />
-      </button>
+        <ChevronRight className="xs-ic" data-size="lg" data-flip-rtl="" />
+      </IconButton>
     </div>
   );
 }
@@ -1263,8 +1274,8 @@ function SidebarSection({ icon: Icon, title, children }: { icon: React.Component
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
-        <Icon className="w-3.5 h-3.5 text-muted-foreground" />
-        <h4 className="text-xs font-medium text-muted-foreground">{title}</h4>
+        <Icon className="xs-ic" data-size="xs" data-tone="muted" />
+        <Text as="h4" size="xs" weight="medium" tone="muted">{title}</Text>
       </div>
       <div className="space-y-1 ps-5.5">{children}</div>
     </div>
@@ -1349,14 +1360,11 @@ function ReaderMoreMenu({ menu, options, label, mailboxes, moveHeading, selected
   );
 }
 
-const PANEL_ROW_CLASS = "w-full px-4 py-3 min-h-[44px] text-sm text-start hover:bg-muted text-foreground flex items-center gap-3 disabled:opacity-50";
-
 interface ReaderMorePanelBodyProps {
   options: MessageActionOptions;
   sub: MoreMenuSub | null;
   openSub: (sub: MoreMenuSub) => void;
   close: () => void;
-  entryRefs: React.MutableRefObject<Record<MoreMenuSub, HTMLButtonElement | null>>;
   moveModel: MoveMenuModel;
   onMoveToMailbox?: (mailboxId: string) => void;
   currentTagIds: string[];
@@ -1380,7 +1388,6 @@ function ReaderMorePanelBody({
   sub,
   openSub,
   close,
-  entryRefs,
   moveModel,
   onMoveToMailbox,
   currentTagIds,
@@ -1418,7 +1425,7 @@ function ReaderMorePanelBody({
         {ownCopy && (
           <div>
             {copyTargets.length > 0 && (
-              <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground truncate" title={ownCopy.label}>{ownCopy.label}</div>
+              <MenuPanelLabel className="truncate" title={ownCopy.label}>{ownCopy.label}</MenuPanelLabel>
             )}
             <MoveFolderList
               variant="panel"
@@ -1433,7 +1440,7 @@ function ReaderMorePanelBody({
           const model = buildMoveMenu(target.mailboxes.filter((m) => !m.isShared), { locale });
           return (
             <div key={target.accountId}>
-              <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground truncate" title={target.label}>{target.label}</div>
+              <MenuPanelLabel className="truncate" title={target.label}>{target.label}</MenuPanelLabel>
               <MoveFolderList
                 variant="panel"
                 noRecent
@@ -1457,48 +1464,42 @@ function ReaderMorePanelBody({
   return (
     <>
       {entries.map((entry, index) => {
-        if (entry.kind === 'separator') return <div key={`sep-${index}`} className="h-px bg-border my-1" role="separator" />;
+        if (entry.kind === 'separator') return <MenuPanelSeparator key={`sep-${index}`} />;
         const Icon = entry.icon;
         if (entry.kind === 'submenu') {
           return (
-            <button
+            <MenuPanelItem
               key={entry.key}
-              ref={(el) => { entryRefs.current[entry.key] = el; }}
-              role="menuitem"
-              aria-haspopup="menu"
+              data-more-sub={entry.key}
+              submenu
               data-testid={entry.key === 'rules' ? 'viewer-rules' : `panel-${entry.key}`}
               onClick={() => openSub(entry.key)}
               disabled={entry.disabled}
-              className={cn(PANEL_ROW_CLASS, entry.disabled && "opacity-50")}
+              icon={<Icon className="xs-ic" />}
+              hint={entry.hint}
             >
-              <Icon className="w-5 h-5" />
-              <span className="flex-1">
-                {entry.label}
-                {entry.hint && <span className="block text-xs text-muted-foreground">{entry.hint}</span>}
-              </span>
+              {entry.label}
               {entry.key === 'tag' && currentTagIds.length > 0 && (
-                <span className="flex -space-x-1 me-1" aria-hidden>
+                <span className="xs-reader-tagdots" aria-hidden>
                   {sortedTagIds.slice(0, 3).map((tagId) => (
-                    <span key={tagId} className={cn("w-3 h-3 rounded-full border border-background", tagColor(tagId).dot)} />
+                    <span key={tagId} className={tagColor(tagId).dot} />
                   ))}
                 </span>
               )}
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
+            </MenuPanelItem>
           );
         }
         return (
-          <button
+          <MenuPanelItem
             key={entry.key}
-            role="menuitem"
             disabled={entry.disabled}
+            danger={entry.destructive}
             data-testid={`panel-${entry.key}`}
             onClick={() => { entry.run(); close(); }}
-            className={cn(PANEL_ROW_CLASS, entry.destructive && "text-destructive")}
+            icon={<Icon className="xs-ic" />}
           >
-            <Icon className="w-5 h-5" />
             {entry.label}
-          </button>
+          </MenuPanelItem>
         );
       })}
       <PluginPanelEntries
@@ -2076,7 +2077,6 @@ export function EmailViewer({
   // The rows that open a sub-view, and the pieces of the mobile panel a
   // sub-view replaces. Desktop and mobile never render their More menu at the
   // same time, so one map serves both.
-  const moreEntryRefs = useRef<Record<MoreMenuSub, HTMLButtonElement | null>>({ move: null, copy_to_account: null, tag: null, rules: null });
   // Filter rules made from the open message; none for a shared account or
   // one without Sieve.
   const rulesEmails = useMemo(() => (email ? [email] : []), [email]);
@@ -2103,9 +2103,9 @@ export function EmailViewer({
     setMoreMenuSub(null);
     if (!sub) return;
     // The mobile panel unmounts the entry while its sub-view is on screen, so
-    // the ref only points at a button again once the top level is back.
-    requestAnimationFrame(() => moreEntryRefs.current[sub]?.focus());
-  }, [moreMenuSub]);
+    // its row is only there to focus again once the top level is back.
+    requestAnimationFrame(() => mobileMoreRef.current?.querySelector<HTMLElement>(`[data-more-sub="${sub}"]`)?.focus());
+  }, [moreMenuSub, mobileMoreRef]);
   // Escape inside a sub-view backs out of it; only an Escape on the top level
   // dismisses the whole menu.
   const withSubMenuEscape = useCallback(
@@ -3645,7 +3645,7 @@ export function EmailViewer({
     onSaveToFiles: canSaveToFiles && !downloadsOff ? setSaveToFilesTarget : undefined,
     // The name only matters for a copy, and there are none to save.
     onRename: downloadsOff ? undefined : setRenameTarget,
-    pluginMenu: (attachment: EffectiveAttachment) => <AttachmentPluginMenu emailId={email?.id} attachment={attachment} className="p-2 rounded-md" />,
+    pluginMenu: (attachment: EffectiveAttachment) => <AttachmentPluginMenu emailId={email?.id} attachment={attachment} className="p-2" />,
     renderItem: (attachment: EffectiveAttachment, tile: (drag: AttachmentDragProps) => React.ReactNode) => (
       <DraggableAttachmentChip attachment={attachment} client={blobClient} accountId={blobAccountId} enabled={dragOutActive && !downloadsOff} downloadName={resolveAttachmentName(attachment)}>
         {(dragProps) => (<>
@@ -4495,7 +4495,8 @@ export function EmailViewer({
     <div
       data-viewer-top-toolbar="full-width"
       data-toolbar-toggle-only=""
-      className={cn("bg-background flex-shrink-0", !mvViewer && "border-b border-border")}
+      data-edge={mvViewer ? undefined : "bottom"}
+      className="xs-reader-band flex-shrink-0"
     >
       <div className={cn("px-2 sm:px-4 lg:px-6 flex items-center justify-end", mvViewer ? "h-12 lg:ps-4" : "h-14")}>
         {panelToggle}
@@ -4532,9 +4533,10 @@ export function EmailViewer({
               role="complementary"
               aria-label={panelLabelOf(detailSlots.map((o) => o.pluginId), t('plugin_panel'))}
               data-plugin-detail-panel={sidebarOverlay ? 'overlay' : 'docked'}
+              data-overlay={sidebarOverlay ? "" : undefined}
               className={cn(
-                "flex flex-col h-full border-s border-border bg-background overflow-hidden",
-                sidebarOverlay && "absolute inset-y-0 end-0 z-30 shadow-xl",
+                "xs-reader-side flex flex-col h-full overflow-hidden",
+                sidebarOverlay && "absolute inset-y-0 end-0 z-30",
               )}
               style={sidebarOverlay
                 ? { width: Math.min(detailSidebarWidth, Math.max(200, viewerWidth - 48)) }
@@ -4558,7 +4560,7 @@ export function EmailViewer({
     <TeamNotesProvider email={null} messages={teamMessages}>
     <div
       ref={setViewerRootEl}
-      className={cn("flex-1 flex flex-col h-full bg-background overflow-hidden relative", className)}
+      className={cn("xs-reader flex-1 flex flex-col h-full overflow-hidden relative", className)}
     >
       {/* The loaded reader's print copy. Its place has to stay taken: with the
           row one child further along, React starts the row, and the side
@@ -4598,42 +4600,38 @@ export function EmailViewer({
         ? '/branding/xploresuite/lockup-dark.svg'
         : '/branding/xploresuite/lockup-light.svg');
       return shell(
-        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-gradient-to-br from-muted/30 to-muted/50">
+        <div className="xs-reader-empty flex-1 min-w-0 flex flex-col overflow-y-auto">
           <div className="m-auto text-center p-8 max-w-md">
             <img
               src={logoSrc}
               alt={XS_PRODUCT}
               className="h-12 mx-auto mb-6"
             />
-            <h2 className="text-xl font-semibold text-foreground mb-3">{tDemoWelcome('title')}</h2>
-            <p className="text-sm text-muted-foreground mb-6 leading-relaxed">{tDemoWelcome('description')}</p>
+            <ReaderSubject className="mb-3">{tDemoWelcome('title')}</ReaderSubject>
+            <Text as="p" size="sm" tone="muted" className="block mb-6 leading-relaxed">{tDemoWelcome('description')}</Text>
             <div className="flex flex-col gap-3 items-center">
-              <div className="grid grid-cols-2 gap-3 text-start text-sm text-muted-foreground w-full">
+              <Text as="div" size="sm" tone="muted" className="grid grid-cols-2 gap-3 text-start w-full">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-primary shrink-0" />
+                  <Mail className="xs-ic" data-size="sm" data-tone="primary" />
                   <span>{tDemoWelcome('feature_email')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Star className="w-4 h-4 text-primary shrink-0" />
+                  <Star className="xs-ic" data-size="sm" data-tone="primary" />
                   <span>{tDemoWelcome('feature_organize')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Keyboard className="w-4 h-4 text-primary shrink-0" />
+                  <Keyboard className="xs-ic" data-size="sm" data-tone="primary" />
                   <span>{tDemoWelcome('feature_shortcuts')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-primary shrink-0" />
+                  <Shield className="xs-ic" data-size="sm" data-tone="primary" />
                   <span>{tDemoWelcome('feature_privacy')}</span>
                 </div>
-              </div>
-              <button
-                onClick={startTour}
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
-              >
-                <PlayCircle className="w-4 h-4" />
+              </Text>
+              <Button className="mt-4" onClick={startTour} leadingIcon={<PlayCircle className="xs-ic" />}>
                 {tWelcome('start_tour')}
-              </button>
-              <p className="text-xs text-muted-foreground mt-2">{tDemoWelcome('hint')}</p>
+              </Button>
+              <Text as="p" size="xs" tone="muted" className="mt-2">{tDemoWelcome('hint')}</Text>
             </div>
           </div>
         </div>
@@ -4643,19 +4641,19 @@ export function EmailViewer({
     // in a split pane - the empty reading pane should always say what it is
     // and offer a way forward.
     return shell(
-      <div className="relative flex-1 min-w-0 flex flex-col overflow-y-auto bg-gradient-to-br from-muted/30 to-muted/50">
+      <div className="xs-reader-empty relative flex-1 min-w-0 flex flex-col overflow-y-auto">
         {/* An empty reading pane's top is still the window's top, to drag by. */}
         <div aria-hidden="true" data-window-top-row="" className="absolute inset-x-0 top-0 h-14" />
         {emptyPaneContent ?? (
-        <div className="m-auto text-center p-8">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-background shadow-lg flex items-center justify-center">
-            <Mail className="w-10 h-10 text-muted-foreground" />
-          </div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">{t('no_conversation_selected')}</h2>
-          <p className="text-muted-foreground">{t('no_conversation_description')}</p>
-          {/* No Compose here: the sidebar's or the round button is right there (settings-p3-19). */}
-          {emptyPaneFooter}
-        </div>
+        <EmptyState
+          className="m-auto"
+          level={2}
+          icon={Mail}
+          title={t('no_conversation_selected')}
+          description={t('no_conversation_description')}
+          // No Compose here: the sidebar's or the round button is right there (settings-p3-19).
+          actions={emptyPaneFooter}
+        />
         )}
       </div>
     );
@@ -4816,7 +4814,7 @@ export function EmailViewer({
               title={t('send_now')}
             >
               <Send className="w-4 h-4" />
-              {showToolbarLabels && <span className="hidden sm:inline text-sm whitespace-nowrap">{t('send_now')}</span>}
+              {showToolbarLabels && <span className="hidden sm:inline whitespace-nowrap">{t('send_now')}</span>}
             </Button>
             <Button
               variant="ghost"
@@ -4828,16 +4826,16 @@ export function EmailViewer({
               title={t('reschedule_send')}
             >
               <CalendarClock className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline text-sm whitespace-nowrap">{t('reschedule_send')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline whitespace-nowrap">{t('reschedule_send')}</span>}
             </Button>
             <Button variant="ghost" size="sm" onClick={onCancelScheduledForEdit} className="hidden sm:flex sm:h-8 sm:gap-1.5 sm:py-0" title={email.isSmimeScheduled ? t('cancel_and_compose_again') : t('cancel_and_edit')}>
               <Pencil className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline text-sm whitespace-nowrap">{email.isSmimeScheduled ? t('cancel_and_compose_again') : t('cancel_and_edit')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline whitespace-nowrap">{email.isSmimeScheduled ? t('cancel_and_compose_again') : t('cancel_and_edit')}</span>}
             </Button>
             {onCancelScheduledSend && !email.isSmimeScheduled && (
               <Button variant="ghost" size="sm" onClick={onCancelScheduledSend} className="hidden sm:flex sm:h-8 sm:gap-1.5 sm:py-0" title={t('cancel_scheduled_send')} data-testid="cancel-scheduled-send">
                 <CalendarX className="w-4 h-4" />
-                {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline text-sm whitespace-nowrap">{t('cancel_scheduled_send')}</span>}
+                {showToolbarLabels && <span data-toolbar-label="" className="hidden @[52rem]/reader-toolbar:inline whitespace-nowrap">{t('cancel_scheduled_send')}</span>}
               </Button>
             )}
           </>
@@ -4853,7 +4851,7 @@ export function EmailViewer({
             title={t('tooltips.edit_draft')}
           >
             <Pencil className="w-4 h-4" />
-            <span className="text-sm">{t('edit_draft')}</span>
+            <span>{t('edit_draft')}</span>
           </Button>
         )}
         {!isScheduled && !isDraft && !mvViewer && (<>
@@ -4867,7 +4865,7 @@ export function EmailViewer({
           title={withShortcut(t('reply'), 'reply')}
         >
           <Reply className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline text-sm whitespace-nowrap">{t('reply')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline whitespace-nowrap">{t('reply')}</span>}
         </Button>
         <Button
           variant="ghost"
@@ -4879,7 +4877,7 @@ export function EmailViewer({
           title={withShortcut(t('reply_all'), 'reply_all')}
         >
           <ReplyAll className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline text-sm whitespace-nowrap">{t('reply_all')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline whitespace-nowrap">{t('reply_all')}</span>}
         </Button>
         <Button
           variant="ghost"
@@ -4891,7 +4889,7 @@ export function EmailViewer({
           title={withShortcut(t('forward'), 'forward')}
         >
           <Forward className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline text-sm whitespace-nowrap">{t('forward')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline whitespace-nowrap">{t('forward')}</span>}
         </Button>
         {teamNoteAllowed && email && (
           <Button
@@ -4905,7 +4903,7 @@ export function EmailViewer({
             data-team-note-toolbar=""
           >
             <StickyNote className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline text-sm whitespace-nowrap">{tTeam('note')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="hidden @[30rem]/reader-toolbar:inline whitespace-nowrap">{tTeam('note')}</span>}
           </Button>
         )}
         </>)}
@@ -4936,11 +4934,11 @@ export function EmailViewer({
             data-overflow-priority="4"
             data-overflow-action="spam"
             data-testid="reader-not-spam"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer ? "order-1" : "hover:bg-success-soft")}
+            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
             title={t('spam.not_spam_title')}
           >
-            <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-success")} />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('spam.not_spam_title')}</span>}
+            <ShieldCheck className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "ok"} />
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('spam.not_spam_title')}</span>}
           </Button>
         )}
         {isInTrashFolder && restoreTarget && onMoveToMailbox && (
@@ -4957,7 +4955,7 @@ export function EmailViewer({
             aria-label={tActions('restore')}
           >
             <Undo className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tActions('restore')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tActions('restore')}</span>}
           </Button>
         )}
         {!savedFile && archiveInbox && onMoveToMailbox && !isInJunkFolder && !isInTrashFolder && (
@@ -4972,7 +4970,7 @@ export function EmailViewer({
             title={withShortcut(tP3('move_to_inbox'), 'archive')}
           >
             <Inbox className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tP3('move_to_inbox')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tP3('move_to_inbox')}</span>}
           </Button>
         )}
         {archiveActionEnabled && !savedFile && !archiveInbox && !isInJunkFolder && !isInTrashFolder && (
@@ -4986,7 +4984,7 @@ export function EmailViewer({
             title={withShortcut(t('archive'), 'archive')}
           >
             <Archive className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('archive')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('archive')}</span>}
           </Button>
         )}
         {/* Delete */}
@@ -4999,7 +4997,7 @@ export function EmailViewer({
           data-testid="reader-delete"
         >
           <Trash2 className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{deleteIsPermanent ? tActions('delete_forever') : t('delete')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{deleteIsPermanent ? tActions('delete_forever') : t('delete')}</span>}
         </Button>)}
         {/* Move to folder */}
         {canMoveAnywhere && onMoveToMailbox && (
@@ -5019,7 +5017,7 @@ export function EmailViewer({
               aria-expanded={moveMenuOpen}
             >
               <FolderInput className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
             </Button>
             <ContextMenu ref={moveMenu.menuRef} isOpen={moveMenuOpen} position={moveMenu.contextMenu.position} onClose={closeMoveMenu} label={t('move_to')}>
               <div className="w-64 max-w-full" data-reader-move-menu="">
@@ -5045,13 +5043,13 @@ export function EmailViewer({
               data-testid="reader-move-unavailable"
             >
               <FolderInput className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="primary" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
             </Button>
           </div>
         )}
         {/* Tag Picker - hidden on mobile, overflows to More menu */}
         {!savedFile && (<div data-overflow-item data-overflow-priority="6" className={cn("hidden sm:flex items-center", mvViewer && "order-7")}>
-        {!mvViewer && <div className="w-px h-5 bg-border mx-0.5" />}
+        {!mvViewer && <span className="xs-reader-vsep mx-0.5" aria-hidden />}
         <div className="relative">
           <Button
             variant="ghost"
@@ -5068,7 +5066,7 @@ export function EmailViewer({
             aria-expanded={tagMenuOpen}
           >
             <Tag className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('tag')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('tag')}</span>}
           </Button>
           <ContextMenu ref={tagMenu.menuRef} isOpen={tagMenuOpen} position={tagMenu.contextMenu.position} onClose={closeTagMenu} label={t('tag')}>
             <div className="w-56">
@@ -5092,18 +5090,16 @@ export function EmailViewer({
             data-overflow-priority="7"
             className={cn(
               "flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0",
-              mvViewer
-                ? "order-2"
-                : isInJunkFolder ? "hover:bg-success-soft" : "hover:bg-destructive-soft"
+              mvViewer && "order-2",
             )}
             title={isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}
           >
             {isInJunkFolder ? (
-              <ShieldCheck className={cn("h-4 w-4", !mvViewer && "text-success")} />
+              <ShieldCheck className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "ok"} />
             ) : (
-              <ShieldAlert className={cn("h-4 w-4", !mvViewer && "text-destructive")} />
+              <ShieldAlert className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "bad"} />
             )}
-            {showToolbarLabels && <span data-toolbar-label="" className="text-[0.625rem] leading-tight sm:hidden sm:text-sm sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}</span>}
           </Button>
         )}
 
@@ -5113,7 +5109,7 @@ export function EmailViewer({
             email is auto-marked as read on open. Otherwise the width change re-runs
             the overflow calculation and the toolbar buttons jump around (#864). */}
         {/* Mountain View groups the actions as Gmail does, with a rule between groups. */}
-        {mvViewer && <div className="order-4 w-px h-5 bg-border mx-1" aria-hidden />}
+        {mvViewer && <span className="xs-reader-vsep order-4 mx-1" aria-hidden />}
         {!savedFile && (<Button
           variant="ghost"
           size="sm"
@@ -5125,7 +5121,7 @@ export function EmailViewer({
         >
           {isUnread ? <MailOpen className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
           {showToolbarLabels && (
-            <span data-toolbar-label="" className="grid text-center text-[0.625rem] leading-tight sm:text-sm sm:whitespace-nowrap">
+            <span data-toolbar-label="" className="xs-reader-tb-label grid text-center sm:whitespace-nowrap">
               <span className={cn("col-start-1 row-start-1", !isUnread && "invisible")} aria-hidden={!isUnread}>{t('read')}</span>
               <span className={cn("col-start-1 row-start-1", isUnread && "invisible")} aria-hidden={isUnread}>{t('unread')}</span>
             </span>
@@ -5145,7 +5141,7 @@ export function EmailViewer({
           title={t('print')}
         >
           <Printer className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="" className="hidden sm:inline text-sm whitespace-nowrap">{t('print')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="" className="hidden sm:inline whitespace-nowrap">{t('print')}</span>}
         </Button>
         )}
 
@@ -5233,8 +5229,8 @@ export function EmailViewer({
               readerMenu.openContextMenuFrom(e.currentTarget, null, 'end');
             }}
           >
-            <MoreVertical className="w-4 h-4 text-muted-foreground" />
-            {interfaceLayout !== 'mountain-view' && <span className="text-[0.625rem] leading-tight sm:hidden">{t('more_actions')}</span>}
+            <MoreVertical className="xs-ic" data-size="sm" data-tone="muted" />
+            {interfaceLayout !== 'mountain-view' && <span className="xs-reader-tb-label sm:hidden">{t('more_actions')}</span>}
           </Button>
           {readerMenu.contextMenu.isOpen && !isMobile && (
             <ReaderMoreMenu
@@ -5279,11 +5275,8 @@ export function EmailViewer({
     <div
       data-viewer-top-toolbar={liftToolbar ? "full-width" : "column"}
       data-plugin-list-avoid=""
-      className={cn(
-        "bg-background flex-shrink-0",
-        !mvViewer && "border-b border-border",
-        "max-desk:sticky max-desk:top-0 max-desk:z-10"
-      )}
+      data-edge={mvViewer ? undefined : "bottom"}
+      className="xs-reader-band flex-shrink-0 max-desk:sticky max-desk:top-0 max-desk:z-10"
     >
       <div className={cn("px-2 sm:px-4 lg:px-6 flex items-center", mvViewer ? "h-12 lg:ps-4" : "h-14")}>
         <div
@@ -5305,7 +5298,7 @@ export function EmailViewer({
     <div
       ref={setViewerRootEl}
       data-tour="email-viewer"
-      className={cn("flex-1 flex flex-col h-full bg-background overflow-hidden relative", className)}
+      className={cn("xs-reader flex-1 flex flex-col h-full overflow-hidden relative", className)}
     >
     {printCopyFields && <MessagePrint fields={printCopyFields} />}
     {toolbarPosition === 'top' && liftToolbar ? topToolbar : toggleOnlyToolbar}
@@ -5321,52 +5314,49 @@ export function EmailViewer({
     {!isScheduled && isMobile && moreMenuOpen && (
       <div
         className={cn(
-          "bg-scrim z-[60]",
+          "xs-scrim z-[60]",
           isPaneScoped ? "absolute inset-0" : "fixed inset-0 sm:hidden",
         )}
         onClick={() => setMoreMenuOpen(false)}
       />
     )}
     {!isScheduled && isMobile && (
-      <div
+      <ReaderMorePanel
         ref={mobileMoreRef}
         onKeyDown={handleMobileMoreKeyDown}
         id={moreMenuId}
-        role="menu"
         /* A sub-view replaces the panel wholesale, so the panel takes its name
            rather than pretending the top level is still on screen. */
-        aria-label={moreMenuSub === 'move' ? t('move_to') : moreMenuSub === 'tag' ? t('tag') : moreMenuSub === 'rules' ? tContextMenu('rules.title') : t('more_actions')}
-        /* The panel is only slid off-screen, so without `inert` every action in
-           it stays permanently exposed to screen readers - and lands near the
-           top of the reading order, far from the toolbar it belongs to (#720). */
-        inert={!moreMenuOpen}
+        label={moreMenuSub === 'move' ? t('move_to') : moreMenuSub === 'tag' ? t('tag') : moreMenuSub === 'rules' ? tContextMenu('rules.title') : t('more_actions')}
+        /* The panel is only slid off-screen; ReaderMorePanel makes it inert then, so
+           its actions are not exposed to screen readers far from the toolbar (#720). */
+        open={moreMenuOpen}
+        animate={moreMenuSlideEnabled}
         className={cn(
-        "bg-background border-s border-border z-[70]",
+        "z-[70]",
         isPaneScoped ? "absolute inset-y-0 end-0 w-72" : "fixed inset-y-0 end-0 w-72 sm:hidden",
-        "transform",
-        moreMenuSlideEnabled && "transition-transform duration-300 ease-in-out",
-        "flex flex-col",
-        moreMenuOpen ? "translate-x-0" : "translate-x-full rtl:-translate-x-full"
       )}>
         {/* The fixed panel spans the full viewport height, so in the iOS PWA
             its header would sit under the status bar without the safe-area
             inset (same treatment as the preview modals). (#936) */}
         <div className={cn(
-          "flex items-center justify-between px-4 border-b border-border",
+          "xs-reader-more-head px-4",
           isPaneScoped ? "py-3" : "pb-3 pt-[calc(0.75rem+var(--app-top-inset))]"
         )}>
           {moreMenuSub ? (
-            <button
+            <Button
               ref={mobileSubBackRef}
               role="menuitem"
+              variant="quiet"
+              size="sm"
               onClick={leaveMoreMenuSub}
-              className="flex items-center gap-1 -ms-2 px-2 py-1 rounded hover:bg-muted text-sm font-semibold text-foreground"
+              className="-ms-2"
+              leadingIcon={<ArrowLeft className="xs-ic" data-flip-rtl="" />}
             >
-              <ArrowLeft className="w-5 h-5" />
-              {moreMenuSub === 'move' ? t('move_to') : moreMenuSub === 'rules' ? tContextMenu('rules.title') : t('tag')}
-            </button>
+              <span className="xs-reader-more-title">{moreMenuSub === 'move' ? t('move_to') : moreMenuSub === 'rules' ? tContextMenu('rules.title') : t('tag')}</span>
+            </Button>
           ) : (
-            <span className="text-sm font-semibold text-foreground">{t('more_actions')}</span>
+            <span className="xs-reader-more-title">{t('more_actions')}</span>
           )}
           <IconButton
             size="icon-lg"
@@ -5388,7 +5378,6 @@ export function EmailViewer({
               sub={moreMenuSub}
               openSub={setMoreMenuSub}
               close={closeMoreMenu}
-              entryRefs={moreEntryRefs}
               moveModel={moveModel}
               onMoveToMailbox={onMoveToMailbox}
               currentTagIds={currentTagIds}
@@ -5401,19 +5390,18 @@ export function EmailViewer({
             />
           )}
         </div>
-      </div>
+      </ReaderMorePanel>
     )}
     {/* Main email content */}
     <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
       {/* === TOOLBAR (top position) === */}
       {toolbarPosition === 'top' && !liftToolbar && topToolbar}
 
-      <PluginSlot name="reader-header" className="w-full bg-background" extraProps={pluginEmailProps} />
+      <PluginSlot name="reader-header" className="xs-reader-band w-full" extraProps={pluginEmailProps} />
 
       {/* === SUBJECT BLOCK === data-reader-subject: a reply that takes the pane covers it and shows the subject in its bar. */}
-      <div data-reader-subject="" data-plugin-list-avoid="" className={cn(
-        "bg-background",
-        !mvViewer && "border-b border-border",
+      <div data-reader-subject="" data-plugin-list-avoid="" data-edge={mvViewer ? undefined : "bottom"} className={cn(
+        "xs-reader-band",
         toolbarPosition === 'below-subject' && "max-desk:sticky max-desk:top-0 max-desk:z-10"
       )}>
         {/* Mountain View lines the subject up with the sender's name below it. */}
@@ -5429,28 +5417,25 @@ export function EmailViewer({
                 className="h-11 w-11 lg:h-10 lg:w-10 flex-shrink-0 -ms-2"
                 aria-label={t('back_to_list')}
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="xs-ic" data-size="lg" data-flip-rtl="" />
               </Button>
             )}
             <div className="flex-1 min-w-[min(100%,16rem)]">
               <div className="flex items-start gap-2">
                 {/* h2 under the app's h1 ("Inbox – Mail"); the reader's
                     blocks below are h3 and h4, so no level is skipped. */}
-                <h2 dir="auto" className={cn(
-                  // The header stays while the message scrolls: a very long subject scrolls by itself.
-                  // The padding, taken back by the margin, holds the font's ascent and descent where
-                  // they reach past the line height (Segoe UI at Mountain View's 22/28), which
-                  // otherwise put a scroll bar beside every one-line subject (#1704).
-                  "text-foreground break-words min-w-0 max-h-[35dvh] overflow-y-auto py-1 -my-1",
-                  mvViewer ? "text-[1.375rem] leading-7 font-normal" : "text-lg lg:text-xl font-bold tracking-tight"
-                )}>
+                {/* The header stays while the message scrolls: a very long subject scrolls by itself.
+                    The padding, taken back by the margin, holds the font's ascent and descent where
+                    they reach past the line height (Segoe UI at Mountain View's 22/28), which
+                    otherwise put a scroll bar beside every one-line subject (#1704). */}
+                <ReaderSubject dir="auto" plain={mvViewer} className="break-words min-w-0 max-h-[35dvh] overflow-y-auto py-1 -my-1">
                   {email.subject || t('no_subject')}
-                </h2>
+                </ReaderSubject>
                 {/* Mountain View: the folder the message sits in, as a chip on the subject line. */}
                 {mvViewer && mvFolderName && (
-                  <span className="self-center flex-shrink-0 rounded px-1.5 py-0.5 text-xs bg-muted text-muted-foreground" data-mv-folder-chip="">
+                  <Badge variant="secondary" className="self-center flex-shrink-0" data-mv-folder-chip="">
                     {mvFolderName}
-                  </span>
+                  </Badge>
                 )}
                 {/* Star inline with subject (top toolbar mode). Mountain View
                     has it on the sender's line instead. */}
@@ -5463,21 +5448,18 @@ export function EmailViewer({
                     data-testid="subject-star"
                     className="flex-shrink-0 -my-1"
                   >
-                    <Star className={cn(
-                      "w-4 h-4 lg:w-5 lg:h-5 transition-colors",
-                      isStarred ? "fill-warning text-warning" : "text-muted-foreground/40"
-                    )} />
+                    <ReaderStar icon={Star} on={!!isStarred} />
                   </IconButton>
                 )}
                 {isImportant && (
-                  <span className="px-1.5 lg:px-2 py-0.5 bg-warning/15 text-warning rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 self-center">
+                  <Badge variant="warning" className="flex-shrink-0 self-center">
                     {t('important')}
-                  </span>
+                  </Badge>
                 )}
               </div>
               {verificationCode && (
                 <div className="mt-1.5 flex">
-                  <VerificationCodeChip code={verificationCode} className="py-1 text-sm" />
+                  <VerificationCodeChip code={verificationCode} className="py-1" />
                 </div>
               )}
               {/* Team mailboxes: who has the message, Assign and Done. */}
@@ -5500,38 +5482,38 @@ export function EmailViewer({
             {mvViewer && (
               <div className="hidden desk:flex items-center flex-shrink-0 -me-2" data-mv-subject-actions="">
                 {!devices.noPrint && (
-                <button
-                  type="button"
+                <IconButton
+                  size="icon-lg"
+                  tone="muted"                  type="button"
                   onClick={() => handlePrint()}
-                  className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   title={t('print')}
-                  aria-label={t('print')}
+                  label={t('print')}
                 >
-                  <Printer className="w-5 h-5" />
-                </button>
+                  <Printer className="xs-ic" data-size="lg" />
+                </IconButton>
                 )}
                 {onOpenInWindow && (
-                  <button
-                    type="button"
+                  <IconButton
+                  size="icon-lg"
+                  tone="muted"                    type="button"
                     onClick={onOpenInWindow}
-                    className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     title={tWindows('open_in_window')}
-                    aria-label={tWindows('open_in_window')}
+                    label={tWindows('open_in_window')}
                     data-testid="viewer-open-in-window"
                   >
-                    <ExternalLink className="w-5 h-5" />
-                  </button>
+                    <ExternalLink className="xs-ic" data-size="lg" />
+                  </IconButton>
                 )}
                 {onToggleFullscreen && (
-                  <button
-                    type="button"
+                  <IconButton
+                  size="icon-lg"
+                  tone="muted"                    type="button"
                     onClick={onToggleFullscreen}
-                    className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     title={isFullscreen ? t('exit_fullscreen') : t('fullscreen')}
-                    aria-label={isFullscreen ? t('exit_fullscreen') : t('fullscreen')}
+                    label={isFullscreen ? t('exit_fullscreen') : t('fullscreen')}
                   >
-                    {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-                  </button>
+                    {isFullscreen ? <Minimize2 className="xs-ic" data-size="lg" /> : <Maximize2 className="xs-ic" data-size="lg" />}
+                  </IconButton>
                 )}
               </div>
             )}
@@ -5539,9 +5521,9 @@ export function EmailViewer({
                 Mountain View puts it on the sender's row instead. The size is
                 in the details. */}
             <div className={cn("hidden flex-shrink-0 text-end", !mvViewer && !inConversation && "sm:block")}>
-              <span className="text-xs lg:text-sm text-muted-foreground whitespace-nowrap">
+              <Text size="sm" tone="muted" className="whitespace-nowrap">
                 {formatDateTime(emailListDate(email), timeFormat, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
-              </span>
+              </Text>
             </div>
           </div>
         </div>
@@ -5549,7 +5531,7 @@ export function EmailViewer({
 
       {/* === TOOLBAR (below-subject position) === */}
       {toolbarPosition === 'below-subject' && (
-        <div className="bg-background border-b border-border">
+        <div className="xs-reader-band" data-edge="bottom">
           <div className="px-2 sm:px-4 lg:px-6 py-1 sm:py-1.5">
             <div ref={toolbarRef} data-plugin-list-avoid="" className="@container/reader-toolbar flex items-center justify-between gap-0.5 sm:gap-2">
               {renderToolbarItems(false)}
@@ -5561,14 +5543,14 @@ export function EmailViewer({
       {/* Email Content Area. Mountain View reads the conversation on one plain
           sheet, so the reply buttons under the message sit on the page colour
           rather than on a tinted strip. */}
-      <div data-reader-scroll="" className={cn("flex-1 overflow-auto overscroll-contain", mvViewer || mvMobileViewer ? "bg-background" : "bg-muted/30", isMobile && !mvMobileViewer && "pb-[calc(3.25rem+env(safe-area-inset-bottom)/2)] sm:pb-0", readingCard && "px-4")}>
+      <div data-reader-scroll="" data-ground={mvViewer || mvMobileViewer ? undefined : "sunken"} className={cn("xs-reader-scroll flex-1 overflow-auto overscroll-contain", isMobile && !mvMobileViewer && "pb-[calc(3.25rem+env(safe-area-inset-bottom)/2)] sm:pb-0", readingCard && "px-4")}>
       {/* The card takes its surface, border, corners and shadow from the
           theme. Inside it the page colour is the card colour, so the
           message's sections and the element hosting the mail body are
           painted in the card colour too: the colour a dark mail's canvas
           has to match. */}
       <div
-        className={cn("min-h-full flex flex-col", readingCard && "min-h-0 max-w-(--reading-card-width) mx-auto my-4 overflow-clip rounded-xl border border-border bg-card shadow-sm [--color-background:var(--color-card)]")}
+        className={cn("min-h-full flex flex-col", readingCard && "xs-reader-card min-h-0 max-w-(--reading-card-width) mx-auto my-4 overflow-clip")}
         // Mountain View indents the bodies under the sender's name (60px for
         // the open message, 80px for the others); the card makes room for it
         // so their lines still hold about 80 characters.
@@ -5585,29 +5567,30 @@ export function EmailViewer({
 
       {/* Mountain View: the conversation's earlier messages, folded. */}
       {mvBefore.length > 0 && (
-        <div className="bg-background" data-mv-conversation-before="">
+        <div className="xs-reader-band" data-mv-conversation-before="">
           <MvConversationRun emails={mvBefore} onOpen={toggleMvExpanded} expandedIds={mvExpandedIds} renderExpanded={renderMvExpanded} timeFormat={timeFormat} compact={mvMobileViewer} shortDates={!mvViewer} collapseLongRun />
         </div>
       )}
 
       {/* Mountain View: the open message folded like the rest of the conversation. */}
       {mvOpenFolded && email ? (
-        <div className="bg-background" data-mv-open-folded="">
+        <div className="xs-reader-band" data-mv-open-folded="">
           <MvConversationCard email={email} onOpen={() => setMvOpenFolded(false)} timeFormat={timeFormat} compact={mvMobileViewer} shortDates={!mvViewer} />
         </div>
       ) : mvAwaitingConversation ? (
-        <div className={cn("flex items-start py-3 animate-pulse", mvMobileViewer ? "gap-3 px-4" : "gap-4 px-6")} data-mv-conversation-pending="">
-          <div className="w-10 h-10 rounded-full bg-muted flex-shrink-0" />
-          <div className="flex-1 space-y-2 pt-1">
-            <div className="h-2.5 bg-muted rounded w-1/3" />
-            <div className="h-2 bg-muted rounded w-2/3" />
-            <div className="h-2 bg-muted rounded w-1/2" />
-          </div>
+        <div className={cn("flex items-start py-3", mvMobileViewer ? "gap-3 px-4" : "gap-4 px-6")} data-mv-conversation-pending="">
+          <Skeleton shape="avatar" className="flex-shrink-0" />
+          <SkeletonGroup className="flex-1 pt-1">
+            <Skeleton className="w-1/3" />
+            <Skeleton className="w-2/3" />
+            <Skeleton className="w-1/2" />
+          </SkeletonGroup>
         </div>
       ) : (<>
       {/* === SENDER INFO (Desktop) === */}
       <div
-        className={cn("hidden desk:block bg-background px-6", !mvViewer && "border-b border-border", (mvViewer || conversationPane) && mvBefore.length > 0 && "border-t border-border", mvOpenIndex >= 0 && "cursor-pointer")}
+        data-edge={(mvViewer || conversationPane) && mvBefore.length > 0 ? (mvViewer ? "top" : "both") : mvViewer ? undefined : "bottom"}
+        className={cn("xs-reader-band hidden desk:block px-6", mvOpenIndex >= 0 && "cursor-pointer")}
         style={mvViewer ? { paddingBlock: '0.75rem 0.5rem' } : { paddingBlock: 'var(--density-header-py)' }}
         data-mv-open-header={mvOpenIndex >= 0 ? "" : undefined}
         data-plugin-list-avoid=""
@@ -5620,20 +5603,19 @@ export function EmailViewer({
         } : undefined}
       >
           <div className="flex items-start" style={{ gap: mvViewer ? '16px' : 'var(--density-item-gap)' }}>
-            <button
+            <ReaderAvatarButton
               onClick={() => sender?.email && handleViewContactSidebar(null, sender.email)}
-              className="cursor-pointer group flex-shrink-0"
               title={shownSenderTitle}
             >
               <Avatar
                 name={sender?.name}
                 email={sender?.email}
                 size="lg"
-                className="shadow-sm w-10 h-10 group-hover:ring-2 group-hover:ring-primary/30 transition-all"
+                className="w-10 h-10"
                 senderWarning={senderVerification ? senderVerificationLabel : undefined}
                 brandDomain={brandDomain}
               />
-            </button>
+            </ReaderAvatarButton>
 
             <div className="flex-1 min-w-0 flex gap-4">
               <div className="flex-1 min-w-0">
@@ -5653,7 +5635,8 @@ export function EmailViewer({
                             name={sender.name}
                             email={sender.email}
                             onViewContact={handleViewContactSidebar}
-                            className="font-semibold text-start block max-w-full truncate"
+                            weight="semibold"
+                            className="text-start block max-w-full truncate"
                           />
                         )}
                         addressNode={inConversation && sender.name
@@ -5667,12 +5650,13 @@ export function EmailViewer({
                           name={sender?.name}
                           email={sender.email}
                           onViewContact={handleViewContactSidebar}
-                          className="font-semibold text-start"
+                          weight="semibold"
+                          className="text-start"
                         />
                         <BrandVerifiedBadge domain={brandDomain} />
                       </>
                     ) : (
-                      <span className="font-semibold text-foreground">{t('unknown_sender')}</span>
+                      <Text weight="semibold" tone="default">{t('unknown_sender')}</Text>
                     )}
                     <ExternalSenderChip from={email.from} accountId={email.sourceClientAccountId} />
                     <ReceivedLabelChip email={email} />
@@ -5696,48 +5680,48 @@ export function EmailViewer({
                         <span className="me-1" data-mv-sender-date="">
                           <ConversationDate date={emailListDate(email)} timeFormat={timeFormat} variant={mvViewer ? 'mv' : 'short'} className="" />
                         </span>
-                        {mvViewer && !savedFile && (<button
-                          type="button"
+                        {mvViewer && !savedFile && (<IconButton
+                  size="icon-lg"
+                  tone="muted"                          type="button"
                           onClick={onToggleStar}
-                          className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                           title={isStarred ? t('tooltips.unstar') : t('tooltips.star')}
-                          aria-label={isStarred ? t('unstar') : t('star')}
+                          label={isStarred ? t('unstar') : t('star')}
                           aria-pressed={!!isStarred}
                         >
-                          <Star className={cn("w-5 h-5", isStarred && "fill-warning text-warning")} />
-                        </button>)}
+                          <ReaderStar icon={Star} on={!!isStarred} />
+                        </IconButton>)}
                         {!isDraft && !isScheduled && (
-                          <button
-                            type="button"
+                          <IconButton
+                  size="icon-lg"
+                  tone="muted"                            type="button"
                             onClick={() => onReply?.()}
-                            className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                             title={withShortcut(t('reply'), 'reply')}
-                            aria-label={t('reply')}
+                            label={t('reply')}
                           >
-                            <Reply className="w-5 h-5" />
-                          </button>
+                            <Reply className="xs-ic" data-size="lg" />
+                          </IconButton>
                         )}
                         {!isDraft && !isScheduled && onReplyAll && (
-                          <button
-                            type="button"
+                          <IconButton
+                  size="icon-lg"
+                  tone="muted"                            type="button"
                             onClick={() => onReplyAll?.()}
-                            className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                             title={withShortcut(t('reply_all'), 'reply_all')}
-                            aria-label={t('reply_all')}
+                            label={t('reply_all')}
                           >
-                            <ReplyAll className="w-5 h-5" />
-                          </button>
+                            <ReplyAll className="xs-ic" data-size="lg" />
+                          </IconButton>
                         )}
                         {inConversation && !isDraft && !isScheduled && onForward && (
-                          <button
-                            type="button"
+                          <IconButton
+                  size="icon-lg"
+                  tone="muted"                            type="button"
                             onClick={() => onForward()}
-                            className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                             title={withShortcut(t('forward'), 'forward')}
-                            aria-label={t('forward')}
+                            label={t('forward')}
                           >
-                            <Forward className="w-5 h-5" />
-                          </button>
+                            <Forward className="xs-ic" data-size="lg" />
+                          </IconButton>
                         )}
                         {/* This message's own ⋮, as each message of the conversation has. */}
                         {mvBefore.length + mvAfter.length > 0 && (
@@ -5752,7 +5736,7 @@ export function EmailViewer({
                   </div>
                   {/* Email address under name (on the name's line under Mountain View and in a conversation) */}
                   {!mvViewer && !inConversation && sender?.email && sender?.name && (
-                    <div className="text-sm text-muted-foreground mt-0.5 truncate"><AddressText name={sender.name} email={sender.email} onViewContact={handleViewContactSidebar} /></div>
+                    <Text as="div" size="sm" tone="muted" truncate className="mt-0.5"><AddressText name={sender.name} email={sender.email} onViewContact={handleViewContactSidebar} /></Text>
                   )}
                 </div>
               </div>
@@ -5774,7 +5758,8 @@ export function EmailViewer({
 
         {/* Mobile/Tablet Sender Info - scrolls with content */}
         <div
-          className={cn("desk:hidden bg-background border-b border-border px-4", mvOpenIndex >= 0 && "cursor-pointer", mvOpenIndex >= 0 && mvBefore.length > 0 && "border-t")}
+          data-edge={mvOpenIndex >= 0 && mvBefore.length > 0 ? "both" : "bottom"}
+          className={cn("xs-reader-band desk:hidden px-4", mvOpenIndex >= 0 && "cursor-pointer")}
           style={{ paddingBlock: 'var(--density-header-py)' }}
           data-mv-open-header-mobile={mvOpenIndex >= 0 ? "" : undefined}
           data-plugin-list-avoid=""
@@ -5785,20 +5770,19 @@ export function EmailViewer({
           } : undefined}
         >
           <div className="flex items-start" style={{ gap: 'var(--density-item-gap)' }}>
-            <button
+            <ReaderAvatarButton
               onClick={() => sender?.email && handleViewContactSidebar(null, sender.email)}
-              className="cursor-pointer group flex-shrink-0"
               title={shownSenderTitle}
             >
               <Avatar
                 name={sender?.name}
                 email={sender?.email}
                 size="lg"
-                className="shadow-sm w-10 h-10 group-hover:ring-2 group-hover:ring-primary/30 transition-all"
+                className="w-10 h-10"
                 senderWarning={senderVerification ? senderVerificationLabel : undefined}
                 brandDomain={brandDomain}
               />
-            </button>
+            </ReaderAvatarButton>
             <div className="flex-1 min-w-0">
               {/* Row 1: Sender name + badges */}
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -5807,10 +5791,12 @@ export function EmailViewer({
                     name={sender?.name}
                     email={sender.email}
                     onViewContact={handleViewContactSidebar}
-                    className="text-sm font-semibold text-start"
+                    size="sm"
+                    weight="semibold"
+                    className="text-start"
                   />
                 ) : (
-                  <span className="text-sm font-semibold text-foreground">{t('unknown_sender')}</span>
+                  <Text size="sm" weight="semibold" tone="default">{t('unknown_sender')}</Text>
                 )}
                 <BrandVerifiedBadge domain={brandDomain} />
                 <ExternalSenderChip from={email.from} accountId={email.sourceClientAccountId} />
@@ -5833,7 +5819,7 @@ export function EmailViewer({
               </div>
               {/* Email address under name - Mountain View keeps it in the details */}
               {!mvMobileViewer && sender?.email && sender?.name && (
-                <div className="text-xs text-muted-foreground mt-0.5 truncate">{sender.email}</div>
+                <Text as="div" size="xs" tone="muted" truncate className="mt-0.5">{sender.email}</Text>
               )}
               {/* Row 2: Recipients */}
               <MessageRecipientsLine
@@ -5847,42 +5833,42 @@ export function EmailViewer({
             </div>
             {/* Date/time on the right (mobile); the size is in the details */}
             <div className="sm:hidden flex-shrink-0 text-end ms-2">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+              <Text size="xs" tone="muted" className="whitespace-nowrap">
                 {mvMobileViewer
                   ? formatDate(emailListDate(email))
                   : formatDateTime(emailListDate(email), timeFormat, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
-              </span>
+              </Text>
             </div>
             {/* Mountain View phone: reply from the top of the message, not
                 only from the row under a long body (#1475). */}
             {mvMobileViewer && !isDraft && !isScheduled && (
               <span className="flex items-center -my-2 -me-2 flex-shrink-0" data-mv-mobile-sender-actions="">
-                <button
-                  type="button"
+                <IconButton
+                  size="icon-lg"
+                  tone="muted"                  type="button"
                   onClick={() => onReply?.()}
-                  className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   title={withShortcut(t('reply'), 'reply')}
-                  aria-label={t('reply')}
+                  label={t('reply')}
                 >
-                  <Reply className="w-5 h-5" />
-                </button>
+                  <Reply className="xs-ic" data-size="lg" />
+                </IconButton>
                 {onReplyAll && (
-                  <button
-                    type="button"
+                  <IconButton
+                  size="icon-lg"
+                  tone="muted"                    type="button"
                     onClick={() => onReplyAll?.()}
-                    className="grid place-items-center w-10 h-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     title={withShortcut(t('reply_all'), 'reply_all')}
-                    aria-label={t('reply_all')}
+                    label={t('reply_all')}
                   >
-                    <ReplyAll className="w-5 h-5" />
-                  </button>
+                    <ReplyAll className="xs-ic" data-size="lg" />
+                  </IconButton>
                 )}
               </span>
             )}
           </div>
         </div>
 
-        <PluginSlot name="reader-below-subject" className="w-full bg-background" extraProps={pluginEmailProps} />
+        <PluginSlot name="reader-below-subject" className="xs-reader-band w-full" extraProps={pluginEmailProps} />
 
         {/* Expandable Details (shared across mobile/tablet/desktop) */}
         {showFullHeaders && (
@@ -5904,27 +5890,16 @@ export function EmailViewer({
             sender the server's checks don't back, a message reported as
             phishing, and the plugins' banners (S/MIME and PGP verdicts). === */}
         {senderVerification && (
-          <div className="border-b border-border bg-muted/30 isolate" data-reader-security-warnings="" data-plugin-list-avoid="">
+          <div className="xs-reader-notices isolate" data-reader-security-warnings="" data-plugin-list-avoid="">
             <div className="px-6 py-1.5">
-              <div className="flex items-start gap-3 py-1" data-testid="sender-check-warning">
-                <div className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm",
-                  senderVerification.status === 'failed' ? "bg-destructive/15 text-destructive" : "bg-warning/15 text-warning",
-                )}>
-                  <ShieldAlert className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[0.6875rem] font-semibold text-muted-foreground">
-                    {senderVerificationLabel}
-                  </div>
-                  <div className="text-sm font-medium text-foreground break-words">
-                    {senderVerificationMessage}
-                  </div>
-                  <div className="text-sm text-muted-foreground break-words">
-                    {t('sender_check.caution')}
-                  </div>
-                </div>
-              </div>
+              <ReaderNotice
+                data-testid="sender-check-warning"
+                tone={senderVerification.status === 'failed' ? "bad" : "warn"}
+                icon={<ShieldAlert />}
+                label={senderVerificationLabel}
+                title={senderVerificationMessage}
+                description={t('sender_check.caution')}
+              />
             </div>
           </div>
         )}
@@ -5938,22 +5913,19 @@ export function EmailViewer({
             and the body, in every layout. Inline images stay in the body;
             a message with only those draws no strip. === */}
         {effectiveAttachments.length > 0 && (
-          <div className={cn("bg-background border-b border-border px-4 lg:px-6 py-3", mvViewer && "lg:ps-[80px]")} data-reader-attachments-strip="">
+          <div className={cn("xs-reader-band px-4 lg:px-6 py-3", mvViewer && "lg:ps-[80px]")} data-edge="bottom" data-reader-attachments-strip="">
             <ReaderAttachments {...readerAttachmentProps} />
           </div>
         )}
 
         {/* Scheduled Banner */}
         {isScheduled && (
-          <div className="border-b border-border bg-primary/10">
-            <div className="px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2 text-primary">
-                <CalendarClock className="w-4 h-4" />
-                <span className="text-sm font-medium">
-                  {t('scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
-                </span>
-              </div>
-              {/* The toolbar has these from sm up; on the phone it has no room. */}
+          <Banner
+            variant="info"
+            icon={<CalendarClock className="xs-ic" />}
+            className="px-4 sm:px-6 flex-wrap"
+            actions={
+              /* The toolbar has these from sm up; on the phone it has no room. */
               <div className="flex flex-wrap items-center gap-2 sm:hidden">
                 {canCancelScheduled && (
                   <>
@@ -5963,38 +5935,32 @@ export function EmailViewer({
                       onClick={() => {
                         setRescheduleOpen(true);
                       }}
-                      className="gap-1.5"
+                      leadingIcon={<CalendarClock className="xs-ic" />}
                     >
-                      <CalendarClock className="w-3.5 h-3.5" />
                       {t('reschedule_send')}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={onCancelScheduledForEdit} className="gap-1.5">
-                      <Pencil className="w-3.5 h-3.5" />
+                    <Button size="sm" variant="outline" onClick={onCancelScheduledForEdit} leadingIcon={<Pencil className="xs-ic" />}>
                       {email.isSmimeScheduled ? t('cancel_and_compose_again') : t('cancel_and_edit')}
                     </Button>
                     {onCancelScheduledSend && !email.isSmimeScheduled && (
-                      <Button size="sm" variant="outline" onClick={onCancelScheduledSend} className="gap-1.5">
-                        <CalendarX className="w-3.5 h-3.5" />
+                      <Button size="sm" variant="outline" onClick={onCancelScheduledSend} leadingIcon={<CalendarX className="xs-ic" />}>
                         {t('cancel_scheduled_send')}
                       </Button>
                     )}
                   </>
                 )}
               </div>
-            </div>
-          </div>
+            }
+          >
+            {t('scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
+          </Banner>
         )}
 
         {/* Draft Banner: a scheduled message has its own. */}
         {isDraft && !isScheduled && (
-          <div className="border-b border-border bg-warning/10">
-            <div className="px-6 py-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-warning">
-                <File className="w-4 h-4" />
-                <span className="text-sm font-medium">{t('draft_banner')}</span>
-              </div>
-            </div>
-          </div>
+          <Banner variant="warning" icon={<File className="xs-ic" />} className="px-6">
+            {t('draft_banner')}
+          </Banner>
         )}
 
         {/* Unified Notification Banner - External Content + Calendar Invitation + Read Receipt */}
@@ -6002,7 +5968,7 @@ export function EmailViewer({
           hasCalendarInvitation ||
           (askForReadReceipt && shouldOfferReadReceipt) ||
           structuredCards.length > 0) && (
-          <div className="border-b border-border bg-muted/30 isolate" data-reader-notices="" data-plugin-list-avoid="">
+          <div className="xs-reader-notices isolate" data-reader-notices="" data-plugin-list-avoid="">
             <div className="px-6 py-1.5">
               <div className="flex flex-col gap-3 isolate">
                 {/* External Content Controls */}
@@ -6010,34 +5976,30 @@ export function EmailViewer({
                     policy finished loading after the first paint). */}
                 {/* A plugin's own banner says why it keeps external content off, and there's nothing to load. */}
                 {!plainView && !pluginBlocksExternal && hasBlockedContent && shouldBlockExternal && (remoteBlockedByOrg || (!allowExternalContent && externalContentPolicy !== 'allow')) && (
-                  <div className="flex items-start gap-3 py-1" data-testid="external-content-notice">
-                    <div className="w-10 h-10 rounded-full bg-info/15 text-info flex items-center justify-center flex-shrink-0 shadow-sm">
-                      <Image className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div>
-                        <div className="text-[0.6875rem] font-semibold text-muted-foreground">
-                          External Content
-                        </div>
-                        <div className="text-sm font-medium text-foreground break-words">
-                          {remoteBlockedByOrg ? tThirdParty('remote_content_blocked') : t('external_content_warning')}
-                        </div>
-                      </div>
-                      {!remoteBlockedByOrg && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <ReaderNotice
+                    data-testid="external-content-notice"
+                    tone="info"
+                    icon={<Image />}
+                    label="External Content"
+                    title={remoteBlockedByOrg ? tThirdParty('remote_content_blocked') : t('external_content_warning')}
+                    actions={remoteBlockedByOrg ? undefined : (<>
                         {externalContentPolicy === 'ask' && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => setAllowExternalContent(true)}
-                            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]"
+                            leadingIcon={<Image className="xs-ic" />}
                           >
-                            <Image className="w-3.5 h-3.5" />
                             {t('load_external_content')}
-                          </button>
+                          </Button>
                         )}
                         {/* Trusting a forged address would load remote content
                             for the next forgery too. */}
                         {email.from?.[0]?.email && !senderVerification && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leadingIcon={<ShieldCheck className="xs-ic" />}
                             onClick={() => {
                               const senderEmail = email.from?.[0]?.email;
                               if (senderEmail) {
@@ -6049,16 +6011,12 @@ export function EmailViewer({
                                 setAllowExternalContent(true);
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]"
                           >
-                            <ShieldCheck className="w-3.5 h-3.5" />
                             {t('trust_sender')}
-                          </button>
+                          </Button>
                         )}
-                      </div>
-                      )}
-                    </div>
-                  </div>
+                    </>)}
+                  />
                 )}
 
 
@@ -6103,16 +6061,17 @@ export function EmailViewer({
         <div className="grow shrink-0 flex flex-col">
 
           {/* Email Body. data-reader-body: a reply dock keeps some of it in view (compose-p3-7). */}
-          <div ref={bodyWrapRef} data-reader-body="" className={cn(
-            "email-content-wrapper overflow-x-auto relative",
+          <div ref={bodyWrapRef} data-reader-body=""
+            // light: a light mail kept light in a dark theme; none: mail in the app's colours paints the
+            // card colour itself (painted twice, a translucent card colour would show darker behind it).
+            data-canvas={!isDark && resolvedTheme === 'dark' ? "light" : readingCard && reading.overrideStyles && effectiveEmailContent.isHtml ? "none" : "app"}
+            className={cn(
+            "xs-reader-body email-content-wrapper overflow-x-auto relative",
             // Folded, the body stays mounted so unfolding does not reload it.
             (mvOpenFolded || mvAwaitingConversation) && "hidden",
             // Mountain View indents the body under the sender's name, as Gmail does.
             mvViewer && "lg:ps-[60px]",
-            !isDark && resolvedTheme === 'dark' ? "bg-white email-content-light" : "bg-background",
-            // Mail in the app's colours paints the card colour itself; painted
-            // twice, a translucent card colour would show darker behind it.
-            readingCard && reading.overrideStyles && effectiveEmailContent.isHtml && "bg-transparent",
+            !isDark && resolvedTheme === 'dark' && "email-content-light",
             isDark && resolvedTheme !== 'dark' && "dark"
           )}>
             <ReadAloudBar state={readAloud.state} onPause={readAloud.pause} onResume={readAloud.resume} onStop={readAloud.stop} />
@@ -6135,24 +6094,24 @@ export function EmailViewer({
               />
             )}
             {!isBodyLoading && plainView && hasHtmlBody && (
-              <div className="flex flex-wrap items-center gap-x-2 px-6 pt-3 text-sm text-muted-foreground" data-testid="plain-view-note">
+              <Text as="div" size="sm" tone="muted" className="flex flex-wrap items-center gap-x-2 px-6 pt-3" data-testid="plain-view-note">
                 <span>{t('shown_as_plain_text')}</span>
-                <button type="button" className="text-primary underline underline-offset-2" onClick={() => setPlainViewOverride(false)}>
+                <Button variant="link" onClick={() => setPlainViewOverride(false)}>
                   {t('show_formatted')}
-                </button>
-              </div>
+                </Button>
+              </Text>
             )}
             {isBodyLoading ? (
-              <div
-                className="space-y-3 px-6 py-4 animate-pulse"
+              <SkeletonGroup
+                className="px-6 py-4"
                 style={{ minHeight: `${lastBodyHeightRef.current}px` }}
               >
-                <div className="h-2 bg-muted/15 rounded w-full"></div>
-                <div className="h-2 bg-muted/15 rounded w-5/6"></div>
-                <div className="h-2 bg-muted/15 rounded w-4/6"></div>
-                <div className="h-2 bg-muted/15 rounded w-full"></div>
-                <div className="h-2 bg-muted/15 rounded w-3/4"></div>
-              </div>
+                <Skeleton className="w-full" />
+                <Skeleton className="w-5/6" />
+                <Skeleton className="w-4/6" />
+                <Skeleton className="w-full" />
+                <Skeleton className="w-3/4" />
+              </SkeletonGroup>
             ) : effectiveEmailContent.isHtml ? (
               <iframe
                 ref={iframeRef}
@@ -6167,7 +6126,8 @@ export function EmailViewer({
             ) : (
               <div
                 ref={setPlainBodyEl}
-                className="email-content-text text-foreground"
+                className="email-content-text xs-text"
+                data-tone="default"
                 dir="auto"
                 lang={bodyLanguage ?? undefined}
                 data-plugin-source="email-body"
@@ -6208,7 +6168,7 @@ export function EmailViewer({
 
           {/* Mountain View: the conversation's later messages, folded. */}
           {mvAfter.length > 0 && (
-            <div className="mt-4 border-b border-border bg-background" data-mv-conversation-after="">
+            <div className="xs-reader-band mt-4" data-edge="bottom" data-mv-conversation-after="">
               <MvConversationRun emails={mvAfter} onOpen={toggleMvExpanded} expandedIds={mvExpandedIds} renderExpanded={renderMvExpanded} timeFormat={timeFormat} compact={mvMobileViewer} shortDates={!mvViewer} />
             </div>
           )}
@@ -6230,16 +6190,13 @@ export function EmailViewer({
               className={cn("pb-6 pt-2", isMobile ? "grid grid-cols-3 gap-2 px-4" : "flex flex-wrap items-center gap-3 px-6 lg:ps-[80px] pt-6")}
               data-mv-reply-row=""
             >
-              <Button variant="outline" size="sm" className={cn("rounded-full gap-2", isMobile ? "min-w-0 px-2 text-xs" : "px-5")} onClick={() => onReply?.()}>
-                <Reply className="w-4 h-4" />
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onReply?.()} leadingIcon={<Reply className="xs-ic" />}>
                 {t('reply')}
               </Button>
-              <Button variant="outline" size="sm" className={cn("rounded-full gap-2", isMobile ? "min-w-0 px-2 text-xs" : "px-5")} onClick={() => onReplyAll?.()}>
-                <ReplyAll className="w-4 h-4" />
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onReplyAll?.()} leadingIcon={<ReplyAll className="xs-ic" />}>
                 {t('reply_all')}
               </Button>
-              <Button variant="outline" size="sm" className={cn("rounded-full gap-2", isMobile ? "min-w-0 px-2 text-xs" : "px-5")} onClick={() => onForward?.()}>
-                <Forward className="w-4 h-4" />
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onForward?.()} leadingIcon={<Forward className="xs-ic" />}>
                 {t('forward')}
               </Button>
             </div>
@@ -6247,13 +6204,13 @@ export function EmailViewer({
 
           {/* The reply already started on this message, as Gmail shows it. */}
           {showReplyDraft && replyDraft && (
-            <div ref={quickReplyBoxRef} data-quick-reply-box="" data-toast-avoid="bottom" data-testid="reply-draft" className="bg-background border-t border-border px-6 mt-auto" style={{ paddingBlock: 'var(--density-header-py)' }}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-destructive shrink-0">
-                  <File className="w-4 h-4" />
+            <div ref={quickReplyBoxRef} data-quick-reply-box="" data-toast-avoid="bottom" data-testid="reply-draft" data-edge="top" className="xs-reader-band px-6 mt-auto" style={{ paddingBlock: 'var(--density-header-py)' }}>
+              <Card ground="sunken" className="flex-row flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                <Text size="sm" weight="medium" tone="bad" className="inline-flex items-center gap-1.5 shrink-0">
+                  <File className="xs-ic" data-size="sm" />
                   {tList('draft')}
-                </span>
-                <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{replyDraft.preview}</span>
+                </Text>
+                <Text dir="auto" size="sm" tone="muted" truncate className="flex-1">{replyDraft.preview}</Text>
                 <span className="flex shrink-0 gap-2">
                   <Button variant="outline" size="sm" className="gap-1.5" onClick={replyDraft.onEdit} data-testid="reply-draft-edit">
                     <Pencil className="w-4 h-4" />
@@ -6264,12 +6221,12 @@ export function EmailViewer({
                     {tComposer('discard')}
                   </Button>
                 </span>
-              </div>
+              </Card>
             </div>
           )}
 
           {/* Quick Reply Section - hidden for drafts and while loading a new email */}
-          {showQuickReply && (<div ref={quickReplyBoxRef} data-quick-reply-box="" data-toast-avoid="bottom" className="bg-background border-t border-border px-6 mt-auto max-sm:scroll-mb-16" style={{ paddingBlock: 'var(--density-header-py)' }}>
+          {showQuickReply && (<div ref={quickReplyBoxRef} data-quick-reply-box="" data-toast-avoid="bottom" data-edge="top" className="xs-reader-band px-6 mt-auto max-sm:scroll-mb-16" style={{ paddingBlock: 'var(--density-header-py)' }}>
             {/* Team mailboxes: the note line right above the reply box. */}
             {!isDraft && !isScheduled && <TeamNoteArea messages={teamMessages} docked />}
             <div className="flex items-start" style={{ gap: 'var(--density-item-gap)' }}>
@@ -6278,13 +6235,13 @@ export function EmailViewer({
                   name={activeAccount?.displayName || currentUserName || "You"}
                   email={activeAccount?.email || activeAccount?.username || currentUserEmail || ""}
                   size="lg"
-                  className="shadow-sm w-10 h-10"
+                  className="w-10 h-10"
                   disableFavicon
                   fallbackColor={activeAccount?.avatarColor}
                 />
               </div>
               <div className="flex-1 min-w-0 space-y-3">
-                  <textarea
+                  <Textarea
                     ref={quickReplyRef}
                     value={quickReplyText}
                     onChange={(e) => setQuickReplyText(e.target.value)}
@@ -6296,22 +6253,18 @@ export function EmailViewer({
                       }
                     }}
                     placeholder={quickReplyPlaceholder}
-                    className={cn(
-                      "w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg",
-                      "hover:border-accent focus:border-primary focus:outline-hidden transition-all",
-                      "resize-none"
-                    )}
+                    className="w-full resize-none"
                     rows={isQuickReplyFocused || quickReplyText ? 3 : 2}
                     disabled={isSendingQuickReply}
                   />
 
                   {/* Action buttons - show when focused or has text */}
                   {(isQuickReplyFocused || quickReplyText) && (
-                    <div className="flex flex-wrap items-center justify-end gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="xs-view-enter flex flex-wrap items-center justify-end gap-2">
                       {quickReplyFrom?.email && (
-                        <span data-testid="quick-reply-from" dir="auto" className="me-auto min-w-0 truncate text-xs text-muted-foreground">
+                        <Text data-testid="quick-reply-from" dir="auto" size="xs" tone="muted" truncate className="me-auto">
                           {tComposer('from')}: <span dir="ltr">{quickReplyFrom.name ? `${quickReplyFrom.name} <${toUnicodeEmail(quickReplyFrom.email)}>` : toUnicodeEmail(quickReplyFrom.email)}</span>
-                        </span>
+                        </Text>
                       )}
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <Button
@@ -6334,10 +6287,9 @@ export function EmailViewer({
                             setIsQuickReplyFocused(false);
                           }}
                           disabled={isSendingQuickReply}
-                          className="text-muted-foreground"
                           data-testid="quick-reply-full-editor"
+                          leadingIcon={<Maximize2 className="xs-ic" />}
                         >
-                          <Maximize2 className="w-4 h-4 me-1" />
                           {tWords('open_full_editor')}
                         </Button>
                         <QuickReplyPluginActions
@@ -6354,12 +6306,12 @@ export function EmailViewer({
                         >
                           {isSendingQuickReply ? (
                             <>
-                              <Loader2 className="w-4 h-4 me-1 animate-spin" />
+                              <Spinner size="sm" tone="current" />
                               {t('sending')}
                             </>
                           ) : (
                             <>
-                              <Reply className="w-4 h-4 me-1" />
+                              <Reply className="xs-ic" />
                               {t('send')}
                             </>
                           )}
@@ -6416,77 +6368,65 @@ export function EmailViewer({
         `fixed` would span the whole app instead of the pane). */}
     {isMobile && !mvMobileViewer && (
       <nav ref={bottomBarRef} data-plugin-list-avoid="" className={cn(
-        "z-50 bg-background border-t border-border overflow-hidden pb-[calc(env(safe-area-inset-bottom)/2)]",
+        "xs-reader-dock z-50 overflow-hidden pb-[calc(env(safe-area-inset-bottom)/2)]",
         isPaneScoped ? "absolute bottom-0 inset-x-0" : "fixed bottom-0 inset-x-0 sm:hidden",
       )}>
         <div className="flex items-center overflow-x-auto mobile-scroll-hidden">
-          <button
+          <ReaderDockButton
             onClick={onNavigatePrev}
             disabled={!onNavigatePrev}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 transition-colors duration-150",
-              onNavigatePrev ? "text-muted-foreground active:text-foreground" : "text-muted-foreground/30"
-            )}
+            className="grow shrink-0 basis-[64px]"
             aria-label={t('tooltips.previous')}
-          >
-            <ChevronLeft className="w-5 h-5" />
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('previous')}</span>
-          </button>
+            icon={<ChevronLeft data-flip-rtl="" />}
+            label={t('previous')}
+          />
           {isDraft && onEditDraft ? (
-            <button
+            <ReaderDockButton
               onClick={() => onEditDraft()}
-              className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 text-primary active:text-primary/80 transition-colors duration-150"
+              tone="primary"
+              className="grow shrink-0 basis-[64px]"
               aria-label={t('tooltips.edit_draft')}
-            >
-              <Pencil className="w-5 h-5" />
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('edit_draft')}</span>
-            </button>
+              icon={<Pencil />}
+              label={t('edit_draft')}
+            />
           ) : (
           <>
-          <button
+          <ReaderDockButton
             onClick={() => onReply?.()}
-            className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 text-muted-foreground active:text-foreground transition-colors duration-150"
-          >
-            <Reply className="w-5 h-5" />
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('reply')}</span>
-          </button>
-          <button
+            className="grow shrink-0 basis-[64px]"
+            icon={<Reply />}
+            label={t('reply')}
+          />
+          <ReaderDockButton
             onClick={() => onReplyAll?.()}
-            className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 text-muted-foreground active:text-foreground transition-colors duration-150"
-          >
-            <ReplyAll className="w-5 h-5" />
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('reply_all')}</span>
-          </button>
-          <button
+            className="grow shrink-0 basis-[64px]"
+            icon={<ReplyAll />}
+            label={t('reply_all')}
+          />
+          <ReaderDockButton
             onClick={() => onForward?.()}
-            className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 text-muted-foreground active:text-foreground transition-colors duration-150"
-          >
-            <Forward className="w-5 h-5" />
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('forward')}</span>
-          </button>
+            className="grow shrink-0 basis-[64px]"
+            icon={<Forward />}
+            label={t('forward')}
+          />
           {teamNoteAllowed && email && (
-            <button
+            <ReaderDockButton
               onClick={() => requestNoteField(email.id)}
-              className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 text-muted-foreground active:text-foreground transition-colors duration-150"
+              className="grow shrink-0 basis-[64px]"
               data-team-note-bar=""
-            >
-              <StickyNote className="w-5 h-5" />
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{tTeam('note')}</span>
-            </button>
+              icon={<StickyNote />}
+              label={tTeam('note')}
+            />
           )}
           </>)}
-          <button
+          <ReaderDockButton
             onClick={onNavigateNext}
             disabled={!onNavigateNext}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px] min-w-0 transition-colors duration-150",
-              onNavigateNext ? "text-muted-foreground active:text-foreground" : "text-muted-foreground/30"
-            )}
+            className="grow shrink-0 basis-[64px]"
             aria-label={t('tooltips.next')}
-          >
-            <ChevronRight className="w-5 h-5" />
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t('next')}</span>
-          </button>
+            icon={<ChevronRight data-flip-rtl="" />}
+            label={t('next')}
+          />
         </div>
       </nav>
     )}

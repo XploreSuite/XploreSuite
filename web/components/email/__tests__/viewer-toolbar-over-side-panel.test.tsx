@@ -211,7 +211,7 @@ describe('the reader toolbar and the plugin side panel', () => {
     expect(root.children).toHaveLength(2);
     const row = root.children[1];
     expect(row.className).toContain('flex-row');
-    expect(root.children[0].querySelector('.sk-shape')).toBeTruthy();
+    expect(root.children[0].querySelector('[data-slot="skeleton"]')).toBeTruthy();
     rerender(view({ email, isLoading: false }));
     expect(root.querySelector('[data-viewer-top-toolbar="full-width"]')).toBe(root.children[0]);
     expect(root.children[1]).toBe(row);
