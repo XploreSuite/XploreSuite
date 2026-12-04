@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Compose: the mail composer's own parts (compose.tsx). Its fields, buttons, menus and toolbar are the
+ * library's (Input, Button, IconButton, MenuPanel, the office Toolbar); these are the parts only a
+ * message being written has: the recipient field with its chips and suggestion list, the bare From
+ * select and subject line, the plain-text body, the From account pill, attachment tiles with their
+ * upload strip, the drop overlay, the window's bars and the saving pulse. Every value a token.
+ *
+ *   <div class="xs-compose">                          the composer surface
+ *   <div class="xs-compose-bar" [data-tone="tint"]>   a title / footer bar (tint: the window's title bar)
+ *   <div class="xs-compose-field" data-recipient-field [data-invalid] [data-dragover]>
+ *     <span class="xs-compose-chip" [data-tone="ok|warn|bad"] [data-editing] [data-dragging]>
+ *     <span class="xs-compose-caret">                  where a dragged chip lands
+ *     <input class="xs-compose-input" [data-size="sm"]>
+ *   <div class="xs-listbox xs-compose-suggest" role="listbox"> .xs-option ...
+ *   <select class="xs-compose-select">  <textarea class="xs-compose-body">
+ *   <span class="xs-compose-account"> <span class="xs-compose-account-dot" style="--xs-compose-dot: c">
+ *   <div class="xs-compose-attach" [data-error]> .xs-compose-upload [data-indeterminate] .xs-compose-upload-bar
+ *   <button class="xs-compose-textbtn">   <button class="xs-icon-btn xs-compose-mini">
+ *   <div class="xs-compose-drop">   .xs-compose-pulse   .xs-compose-shake
+ */
+
+.xs-compose { background: var(--xs-c-surface); color: var(--xs-c-text); }
+.xs-compose-bar { background: var(--xs-c-surface); color: var(--xs-c-text); }
+.xs-compose-bar[data-tone="tint"] { background: color-mix(in srgb, var(--xs-c-primary) 9%, var(--xs-c-surface)); }
+
+/* ---------------------------------------------------------------- the recipient field */
+.xs-compose-field {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  min-height: 32px; padding: 2px; margin: -2px;
+  border-radius: var(--xs-r-input);
+  cursor: text;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+/* the focus outline (app/accessibility.css) goes round the error ring, not over it */
+.xs-compose-field[data-invalid] { box-shadow: 0 0 0 2px var(--xs-c-bad-fg); outline-offset: 2px; }
+.xs-compose-field[data-dragover] { box-shadow: 0 0 0 2px var(--xs-c-focus); background: var(--xs-c-sel); }
+
+/* A text field drawn by the line or field around it: no box, no focus look of its own */
+.xs-compose-input {
+  flex: 1; min-width: 0; height: 28px; padding: 0; margin: 0;
+  border: 0; background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: var(--xs-fs);
+  outline: none;
+}
+.xs-compose-input[data-size="sm"] { height: 20px; }
+.xs-compose-input[data-size="lg"] { height: 32px; }
+.xs-compose-input::placeholder { color: var(--xs-c-muted); opacity: 1; }
+.xs-compose-input::-webkit-search-cancel-button,
+.xs-compose-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+/* outside a recipient field (the subject line) the theme's ring shows on the keyboard focus */
+.xs-compose-input:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-compose-field .xs-compose-input:focus-visible { outline: none; }
+
+/* A recipient chip */
+.xs-compose-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  max-width: 100%; min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+  font-size: var(--xs-fs); line-height: 1.4;
+  cursor: grab;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), border-color var(--xs-dur-fast) var(--xs-ease-standard), opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-compose-chip:hover:not([data-editing]) { background: var(--xs-c-hover); }
+.xs-compose-chip:active:not([data-editing]) { cursor: grabbing; }
+.xs-compose-chip[data-tone="ok"] { background: var(--xs-c-ok-bg); border-color: var(--xs-c-ok-fg); }
+.xs-compose-chip[data-tone="warn"] { background: var(--xs-c-warn-bg); border-color: var(--xs-c-warn-fg); }
+.xs-compose-chip[data-tone="bad"] { background: var(--xs-c-bad-bg); border-color: var(--xs-c-bad-fg); }
+.xs-compose-chip[data-editing] { background: var(--xs-c-input-bg); border-color: var(--xs-c-focus); cursor: auto; }
+.xs-compose-chip[data-dragging] { opacity: .5; }
+/* chosen with Backspace, the arrows or Tab */
+.xs-compose-chip:focus:not([data-editing]) { outline: none; border-color: var(--xs-c-focus); box-shadow: 0 0 0 2px var(--xs-c-focus); }
+.xs-compose-chip .xs-ic { width: 14px; height: 14px; }
+
+/* where a dragged chip will land */
+.xs-compose-caret { width: 2px; align-self: stretch; min-height: 20px; border-radius: 50%; background: var(--xs-c-primary); pointer-events: none; }
+
+/* the suggestion list under a recipient field: the library listbox, spanning the row */
+.xs-listbox.xs-compose-suggest { position: absolute; max-width: none; min-width: 0; max-height: 12rem; overflow-y: auto; display: block; }
+
+/* ---------------------------------------------------------------- From, subject, body */
+.xs-compose-select {
+  flex: 1; min-width: 0; max-width: 100%;
+  padding: 0; border: 0; background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: var(--xs-fs);
+  text-overflow: ellipsis; cursor: pointer; outline: none;
+  transition: color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-compose-select:hover { color: var(--xs-c-muted); }
+.xs-compose-select:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; border-radius: var(--xs-ui-mark-r); }
+.xs-compose-select option, .xs-compose-select optgroup { background: var(--xs-c-surface); color: var(--xs-c-text); }
+
+/* the plain-text body: one page with the signature under it (focus shown on the page, accessibility.css) */
+.xs-compose-body {
+  display: block; width: 100%;
+  border: 0; background: transparent; color: var(--xs-c-text);
+  font-family: var(--xs-font-mono); font-size: var(--xs-fs); line-height: 1.5;
+  resize: vertical; outline: none;
+}
+.xs-compose-body::placeholder { color: var(--xs-c-muted); opacity: 1; }
+.xs-compose-body[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--xs-c-bad-fg); border-radius: var(--xs-r-input); }
+
+/* The account a message goes out from (several accounts signed in) */
+.xs-compose-account {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 0;
+  padding-block: 2px; padding-inline: 6px 8px;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-badge);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+  font-size: 12px; line-height: 1.4;
+}
+.xs-compose-account-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--xs-compose-dot, var(--xs-c-muted)); }
+
+/* ---------------------------------------------------------------- attachments */
+.xs-compose-attach {
+  position: relative; display: flex; align-items: center; gap: 8px; overflow: hidden;
+  padding: 6px 12px;
+  border-radius: var(--xs-r-control);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+  font-size: var(--xs-fs);
+}
+.xs-compose-attach[data-error] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-compose-attach .xs-ic { width: 14px; height: 14px; }
+/* the upload in progress: a tint over the tile and a strip along its foot */
+.xs-compose-upload { position: absolute; inset: 0; pointer-events: none; background: var(--xs-c-sel); animation: xs-compose-pulse var(--xs-loop-sweep) var(--xs-ease-standard) infinite; }
+.xs-compose-upload-bar {
+  position: absolute; bottom: 0; inset-inline-start: 0; height: 2px;
+  width: var(--xs-compose-progress, 0%);
+  background: var(--xs-c-primary);
+  transition: width var(--xs-dur-slow) var(--xs-ease-standard);
+}
+.xs-compose-upload[data-indeterminate] .xs-compose-upload-bar { width: 40%; animation: xs-progress-indeterminate var(--xs-loop-sweep) var(--xs-ease-standard) infinite; }
+
+/* a name that opens a preview: text in the tile's colour, underlined on hover */
+.xs-compose-textbtn {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: start; cursor: pointer;
+  border-radius: var(--xs-ui-mark-r);
+}
+.xs-compose-textbtn:hover { text-decoration: underline; text-underline-offset: 2px; }
+.xs-compose-textbtn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* a small icon button inside a chip or tile (remove, rename, edit) */
+.xs-icon-btn.xs-compose-mini { width: 24px; height: 24px; margin-block: -2px; }
+.xs-icon-btn.xs-compose-mini .xs-ic { width: 12px; height: 12px; }
+
+/* ---------------------------------------------------------------- drop, pulse, shake */
+.xs-compose-drop {
+  position: absolute; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: color-mix(in srgb, var(--xs-c-surface) 80%, transparent);
+  border: 2px dashed var(--xs-c-primary); border-radius: var(--xs-r-card);
+  color: var(--xs-c-link); font-weight: 500;
+  pointer-events: none;
+}
+.xs-compose-drop > .xs-ic { width: 32px; height: 32px; }
+
+.xs-compose-pulse { animation: xs-compose-pulse var(--xs-loop-sweep) var(--xs-ease-standard) infinite; }
+.xs-compose-shake { animation: xs-compose-shake var(--xs-dur-slow) var(--xs-ease-standard); }
+
+@keyframes xs-compose-pulse { 50% { opacity: .5; } }
+@keyframes xs-compose-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-compose-pulse, .xs-compose-upload, .xs-compose-shake,
+  .xs-compose-upload[data-indeterminate] .xs-compose-upload-bar { animation: none !important; }
+}
