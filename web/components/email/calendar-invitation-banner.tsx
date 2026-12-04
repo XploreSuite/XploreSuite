@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type ComponentType } from 'react';
 import { answerInvitation, joinAddress, joinedInvitation } from '@/lib/calendar-rsvp';
 import { uninvitedReplier } from '@/lib/calendar-forward';
-import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Calendar,
@@ -12,7 +11,6 @@ import {
   Clock,
   MapPin,
   Users,
-  Loader2,
   Check,
   HelpCircle,
   X,
@@ -26,7 +24,6 @@ import {
 import { useTranslations, useLocale } from 'next-intl';
 import { InvitationPrintSync } from '@/lib/print/invitation-print';
 import { useRouter } from '@/i18n/navigation';
-import { isDocumentRTL } from '@/i18n/direction';
 import { useAuthStore } from '@/stores/auth-store';
 import { useInternalMailDomains } from '@/components/email/external-sender-chip';
 import { useShallow } from "zustand/react/shallow";
@@ -55,7 +52,16 @@ import {
 } from '@/lib/calendar-invitation';
 import { participantsAskedAgain } from '@/lib/calendar-participants';
 import { planCancellationRemoval, sameRecurrenceId, type CancellationRemoval } from '@/lib/calendar-cancellation';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { ContextMenu, ContextMenuHeader, ContextMenuItem } from '@/components/ui/context-menu';
+import { KeyValueList } from '@/components/ui/key-value';
+import { SmartCard, SmartCardActionsSep, SmartCardChoice, SmartCardMeta, SmartCardNote, SmartCardText, SmartCardValue, Swatch, type SmartCardTone } from '@/components/ui/smart-card';
+import { Spinner } from '@/components/ui/spinner';
+import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
+import { Text } from '@/components/ui/text';
+import { useContextMenu } from '@/hooks/use-context-menu';
 import { getEventStartDate } from '@/lib/calendar-utils';
 import { descriptionAsText } from '@/lib/calendar-description';
 import { sanitizeColor } from '@/components/calendar/event-card';
@@ -217,16 +223,16 @@ function getParticipationLabel(
   }
 }
 
-function getParticipationTone(status: string | null): string {
+function getParticipationTone(status: string | null): StatusTone {
   switch (status) {
     case 'accepted':
-      return 'bg-success/15 text-success';
+      return 'ok';
     case 'tentative':
-      return 'bg-warning/15 text-warning';
+      return 'warn';
     case 'declined':
-      return 'bg-destructive/15 text-destructive';
+      return 'bad';
     default:
-      return 'bg-muted text-muted-foreground';
+      return 'neutral';
   }
 }
 
@@ -370,26 +376,26 @@ function buildInvitationChangeItems(
   return changes;
 }
 
-function getMethodIconTone(method: InvitationMethod, actorStatus?: string | null): string {
+function getMethodIconTone(method: InvitationMethod, actorStatus?: string | null): SmartCardTone {
   switch (method) {
     case 'cancel':
     case 'declinecounter':
-      return 'bg-destructive/15 text-destructive';
+      return 'bad';
     case 'counter':
-      return 'bg-warning/15 text-warning';
+      return 'warn';
     case 'reply':
       switch (actorStatus) {
-        case 'accepted': return 'bg-success/15 text-success';
-        case 'tentative': return 'bg-warning/15 text-warning';
-        case 'declined': return 'bg-destructive/15 text-destructive';
-        default: return 'bg-primary/15 text-primary';
+        case 'accepted': return 'ok';
+        case 'tentative': return 'warn';
+        case 'declined': return 'bad';
+        default: return 'info';
       }
     case 'request':
     case 'add':
     case 'publish':
-      return 'bg-primary/15 text-primary';
+      return 'info';
     default:
-      return 'bg-muted text-muted-foreground';
+      return 'neutral';
   }
 }
 
@@ -535,9 +541,11 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
   const [replierAdded, setReplierAdded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showCalendarPicker, setShowCalendarPicker] = useState(false);
-  const [pickerPosition, setPickerPosition] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  // The calendar picker of "Add to calendar" (more than one calendar): the library's menu, anchored on the button.
+  const picker = useContextMenu<null>();
   const pickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const showCalendarPicker = picker.contextMenu.isOpen;
+  const closeCalendarPicker = picker.closeContextMenu;
   const [selectedCalendarId, setSelectedCalendarId] = useState<string>('');
   // The raw .ics, for its METHOD line (JMAP drops the Content-Type parameters).
   const [rawIcs, setRawIcs] = useState<string | null>(null);
@@ -631,17 +639,6 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
       setSelectedCalendarId(defaultCal.id);
     }
   }, [calendars, selectedCalendarId]);
-
-  useEffect(() => {
-    if (!showCalendarPicker) return;
-    const close = () => setShowCalendarPicker(false);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [showCalendarPicker]);
 
   const method = parsedEvent && attachment ? getInvitationMethod(parsedEvent, { email, attachment, rawIcs }) : 'unknown';
   const isCancellation = method === 'cancel';
@@ -934,7 +931,7 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
       }
     }
 
-    setShowCalendarPicker(false);
+    closeCalendarPicker();
     router.push('/calendar');
   };
 
@@ -1049,31 +1046,23 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
 
   if (state === 'loading') {
     return (
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center flex-shrink-0 shadow-sm">
-          <Calendar className="w-5 h-5" />
-        </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+      <SmartCard as="div" tone="neutral" icon={<Calendar className="xs-ic" aria-hidden="true" />}>
+        <span className="flex items-center gap-2">
+          <Spinner size="sm" />
           <span>{t('loading')}</span>
-        </div>
-      </div>
+        </span>
+      </SmartCard>
     );
   }
 
   if (state === 'error') {
     return (
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-destructive/15 text-destructive flex items-center justify-center flex-shrink-0 shadow-sm">
-          <AlertCircle className="w-5 h-5" />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-sm text-destructive">{t('parse_error')}</span>
-          {parseError && (
-            <span className="text-xs text-muted-foreground truncate" title={parseError}>{parseError}</span>
-          )}
-        </div>
-      </div>
+      <SmartCard as="div" tone="bad" icon={<AlertCircle className="xs-ic" aria-hidden="true" />}>
+        <Text tone="bad">{t('parse_error')}</Text>
+        {parseError && (
+          <Text size="xs" truncate title={parseError}>{parseError}</Text>
+        )}
+      </SmartCard>
     );
   }
 
@@ -1132,11 +1121,11 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
   );
 
   return (
-    <div
-      className={cn(
-        "flex items-start gap-3 rounded-md transition-colors",
-        isCollapsed && "cursor-pointer hover:bg-muted/50",
-      )}
+    <SmartCard
+      as="div"
+      tone={iconTone}
+      struck={isCancellation}
+      icon={isCancellation ? <CalendarX className="xs-ic" aria-hidden="true" /> : <Calendar className="xs-ic" aria-hidden="true" />}
       onClick={isCollapsed ? () => setIsCollapsed(false) : undefined}
       onKeyDown={isCollapsed ? (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1147,405 +1136,336 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
       role={isCollapsed ? 'button' : undefined}
       tabIndex={isCollapsed ? 0 : undefined}
       aria-expanded={isCollapsed ? false : undefined}
-    >
-      {/* When and where, for the printout of this message: its print copy has no card. */}
-      {summary && (
-        <InvitationPrintSync
-          emailId={email.id}
-          print={{
-            heading: bannerTitle,
-            rows: ([
-              [t('change_title'), summary.title ?? ''],
-              [t('change_time'), summary.start ? formatSchedule(summary) : ''],
-              [t('change_location'), summary.location ?? ''],
-              [t('organizer_label'), summary.organizer ? (summary.organizerEmail && summary.organizerEmail !== summary.organizer ? `${summary.organizer} <${summary.organizerEmail}>` : summary.organizer) : ''],
-            ] as Array<[string, string]>).filter(([, value]) => value),
-          }}
-        />
-      )}
-      {/* Avatar-style icon */}
-      <div className={cn(
-        "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm",
-        iconTone,
-      )}>
-        {isCancellation ? (
-          <CalendarX className="w-5 h-5" />
-        ) : (
-          <Calendar className="w-5 h-5" />
-        )}
-      </div>
-
-      {/* Content column */}
-      <div className="flex-1 min-w-0 space-y-2">
-        {/* Eyebrow + title + collapse */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="text-[0.6875rem] font-semibold text-muted-foreground">
-              {bannerTitle}
-            </div>
-            {summary?.title && (
-              <h3 className={cn(
-                "text-sm font-semibold leading-snug break-words",
-                isCancellation ? "line-through text-muted-foreground" : "text-foreground",
-              )}>
-                {summary.title}
-              </h3>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* A reply or proposal carries the event's sequence too: it is no update (#1755). */}
-            {!isResponseOnly && parsedEvent?.sequence != null && parsedEvent.sequence > 0 && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground whitespace-nowrap">
-                {t('event_updated', { sequence: parsedEvent.sequence })}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsCollapsed((prev) => !prev);
+      eyebrow={bannerTitle}
+      title={summary?.title || undefined}
+      side={
+        <>
+          {/* A reply or proposal carries the event's sequence too: it is no update (#1755). */}
+          {!isResponseOnly && parsedEvent?.sequence != null && parsedEvent.sequence > 0 && (
+            <Badge variant="secondary">{t('event_updated', { sequence: parsedEvent.sequence })}</Badge>
+          )}
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsCollapsed((prev) => !prev);
+            }}
+            aria-expanded={!isCollapsed}
+            leadingIcon={isCollapsed ? <ChevronDown className="xs-ic" aria-hidden="true" /> : <ChevronUp className="xs-ic" aria-hidden="true" />}
+          >
+            {isCollapsed ? t('expand') : t('collapse')}
+          </Button>
+        </>
+      }
+      pills={showDetails && hasStatusPills ? (
+        <>
+          {parsedEvent?.status && parsedEvent.status !== 'confirmed' && (
+            <StatusPill tone={parsedEvent.status === 'cancelled' ? 'bad' : 'warn'}>
+              {t(`event_status_${parsedEvent.status}`)}
+            </StatusPill>
+          )}
+          {existingEvent && (
+            <StatusPill tone="ok">{t('already_in_calendar')}</StatusPill>
+          )}
+          {userIsOrganizer && (
+            <StatusPill tone="info">{t('organizer_role')}</StatusPill>
+          )}
+          {participationLabel && myParticipant && (
+            <StatusPill tone={getParticipationTone(currentRsvp)}>
+              {t('your_response', { status: participationLabel })}
+            </StatusPill>
+          )}
+          {userIsOptional && (
+            <StatusPill tone="neutral" data-testid="invitation-optional">{t('optional_role')}</StatusPill>
+          )}
+          {actionNotice && (
+            <StatusPill tone="ok">{actionNotice}</StatusPill>
+          )}
+        </>
+      ) : undefined}
+      notes={
+        <>
+          {/* When and where, for the printout of this message: its print copy has no card. */}
+          {summary && (
+            <InvitationPrintSync
+              emailId={email.id}
+              print={{
+                heading: bannerTitle,
+                rows: ([
+                  [t('change_title'), summary.title ?? ''],
+                  [t('change_time'), summary.start ? formatSchedule(summary) : ''],
+                  [t('change_location'), summary.location ?? ''],
+                  [t('organizer_label'), summary.organizer ? (summary.organizerEmail && summary.organizerEmail !== summary.organizer ? `${summary.organizer} <${summary.organizerEmail}>` : summary.organizer) : ''],
+                ] as Array<[string, string]>).filter(([, value]) => value),
               }}
-              aria-expanded={!isCollapsed}
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors"
-            >
-              {isCollapsed ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
-              {isCollapsed ? t('expand') : t('collapse')}
-            </button>
-          </div>
-        </div>
+            />
+          )}
 
-        {/* Meta rows */}
-        {showDetails && summary && (summary.start || summary.location || summary.attendeeCount > 0) && (
-          <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
-            {summary.start && (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate" data-testid="invitation-when">
-                  {formatSchedule(summary)}
-                </span>
-              </span>
-            )}
-            {seriesRule && (
-              <span className="flex items-center gap-1.5 min-w-0" data-testid="invitation-repeats">
-                <Repeat className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate">{tSeries('repeats', { rule: seriesRule })}</span>
-              </span>
-            )}
-            {summary.location && (
-              <span className="flex items-center gap-1.5 min-w-0">
-                <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate">{summary.location}</span>
-              </span>
-            )}
-            {summary.attendeeCount > 0 && (
-              <span className="text-muted-foreground">{t('attendees', { count: summary.attendeeCount })}</span>
-            )}
-          </div>
-        )}
-
-        {/* Organizer row (clickable, left-aligned) */}
-        {showDetails && summary?.organizer && (
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground min-w-0">
-            <Users className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="flex-shrink-0">{t('organizer_label')}</span>
-            {summary.organizerEmail ? (
-              <RecipientPopover
-                name={summary.organizer}
-                email={summary.organizerEmail}
-                className="text-sm truncate"
-              />
-            ) : (
-              <span className="truncate text-foreground">{summary.organizer}</span>
-            )}
-          </div>
-        )}
-
-        {/* Status pills */}
-        {showDetails && hasStatusPills && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {parsedEvent?.status && parsedEvent.status !== 'confirmed' && (
-              <span className={cn(
-                "rounded-full px-2 py-0.5 text-[0.6875rem] font-medium",
-                parsedEvent.status === 'cancelled'
-                  ? "bg-destructive/15 text-destructive"
-                  : "bg-warning/15 text-warning",
-              )}>
-                {t(`event_status_${parsedEvent.status}`)}
-              </span>
-            )}
-            {existingEvent && (
-              <span className="rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-medium text-success">
-                {t('already_in_calendar')}
-              </span>
-            )}
-            {userIsOrganizer && (
-              <span className="rounded-full bg-info/15 px-2 py-0.5 text-[0.6875rem] font-medium text-info">
-                {t('organizer_role')}
-              </span>
-            )}
-            {participationLabel && myParticipant && (
-              <span className={cn(
-                'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium',
-                getParticipationTone(currentRsvp),
-              )}>
-                {t('your_response', { status: participationLabel })}
-              </span>
-            )}
-            {userIsOptional && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground" data-testid="invitation-optional">
-                {t('optional_role')}
-              </span>
-            )}
-            {actionNotice && (
-              <span className="rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-medium text-success">
-                {actionNotice}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* Info / actor messages */}
-        {showDetails && (bannerInfo || declinedInfo || actorMessage || replier || actorSummary?.participationComment) && (
-          <div className="space-y-0.5 text-xs text-muted-foreground">
-            {bannerInfo && <p className="leading-relaxed">{bannerInfo}</p>}
-            {declinedInfo && <p className="leading-relaxed" data-testid="invitation-declined-occurrences">{declinedInfo}</p>}
-            {cancellationOutdated && <p className="leading-relaxed">{t('cancel_outdated')}</p>}
-            {actorMessage && <p>{actorMessage}</p>}
-            {replier && <p data-testid="invitation-replier-not-invited">{tForward('not_invited', { name: replier.name || replier.email })}</p>}
-            {actorSummary?.participationComment && (
-              <p className="italic">{t('actor_note', { comment: actorSummary.participationComment })}</p>
-            )}
-          </div>
-        )}
-
-        {/* Trust warning */}
-        {showDetails && trustMessage && trustAssessment && (
-          <div className={cn(
-            'flex items-start gap-2 text-sm rounded-md px-3 py-2 border',
-            trustAssessment.level === 'warning'
-              ? 'bg-destructive/10 text-destructive border-destructive/30'
-              : 'bg-warning/10 text-warning border-warning/30',
-          )}>
-            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span className="flex-1">{trustMessage}</span>
-          </div>
-        )}
-
-        {/* A cancellation that may not remove the meeting */}
-        {showDetails && cancelNotice && (
-          <div className="flex items-start gap-2 text-sm rounded-md px-3 py-2 border bg-warning/10 text-warning border-warning/30">
-            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span className="flex-1">{cancelNotice}</span>
-          </div>
-        )}
-
-        {/* Proposed changes */}
-        {showDetails && proposedChanges.length > 0 && (
-          <div className="rounded-md border border-border bg-muted/30 px-3 py-2.5 text-xs">
-            <div className="font-medium text-foreground mb-1.5">{t('proposed_changes')}</div>
-            <div className="space-y-1.5">
-              {proposedChanges.map((change) => (
-                <div key={change.label}>
-                  <span className="font-medium text-foreground">{change.label}: </span>
-                  <span className="text-muted-foreground">{t('change_from_to', { before: change.before, after: change.after })}</span>
-                </div>
-              ))}
+          {/* Info / actor messages */}
+          {showDetails && (bannerInfo || declinedInfo || actorMessage || replier || actorSummary?.participationComment) && (
+            <div className="flex flex-col gap-0.5">
+              {bannerInfo && <SmartCardText>{bannerInfo}</SmartCardText>}
+              {declinedInfo && <SmartCardText data-testid="invitation-declined-occurrences">{declinedInfo}</SmartCardText>}
+              {cancellationOutdated && <SmartCardText>{t('cancel_outdated')}</SmartCardText>}
+              {actorMessage && <SmartCardText>{actorMessage}</SmartCardText>}
+              {replier && <SmartCardText data-testid="invitation-replier-not-invited">{tForward('not_invited', { name: replier.name || replier.email })}</SmartCardText>}
+              {actorSummary?.participationComment && (
+                <SmartCardText note>{t('actor_note', { comment: actorSummary.participationComment })}</SmartCardText>
+              )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Action error */}
-        {showDetails && actionError && (
-          <div className="flex items-start gap-2 text-sm rounded-md px-3 py-2 bg-destructive/10 text-destructive border border-destructive/30">
-            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span className="flex-1">{actionError}</span>
-          </div>
-        )}
+          {/* Trust warning */}
+          {showDetails && trustMessage && trustAssessment && (
+            <Banner variant={trustAssessment.level === 'warning' ? 'danger' : 'warning'} icon={<AlertCircle className="xs-ic" />}>
+              {trustMessage}
+            </Banner>
+          )}
 
-        {/* Actions */}
-        {showActionsRow && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          {/* A cancellation that may not remove the meeting */}
+          {showDetails && cancelNotice && (
+            <Banner variant="warning" icon={<AlertCircle className="xs-ic" />}>{cancelNotice}</Banner>
+          )}
+
+          {/* Proposed changes */}
+          {showDetails && proposedChanges.length > 0 && (
+            <SmartCardNote title={t('proposed_changes')}>
+              <KeyValueList
+                layout="stacked"
+                items={proposedChanges.map((change) => ({
+                  id: change.label,
+                  label: change.label,
+                  value: t('change_from_to', { before: change.before, after: change.after }),
+                }))}
+              />
+            </SmartCardNote>
+          )}
+
+          {/* Action error */}
+          {showDetails && actionError && (
+            <Banner variant="danger" icon={<AlertCircle className="xs-ic" />}>{actionError}</Banner>
+          )}
+        </>
+      }
+      actions={showActionsRow ? (
+        <>
           {canRespond && (
             <>
-              <button
+              <SmartCardChoice
+                tone="ok"
                 onClick={() => handleRsvp('accepted')}
                 disabled={isProcessing}
-                aria-pressed={currentRsvp === 'accepted'}
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md transition-colors min-h-[36px] disabled:opacity-50 border",
-                  currentRsvp === 'accepted'
-                    ? "bg-success/15 text-success border-success/30"
-                    : "text-muted-foreground hover:text-success border-border hover:border-success/30 hover:bg-success/10",
-                )}
+                pressed={currentRsvp === 'accepted'}
+                icon={<Check className="xs-ic" aria-hidden="true" />}
               >
-                <Check className="w-3.5 h-3.5" />
                 {t('accept')}
-              </button>
-              <button
+              </SmartCardChoice>
+              <SmartCardChoice
+                tone="warn"
                 onClick={() => handleRsvp('tentative')}
                 disabled={isProcessing}
-                aria-pressed={currentRsvp === 'tentative'}
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md transition-colors min-h-[36px] disabled:opacity-50 border",
-                  currentRsvp === 'tentative'
-                    ? "bg-warning/15 text-warning border-warning/30"
-                    : "text-muted-foreground hover:text-warning border-border hover:border-warning/30 hover:bg-warning/10",
-                )}
+                pressed={currentRsvp === 'tentative'}
+                icon={<HelpCircle className="xs-ic" aria-hidden="true" />}
               >
-                <HelpCircle className="w-3.5 h-3.5" />
                 {t('maybe')}
-              </button>
-              <button
+              </SmartCardChoice>
+              <SmartCardChoice
+                tone="bad"
                 onClick={() => handleRsvp('declined')}
                 disabled={isProcessing}
-                aria-pressed={currentRsvp === 'declined'}
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md transition-colors min-h-[36px] disabled:opacity-50 border",
-                  currentRsvp === 'declined'
-                    ? "bg-destructive/15 text-destructive border-destructive/30"
-                    : "text-muted-foreground hover:text-destructive border-border hover:border-destructive/30 hover:bg-destructive/10",
-                )}
+                pressed={currentRsvp === 'declined'}
+                icon={<X className="xs-ic" aria-hidden="true" />}
               >
-                <X className="w-3.5 h-3.5" />
                 {t('decline')}
-              </button>
+              </SmartCardChoice>
               {isSeries && (
-                <span className="text-xs text-muted-foreground" data-testid="invitation-answers-series">{tSeries('answers_series')}</span>
+                <Text size="xs" tone="muted" data-testid="invitation-answers-series">{tSeries('answers_series')}</Text>
               )}
-              <div className="w-px h-5 bg-border mx-1" />
+              <SmartCardActionsSep />
             </>
           )}
 
           {supportsCalendar && !existingEvent && allowsImport && !isResponseOnly && !isCancellation && (
             <>
-              <button
+              <Button
                 ref={pickerTriggerRef}
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   if (calendars.length <= 1) {
                     handleImport();
                     return;
                   }
                   if (showCalendarPicker) {
-                    setShowCalendarPicker(false);
+                    closeCalendarPicker();
                     return;
                   }
-                  if (pickerTriggerRef.current) {
-                    const rect = pickerTriggerRef.current.getBoundingClientRect();
-                    setPickerPosition(
-                      isDocumentRTL()
-                        ? { top: rect.bottom + 4, right: window.innerWidth - rect.right }
-                        : { top: rect.bottom + 4, left: rect.left }
-                    );
-                  }
-                  setShowCalendarPicker(true);
+                  if (pickerTriggerRef.current) picker.openContextMenuFrom(pickerTriggerRef.current, null, 'start');
                 }}
                 disabled={isProcessing}
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px] disabled:opacity-50"
+                aria-haspopup={calendars.length > 1 ? 'menu' : undefined}
+                aria-expanded={calendars.length > 1 ? showCalendarPicker : undefined}
+                leadingIcon={<CalendarCheck className="xs-ic" aria-hidden="true" />}
+                trailingIcon={calendars.length > 1 ? <ChevronDown className="xs-ic" aria-hidden="true" /> : undefined}
               >
-                <CalendarCheck className="w-3.5 h-3.5" />
                 {t('add_to_calendar')}
-                {calendars.length > 1 && <ChevronDown className="w-3 h-3" />}
-              </button>
+              </Button>
 
-              {showCalendarPicker && calendars.length > 1 && pickerPosition && typeof document !== 'undefined' && createPortal(
-                <div
-                  className="fixed w-52 bg-background rounded-lg shadow-lg border border-border z-50 py-1"
-                  style={{ top: pickerPosition.top, left: pickerPosition.left, right: pickerPosition.right }}
+              {calendars.length > 1 && (
+                <ContextMenu
+                  ref={picker.menuRef}
+                  isOpen={showCalendarPicker}
+                  position={picker.contextMenu.position}
+                  onClose={closeCalendarPicker}
+                  label={t('select_calendar')}
                 >
-                  <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                    {t('select_calendar')}
-                  </div>
+                  <ContextMenuHeader>{t('select_calendar')}</ContextMenuHeader>
                   {calendars.map((cal) => (
-                    <button
+                    <ContextMenuItem
                       key={cal.id}
+                      icon={calendarDot(sanitizeColor(cal.color))}
+                      label={shownName.calendar(cal)}
                       onClick={() => {
-                        setShowCalendarPicker(false);
+                        closeCalendarPicker();
                         handleImport(cal.id);
                       }}
-                      className="w-full px-3 py-1.5 text-sm text-start hover:bg-muted flex items-center gap-2"
-                    >
-                      <span
-                        className="w-3 h-3 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: sanitizeColor(cal.color) }}
-                      />
-                      <span className="truncate text-foreground">{shownName.calendar(cal)}</span>
-                    </button>
+                    />
                   ))}
-                </div>,
-                document.body,
+                </ContextMenu>
               )}
             </>
           )}
 
           {canRemoveCancelled && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleRemoveCancelled}
               disabled={isProcessing}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive px-3 py-1.5 rounded-md border border-border hover:border-destructive/30 hover:bg-destructive/10 transition-colors min-h-[36px] disabled:opacity-50"
+              leadingIcon={<CalendarX className="xs-ic" aria-hidden="true" />}
             >
-              <CalendarX className="w-3.5 h-3.5" />
               {t('remove_from_calendar')}
-            </button>
+            </Button>
           )}
 
           {canApplyProposal && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleApplyProposal}
               disabled={isProcessing}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px] disabled:opacity-50"
+              leadingIcon={<CalendarCheck className="xs-ic" aria-hidden="true" />}
             >
-              <CalendarCheck className="w-3.5 h-3.5" />
               {t('apply_proposal')}
-            </button>
+            </Button>
           )}
 
           {replier && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleAddReplier}
               disabled={isProcessing}
               data-testid="invitation-add-replier"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px] disabled:opacity-50"
+              leadingIcon={<UserPlus className="xs-ic" aria-hidden="true" />}
             >
-              <UserPlus className="w-3.5 h-3.5" />
               {tForward('add_replier', { name: replier.name || replier.email })}
-            </button>
+            </Button>
           )}
 
           {canForward && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onForward}
               data-testid="invitation-forward"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]"
+              leadingIcon={<Forward className="xs-ic" aria-hidden="true" />}
             >
-              <Forward className="w-3.5 h-3.5" />
               {tForward('menu')}
-            </button>
+            </Button>
           )}
 
           {supportsCalendar && (existingEvent || parsedEvent) && (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleViewInCalendar}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md hover:bg-muted transition-colors min-h-[36px]"
+              leadingIcon={<Calendar className="xs-ic" aria-hidden="true" />}
+              trailingIcon={<ArrowRight className="xs-ic" data-flip-rtl="" aria-hidden="true" />}
             >
-              <Calendar className="w-3.5 h-3.5" />
               {viewActionLabel}
-              <ArrowRight className="w-3 h-3" />
-            </button>
+            </Button>
           )}
 
           {!supportsCalendar && (
-            <span className="text-xs text-muted-foreground italic" data-invitation-other-account={otherLogin ? '' : undefined}>
+            <SmartCardText note data-invitation-other-account={otherLogin ? '' : undefined}>
               {otherLogin ? tRouting('invitation_other_account') : t('no_calendar')}
-            </span>
+            </SmartCardText>
           )}
 
           {isProcessing && (
-            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground ms-auto" />
+            <Spinner size="sm" className="ms-auto" />
+          )}
+        </>
+      ) : undefined}
+    >
+      {/* Meta rows */}
+      {showDetails && summary && (summary.start || summary.location || summary.attendeeCount > 0) && (
+        <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
+          {summary.start && (
+            <SmartCardMeta icon={<Clock className="xs-ic" aria-hidden="true" />}>
+              <span className="truncate" data-testid="invitation-when">
+                {formatSchedule(summary)}
+              </span>
+            </SmartCardMeta>
+          )}
+          {seriesRule && (
+            <SmartCardMeta icon={<Repeat className="xs-ic" aria-hidden="true" />} data-testid="invitation-repeats">
+              <span className="truncate">{tSeries('repeats', { rule: seriesRule })}</span>
+            </SmartCardMeta>
+          )}
+          {summary.location && (
+            <SmartCardMeta icon={<MapPin className="xs-ic" aria-hidden="true" />}>
+              <span className="truncate">{summary.location}</span>
+            </SmartCardMeta>
+          )}
+          {summary.attendeeCount > 0 && (
+            <span>{t('attendees', { count: summary.attendeeCount })}</span>
           )}
         </div>
-        )}
-      </div>
-    </div>
+      )}
+
+      {/* Organizer row (clickable, left-aligned) */}
+      {showDetails && summary?.organizer && (
+        <SmartCardMeta icon={<Users className="xs-ic" aria-hidden="true" />}>
+          <span className="flex items-center gap-1.5 min-w-0">
+            <span className="flex-shrink-0">{t('organizer_label')}</span>
+            {summary.organizerEmail ? (
+              <RecipientPopover
+                name={summary.organizer}
+                email={summary.organizerEmail}
+                className="truncate"
+              />
+            ) : (
+              <SmartCardValue className="truncate">{summary.organizer}</SmartCardValue>
+            )}
+          </span>
+        </SmartCardMeta>
+      )}
+    </SmartCard>
   );
+}
+
+/** A calendar's colour as a menu row's icon, one component per colour. */
+const calendarDots = new Map<string, ComponentType<{ className?: string }>>();
+function calendarDot(color: string): ComponentType<{ className?: string }> {
+  let Dot = calendarDots.get(color);
+  if (!Dot) {
+    Dot = function CalendarDot({ className }: { className?: string }) {
+      return <span className={`${className ?? ''} grid place-items-center`} aria-hidden="true"><Swatch color={color} /></span>;
+    };
+    calendarDots.set(color, Dot);
+  }
+  return Dot;
 }
