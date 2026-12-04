@@ -11,7 +11,7 @@
 use crate::auth::authenticate::{Authenticator, HttpAuthenticated};
 use common::{
     Server,
-    telemetry::xs_ops::{self, EVENT_BUFFER, MAX_SESSION_SECS, NodeSel, OpsState},
+    telemetry::xs_ops::{self, EVENT_BUFFER, MAX_LIVE_SESSIONS, MAX_SESSION_SECS, NodeSel, OpsState},
 };
 use http_body_util::{StreamBody, combinators::BoxBody};
 use http_proto::{HttpRequest, HttpResponse, HttpSessionData, JsonResponse, ToHttpResponse};
@@ -167,11 +167,25 @@ impl XsOpsApi for Server {
                 let filter = Filter::parse(query).map_err(bad_parameter)?;
                 let backfill = params.parse::<usize>("backfill").unwrap_or(0).min(EVENT_BUFFER);
                 // subscribe first, then take the backfill: nothing falls in between
-                let mut live = state.start_live().ok_or_else(|| {
-                    trc::LimitEvent::ConcurrentRequest
-                        .into_err()
-                        .details("Too many live tracing sessions on this node")
-                })?;
+                // 429 + Retry-After when the node's live sessions are taken (a limit error would
+                // go through the JMAP request-error mapping, which answers limits with 400)
+                let Some(mut live) = state.start_live() else {
+                    return Ok(JsonResponse::with_status(
+                        StatusCode::TOO_MANY_REQUESTS,
+                        json!({
+                            "type": "about:blank",
+                            "status": 429,
+                            "title": "Too many live tracing sessions",
+                            "detail": format!(
+                                "At most {MAX_LIVE_SESSIONS} live tracing sessions per node; \
+                                 close one or try again shortly."
+                            ),
+                        }),
+                    )
+                    .no_cache()
+                    .into_http_response()
+                    .with_header("retry-after", "10"));
+                };
                 let initial = state.recent(&filter, backfill);
                 let node = state.node_id;
 
