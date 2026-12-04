@@ -7,7 +7,9 @@
 // + PKCE, the same flow and sessionStorage hand-over as startLiteOAuth in
 // app/(main)/[locale]/login/page.tsx, so /auth/callback finishes it unchanged).
 // The endpoints come from the server's own metadata, so no account name is
-// asked first.
+// asked first. An address handed over (?login_hint=, or the account to sign in
+// again) is looked up first, as the Lite login does (#1860): when its domain
+// signs in at an outside OpenID provider, the browser goes straight there.
 //
 // It does not redirect on its own (the card with one button shows instead):
 // right after a deliberate sign-out (#905), within 30 s of the last automatic
@@ -28,7 +30,8 @@ import { discoverOAuth } from "@/lib/oauth/discovery";
 import { generateCodeChallenge, generateCodeVerifier, generateState } from "@/lib/oauth/pkce";
 import { withProviderDataScopes } from "@/lib/oauth/scopes";
 import { getLiteClientId } from "@/lib/auth/lite-tokens";
-import { getLiteOAuthRedirectUri, saveLiteOAuthFlow } from "@/lib/auth/lite-oauth";
+import { getLiteOAuthRedirectUri, liteDiscoverOAuth, saveLiteOAuthFlow } from "@/lib/auth/lite-oauth";
+import { loginHintFrom } from "@/lib/auth/login-hint";
 import { toRouterPath, withBasePath } from "@/lib/browser-navigation";
 import { endSignInHold } from "@/lib/sign-in-hold";
 import { IS_LITE_STALWART } from "@/lib/lite";
@@ -73,11 +76,31 @@ export function XsSignIn() {
     setPhase("redirecting");
     try {
       const server = (jmapServerUrl || window.location.origin).replace(/\/+$/, "");
-      const metadata = await discoverOAuth(server);
-      if (!metadata) throw new Error("no OAuth metadata");
-      const authorization = rebase(metadata.authorization_endpoint, server);
-      const token = rebase(metadata.token_endpoint, server);
-      const revocation = metadata.revocation_endpoint ? rebase(metadata.revocation_endpoint, server) : undefined;
+      // Who signs the handed-over address in. No answer (no address, an older
+      // server, a failed lookup) or the server itself: its own page, as before.
+      const account = loginHintFrom(hint);
+      const discovery = account ? await liteDiscoverOAuth(server, account) : null;
+      const provider = discovery?.external ? discovery : null;
+      let authorization: string;
+      let token: string;
+      let revocation: string | undefined;
+      let scope: string;
+      if (provider) {
+        authorization = provider.metadata.authorization_endpoint;
+        token = provider.metadata.token_endpoint;
+        revocation = provider.metadata.revocation_endpoint;
+        // The admin console uses this session too: the scopes the server requires for it.
+        scope = signInScope(provider.scope, provider.requiredScopes, readMetaScopes());
+      } else {
+        const metadata = await discoverOAuth(server);
+        if (!metadata) throw new Error("no OAuth metadata");
+        authorization = rebase(metadata.authorization_endpoint, server);
+        token = rebase(metadata.token_endpoint, server);
+        revocation = metadata.revocation_endpoint ? rebase(metadata.revocation_endpoint, server) : undefined;
+        // The admin console uses this session too: add the scopes the server requires for it.
+        const required = (metadata as { xploresuite_required_scopes?: unknown }).xploresuite_required_scopes;
+        scope = signInScope(pickScope(metadata.scopes_supported), required, readMetaScopes());
+      }
 
       const verifier = generateCodeVerifier();
       const challenge = await generateCodeChallenge(verifier);
@@ -103,15 +126,20 @@ export function XsSignIn() {
       url.searchParams.set("response_type", "code");
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
-      // The admin console uses this session too: add the scopes the server requires for it.
-      const required = (metadata as { xploresuite_required_scopes?: unknown }).xploresuite_required_scopes;
-      const scope = signInScope(pickScope(metadata.scopes_supported), required, readMetaScopes());
       if (scope) url.searchParams.set("scope", scope);
       url.searchParams.set("state", state);
       url.searchParams.set("code_challenge", challenge);
       url.searchParams.set("code_challenge_method", "S256");
-      if (hint) url.searchParams.set("login_hint", hint);
-      if (isAddAccountMode || freshLoginRequired()) url.searchParams.set("prompt", "login");
+      if (provider) {
+        // At the provider, as the Lite login asks it: pick an account to add,
+        // or type the password again when a fresh sign-in is required.
+        url.searchParams.set("login_hint", account);
+        if (isAddAccountMode) url.searchParams.set("prompt", "select_account");
+        if (freshLoginRequired()) url.searchParams.set("prompt", "login");
+      } else {
+        if (hint) url.searchParams.set("login_hint", hint);
+        if (isAddAccountMode || freshLoginRequired()) url.searchParams.set("prompt", "login");
+      }
       window.location.href = url.toString();
     } catch (err) {
       console.warn("[xploresuite] sign-in could not start:", err);

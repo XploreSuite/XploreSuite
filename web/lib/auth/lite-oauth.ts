@@ -52,6 +52,12 @@ export interface LiteOAuthDiscovery {
   external: boolean;
   /** Value for the `scope` parameter. */
   scope: string;
+  /**
+   * XploreSuite: the scopes the server needs for the admin console as well
+   * (`xploresuite_required_scopes` in the document), for the one sign-in
+   * (components/xploresuite/xs-sign-in.tsx). Absent when the document names none.
+   */
+  requiredScopes?: string[];
 }
 
 interface DiscoveryDocument {
@@ -61,6 +67,7 @@ interface DiscoveryDocument {
   revocation_endpoint?: unknown;
   end_session_endpoint?: unknown;
   scopes_supported?: unknown;
+  xploresuite_required_scopes?: unknown;
 }
 
 function trimUrl(url: string): string {
@@ -168,12 +175,17 @@ async function fetchDiscovery(base: string, account: string, signal?: AbortSigna
   const revocation = optional(doc.revocation_endpoint);
   const endSession = optional(doc.end_session_endpoint);
   const scope = pickScope(doc.scopes_supported);
+  const required = Array.isArray(doc.xploresuite_required_scopes)
+    ? doc.xploresuite_required_scopes.filter((value): value is string => typeof value === 'string' && value !== '')
+    : [];
+  const requiredScopes = required.length > 0 ? { requiredScopes: required } : {};
 
   try {
     if (await isOwnEndpoint(authorization, base)) {
       return {
         external: false,
         scope,
+        ...requiredScopes,
         metadata: {
           issuer: new URL(base).origin,
           authorization_endpoint: rebase(authorization, base),
@@ -189,6 +201,7 @@ async function fetchDiscovery(base: string, account: string, signal?: AbortSigna
     return {
       external: true,
       scope,
+      ...requiredScopes,
       metadata: {
         issuer: typeof doc.issuer === 'string' ? doc.issuer : '',
         authorization_endpoint: authorization,

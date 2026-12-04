@@ -8,6 +8,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 vi.stubEnv('NEXT_PUBLIC_BULWARK_LITE', '1');
 vi.stubEnv('NEXT_PUBLIC_LITE_TARGET', 'stalwart');
+// XploreSuite: Lite on Stalwart shows the one sign-in (XsSignIn) unless this
+// switch is off; these tests are about the Lite password form, which still
+// ships behind it. XsSignIn's own login_hint tests:
+// components/xploresuite/__tests__/xs-sign-in-hint-sso.test.tsx
+vi.stubEnv('NEXT_PUBLIC_XS_DIRECT_SIGN_IN', '0');
 
 const hint = { value: 'alice@example.com' };
 
