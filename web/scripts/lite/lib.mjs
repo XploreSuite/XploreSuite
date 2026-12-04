@@ -113,6 +113,14 @@ export const LITE_API_STRING_ALLOWLIST = [
   "/api/account",
   "/api/token/delivery",
   "/api/live/delivery",
+  // XploreSuite: the console's Dashboard and Live tracing pages (admin/features/xsDashboard,
+  // admin/features/xsTracing) call the server's own /api/xs/... routes
+  // (server/crates/http/src/api/xs_ops.rs, docs/dashboard.md) on the same origin.
+  "/api/xs",
+  // XploreSuite: the organisation's default theme and lock (lib/xploresuite/org-appearance.ts),
+  // asked of the server on the same origin; a 404 means "no organisation appearance" and
+  // everything stays per user.
+  "/api/xploresuite/appearance",
   // lib/remote-content-proxy.ts - remote pictures through this server: the
   // proxy base is null in Lite (IS_LITE in hooks/use-remote-content-proxy.ts),
   // so nothing loads from it; lib/animated-images.ts only reads the path to
