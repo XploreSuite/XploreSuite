@@ -6,6 +6,10 @@ import { Search, Star, FileText, Settings } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ListRow } from '@/components/ui/list-row';
+import { Text } from '@/components/ui/text';
+import { Tag } from '@/components/ui/status-pill';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useTemplateStore } from '@/stores/template-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTemplateSources } from '@/hooks/use-template-sources';
@@ -95,41 +99,41 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
   });
 
   const renderTemplateItem = (template: EmailTemplate, source: TemplateSource) => (
-    <button
+    <ListRow
       key={`${source.key}:${template.id}`}
-      type="button"
+      layout="free"
       onClick={() => handleSelectTemplate(template, source)}
-      className="w-full text-start p-3 rounded-md hover:bg-muted transition-colors group"
+      className="text-start p-3"
     >
       <div className="flex items-center gap-2 min-w-0">
         {source.kind === 'personal' && template.isFavorite && source !== examplesSource && (
-          <Star className="w-3 h-3 fill-warning text-warning flex-shrink-0" />
+          <Star className="xs-ic flex-shrink-0" data-size="xs" data-tone="warn" data-fill="" aria-hidden />
         )}
-        <span className="text-sm font-medium text-foreground truncate">
+        <Text size="sm" weight="medium" tone="default" truncate>
           {template.name}
-        </span>
+        </Text>
         {template.category && (
-          <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium flex-shrink-0 max-w-[40%] truncate">
+          <Tag className="flex-shrink-0 max-w-[40%] truncate">
             {template.category}
-          </span>
+          </Tag>
         )}
       </div>
       {/* Not the name a second time ("Meeting follow-up / Meeting follow-up"). */}
       {template.subject && template.subject.trim() !== template.name.trim() && (
-        <p className="text-xs text-muted-foreground truncate mt-1">
+        <Text as="p" size="xs" tone="muted" truncate className="mt-1">
           {template.subject}
-        </p>
+        </Text>
       )}
       {/* Who the template addresses, before it is put into the message. */}
       {(template.defaultRecipients?.to?.length || template.defaultRecipients?.cc?.length) ? (
-        <p className="text-xs text-muted-foreground truncate mt-1" data-testid="template-recipients">
+        <Text as="p" size="xs" tone="muted" truncate className="mt-1" data-testid="template-recipients">
           {[
             template.defaultRecipients?.to?.length ? tOrg('preview_to', { list: template.defaultRecipients.to.join(', ') }) : null,
             template.defaultRecipients?.cc?.length ? tOrg('preview_cc', { list: template.defaultRecipients.cc.join(', ') }) : null,
           ].filter(Boolean).join(' · ')}
-        </p>
+        </Text>
       ) : null}
-    </button>
+    </ListRow>
   );
 
   const renderSection = (title: string, items: EmailTemplate[], source: TemplateSource, withHeading = true) => {
@@ -137,9 +141,9 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
     return (
       <div className="mb-4" key={`${source.key}:${title}`}>
         {withHeading && (
-          <h3 className="text-xs font-semibold text-muted-foreground mb-1 px-3">
+          <Text as="h3" size="xs" weight="semibold" tone="muted" className="mb-1 px-3">
             {title}
-          </h3>
+          </Text>
         )}
         <div className="space-y-0.5">{items.map((item) => renderTemplateItem(item, source))}</div>
       </div>
@@ -183,7 +187,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
     if (templates.length === 0) return null;
     return (
       <section key={source.key} data-testid="template-source-personal" aria-label={sourceTitle(source)} className="mb-2">
-        <h2 className="text-sm font-semibold text-foreground px-3 pt-1 pb-2">{sourceTitle(source)}</h2>
+        <Text as="h2" size="sm" weight="semibold" tone="default" className="px-3 pt-1 pb-2">{sourceTitle(source)}</Text>
         {body}
       </section>
     );
@@ -193,7 +197,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
     if (items.length === 0) return null;
     return (
       <section key={source.key} data-testid={`template-source-${source.kind}`} aria-label={sourceTitle(source)} className="mb-2">
-        <h2 className="text-sm font-semibold text-foreground px-3 pt-1 pb-2 truncate">{sourceTitle(source)}</h2>
+        <Text as="h2" size="sm" weight="semibold" tone="default" truncate className="px-3 pt-1 pb-2">{sourceTitle(source)}</Text>
         <div className="space-y-0.5 mb-4">{items.map((item) => renderTemplateItem(item, source))}</div>
       </section>
     );
@@ -204,7 +208,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
     if (items.length === 0) return null;
     return (
       <section key="examples" data-testid="template-source-examples" aria-label={t('section_examples')} className="mb-2">
-        <h3 className="text-xs font-semibold text-muted-foreground mb-1 px-3">{t('section_examples')}</h3>
+        <Text as="h3" size="xs" weight="semibold" tone="muted" className="mb-1 px-3">{t('section_examples')}</Text>
         <div className="space-y-0.5">{items.map((item) => renderTemplateItem(item, examplesSource))}</div>
       </section>
     );
@@ -227,10 +231,10 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
         onClose={onClose}
         title={t('picker_title')}
         className="max-h-[70vh]"
-        bodyClassName="px-0 pb-0 mt-3 border-t border-border"
+        bodyClassName="px-0 pb-0 mt-3 border-t"
         footer={
           <Button variant="outline" size="sm" className="me-auto mt-3 gap-2" onClick={() => setShowManager(true)}>
-            <Settings className="w-4 h-4" />
+            <Settings className="xs-ic" aria-hidden />
             {t('manage')}
           </Button>
         }
@@ -238,9 +242,9 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
         {/* The mail shortcuts behind the dialog must not see its keys. */}
         <div onKeyDown={(e) => e.stopPropagation()}>
 
-          <div className="px-4 py-2 border-b border-border">
+          <div className="px-4 py-2 border-b">
             <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="xs-ic absolute start-3 top-1/2 -translate-y-1/2" data-size="sm" data-tone="muted" aria-hidden />
               <Input
                 aria-label={t('search_placeholder')}
                 value={searchQuery}
@@ -254,10 +258,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
 
           <div className="overflow-y-auto max-h-[calc(70vh-120px)] p-2">
             {total === 0 && (
-              <div className="flex flex-col items-center py-8 text-muted-foreground">
-                <FileText className="w-8 h-8 mb-2 opacity-40" />
-                <p className="text-sm">{t('no_templates')}</p>
-              </div>
+              <EmptyState icon={FileText} title={t('no_templates')} compact />
             )}
 
             {results ? (
@@ -270,9 +271,9 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
                   results.map(({ source, items }) => renderShared(source, items))
                 )
               ) : (
-                <div className="py-6 text-center text-sm text-muted-foreground">
+                <Text as="div" size="sm" tone="muted" className="py-6 text-center">
                   {t('no_results')}
-                </div>
+                </Text>
               )
             ) : (
               sources.map((source) => source.kind === 'personal'
