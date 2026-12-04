@@ -5,6 +5,13 @@
 @import "./accessibility.css";
 @import "./boot-skeleton.css";
 
+/* Class candidates come from the sources, never from a previous build's output: the export
+   (out/) and Next's build folder (.next/) hold the last build's CSS, so scanning them kept every
+   class ever generated alive, renamed or removed ones included (tools/build-web.sh reuses the
+   staged copy). */
+@source not "../out";
+@source not "../.next";
+
 /* The app's font stack replaces Tailwind's default --font-sans, so the
    font-sans utility and body use the same stack, and a theme's
    typography.fontSans (compiled to --font-sans on :root) restyles both. */
