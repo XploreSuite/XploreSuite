@@ -873,7 +873,9 @@ def t_sockets_local_only(ctx):
     if not pid:
         raise Skip("server not running")
     try:
-        out = subprocess.run(["/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-i"],
+        # /usr/sbin/lsof on macOS, /usr/bin/lsof on Debian/Ubuntu (the build server)
+        lsof = next((p for p in ("/usr/sbin/lsof", "/usr/bin/lsof") if os.path.exists(p)), "/usr/sbin/lsof")
+        out = subprocess.run([lsof, "-nP", "-a", "-p", str(pid), "-i"],
                              capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Skip("lsof unavailable: %s" % e)
