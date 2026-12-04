@@ -383,15 +383,17 @@ async function findByCreateKey(client: IJMAPClient, accountId: string, root: Cre
 
 /**
  * One request: Blob/upload with the bytes inline (RFC 9404), FileNode/set create of the node with
- * that blob ("#b"), FileNode/get of the new node ("#n"). One round trip instead of three.
+ * that blob ("#b"), FileNode/get of the new node (by its creation id). One round trip instead of
+ * three. With `source.blobId` (bytes uploaded before: too large to send inline, or a server
+ * without Blob/upload) the same create and read back, without the upload.
  */
-async function createInOneRequest(
+async function createNode(
   client: IJMAPClient,
   accountId: string,
   parentId: string | null,
   name: string,
   type: string,
-  bytes: ArrayBuffer,
+  source: { bytes: ArrayBuffer } | { blobId: string },
   key?: { root: CreateKeyRoot; value: string },
 ): Promise<OfficeNodeInfo> {
   const limits = fileNodeLimits(client, accountId);
@@ -403,29 +405,32 @@ async function createInOneRequest(
   const legacy = !!limits && !("forbiddenNameChars" in limits);
   const essence = type.split(";")[0].trim().toLowerCase() || "application/octet-stream";
   const nodeType = legacy && essence.length > 30 ? "application/octet-stream" : essence;
-  const data = toBase64(bytes);
+  const data = "bytes" in source ? toBase64(source.bytes) : null;
   for (let attempt = 1; attempt <= NAME_ATTEMPTS; attempt++) {
     const fileName = attempt === 1 ? baseName : numbered(baseName, attempt);
     const props: Record<string, unknown> = draft18
-      ? { "@type": "File", name: fileName, blobId: "#b", mediaType: nodeType }
-      : { name: fileName, blobId: "#b", type: nodeType };
+      ? { "@type": "File", name: fileName, blobId: data === null ? (source as { blobId: string }).blobId : "#b", mediaType: nodeType }
+      : { name: fileName, blobId: data === null ? (source as { blobId: string }).blobId : "#b", type: nodeType };
     if (parentId !== null) props.parentId = parentId;
     if (key) props[key.root] = { [CREATE_KEY_NAMESPACE]: { key: key.value } };
     const cid = creationIdOf(key?.value);
+    const using = [...USING, ...(data !== null ? [BLOB_CAPABILITY] : []), ...(key ? [METADATA_CAPABILITY] : [])];
     const res = await requester(client).request([
-      ["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"],
+      ...(data !== null ? [["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"] as [string, Record<string, unknown>, string]] : []),
       ["FileNode/set", { accountId, onExists: "rename", create: { [cid]: props } }, "c"],
       ["FileNode/get", { accountId, ids: [`#${cid}`], properties: NODE_PROPERTIES }, "g"],
-    ], key ? [...USING, BLOB_CAPABILITY, METADATA_CAPABILITY] : [...USING, BLOB_CAPABILITY], { networkOnly: true });
+    ], using, { networkOnly: true });
     const byId = new Map((res.methodResponses ?? []).map((r) => [r[2], r] as const));
-    const up = byId.get("u");
-    if (!up) throw new OfficeFileError("other", "The server gave no answer to the new file.");
-    if (up[0] === "error") {
-      if (up[1]?.type === "unknownMethod" || up[1]?.type === "unknownCapability") throw new InlineUnsupported();
-      throw classify(new Error(String(up[1]?.description ?? up[1]?.type ?? "Blob/upload failed")));
+    if (data !== null) {
+      const up = byId.get("u");
+      if (!up) throw new OfficeFileError("other", "The server gave no answer to the new file.");
+      if (up[0] === "error") {
+        if (up[1]?.type === "unknownMethod" || up[1]?.type === "unknownCapability") throw new InlineUnsupported();
+        throw classify(new Error(String(up[1]?.description ?? up[1]?.type ?? "Blob/upload failed")));
+      }
+      const upRefused = (up[1].notCreated as Record<string, { type?: string; description?: string }> | undefined)?.b;
+      if (upRefused) throw refusal(upRefused, "the upload");
     }
-    const upRefused = (up[1].notCreated as Record<string, { type?: string; description?: string }> | undefined)?.b;
-    if (upRefused) throw refusal(upRefused, "the upload");
     const made = byId.get("c");
     if (!made) throw new OfficeFileError("other", "The server gave no answer to the new file.");
     if (made[0] === "error") throw classify(new Error(String(made[1]?.description ?? made[1]?.type ?? "FileNode/set failed")));
@@ -493,22 +498,25 @@ export async function createOfficeFile(
       if (found) return found;
     }
     if (key) sentKeys.add(key.value);
+    const make = async (source: { bytes: ArrayBuffer } | { blobId: string }) => {
+      try {
+        return await createNode(client, parent.accountId, parent.id, name, type, source, key);
+      } catch (e) {
+        if (!(e instanceof KeyRefused)) throw e;
+        return await createNode(client, parent.accountId, parent.id, name, type, source);
+      }
+    };
     if (supportsInlineUpload(client) && bytes.byteLength <= INLINE_UPLOAD_MAX) {
       try {
-        try {
-          return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes, key);
-        } catch (e) {
-          if (!(e instanceof KeyRefused)) throw e;
-          return await createInOneRequest(client, parent.accountId, parent.id, name, type, bytes);
-        }
+        return await make({ bytes });
       } catch (e) {
         if (!(e instanceof InlineUnsupported)) throw e;
       }
     }
+    // Too large to send inline, or no Blob/upload: the bytes go up on their own, then the same
+    // create (with the key) and read back in one request.
     const blobId = await uploadBytes(client, parent.accountId, name, type, bytes);
-    const node = await client.createFileNode(name, blobId, type, bytes.byteLength, parentStoreId);
-    // createFileNode answers in the store's id form already.
-    return await getOfficeNode(client, node.id);
+    return await make({ blobId });
   } catch (e) {
     throw classify(e);
   }

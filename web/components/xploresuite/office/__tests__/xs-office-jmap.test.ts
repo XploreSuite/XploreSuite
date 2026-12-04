@@ -97,15 +97,19 @@ describe('createOfficeFile: one JMAP request', () => {
     expect(info.name).toBe('Untitled document (2).docx');
   });
 
-  it('falls back to upload + create + read when the server has no Blob/upload', async () => {
-    const { client, raw, requests } = fakeClient({
-      blob: false,
-      replies: () => [['FileNode/get', { state: 's', list: [{ id: 'N9', name: 'x.docx', blobId: 'B9', size: 4, parentId: null }] }, 'g0']],
-    });
+  const madeN9: Reply[] = [
+    ['FileNode/set', { created: { n: { id: 'N9' } } }, 'c'],
+    ['FileNode/get', { state: 's', list: [{ id: 'N9', name: 'x.docx', blobId: 'B9', size: 4, parentId: null }] }, 'g'],
+  ];
+
+  it('falls back to an upload, then create + read in one request, when the server has no Blob/upload', async () => {
+    const { client, raw, requests } = fakeClient({ blob: false, replies: () => madeN9 });
     const info = await createOfficeFile(client, null, 'x.docx', DOCX, new ArrayBuffer(4));
     expect(raw.uploadBlob).toHaveBeenCalledTimes(1);
-    expect(raw.createFileNode).toHaveBeenCalledTimes(1);
-    expect(requests.every((r) => r.calls[0][0] !== 'Blob/upload')).toBe(true);
+    expect(raw.createFileNode).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].calls.map((c) => c[0])).toEqual(['FileNode/set', 'FileNode/get']);
+    expect((requests[0].calls[0][1].create as Record<string, Record<string, unknown>>).n.blobId).toBe('Bup');
     expect(info.storeId).toBe('N9');
   });
 
@@ -113,7 +117,7 @@ describe('createOfficeFile: one JMAP request', () => {
     const { client, raw } = fakeClient({
       replies: (calls) => calls[0][0] === 'Blob/upload'
         ? [['error', { type: 'unknownMethod' }, 'u'], ['error', { type: 'invalidResultReference' }, 'c'], ['error', { type: 'invalidResultReference' }, 'g']]
-        : [['FileNode/get', { state: 's', list: [{ id: 'N9', name: 'x.docx', blobId: 'B9', size: 4, parentId: null }] }, 'g0']],
+        : madeN9,
     });
     const info = await createOfficeFile(client, null, 'x.docx', DOCX, new ArrayBuffer(4));
     expect(raw.uploadBlob).toHaveBeenCalledTimes(1);
@@ -305,6 +309,24 @@ describe('createOfficeFile: a creation key per click (idempotent retry)', () => 
     expect(a.id).not.toBe(b.id);
     expect(server.nodes.map((x) => x.name)).toEqual(['Untitled document.docx', 'Untitled document (2).docx']);
     expect(requests.map((r) => r.calls[0][0])).toEqual(['Blob/upload', 'Blob/upload']);
+  });
+
+  it.each([
+    ['a file too large to send inline (> 4 MB)', { blob: true, size: 5 * 1024 * 1024 }],
+    ['a server without Blob/upload', { blob: false, size: 4 }],
+  ])('separate upload path, %s: the key is on the create; a lost answer, then the retry finds the file, exactly one file', async (_what, o) => {
+    const server = keepingServer({ drop: [1] });
+    const { client, raw, requests } = fakeClient({ metadata: { private: true }, blob: o.blob, replies: server.replies });
+    const bytes = new ArrayBuffer(o.size);
+    await expect(createOfficeFile(client, 'P1', 'Big.docx', DOCX, bytes, { key: KEY })).rejects.toMatchObject({ reason: 'network' });
+    expect(server.nodes).toHaveLength(1);
+    expect(requests[0].calls.map((c) => c[0])).toEqual(['FileNode/set', 'FileNode/get']);
+    expect((requests[0].calls[0][1].create as Record<string, Record<string, unknown>>)[creationIdOf(KEY)]).toMatchObject({ blobId: 'Bup', privateMetadata: { [CREATE_KEY_NAMESPACE]: { key: KEY } } });
+    const info = await createOfficeFile(client, 'P1', 'Big.docx', DOCX, bytes, { key: KEY });
+    expect(info.id).toBe(server.nodes[0].id);
+    expect(server.nodes).toHaveLength(1);
+    expect(raw.uploadBlob).toHaveBeenCalledTimes(1);
+    expect(requests[1].calls.map((c) => c[0])).toEqual(['FileNode/query', 'FileNode/get']);
   });
 
   it('shared metadata when the server keeps no private metadata', async () => {
