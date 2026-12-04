@@ -49,9 +49,13 @@ describe('plugin UI kit components', () => {
       <kit.Button variant="ghost">Ghost</kit.Button>
       <kit.Button variant="destructive">Delete</kit.Button>
     </>);
-    expect(screen.getByText('Primary').className).toContain('bg-primary');
-    expect(screen.getByText('Ghost').className).toContain('hover:bg-accent');
-    expect(screen.getByText('Delete').className).toContain('bg-destructive');
+    // The app's Button names its variant on the element and draws it with theme tokens.
+    expect(screen.getByText('Primary')).toHaveAttribute('data-variant', 'default');
+    expect(screen.getByText('Primary').className).toContain('bg-(--xs-c-primary)');
+    expect(screen.getByText('Ghost')).toHaveAttribute('data-variant', 'ghost');
+    expect(screen.getByText('Ghost').className).toContain('hover:bg-(--xs-c-hover)');
+    expect(screen.getByText('Delete')).toHaveAttribute('data-variant', 'destructive');
+    expect(screen.getByText('Delete').className).toContain('bg-(--xs-c-bad-fg)');
   });
 
   it('copies its classes from the app components it stands for', () => {
@@ -267,7 +271,8 @@ describe('plugin dialog footer', () => {
     const footer = document.querySelector('[data-plugin-dialog-buttons]')!;
     const buttons = Array.from(footer.querySelectorAll('button'));
     expect(buttons.map((b) => b.textContent)).toEqual(['Cancel', 'Send']);
-    expect(buttons[0].className).toContain('border-input');
+    expect(buttons[0]).toHaveAttribute('data-variant', 'outline');
+    expect(buttons[0].className).toContain('border-(--xs-c-ctrl)');
     expect(buttons[1]).toBeDisabled();
     expect(buttons[1].querySelector('svg')).not.toBeNull();
     expect(buttons[0].querySelector('svg')).toBeNull();

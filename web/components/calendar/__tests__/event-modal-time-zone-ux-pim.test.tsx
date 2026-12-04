@@ -183,7 +183,8 @@ describe('the time zone picker is the one Settings has (pim-p2-5)', () => {
   it('gives the "Time zone" link the link colour, not the near-white primary of the dark theme (pim-p2-19)', () => {
     editor(null, { defaultDate: new Date(2026, 10, 12, 10, 0), defaultEndDate: new Date(2026, 10, 12, 11, 0) });
     const link = screen.getByRole('button', { name: 'time_zone' });
-    expect(link.className).toContain('dark:text-blue-400');
+    // The theme's link colour token (--xs-c-link), set per light and dark mode.
+    expect(link.className).toMatch(/(^|\s)text-info(\s|$)/);
     expect(link.className).not.toContain('text-primary');
   });
 });

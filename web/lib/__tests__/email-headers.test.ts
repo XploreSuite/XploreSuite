@@ -218,23 +218,26 @@ describe('formatBytes', () => {
 });
 
 describe('getSecurityStatus', () => {
-  it('returns green for pass', () => {
+  // The status colours are the theme's semantic tokens (success, destructive,
+  // warning), not literal palette shades, so every theme can restyle them.
+  it('returns the success colour for pass', () => {
     const status = getSecurityStatus('pass');
     expect(status.icon).toBe('check');
-    expect(status.color).toContain('green');
-    expect(status.borderColor).toContain('green');
+    expect(status.color).toContain('text-success');
+    expect(status.borderColor).toContain('border-success');
   });
 
-  it('returns red for fail', () => {
+  it('returns the destructive colour for fail', () => {
     const status = getSecurityStatus('fail');
     expect(status.icon).toBe('x');
-    expect(status.color).toContain('red');
+    expect(status.color).toContain('text-destructive');
+    expect(status.borderColor).toContain('border-destructive');
   });
 
-  it('returns red for permerror', () => {
+  it('returns the destructive colour for permerror', () => {
     const status = getSecurityStatus('permerror');
     expect(status.icon).toBe('x');
-    expect(status.color).toContain('red');
+    expect(status.color).toContain('text-destructive');
   });
 
   it('returns a warning color for softfail', () => {
@@ -248,10 +251,11 @@ describe('getSecurityStatus', () => {
     expect(getSecurityStatus('temperror').icon).toBe('alert');
   });
 
-  it('returns gray for undefined', () => {
+  it('returns a neutral colour for undefined', () => {
     const status = getSecurityStatus(undefined);
     expect(status.icon).toBe('minus');
-    expect(status.color).toContain('gray');
+    expect(status.color).toContain('text-foreground');
+    expect(`${status.color} ${status.borderColor}`).not.toMatch(/success|destructive|warning/);
   });
 });
 

@@ -92,7 +92,7 @@ describe('TemplateManagerModal', () => {
     await flush();
     const confirm = screen.getByRole('alertdialog', { name: 'delete_title' });
     expect(useTemplateStore.getState().templates).toHaveLength(1);
-    fireEvent.click(confirm.querySelector('button.bg-destructive') as HTMLElement);
+    fireEvent.click(confirm.querySelector('button[data-variant="destructive"]') as HTMLElement);
     await flush();
     expect(useTemplateStore.getState().templates).toHaveLength(0);
   });
@@ -211,7 +211,7 @@ describe('PlaceholderFillModal', () => {
 
   it('has an outline secondary button and the close X', () => {
     renderFill();
-    expect(screen.getByRole('button', { name: 'insert_raw' }).className).toContain('border-input');
+    expect(screen.getByRole('button', { name: 'insert_raw' })).toHaveAttribute('data-variant', 'outline');
     expect(screen.getByRole('button', { name: 'close' })).toBeTruthy();
   });
 });
