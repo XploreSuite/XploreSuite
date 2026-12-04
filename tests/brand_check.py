@@ -212,7 +212,15 @@ def check_bundles(bundle_dir):
         with zipfile.ZipFile(z) as zf:
             names = set(zf.namelist())
             for info in zf.infolist():
-                if info.is_dir() or LICENCE_FILE.search(info.filename):
+                if LICENCE_FILE.search(info.filename):
+                    continue
+                # the member's own path: an upstream file shipped under its upstream name
+                # (branding/Bulwark_Logo_Color.svg, its .br copy, a folder) is a finding even
+                # when its content is ours
+                n, a = scan_text("bundles", f"{name}:{info.filename} (member name)", info.filename)
+                bad += n
+                allowed += a
+                if info.is_dir():
                     continue
                 # an asset's provenance README next to its LICENSE (e.g. office transition sounds):
                 # licence documentation, where the author's credit belongs

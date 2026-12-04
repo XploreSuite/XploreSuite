@@ -28,7 +28,9 @@
 #                  (no colour/font/duration/radius literals; strict)
 #   brand          tests/brand-check.sh: no Stalwart/Bulwark/ibisOffice/... a user can see in the locale
 #                  catalogs (all languages), the built bundles and a live 127.0.0.1 session with dev
-#                  instance A (live checks SKIPPED, not passed, when it isn't running)
+#                  instance A (live checks SKIPPED, not passed, when it isn't running), bundle member
+#                  names included; plus `apply-brand --check` (generated brand files up to date) and
+#                  tests/test_brand_check.py
 #   rust           `cargo test` of every crate of the one Cargo workspace (server/ and office/),
 #                  one crate at a time (CARGO_PROFILE_TEST_DEBUG=0, CARGO_INCREMENTAL=0, -j
 #                  XS_CARGO_JOBS), stopping before a crate when free disk is below XS_MIN_FREE_GB;
@@ -213,7 +215,14 @@ run_brand() {
     line="$(grep -E '^brand-check: passed=' "$log" | tail -1)"
     p="$(echo "$line" | sed -n 's/.*passed=\([0-9]*\).*/\1/p')"; f="$(echo "$line" | sed -n 's/.*failed=\([0-9]*\).*/\1/p')"
     s="$(echo "$line" | sed -n 's/.*skipped=\([0-9]*\).*/\1/p')"
-    [ $rc -eq 0 ] && record brand PASS "${p:-0}" 0 "${s:-0}" "" || record brand FAIL "${p:-0}" "${f:-1}" "${s:-0}" "see $log"
+    p=${p:-0}; f=${f:-0}; [ $rc -ne 0 ] && [ "$f" -eq 0 ] && f=1
+    # the generated brand files are up to date with brand/brand.json (nothing written: --check)
+    echo "---- apply-brand --check" >>"$log"
+    if ( cd "$ROOT" && python3 -I tools/apply-brand.py --check ) >>"$log" 2>&1; then p=$((p + 1)); else f=$((f + 1)); fi
+    # the checker's own unit tests (bundle member names, ...)
+    echo "---- unit tests: tests/test_brand_check.py" >>"$log"
+    if ( cd "$ROOT" && python3 -I -m unittest discover -s tests -p 'test_brand_check.py' ) >>"$log" 2>&1; then p=$((p + 1)); else f=$((f + 1)); fi
+    [ "$f" -eq 0 ] && record brand PASS "$p" 0 "${s:-0}" "" || record brand FAIL "$p" "$f" "${s:-0}" "see $log"
 }
 
 # ------------------------------------------------------------------------------------- rust

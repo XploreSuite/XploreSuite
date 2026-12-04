@@ -14,8 +14,8 @@ Writes these files into web (new files, except the locale catalogs, rewritten in
   xploresuite/lite-policy.json        merged over policy.json (LITE_POLICY_EXTRA): built-in themes off
   xploresuite/lite-readme.md          the bundle's LITE-README.md (scripts/lite/postbuild.mjs)
   xploresuite/overlay/                files copied OVER upstream assets in the disposable build copy
-                                      only (tools/build-web.sh): logos, favicon, PWA icons
-  xploresuite/overlay-src/            the SVGs the overlay's PNG logos are rendered from
+                                      only (tools/build-web.sh): the PWA icons
+  xploresuite/overlay-src/            the SVGs the PNG lockups (public/branding/xploresuite/) are rendered from
   locales/*/*.json                    upstream product names in catalog values -> brand names (in place)
 
 `python3 -I tools/brand_targets/bulwark.py rename <build-copy>` runs the same catalog rewrite on the
@@ -230,6 +230,9 @@ export const XS_THEME_BOOT_SCRIPT = {json.dumps(th.boot_js())};
 """
 
 
+LOCKUP_PNGS = ("lockup-light.png", "lockup-dark.png")
+
+
 def _lockup(ctx, mode):
     """The generated mark + wordmark lockup (brand/dist, built from tokens.logo) for a light or dark ground."""
     return os.path.join(ctx.dist, f"lockup-{mode}.svg")
@@ -248,7 +251,8 @@ def apply(ctx):
     dist = ctx.dist
 
     # 1. The shell bundle, under /branding/ so the Stalwart target follows the mount.
-    ctx.copy_bundle(os.path.join(root, "public", "branding", "xploresuite"))
+    # keep: the PNG lockups rendered in step 6 live next to the bundle's files
+    ctx.copy_bundle(os.path.join(root, "public", "branding", "xploresuite"), keep=LOCKUP_PNGS)
 
     # 2. Theme: bundled variables + the same theme through Bulwark's own Lite theme list.
     ctx.write(os.path.join(root, "app", "xploresuite.css"), app_css(ctx))
@@ -315,13 +319,10 @@ def apply(ctx):
     # 5. Upstream product names in the source catalogs (web/locales, every language).
     rebrand_catalogs(os.path.join(root, "locales"), t["name"], product, ctx.write)
 
-    # 6. Overlay for upstream asset files (applied to the build copy only).
+    # 6. Overlay for upstream asset files (applied to the build copy only): the PWA icons upstream's
+    #    manifest names. Upstream's own logo files (public/branding/Bulwark_*) are gone from web/; every
+    #    default points at public/branding/xploresuite/ (app/api/config, app/api/og-image, lib/lite-config).
     ov = os.path.join(root, "xploresuite", "overlay", "public")
-    ctx.copy(os.path.join(dist, "favicon.svg"), os.path.join(ov, "branding", "Bulwark_Favicon.svg"))
-    for name in ("Bulwark_Logo_Color.svg", "Bulwark_Logo_with_Lettering_Dark_Color.svg"):
-        ctx.copy(_lockup(ctx, "light"), os.path.join(ov, "branding", name))
-    for name in ("Bulwark_Logo_White.svg", "Bulwark_Logo_with_Lettering_White_and_Color.svg"):
-        ctx.copy(_lockup(ctx, "dark"), os.path.join(ov, "branding", name))
     for name, src in (("icon-192x192.png", "icon-192.png"), ("icon-512x512.png", "icon-512.png"),
                       ("icon-maskable-light-192x192.png", "icon-maskable-192.png"),
                       ("icon-maskable-light-512x512.png", "icon-maskable-512.png"),
@@ -329,13 +330,13 @@ def apply(ctx):
                       ("icon-maskable-dark-512x512.png", "icon-maskable-512.png"),
                       ("apple-touch-icon.png", "apple-touch-icon.png")):
         ctx.copy(os.path.join(dist, src), os.path.join(ov, name))
-    # PNG logos, rendered from the lockups (only when the lockup changed).
-    for name, mode in (("Bulwark_Logo_Color.png", "light"),
-                       ("Bulwark_Logo_with_Lettering_Dark_and_Color.png", "light"),
-                       ("Bulwark_Logo_with_Lettering_White_and_Color.png", "dark")):
-        svg = os.path.join(root, "xploresuite", "overlay-src", name[:-4] + ".svg")
+    # PNG lockups for the link-preview image (app/api/og-image), rendered from the lockups (only when
+    # the lockup changed; xploresuite/overlay-src/ keeps the SVG each PNG was rendered from).
+    for png_name in LOCKUP_PNGS:
+        mode = png_name[len("lockup-"):-len(".png")]
+        svg = os.path.join(root, "xploresuite", "overlay-src", f"lockup-{mode}.svg")
         changed = ctx.copy(_lockup(ctx, mode), svg)
-        png = os.path.join(ov, "branding", name)
+        png = os.path.join(root, "public", "branding", "xploresuite", png_name)
         if (changed or not os.path.exists(png)) and not ctx.check:
             _render(svg, png, 524, 128)
 
