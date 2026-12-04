@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "@/components/icons";
+import { GroupToggle } from "@/components/ui/group-toggle";
+import { IconButton } from "@/components/ui/icon-button";
+import { ListBar } from "@/components/ui/list-bar";
+import { Text } from "@/components/ui/text";
 
 interface MvListSectionHeaderProps {
   title: string;
@@ -22,9 +26,6 @@ interface MvListSectionHeaderProps {
   onOlder?: () => Promise<void> | void;
 }
 
-const ARROW_CLASS =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent";
-
 /** A section of Mountain View's "Unread first" inbox: "Unread" or "Everything else", folding as in Gmail. */
 export function MvListSectionHeader({ title, collapsed, onToggle, shown, total, position = 0, paged = false, onNewer, onOlder }: MvListSectionHeaderProps) {
   const t = useTranslations("email_list");
@@ -40,46 +41,38 @@ export function MvListSectionHeader({ title, collapsed, onToggle, shown, total, 
     }
   };
   return (
-    <div className="flex h-12 items-center border-b border-border px-2" data-mv-list-section="">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        className="flex min-w-0 items-center gap-3 rounded-full py-1.5 ps-2 pe-3 text-base font-medium text-foreground hover:bg-muted"
-      >
-        <Chevron className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className="truncate">{title}</span>
-      </button>
+    <ListBar className="flex h-12 items-center px-2" data-mv-list-section="">
+      <GroupToggle expanded={!collapsed} onClick={onToggle} icon={<Chevron className="xs-ic" aria-hidden="true" />}>
+        {title}
+      </GroupToggle>
       <div className="flex-1" />
       {shown > 0 && (
-        <span className={paged ? "shrink-0 pe-1 text-xs tabular-nums text-muted-foreground" : "shrink-0 pe-3 text-xs tabular-nums text-muted-foreground"}>
+        <Text size="xs" tone="muted" numeric className={paged ? "shrink-0 pe-1" : "shrink-0 pe-3"}>
           {t("conversations_range", { from: position + 1, to: position + shown, total: Math.max(total, position + shown) })}
-        </span>
+        </Text>
       )}
       {paged && (
         <>
-          <button
-            type="button"
+          <IconButton
+            tone="muted"
+            size="icon"
             onClick={() => void page(onNewer)}
             disabled={!onNewer || paging}
-            className={ARROW_CLASS}
-            title={t("sections.unread_newer")}
-            aria-label={t("sections.unread_newer")}
+            label={t("sections.unread_newer")}
           >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
+            <ChevronLeft className="xs-ic" aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            tone="muted"
+            size="icon"
             onClick={() => void page(onOlder)}
             disabled={!onOlder || paging}
-            className={ARROW_CLASS}
-            title={t("sections.unread_older")}
-            aria-label={t("sections.unread_older")}
+            label={t("sections.unread_older")}
           >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+            <ChevronRight className="xs-ic" aria-hidden="true" />
+          </IconButton>
         </>
       )}
-    </div>
+    </ListBar>
   );
 }
