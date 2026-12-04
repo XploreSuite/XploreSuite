@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "@/components/icons";
 import { ResizeHandle } from "@/components/layout/resize-handle";
+import { AppSurface, BarButton } from "@/components/ui/app-surface";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 /**
@@ -159,11 +161,12 @@ export function ReplyDock({ children }: { children: ReactNode }) {
 
   return (
     <ReplyDockContext.Provider value={api}>
-      <div
+      <AppSurface
         ref={ref}
+        edge="top"
         data-reply-dock=""
         data-dock-mode={layout.mode}
-        className="relative flex min-h-0 shrink-0 flex-col border-t border-border bg-background"
+        className="relative flex min-h-0 shrink-0 flex-col"
         style={takeover
           ? (folded ? undefined : { height: Math.max(paneHeight - top, 0) })
           : (layout.height ? { height: layout.height } : { height: `${DOCK_DEFAULT_SHARE * 100}%` })}
@@ -189,26 +192,27 @@ export function ReplyDock({ children }: { children: ReactNode }) {
           />
         )}
         {takeover && (
-          <button
-            type="button"
-            onClick={() => setShowMessage((v) => !v)}
-            aria-expanded={showMessage}
-            data-dock-show-message=""
-            className="flex shrink-0 items-center gap-1.5 border-b border-border px-4 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          >
-            {showMessage ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronUp className="h-4 w-4 shrink-0" />}
-            <span className="shrink-0">{showMessage ? t("back_to_reply") : t("show_message")}</span>
-            {/* The subject the reply covers, so it stays in sight. */}
-            {!showMessage && subject && (
-              <span dir="auto" className="min-w-0 truncate text-foreground" data-dock-subject="">{subject}</span>
-            )}
-          </button>
+          <AppSurface surface="none" edge="bottom" className="flex shrink-0">
+            <BarButton
+              tone="muted"
+              onClick={() => setShowMessage((v) => !v)}
+              aria-expanded={showMessage}
+              data-dock-show-message=""
+            >
+              {showMessage ? <ChevronDown className="xs-ic" data-size="sm" /> : <ChevronUp className="xs-ic" data-size="sm" />}
+              <span className="shrink-0">{showMessage ? t("back_to_reply") : t("show_message")}</span>
+              {/* The subject the reply covers, so it stays in sight. */}
+              {!showMessage && subject && (
+                <Text dir="auto" tone="default" truncate data-dock-subject="">{subject}</Text>
+              )}
+            </BarButton>
+          </AppSurface>
         )}
         {/* Folded, the composer stays mounted, with its text and its undo history. */}
         <div className={cn("flex min-h-0 flex-1 flex-col", folded && "hidden")}>
           {children}
         </div>
-      </div>
+      </AppSurface>
     </ReplyDockContext.Provider>
   );
 }
