@@ -9,6 +9,7 @@
 // URL parameters (also used by the Playwright snapshots and the static export):
 //   ?theme=<id>&mode=light|dark   the single view's scope      ?view=matrix   the matrix
 //   ?only=<section id>[,<id>...]  just those sections
+import { Text } from "../text";
 import * as React from "react";
 import { XS_THEMES, type XsMode, type XsThemeId } from "@/components/ui/theme/themes.generated";
 import { GALLERY_SECTIONS } from "./sections";
@@ -77,9 +78,9 @@ export function Gallery() {
     <div className="xs-gal xs-scope" {...themeAttrs(state.theme, state.mode)} data-view={state.view} data-gallery-ready={ready ? "" : undefined}>
       <header className="xs-gal-head">
         <h1>XploreSuite components</h1>
-        <span className="xs-text-muted" style={{ fontSize: 12 }}>
+        <Text size="xs" tone="muted">
           {sections.length} components · {variants} variants
-        </span>
+        </Text>
         <label className="xs-field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <span className="xs-label">Theme</span>
           <span className="xs-select-native">

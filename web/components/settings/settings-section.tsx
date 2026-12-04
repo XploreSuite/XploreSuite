@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { TermInfo, type GlossaryId } from '@/components/ui/term';
+import { Text } from '@/components/ui/text';
 import { useSettingsStore } from '@/stores/settings-store';
 import { scrollBehavior } from '@/lib/reduced-motion';
 
@@ -146,7 +147,7 @@ function HiddenAdvancedNotice({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <Card ground="sunken" data-testid="settings-hidden-advanced" className="xs-set-hidden-note">
-      <span className="xs-text-muted">{t('hidden_count', { count })}</span>
+      <Text tone="muted">{t('hidden_count', { count })}</Text>
       <Button type="button" variant="link" size="sm" onClick={() => updateSetting('showAdvancedSettings', true)}>
         {t('show')}
       </Button>

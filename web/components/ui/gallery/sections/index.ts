@@ -13,5 +13,9 @@ import { sections as listParts } from "./list-parts";
 import { sections as listToolbars } from "./list-toolbars";
 import { sections as listPickers } from "./list-pickers";
 import { sections as panes } from "./panes";
+import { sections as reader } from "./reader";
+import { sections as textRoles } from "./text-roles";
+import { sections as compose } from "./compose";
+import { sections as mailDialogs } from "./mail-dialogs";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs];

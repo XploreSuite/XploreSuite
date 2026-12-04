@@ -62,6 +62,12 @@
 .xs-badge[data-tone="neutral"] { background: var(--xs-c-surface2); color: var(--xs-c-muted); box-shadow: inset 0 0 0 1px var(--xs-c-border); }
 .xs-badge[data-tone="count"] { padding: 1px 8px; background: var(--xs-c-sel); color: var(--xs-c-text); font-variant-numeric: tabular-nums; }
 .xs-badge[data-tone="outline"] { padding: 1px 8px; font-size: 11.5px; background: transparent; color: var(--xs-c-text); box-shadow: inset 0 0 0 1px var(--xs-c-ctrl); }
+/* BadgeButton (badge.tsx): the pill as a button whose tap opens a detail ("External", "Verified"). */
+.xs-badge[data-interactive] { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: filter var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-badge[data-interactive]:hover { filter: brightness(0.96); }
+.xs-badge[data-interactive]:active { transform: scale(var(--xs-press-scale)); }
+.xs-badge[data-interactive]:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-badge[data-interactive][aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
 
 .xs-tag {
   display: inline-flex; align-items: center; gap: 4px; flex: none; width: fit-content;
@@ -71,6 +77,29 @@
   white-space: nowrap;
 }
 .xs-tag .xs-ic { width: 12px; height: 12px; }
+/* Tag extensions (status-pill.tsx Tag: tone swatch|label, shape dot, truncate, onRemove). */
+.xs-tag[data-truncate] { min-width: 0; }
+.xs-tag-text { min-width: 0; }
+.xs-tag[data-truncate] > .xs-tag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A label in a colour the user picked (a classification label): the colour is data, set by the caller
+ * as --xs-swatch, with --xs-swatch-fg the readable text colour on it. */
+.xs-tag[data-tone="swatch"] { background: var(--xs-swatch, var(--xs-c-surface2)); color: var(--xs-swatch-fg, var(--xs-c-text)); border-color: transparent; }
+/* A mail tag in the user's tag colour: the tag palette (stores/settings-store.ts KEYWORD_PALETTE, the
+ * user's data) colours it, so the library's own colours step back to it. */
+.xs-tag[data-tone="label"] { color: revert-layer; background: revert-layer; border-color: revert-layer; }
+/* The dot form: a 16px round tag holding one letter (still never colour alone). */
+.xs-tag[data-shape="dot"] { justify-content: center; min-width: 16px; height: 16px; padding: 0 2px; font-size: 9px; font-weight: 700; line-height: 1; }
+.xs-tag-remove {
+  display: inline-grid; place-items: center; flex: none;
+  /* 24px to hit, drawn inside the tag's own height */
+  width: 24px; height: 24px; margin-block: -6px; margin-inline: -2px -6px; padding: 0;
+  border: 0; border-radius: var(--xs-r-badge); background: transparent; color: inherit;
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-tag-remove .xs-ic { width: 12px; height: 12px; }
+.xs-tag-remove:hover { background: var(--xs-c-hover); }
+.xs-tag-remove:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; }
 
 /* ---------------------------------------------------------------- chip (filter / removable) */
 .xs-chip {

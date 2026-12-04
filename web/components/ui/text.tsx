@@ -17,6 +17,8 @@ export interface TextProps extends React.HTMLAttributes<HTMLElement> {
   numeric?: boolean;
   /** One line, cut with an ellipsis. */
   truncate?: boolean;
+  /** The theme's mono font (a verification code, an address in a warning). */
+  mono?: boolean;
   /** The element to render. Default span. */
   as?: "span" | "p" | "div" | "small" | "strong" | "label" | "time" | "h2" | "h3" | "h4" | "dt" | "dd" | "li";
 }
@@ -27,7 +29,7 @@ export interface TextProps extends React.HTMLAttributes<HTMLElement> {
  * the display font use the `.xs-heading` role; for links `.xs-link`.
  */
 const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
-  { size, tone, weight, numeric, truncate, as = "span", className, ...props },
+  { size, tone, weight, numeric, truncate, mono, as = "span", className, ...props },
   ref,
 ) {
   const C = as as "span";
@@ -40,6 +42,7 @@ const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
       data-weight={weight}
       data-numeric={numeric ? "" : undefined}
       data-truncate={truncate ? "" : undefined}
+      data-mono={mono ? "" : undefined}
       className={cn("xs-text", className)}
       {...props}
     />

@@ -56,6 +56,10 @@
 .xs-otb .xs-icon-btn:hover:not(:disabled) { background: var(--xs-c-hover); }
 .xs-otb .xs-icon-btn[aria-pressed="true"] { background: var(--xs-c-sel); color: var(--xs-c-text); }
 .xs-otb .xs-icon-btn[aria-expanded="true"] { background: var(--xs-c-hover); }
+/* the bar pinned to the bottom of an editor's writing area (the composer's "bottom" placement): a card */
+.xs-otb[data-float] { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); box-shadow: var(--xs-shadow-pop); }
+/* a button whose value is set (a colour or size chosen, the caret in a link) */
+.xs-otb .xs-icon-btn[data-active] { background: var(--xs-c-sel); color: var(--xs-c-text); }
 .xs-otb .xs-icon-btn:disabled { color: var(--xs-c-muted); opacity: .5; }
 .xs-otb[aria-disabled="true"] { opacity: .7; }
 .xs-otb-text-btn {

@@ -29,6 +29,7 @@ import { DrawerPanel } from "../../drawer";
 import { ToastView } from "../../toast";
 import { Banner, Callout } from "../../banner";
 import { AlertTriangle } from "@/components/icons";
+import { Text } from "../../text";
 import { Specimen, Specimens } from "../demo";
 import type { GallerySection } from "../types";
 
@@ -228,7 +229,7 @@ function DrawerDemo() {
               <label className="xs-label" htmlFor="gal-drawer-terms">Payment terms</label>
               <Input id="gal-drawer-terms" defaultValue="Net 30" />
             </div>
-            <p className="xs-text-muted" style={{ margin: "12px 0 0" }}>Outstanding: ₹1,42,380 across 3 invoices.</p>
+            <Text as="p" tone="muted" style={{ margin: "12px 0 0" }}>Outstanding: ₹1,42,380 across 3 invoices.</Text>
           </DrawerPanel>
         </div>
       </Specimen>
