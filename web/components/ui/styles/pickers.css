@@ -1,2 +1,124 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite component library: pickers and menu panels used from the list (tags, labels, move targets, rules, plugin search). See base.css for the conventions. */
+ * XploreSuite component library: pickers and menu panels used from the list (tags, labels, move targets, rules, plugin search). See base.css for the conventions.
+ *
+ *   <span class="xs-dot" data-size="sm|md|lg" [data-palette] [data-empty] style="--xs-swatch: <user colour>">   SwatchDot
+ *   <button class="xs-menu-item xs-pick-row" data-size="touch" data-depth style="--xs-depth: 2">                PickerRow
+ *       <icon|dot> <span class="xs-menu-text"><span class="xs-pick-label"> <span class="xs-menu-hint">
+ *       <span class="xs-pick-mark" data-kind="check|mixed"> <svg class="xs-menu-chev">
+ *   <div class="xs-optlist" role="listbox"> <button class="xs-option xs-optrow" role="option" data-size="touch">  OptionList / OptionRow
+ *   <button class="xs-pick-trigger" [data-swatch] [data-empty] [aria-invalid]>                                   PickerTrigger
+ *   <span class="xs-bars" role="img"> <i data-on>                                                                ScoreBars
+ *   <div class="xs-results"> <button class="xs-results-title" aria-pressed> <button class="xs-result"
+ *        [data-compact] aria-current> <div class="xs-results-bar">                                               ResultsBlock parts
+ *
+ * Data colours (a user's tag or label colour) come in as --xs-swatch (and --xs-swatch-fg, the readable
+ * text on it), or as the user's tag palette class (data-palette): then the library's colour steps back. */
+
+/* ---------- SwatchDot: a round mark in a user's colour ---------- */
+.xs-dot {
+  display: inline-block; flex: none; box-sizing: border-box;
+  width: 12px; height: 12px; border-radius: 50%;
+}
+.xs-dot[data-size="sm"] { width: 10px; height: 10px; }
+.xs-dot[data-size="lg"] { width: 14px; height: 14px; }
+.xs-dot:not([data-palette]) { background: var(--xs-swatch, var(--xs-c-muted)); }
+.xs-dot[data-empty] { background: transparent; border: 1px dashed var(--xs-c-muted); }
+
+/* ---------- PickerRow: a menu row (.xs-menu-item) with a mark at its end ---------- */
+.xs-pick-row[data-size="touch"] { min-height: 44px; padding: 10px 16px; gap: 12px; }
+.xs-pick-row[data-depth] { padding-inline-start: calc(10px + var(--xs-depth, 0) * 16px); }
+.xs-pick-row[data-size="touch"][data-depth] { padding-inline-start: calc(16px + var(--xs-depth, 0) * 16px); }
+.xs-pick-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-pick-row[aria-checked="true"] .xs-pick-label { font-weight: 600; }
+.xs-pick-row[data-muted] { color: var(--xs-c-muted); }
+.xs-pick-mark { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-inline-start: auto; color: var(--xs-c-primary); }
+.xs-pick-mark > svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.xs-pick-mark[data-kind="mixed"] { color: var(--xs-c-muted); }
+/* a row that is not a choice (a folder that only groups others): the row's place, muted */
+.xs-pick-static { display: flex; align-items: center; gap: 10px; padding: 8px 10px; color: var(--xs-c-muted); }
+.xs-pick-static[data-size="touch"] { min-height: 44px; padding: 10px 16px; gap: 12px; }
+.xs-pick-static[data-depth] { padding-inline-start: calc(10px + var(--xs-depth, 0) * 16px); }
+.xs-pick-static[data-size="touch"][data-depth] { padding-inline-start: calc(16px + var(--xs-depth, 0) * 16px); }
+.xs-pick-static > svg { width: 18px; height: 18px; flex: none; stroke-width: var(--xs-stroke); }
+@media (pointer: coarse) { .xs-pick-static { min-height: 44px; } }
+
+/* a filter field that stays on top while its list scrolls under it */
+.xs-pick-sticky { position: sticky; top: 0; z-index: 1; background: var(--xs-c-surface); }
+
+/* ---------- OptionList / OptionRow: a list of choices in place (in a dialog), the listbox's option look ---------- */
+.xs-optlist { outline: none; font-family: var(--xs-font-ui); font-size: var(--xs-fs); line-height: 1.35; }
+.xs-optlist:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-optrow > svg { width: 18px; height: 18px; flex: none; stroke-width: var(--xs-stroke); color: var(--xs-c-muted); }
+.xs-optrow:disabled { color: var(--xs-c-muted); cursor: not-allowed; background: transparent; opacity: .6; }
+.xs-optrow[data-size="touch"] { min-height: 44px; padding: 10px 16px; gap: 12px; }
+.xs-optrow > .xs-optrow-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .xs-optrow { min-height: 44px; } }
+/* an option whose name and description may wrap (a label with its description): top-aligned marks */
+.xs-option[data-wrap] { align-items: flex-start; }
+.xs-option[data-wrap] > .xs-option-text > span, .xs-option[data-wrap] .xs-option-hint { white-space: normal; overflow: visible; }
+.xs-option[data-wrap] > .xs-dot { margin-top: 4px; }
+
+/* ---------- PickerTrigger: the chip that shows the current choice and opens its picker ---------- */
+.xs-pick-trigger {
+  position: relative; box-sizing: border-box;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  min-height: 28px; padding: 0 10px; margin: 0;
+  border: 1px dashed var(--xs-c-ctrl); border-radius: var(--xs-r-badge);
+  background: transparent; color: var(--xs-c-muted);
+  font: inherit; font-family: var(--xs-font-ui); font-size: 12px; font-weight: 500; line-height: 1.2;
+  white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), border-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-pick-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xs-pick-trigger > svg { width: 14px; height: 14px; flex: none; }
+.xs-pick-trigger > svg.xs-pick-trigger-chev { width: 12px; height: 12px; opacity: .7; }
+.xs-pick-trigger:hover:not(:disabled) { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-pick-trigger:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+/* a choice is set: the chip in the choice's own colour (data) */
+.xs-pick-trigger[data-swatch] {
+  border-style: solid; border-color: transparent;
+  background: var(--xs-swatch, var(--xs-c-sel)); color: var(--xs-swatch-fg, var(--xs-c-text));
+}
+.xs-pick-trigger[data-swatch]:hover:not(:disabled) { background: var(--xs-swatch, var(--xs-c-sel)); color: var(--xs-swatch-fg, var(--xs-c-text)); filter: brightness(.95); }
+/* a choice is required and missing: red, and it pulses until one is picked */
+.xs-pick-trigger[aria-invalid="true"]:not([data-swatch]) {
+  border-color: var(--xs-c-bad-fg); color: var(--xs-c-bad-fg);
+  animation: xs-pick-pulse var(--xs-loop-sweep) var(--xs-ease-standard) infinite alternate;
+}
+@keyframes xs-pick-pulse { from { opacity: 1; } to { opacity: .55; } }
+@media (pointer: coarse) { .xs-pick-trigger { min-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .xs-pick-trigger[aria-invalid="true"]:not([data-swatch]) { animation: none; } }
+
+/* ---------- ScoreBars: a score out of five as bars ---------- */
+.xs-bars { display: inline-flex; align-items: flex-end; gap: 1px; flex: none; }
+.xs-bars > i { display: block; width: 3px; height: 10px; border-radius: calc(var(--xs-r-check) / 4); background: color-mix(in srgb, var(--xs-c-muted) 30%, transparent); }
+.xs-bars > i[data-on] { background: color-mix(in srgb, var(--xs-c-text) 70%, transparent); }
+
+/* ---------- ResultsBlock: grouped results from elsewhere, on the sunken ground above a list ---------- */
+.xs-results { background: var(--xs-c-surface2); color: var(--xs-c-text); font-family: var(--xs-font-ui); font-size: var(--xs-fs); }
+.xs-results-title {
+  position: relative; box-sizing: border-box;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding-block: 6px; margin: 0; border: 0; background: transparent;
+  color: var(--xs-c-muted); font: inherit; font-size: 12px; font-weight: 600; text-align: start;
+  letter-spacing: var(--xs-th-track); text-transform: var(--xs-th-case);
+  cursor: pointer; transition: color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-results-title:hover, .xs-results-title[aria-pressed="true"] { color: var(--xs-c-text); }
+.xs-results-title:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-results-title > .xs-results-count { font-weight: 400; }
+.xs-results-title > .xs-results-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-result {
+  position: relative; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; padding: 6px 12px; margin: 0; border: 0; background: transparent;
+  color: var(--xs-c-text); font: inherit; text-align: start; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-result[data-compact] { gap: 0; padding-block: 4px; }
+.xs-result:hover { background: var(--xs-c-hover); }
+.xs-result[aria-current="true"] { background: var(--xs-c-sel); }
+.xs-result:focus-visible { background: var(--xs-c-hover); outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-result-title { font-weight: 500; color: var(--xs-c-text); }
+.xs-results-bar { border-block: 1px solid var(--xs-c-border); background: var(--xs-c-surface2); color: var(--xs-c-muted); }
+.xs-results-bar > .xs-results-title { padding-inline: 12px; }
