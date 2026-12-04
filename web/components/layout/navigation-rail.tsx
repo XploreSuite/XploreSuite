@@ -832,7 +832,7 @@ export function NavigationRail({
       <PluginSlot name="navigation-rail-bottom" />
 
       {/* Footer: Admin + Settings + Help + Storage Quota + Sign Out + Push Status */}
-      <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1">
+      <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1 w-full">
         {(isStalwartAdmin || adminActive) && (
           <a
             href={`${getPathPrefix()}/admin`}
