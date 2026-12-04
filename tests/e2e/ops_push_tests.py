@@ -154,8 +154,13 @@ def make_tests(m):
             check(isinstance(vals.get(k), (int, float)) and vals[k] > 0, "%s = %r" % (k, vals.get(k)))
         check(vals.get("queue.size") is not None and vals["queue.size"] >= 0, "queue.size %r" % vals.get("queue.size"))
         check(vals.get("conn.http") is not None, "conn.http missing")
+        # storage is summed every 10 min and again within ~30 s of mail being stored
+        deadline = time.time() + 60
+        while not (vals.get("storage.used") or 0) > 0 and time.time() < deadline:
+            time.sleep(5)
+            vals = api(ctx, "/api/xs/metrics/latest", admin(ctx))["values"]
         check(vals.get("storage.used") is not None and vals["storage.used"] > 0,
-              "storage.used %r" % vals.get("storage.used"))
+              "storage.used %r 60 s after mail was stored" % vals.get("storage.used"))
 
     def t_ops_series_ranges_nodes(ctx):
         """Series shapes for 1h/24h/7d, node=all and an unknown node; bad parameters -> 400."""

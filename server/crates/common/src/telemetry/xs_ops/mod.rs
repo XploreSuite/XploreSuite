@@ -62,6 +62,8 @@ const LIVE_CHANNEL: usize = 1024;
 const NODE_ACTIVE_SECS: u64 = 600;
 const QUEUE_EVERY: u64 = 30;
 const STORAGE_EVERY: u64 = 600;
+/// After mail is stored the storage sum is redone sooner, but at most this often.
+const STORAGE_AFTER_MAIL: u64 = 30;
 const PURGE_EVERY: u64 = 3600;
 /// Upper bound on quota counters summed per storage sample.
 const MAX_QUOTA_ACCOUNTS: usize = 1_000_000;
@@ -177,6 +179,7 @@ async fn sampler(inner: Arc<Inner>, state: Arc<OpsState>) {
     let mut queue_size = None;
     let mut storage_used = None;
     let (mut next_queue, mut next_storage, mut next_purge) = (0, 0, now() + PERSIST_SECS);
+    let mut last_storage = 0;
     let mut next_persist = (now() / PERSIST_SECS + 1) * PERSIST_SECS;
     let mut last_persist = now();
 
@@ -200,7 +203,17 @@ async fn sampler(inner: Arc<Inner>, state: Arc<OpsState>) {
         }
         set(&mut sample, "queue.size", queue_size);
 
+        // every STORAGE_EVERY, and STORAGE_AFTER_MAIL after a sample in which mail was stored, so
+        // the reading follows new mail within about half a minute instead of up to ten
+        let stored = ["mail.delivered.local", "mail.submitted"]
+            .iter()
+            .filter_map(|id| xs_telemetry::metric_index(id))
+            .any(|i| sample.values[i].is_some_and(|v| v > 0.0));
+        if stored {
+            next_storage = next_storage.min(last_storage + STORAGE_AFTER_MAIL);
+        }
         if now >= next_storage {
+            last_storage = now;
             next_storage = now + STORAGE_EVERY;
             match total_quota_used(&server).await {
                 Ok(used) => storage_used = Some(used as f64),
