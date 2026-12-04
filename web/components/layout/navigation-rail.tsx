@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Mail, CalendarEvent, ListTodo, Users, Folder, Keyboard, Plus, LogOut, Check, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
+import { Mail, CalendarEvent, ListTodo, Users, Folder, Keyboard, Plus, LogOut, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
 import { openAccessibilityPanel } from "@/components/accessibility/accessibility-quick-panel";
 import { AccountSwitcher } from "./account-switcher";
 import { iconForName } from "@/components/icons";
@@ -31,6 +31,12 @@ import { LazyKeyboardShortcutsModal } from "@/components/lazy-keyboard-shortcuts
 import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { PopoverPanel } from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
+import { RailAccount, RailItemButton, RailQuota } from "@/components/ui/rail-parts";
+import { Text } from "@/components/ui/text";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
@@ -166,70 +172,37 @@ function StorageQuotaCircle({ quota, usagePercent }: { quota: StorageQuota; usag
   // Usage can legitimately exceed the quota (e.g. limit lowered after the fact)
   const free = Math.max(0, quota.total - quota.used);
   const level = quotaLevel(quota);
-  const strokeColor = level === "full"
-    ? "stroke-destructive"
-    : level === "warn"
-      ? "stroke-warning"
-      : "stroke-success";
+  const tone = level === "full" ? "bad" : level === "warn" ? "warn" : "ok";
 
   return (
     <div className="relative">
-      <button
+      <RailQuota
         ref={buttonRef}
         onClick={() => setOpen(!open)}
-        className="relative w-8 h-8 flex items-center justify-center rounded-full hover:bg-muted transition-colors cursor-pointer"
-        aria-label={t("storage")}
-        aria-expanded={open}
-      >
-        <svg className="w-8 h-8 -rotate-90" viewBox="0 0 32 32">
-          <circle cx="16" cy="16" r="12" fill="none" className="stroke-muted" strokeWidth="3" />
-          <circle
-            cx="16" cy="16" r="12" fill="none"
-            className={cn(strokeColor)}
-            strokeWidth="3" strokeLinecap="round"
-            strokeDasharray={`${(usagePercent / 100) * 75.4} 75.4`}
-            style={{ transition: "stroke-dasharray var(--xs-dur-slow)" }}
-          />
-        </svg>
-        <span className="absolute text-[0.4375rem] font-bold text-muted-foreground tabular-nums">
-          {Math.round(usagePercent)}%
-        </span>
-      </button>
+        label={t("storage")}
+        expanded={open}
+        percent={usagePercent}
+        level={tone}
+      />
 
       {open && createPortal(
-        <div ref={popoverRef} style={popoverStyle} className="w-52 rounded-lg border border-border bg-background text-foreground shadow-lg p-3 z-50">
-          <p className="text-xs font-semibold mb-2">{t("storage")}</p>
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t("storage_used")}</span>
-              <span className="font-medium tabular-nums">{formatFileSize(quota.used)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t("storage_free")}</span>
-              <span className="font-medium tabular-nums">{formatFileSize(free)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t("storage_total")}</span>
-              <span className="font-medium tabular-nums">{formatFileSize(quota.total)}</span>
-            </div>
+        <PopoverPanel ref={popoverRef} style={popoverStyle} aria-label={t("storage")} className="w-52 z-50">
+          <div className="xs-rail-quota-card">
+            <Text weight="semibold">{t("storage")}</Text>
+            <dl>
+              <dt>{t("storage_used")}</dt>
+              <dd>{formatFileSize(quota.used)}</dd>
+              <dt>{t("storage_free")}</dt>
+              <dd>{formatFileSize(free)}</dd>
+              <dt>{t("storage_total")}</dt>
+              <dd>{formatFileSize(quota.total)}</dd>
+            </dl>
+            <Progress value={usagePercent} label={t("storage")} size="sm" tone={tone} />
+            <Text size="xs" tone="muted" numeric>
+              {Math.round(usagePercent)}% {t("storage_used").toLowerCase()}
+            </Text>
           </div>
-          <div className="mt-2.5 w-full bg-muted rounded-full h-1.5">
-            <div
-              className={cn(
-                "h-1.5 rounded-full transition-all",
-                level === "full"
-                  ? "bg-destructive"
-                  : level === "warn"
-                    ? "bg-warning"
-                    : "bg-success"
-              )}
-              style={{ width: `${usagePercent}%` }}
-            />
-          </div>
-          <p className="text-[0.625rem] text-muted-foreground mt-1 tabular-nums">
-            {Math.round(usagePercent)}% {t("storage_used").toLowerCase()}
-          </p>
-        </div>,
+        </PopoverPanel>,
         document.body
       )}
     </div>
@@ -421,21 +394,21 @@ export function NavigationRail({
       + (isStalwartAdmin || adminActive ? 1 : 0);
     const itemWidth = tabBarItemWidth(tabBarWidth, scrollingCount);
     return (
+      // The library's app rail as the phone tab bar (styles/mail-shell.css .xs-rail[data-tabbar]):
+      // the theme's surface, labels under the icons, the current app in the primary colour.
       <nav
         ref={tabBarRef}
         data-mobile-navigation=""
-        className={cn(
-          "flex items-center bg-background border-t border-border shrink-0 pb-[calc(env(safe-area-inset-bottom)/2)]",
-          mountainView && "min-h-16 border-t-0 bg-secondary shadow-[0_-1px_3px_rgb(0_0_0/0.08)]",
-          className
-        )}
+        data-orientation="horizontal"
+        data-tabbar=""
+        className={cn("xs-rail shrink-0", mountainView && "min-h-16", className)}
         role="navigation"
         aria-label={t("nav_label")}
       >
         <div
           ref={tabBarScrollRef}
           data-mobile-navigation-scroll=""
-          className="flex items-center min-w-0 overflow-x-auto mobile-scroll-hidden"
+          className="xs-rail-tabscroll mobile-scroll-hidden"
           style={{
             flex: `${scrollingCount} 1 ${scrollingCount * 52}px`,
             ...(itemWidth ? { "--tab-item-width": `${itemWidth}px` } as React.CSSProperties : {}),
@@ -450,33 +423,22 @@ export function NavigationRail({
               href={item.href}
               onClick={handleNavClick(item.id as RailItemId)}
               data-tour={`nav-${item.id}`}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
-                "transition-colors duration-150",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              className="xs-app"
+              data-app={item.id}
               aria-current={isActive ? "page" : undefined}
               aria-label={itemName(item)}
             >
-              <div className={cn(
-                "relative",
-                mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
-              )}>
+              <span className="xs-app-ic">
                 <AppIcon app={item.id as AppId} size="lg" />
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
-                  <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-destructive" />
+                  <span aria-hidden="true" data-testid="rail-unread-dot" className="xs-app-badge" data-dot="" />
                 ) : (
-                  <span aria-hidden="true" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1">
+                  <span aria-hidden="true" className="xs-app-badge">
                     {item.badge! > 99 ? "99+" : item.badge}
                   </span>
                 ))}
-                {isActive && !mountainView && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-                )}
-              </div>
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>
+              </span>
+              <span className="xs-app-lbl" aria-hidden="true">{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -493,25 +455,11 @@ export function NavigationRail({
               onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
               data-plugin-page-link={`${page.pluginId}/${page.id}`}
               title={page.pluginName}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
-                "transition-colors duration-150",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              className="xs-app"
               aria-current={isActive ? "page" : undefined}
             >
-              <div className={cn(
-                "relative",
-                mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
-              )}>
-                <PageIcon className="w-5 h-5" />
-                {isActive && !mountainView && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-                )}
-              </div>
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{page.title}</span>
+              <span className="xs-app-ic"><PageIcon className="xs-ic" data-size="lg" aria-hidden /></span>
+              <span className="xs-app-lbl">{page.title}</span>
             </Link>
           );
         })}
@@ -520,7 +468,7 @@ export function NavigationRail({
         {visibleSidebarApps.filter((app) => app.showOnMobile).map((app) => {
           const isActive = activeAppId === app.id;
           return (
-            <button
+            <RailItemButton
               key={app.id}
               onClick={() => {
                 if (isActive) {
@@ -531,34 +479,25 @@ export function NavigationRail({
                   onInlineApp?.(app.id, app.url, app.name);
                 }
               }}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
-                "transition-colors duration-150",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              current={isActive}
               aria-label={appName(app)}
             >
-              <div className="relative">
-                <SidebarAppIcon app={app} className="w-5 h-5" />
+              <span className="xs-app-ic">
+                <SidebarAppIcon app={app} className="xs-ic" />
                 {(() => {
                   const mark = appMark(app.id);
                   if (!mark) return null;
                   return unreadCountStyle === 'dot' || 'dot' in mark ? (
-                    <span aria-hidden="true" data-testid="rail-app-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-destructive" />
+                    <span aria-hidden="true" data-testid="rail-app-dot" className="xs-app-badge" data-dot="" />
                   ) : (
-                    <span aria-hidden="true" data-testid="rail-app-count" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-destructive text-destructive-foreground px-1">
+                    <span aria-hidden="true" data-testid="rail-app-count" className="xs-app-badge">
                       {mark.number > 99 ? "99+" : mark.number}
                     </span>
                   );
                 })()}
-                {isActive && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-                )}
-              </div>
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{app.name}</span>
-            </button>
+              </span>
+              <span className="xs-app-lbl">{app.name}</span>
+            </RailItemButton>
           );
         })}
 
@@ -566,29 +505,17 @@ export function NavigationRail({
         {(isStalwartAdmin || adminActive) && (
           <a
             href={`${getPathPrefix()}/admin`}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
-              "transition-colors duration-150",
-              adminActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            )}
+            className="xs-app"
+            data-app="admin"
             aria-current={adminActive ? "page" : undefined}
           >
-            <span className="relative">
+            <span className="xs-app-ic">
               <AppIcon app="admin" size="lg" />
-              {adminActive && !mountainView && (
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-              )}
               {hasUpdate && (
-                <span
-                  className={cn(
-                    "absolute -top-0.5 -end-0.5 w-2 h-2 rounded-full ring-2 ring-background",
-                    updateImportant ? "bg-destructive" : "bg-warning",
-                  )}
-                  aria-hidden="true"
-                />
+                <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />
               )}
             </span>
-            <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("admin") || "Admin"}</span>
+            <span className="xs-app-lbl">{t("admin") || "Admin"}</span>
             {updateLabel && <span className="sr-only">{`, ${updateLabel}`}</span>}
           </a>
         )}
@@ -601,22 +528,12 @@ export function NavigationRail({
           href="/settings"
           onClick={handleNavClick('settings')}
           data-tour="nav-settings"
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]",
-            "transition-colors duration-150",
-            isSettingsActive
-              ? "text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
+          className="xs-app flex-none basis-[52px]"
+          data-app="settings"
           aria-current={isSettingsActive ? "page" : undefined}
         >
-          <div className="relative">
-            <AppIcon app="settings" size="lg" />
-            {isSettingsActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-            )}
-          </div>
-          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("settings")}</span>
+          <span className="xs-app-ic"><AppIcon app="settings" size="lg" /></span>
+          <span className="xs-app-lbl">{t("settings")}</span>
         </Link>
       </nav>
     );
@@ -662,46 +579,32 @@ export function NavigationRail({
       >
         {composeOnRail && (
           <>
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="lg"
               onClick={handleRailCompose}
               data-rail-compose=""
               data-tour="compose-button"
-              className={cn(
-                "flex items-center gap-2.5 shrink-0 rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors duration-150",
-                collapsed ? "justify-center w-10 h-10" : "px-2.5 h-10 text-sm font-medium",
-                "tap:min-h-[44px]",
-              )}
+              className={cn("shrink-0", collapsed ? "justify-center w-10 px-0" : "justify-start")}
               aria-label={t("compose")}
               title={t("compose_hint")}
+              leadingIcon={<PenSquare className="xs-ic" />}
             >
-              <PenSquare className="w-[18px] h-[18px] flex-shrink-0" />
               {!collapsed && <span className="truncate">{t("compose")}</span>}
-            </button>
-            <div
-              aria-hidden="true"
-              className={cn("border-t shrink-0", collapsed ? "w-8 mx-auto my-1" : "mx-2 my-1")}
-              style={{ borderColor: 'var(--color-border)' }}
-            />
+            </Button>
+            <div aria-hidden="true" className="xs-rail-sep" />
           </>
         )}
         {onOpenSearch && (
-          <button
-            type="button"
+          <RailItemButton
             onClick={onOpenSearch}
             data-tour="nav-search"
-            className={cn(
-              "relative flex items-center gap-2.5 rounded-md transition-colors duration-150 cursor-pointer",
-              collapsed ? "justify-center w-10 h-10" : "px-2.5 text-sm",
-              "tap:min-h-[44px]",
-              "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
+            aria-label={tGlobalSearch("title")}
             title={collapsed ? tGlobalSearch("title") : undefined}
-            style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
           >
-            <Search className="w-[18px] h-[18px] flex-shrink-0" />
-            {!collapsed && <span className="truncate">{tGlobalSearch("title")}</span>}
-          </button>
+            <span className="xs-app-ic"><Search className="xs-ic" aria-hidden /></span>
+            <span className="xs-app-lbl" aria-hidden="true">{tGlobalSearch("title")}</span>
+          </RailItemButton>
         )}
         {visibleItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
@@ -762,18 +665,12 @@ export function NavigationRail({
 
         {/* Custom sidebar apps */}
         {visibleSidebarApps.length > 0 && (
-          <div
-            className={cn(
-              "border-t",
-              collapsed ? "w-8 mx-auto my-1 pt-1" : "mx-2 my-0.5 pt-0.5"
-            )}
-            style={{ borderColor: 'var(--color-border)' }}
-          />
+          <div aria-hidden="true" className="xs-rail-sep" />
         )}
         {visibleSidebarApps.map((app) => {
           const isActive = activeAppId === app.id;
           return (
-            <button
+            <RailItemButton
               key={app.id}
               onClick={() => {
                 if (isActive) {
@@ -784,8 +681,7 @@ export function NavigationRail({
                   onInlineApp?.(app.id, app.url, app.name);
                 }
               }}
-              className="xs-app"
-              aria-current={isActive ? "page" : undefined}
+              current={isActive}
               title={collapsed ? app.name : undefined}
               aria-label={appName(app)}
             >
@@ -804,28 +700,20 @@ export function NavigationRail({
                 })()}
               </span>
               <span className="xs-app-lbl" aria-hidden="true">{app.name}</span>
-            </button>
+            </RailItemButton>
           );
         })}
 
         {/* Manage apps button */}
         {sidebarAppsEnabled && onManageApps && (
-          <button
+          <RailItemButton
             onClick={onManageApps}
-            className={cn(
-              "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
-              collapsed
-                ? "justify-center w-10 h-10"
-                : "px-2.5 text-sm",
-              "tap:min-h-[44px]",
-              "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
+            aria-label={t("add_app")}
             title={collapsed ? t("add_app") : undefined}
-            style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
           >
-            <Plus className="w-[18px] h-[18px] flex-shrink-0" />
-            {!collapsed && <span className="truncate">{t("add_app")}</span>}
-          </button>
+            <span className="xs-app-ic"><Plus className="xs-ic" aria-hidden /></span>
+            <span className="xs-app-lbl" aria-hidden="true">{t("add_app")}</span>
+          </RailItemButton>
         )}
       </nav>
 
@@ -851,20 +739,19 @@ export function NavigationRail({
           </a>
         )}
 
-        <NotificationBell placement="side" className="w-10 h-10 rounded-md" />
+        <NotificationBell placement="side" />
 
         {showAccessibilityButton && (
-          <button
-            type="button"
+          <IconButton
+            size="icon-lg"
+            surface="rail"
             onClick={openAccessibilityPanel}
             data-testid="rail-accessibility"
-            className="flex items-center justify-center w-10 h-10 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title={t("accessibility")}
-            aria-label={t("accessibility")}
+            label={t("accessibility")}
             aria-keyshortcuts="Alt+Shift+A"
           >
-            <Accessibility className="w-[18px] h-[18px]" />
-          </button>
+            <Accessibility className="xs-ic" />
+          </IconButton>
         )}
 
         <Link
@@ -884,28 +771,30 @@ export function NavigationRail({
           <span className="xs-app-lbl" aria-hidden="true">{t("settings")}</span>
         </Link>
 
-        <div className="w-8 border-t" style={{ borderColor: 'var(--color-border)' }} />
+        <div aria-hidden="true" className="xs-rail-sep w-8" />
 
         {onShowShortcuts && (
-          <button
+          <IconButton
+            size="icon-lg"
+            surface="rail"
             onClick={onShowShortcuts}
             data-tour="nav-shortcuts"
-            className="flex items-center justify-center w-10 h-10 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title={t("keyboard_shortcuts")}
+            label={t("keyboard_shortcuts")}
           >
-            <Keyboard className="w-[18px] h-[18px]" />
-          </button>
+            <Keyboard className="xs-ic" />
+          </IconButton>
         )}
         {!onShowShortcuts && (
           <>
-            <button
+            <IconButton
+              size="icon-lg"
+              surface="rail"
               onClick={() => setShowShortcutsModal(true)}
               data-tour="nav-shortcuts"
-              className="flex items-center justify-center w-10 h-10 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              title={t("keyboard_shortcuts")}
+              label={t("keyboard_shortcuts")}
             >
-              <Keyboard className="w-[18px] h-[18px]" />
-            </button>
+              <Keyboard className="xs-ic" />
+            </IconButton>
             <LazyKeyboardShortcutsModal
               isOpen={showShortcutsModal}
               onClose={() => setShowShortcutsModal(false)}
@@ -921,24 +810,19 @@ export function NavigationRail({
 
         {onLogout && showRailAccountList && !simpleMode && accounts.length > 0 && (
           <>
-            <div className="w-8 border-t my-1" style={{ borderColor: 'var(--color-border)' }} />
+            <div aria-hidden="true" className="xs-rail-sep w-8" />
 
             {/* Account circles */}
             <div className="flex flex-col items-center gap-3">
             {accounts.map((account) => {
               const isActive = account.id === activeAccountId;
               return (
-                <button
+                <RailAccount
                   key={account.id}
                   onClick={() => {
                     if (!isActive) switchAccount(account.id);
                   }}
-                  className={cn(
-                    "relative w-8 h-8 rounded-full transition-all flex-shrink-0",
-                    isActive
-                      ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      : "opacity-70 hover:opacity-100"
-                  )}
+                  current={isActive}
                   title={`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`}
                 >
                   <Avatar
@@ -948,37 +832,32 @@ export function NavigationRail({
                     disableFavicon
                     fallbackColor={account.avatarColor}
                   />
-                  {isActive && (
-                    <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="w-2 h-2 text-primary-foreground" />
-                    </span>
-                  )}
-                </button>
+                </RailAccount>
               );
             })}
             {accounts.length < getMaxAccounts() && (
-              <button
+              <RailAccount
+                add
                 onClick={() => router.push(`/login?mode=add-account` as never)}
-                className="flex items-center justify-center w-8 h-8 rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-muted transition-colors flex-shrink-0"
                 title={t("add_account")}
                 aria-label={t("add_account")}
               >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
+                <Plus className="xs-ic" data-size="xs" />
+              </RailAccount>
             )}
             </div>
 
             {/* Sign out, with a menu */}
-            <button
+            <IconButton
+              size="icon"
+              surface="rail"
               onClick={(ev) => (logoutMenuOpen ? logoutMenu.closeContextMenu() : logoutMenu.openContextMenuFrom(ev.currentTarget, null, "start"))}
-              className="flex items-center justify-center w-9 h-9 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              title={t("sign_out")}
-              aria-label={t("sign_out")}
+              label={t("sign_out")}
               aria-expanded={logoutMenuOpen}
               aria-haspopup="menu"
             >
-              <LogOut className="w-4 h-4" />
-            </button>
+              <LogOut className="xs-ic" data-size="sm" />
+            </IconButton>
             <ContextMenu
               ref={logoutMenu.menuRef}
               isOpen={logoutMenuOpen}
