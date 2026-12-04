@@ -12,6 +12,7 @@ web/app/print.css # print is always dark ink on white paper, whatever the screen
 web/stores/settings-store.ts:/(?:bg|text|border|tag-fill)-(?:red|orange|amber|yellow|lime|green|teal|cyan|blue|indigo|purple|pink|gray)-(?:50|[1-9]00|950)/ # tag / keyword colour palette: the colour a user picks for a tag is stored with the tag
 web/lib/cvd-palette.ts # the colour-blind (Okabe-Ito) variant of the same tag palette, fixed for accessibility (data)
 web/components/email/rich-text-editor.tsx:/style=\{\{ (?:backgroundColor: color|fontSize: size)\b/ # colour / size swatches preview the value written into the email body (email content, not chrome)
+web/components/email/table-paste.ts:/^\s+"border-/ # the paste sanitiser's list of CSS property names kept in a table pasted into an email body (email content, not chrome)
 
 # ---- email content rendering
 web/components/email/*.tsx:/reading\.plainFontSize\(/ # the reader's chosen font size applied to a plain-text email body (email content)
