@@ -36,6 +36,9 @@ interface Flat {
   node: TreeNode;
   level: number;
   parent: string | null;
+  /** Place among its siblings (aria-posinset / aria-setsize). */
+  pos: number;
+  size: number;
 }
 
 /**
@@ -55,10 +58,10 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
   const visible = React.useMemo(() => {
     const out: Flat[] = [];
     const walk = (nodes: TreeNode[], level: number, parent: string | null) => {
-      for (const n of nodes) {
-        out.push({ node: n, level, parent });
+      nodes.forEach((n, i) => {
+        out.push({ node: n, level, parent, pos: i + 1, size: nodes.length });
         if (n.children?.length && expanded.has(n.id)) walk(n.children, level + 1, n.id);
-      }
+      });
     };
     walk(items, 1, null);
     return out;
@@ -141,71 +144,78 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
     if (handled) e.preventDefault();
   };
 
-  const render = (nodes: TreeNode[], level: number): React.ReactNode =>
-    nodes.map((n, i) => {
-      const hasKids = !!n.children?.length;
-      const open = hasKids && expanded.has(n.id);
-      return (
-        <li
-          key={n.id}
-          ref={(el) => {
-            if (el) refs.current.set(n.id, el);
-            else refs.current.delete(n.id);
-          }}
-          role="treeitem"
-          aria-labelledby={rowId(n.id)}
-          aria-level={level}
-          aria-setsize={nodes.length}
-          aria-posinset={i + 1}
-          aria-expanded={hasKids ? open : undefined}
-          aria-selected={selectedId === n.id}
-          aria-disabled={n.disabled || undefined}
-          tabIndex={n.id === tabStop ? 0 : -1}
-          className="xs-tree-item"
-          onFocus={(e) => {
-            if (e.target === e.currentTarget) setFocusId(n.id);
+  // The items are drawn flat, one row each, in the order they show; aria-level, -setsize and -posinset
+  // carry the hierarchy (the ARIA tree pattern allows treeitems owned directly by the tree). Nested
+  // groups would put every child's text inside its parent item, so an open folder's visible text would
+  // no longer match its name (WCAG 2.5.3) and a screen reader reading the item would read its children.
+  const rows = visible.map(({ node: n, level, pos, size }) => {
+    const hasKids = !!n.children?.length;
+    const open = hasKids && expanded.has(n.id);
+    return (
+      <li
+        key={n.id}
+        ref={(el) => {
+          if (el) refs.current.set(n.id, el);
+          else refs.current.delete(n.id);
+        }}
+        role="treeitem"
+        aria-labelledby={rowId(n.id)}
+        aria-level={level}
+        aria-setsize={size}
+        aria-posinset={pos}
+        aria-expanded={hasKids ? open : undefined}
+        aria-selected={selectedId === n.id}
+        aria-disabled={n.disabled || undefined}
+        tabIndex={n.id === tabStop ? 0 : -1}
+        className="xs-tree-item"
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) setFocusId(n.id);
+        }}
+      >
+        <div
+          id={rowId(n.id)}
+          className="xs-tree-row"
+          style={{ ["--xs-tree-level" as string]: level }}
+          onClick={() => {
+            focus(n.id);
+            select(n);
           }}
         >
-          <div
-            id={rowId(n.id)}
-            className="xs-tree-row"
-            style={{ ["--xs-tree-level" as string]: level }}
-            onClick={() => {
+          <span
+            className="xs-tree-twisty"
+            aria-hidden="true"
+            onClick={(e) => {
+              if (!hasKids) return;
+              e.stopPropagation();
               focus(n.id);
-              select(n);
+              toggle(n.id);
             }}
           >
-            <span
-              className="xs-tree-twisty"
-              aria-hidden="true"
-              onClick={(e) => {
-                if (!hasKids) return;
-                e.stopPropagation();
-                focus(n.id);
-                toggle(n.id);
-              }}
-            >
-              {hasKids ? <ChevronRight className="xs-ic" /> : null}
+            {hasKids ? <ChevronRight className="xs-ic" /> : null}
+          </span>
+          {n.icon}
+          <span className="xs-tree-label">{n.label}</span>
+          {/* a word break, so label and count read as two words ("Suppliers 3"), seen and spoken */}
+          {n.count ? " " : null}
+          {n.count ? (
+            <span className="xs-tree-count" data-strong={n.countStrong ? "" : undefined}>
+              {n.count}
+              {n.countLabel ? (
+                <>
+                  {" "}
+                  <span className="xs-sr">{n.countLabel}</span>
+                </>
+              ) : null}
             </span>
-            {n.icon}
-            <span className="xs-tree-label">{n.label}</span>
-            {n.count ? (
-              <span className="xs-tree-count" data-strong={n.countStrong ? "" : undefined}>
-                {n.count}
-                {n.countLabel ? <span className="xs-sr"> {n.countLabel}</span> : null}
-              </span>
-            ) : null}
-          </div>
-          {open ? (
-            <ul role="group">{render(n.children!, level + 1)}</ul>
           ) : null}
-        </li>
-      );
-    });
+        </div>
+      </li>
+    );
+  });
 
   return (
     <ul role="tree" aria-label={label} data-slot="tree" className={cn("xs-tree", className)} onKeyDown={onKeyDown} {...props}>
-      {render(items, 1)}
+      {rows}
     </ul>
   );
 }

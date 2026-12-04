@@ -264,7 +264,15 @@ describe('Tree', () => {
     expect(sup).toHaveFocus();
     fireEvent.keyDown(sup, { key: 'ArrowRight' });
     expect(sup).toHaveAttribute('aria-expanded', 'true');
-    expect(within(sup).getByRole('group')).toBeInTheDocument();
+    // the children show as the next items, one level down, not inside the open folder (flat rows:
+    // the folder's text stays its own, WCAG 2.5.3)
+    expect(items().map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1', '2', '2', '1']);
+    expect(items()[2]).toHaveAccessibleName('Malabar Estates');
+    expect(items()[3]).toHaveAttribute('aria-posinset', '2');
+    expect(items()[3]).toHaveAttribute('aria-setsize', '2');
+    expect(items()[4]).toHaveAttribute('aria-posinset', '3');
+    expect(sup.textContent).toBe('Suppliers');
+    expect(within(sup).queryByRole('treeitem')).toBeNull();
     fireEvent.keyDown(sup, { key: 'ArrowRight' });
     const malabar = screen.getByRole('treeitem', { name: /Malabar/ });
     expect(malabar).toHaveFocus();
@@ -279,6 +287,12 @@ describe('Tree', () => {
     expect(screen.getByRole('treeitem', { name: 'Sent' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('treeitem', { name: 'Sent' }), { key: 'i' });
     expect(screen.getByRole('treeitem', { name: /Inbox/ })).toHaveFocus();
+  });
+
+  it('reads label and count as two words in the name and on screen', () => {
+    render(<Tree label="Folders" items={FOLDERS} />);
+    const inbox = screen.getByRole('treeitem', { name: 'Inbox 12 unread' });
+    expect(inbox.querySelector('.xs-tree-row')!.textContent).toBe('Inbox 12 unread');
   });
 
   it('clicking a row selects it; the twisty toggles without selecting', () => {
