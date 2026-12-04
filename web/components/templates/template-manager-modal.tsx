@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FileText, Pencil, Trash2, Star, Copy, CopyPlus, Search, Eye } from '@/components/icons';
-import { cn } from '@/lib/utils';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
+import { Tag } from '@/components/ui/status-pill';
+import { TabStrip, TabButton, TabPanel, TabsCount } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +36,10 @@ interface TemplateManagerModalProps {
 type TemplateData = Omit<EmailTemplate, 'id' | 'createdAt' | 'updatedAt'>;
 
 const PANEL_ID = 'template-source-panel';
+/** The list's panel: a tab panel under the tabs, a plain block when there is one list. */
+function SourcePanel({ labelledBy, ...props }: React.HTMLAttributes<HTMLDivElement> & { labelledBy?: string }) {
+  return labelledBy ? <TabPanel labelledBy={labelledBy} {...props} /> : <div {...props} />;
+}
 const tabId = (key: string) => `template-source-tab-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
 export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateManagerModalProps) {
@@ -141,11 +148,11 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
 
   let note: React.ReactNode = null;
   if (source?.kind === 'organisation') {
-    note = <p className="text-xs text-muted-foreground">{tOrg('organisation_note')}</p>;
+    note = <Text as="p" size="xs" tone="muted">{tOrg('organisation_note')}</Text>;
   } else if (source?.kind === 'team') {
     note = source.locked
       ? <OrgLockedNote />
-      : <p className="text-xs text-muted-foreground">{source.editable ? tOrg('team_note', { name: source.name ?? '' }) : tOrg('team_read_only')}</p>;
+      : <Text as="p" size="xs" tone="muted">{source.editable ? tOrg('team_note', { name: source.name ?? '' }) : tOrg('team_read_only')}</Text>;
   }
 
   return (
@@ -161,55 +168,29 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
         {/* The mail shortcuts behind the dialog must not see its keys. */}
         <div className="pt-3" onKeyDown={(e) => e.stopPropagation()}>
         {showTabs && (
-          <div
-            role="tablist"
+          <TabStrip
             aria-label={tOrg('sources_label')}
-            className="flex flex-wrap gap-2 mb-3"
+            size="sm"
+            className="flex-wrap mb-3"
             data-testid="template-sources"
-            onKeyDown={(e) => {
-              // Arrow keys, Home and End move between the lists, as in any tab list.
-              const index = sources.findIndex((s) => s.key === source?.key);
-              const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? index + 1
-                : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? index - 1
-                  : e.key === 'Home' ? 0
-                    : e.key === 'End' ? sources.length - 1
-                      : null;
-              if (next === null || sources.length === 0) return;
-              e.preventDefault();
-              const target = sources[(next + sources.length) % sources.length];
-              selectSource(target.key);
-              document.getElementById(tabId(target.key))?.focus();
-            }}
           >
             {sources.map((s) => (
-              <button
+              <TabButton
                 key={s.key}
                 id={tabId(s.key)}
-                type="button"
-                role="tab"
-                aria-selected={s.key === source?.key}
-                aria-controls={PANEL_ID}
-                tabIndex={s.key === source?.key ? 0 : -1}
+                selected={s.key === source?.key}
+                controls={PANEL_ID}
                 data-testid={`template-source-tab-${s.kind}`}
                 onClick={() => selectSource(s.key)}
-                className={cn(
-                  'max-w-full truncate rounded-full border px-3 py-1 text-sm transition-colors',
-                  s.key === source?.key
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                )}
+                className="max-w-full"
               >
-                {sourceTitle(s)} <span className="text-xs opacity-70">{s.templates.length}</span>
-              </button>
+                <span className="truncate">{sourceTitle(s)}</span> <TabsCount>{s.templates.length}</TabsCount>
+              </TabButton>
             ))}
-          </div>
+          </TabStrip>
         )}
 
-        <div
-          id={PANEL_ID}
-          role={showTabs ? 'tabpanel' : undefined}
-          aria-labelledby={showTabs && source ? tabId(source.key) : undefined}
-        >
+        <SourcePanel id={PANEL_ID} labelledBy={showTabs && source ? tabId(source.key) : undefined}>
         {note && <div className="mb-4" data-testid="template-source-note">{note}</div>}
 
         {!source && (
@@ -219,7 +200,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
         {source && !formOpen && (
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="flex-1 min-w-40 relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="xs-ic absolute start-3 top-1/2 -translate-y-1/2" data-size="sm" data-tone="muted" aria-hidden />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -237,12 +218,12 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
         )}
 
         {error && (
-          <p role="alert" className="mb-3 text-sm text-destructive" data-testid="template-save-error">{error}</p>
+          <Text as="p" role="alert" size="sm" tone="bad" className="mb-3" data-testid="template-save-error">{error}</Text>
         )}
 
         {editable && isCreating && (
-          <div className="mb-6 p-4 border border-border rounded-lg bg-muted/30">
-            <h3 className="text-sm font-semibold mb-4">{tSettings('add')}</h3>
+          <Card ground="sunken" className="mb-6 p-4">
+            <Text as="h3" size="sm" weight="semibold" className="mb-4">{tSettings('add')}</Text>
             <TemplateForm
               categorySource={templates}
               shared={!isPersonal}
@@ -251,12 +232,12 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
               onCancel={() => void requestCloseForm()}
               onDirtyChange={setFormDirty}
             />
-          </div>
+          </Card>
         )}
 
         {editable && editingId && (
-          <div className="mb-6 p-4 border border-border rounded-lg bg-muted/30">
-            <h3 className="text-sm font-semibold mb-4">{tSettings('edit')}</h3>
+          <Card ground="sunken" className="mb-6 p-4">
+            <Text as="h3" size="sm" weight="semibold" className="mb-4">{tSettings('edit')}</Text>
             <TemplateForm
               template={templates.find((tpl) => tpl.id === editingId)}
               categorySource={templates}
@@ -266,12 +247,12 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
               onCancel={() => void requestCloseForm()}
               onDirtyChange={setFormDirty}
             />
-          </div>
+          </Card>
         )}
 
         <div className="space-y-2">
           {source && filtered.map((template) => (
-            <div key={template.id} className="rounded-md border border-border hover:bg-muted/50 transition-colors" data-testid="template-row">
+            <Card key={template.id} data-testid="template-row">
               <div className="flex flex-wrap items-center gap-2 p-3 sm:flex-nowrap sm:gap-3">
                 {isPersonal && (
                   <IconButton
@@ -281,10 +262,11 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                     className="flex-shrink-0 -ms-1.5"
                   >
                     <Star
-                      className={cn(
-                        'w-4 h-4 transition-colors',
-                        template.isFavorite ? 'fill-warning text-warning' : 'text-muted-foreground'
-                      )}
+                      className="xs-ic"
+                      data-size="sm"
+                      data-tone={template.isFavorite ? 'warn' : 'muted'}
+                      data-fill={template.isFavorite ? '' : undefined}
+                      aria-hidden
                     />
                   </IconButton>
                 )}
@@ -292,24 +274,24 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                 {/* On a phone the actions go under the name instead of squeezing it. */}
                 <div className="flex-1 min-w-0 max-sm:basis-[calc(100%-3rem)]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate" dir="auto" title={template.name}>
+                    <Text as="p" size="sm" weight="medium" tone="default" truncate dir="auto" title={template.name}>
                       {template.name}
-                    </p>
+                    </Text>
                     {template.category && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium flex-shrink-0 max-w-[40%] truncate">
+                      <Tag className="flex-shrink-0 max-w-[40%] truncate">
                         {template.category}
-                      </span>
+                      </Tag>
                     )}
                   </div>
                   {template.subject && (
-                    <p className="text-xs text-muted-foreground truncate mt-0.5" dir="auto" title={template.subject}>
+                    <Text as="p" size="xs" tone="muted" truncate className="mt-0.5" dir="auto" title={template.subject}>
                       {template.subject}
-                    </p>
+                    </Text>
                   )}
                   {isPersonal && actions.localOnly[template.id] && (
-                    <p className="text-xs text-warning mt-1" data-testid="template-local-only">
+                    <Text as="p" size="xs" tone="warn" className="mt-1" data-testid="template-local-only">
                       {actions.localOnly[template.id] === 'too-large' ? tOrg('local_only_too_large') : tOrg('local_only_no_room')}
-                    </p>
+                    </Text>
                   )}
                 </div>
 
@@ -366,11 +348,11 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                 </div>
               </div>
               {previewId === template.id && (
-                <div className="border-t border-border px-3 py-2" data-testid="template-preview">
+                <div className="border-t px-3 py-2" data-testid="template-preview">
                   <TemplateBodyPreview template={template} />
                 </div>
               )}
-            </div>
+            </Card>
           ))}
 
           {source && filtered.length === 0 && !isCreating && (
@@ -385,9 +367,9 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
         </div>
 
         {isPersonal && actions.storedInAccount && (
-          <p className="mt-4 text-xs text-muted-foreground" data-testid="template-storage-note">{tOrg('personal_in_account')}</p>
+          <Text as="p" size="xs" tone="muted" className="mt-4" data-testid="template-storage-note">{tOrg('personal_in_account')}</Text>
         )}
-        </div>
+        </SourcePanel>
         </div>
       </Dialog>
       {discardDialog}
