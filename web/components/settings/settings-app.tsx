@@ -746,7 +746,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     ...(stalwartFeaturesEnabled ? [page('security', 'you')] : []),
 
     // Each app: Mail (a heading over its pages), Calendar, Contacts, Files, Docs/Sheets/Slides.
-    { id: 'mail', label: tXs('tabs.mail'), icon: Mail, group: 'apps' as TabGroup, heading: true },
+    { id: 'mail', label: tXs('tabs.mail'), icon: Mail, group: 'apps', heading: true } satisfies TabDef,
     ...mailPages,
     ...(supportsCalendar && isFeatureEnabled('calendarEnabled') ? [page('calendar', 'apps', t('tabs.calendar'))] : []),
     ...(isFeatureEnabled('contactsEnabled') ? [page('contacts', 'apps', t('tabs.contacts'))] : []),

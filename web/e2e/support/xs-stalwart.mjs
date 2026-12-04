@@ -70,7 +70,13 @@ function loadEntries(source) {
   const stat = statSync(source);
   if (stat.isFile()) {
     const buffer = readFileSync(source);
-    return new Map(listZipEntries(buffer).map((entry) => [entry.name, readZipEntry(buffer, entry)]));
+    // Directory entries ("en/admin/") are skipped, as the server does (application.rs `is_dir`);
+    // served, they would answer a deep link with an empty download instead of the app.
+    return new Map(
+      listZipEntries(buffer)
+        .filter((entry) => !entry.name.endsWith("/"))
+        .map((entry) => [entry.name, readZipEntry(buffer, entry)]),
+    );
   }
   return new Map(collectZipEntries(source).map(({ name, data }) => [name, data]));
 }

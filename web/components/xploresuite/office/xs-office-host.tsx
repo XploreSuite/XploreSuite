@@ -56,7 +56,7 @@ function usePrewarm(enabled: boolean): void {
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     return () => {
-      if (w.cancelIdleCallback && w.requestIdleCallback) w.cancelIdleCallback(idle);
+      if (typeof w.requestIdleCallback === "function" && typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("focusin", onIntent);
