@@ -159,6 +159,26 @@ describe('Calendar look', () => {
     expect(container.innerHTML).not.toMatch(/\brdp-/);
   });
 
+  it('names each day with the number it shows as a whole word (WCAG 2.5.3), today and selected as DayPicker says them', () => {
+    const { container } = render(
+      <Calendar mode="single" today={new Date(2026, 11, 4)} month={new Date(2026, 11, 1)} selected={new Date(2026, 11, 12)} />,
+    );
+    const day = (iso: string) => container.querySelector(`button[data-day="${iso}"]`) as HTMLButtonElement;
+    // English "PPPP" would say "December 30th": no ordinal, the visible "30" is a word of the name
+    expect(day('2026-12-30')).toHaveAttribute('aria-label', 'Wednesday, 30 December 2026');
+    expect(day('2026-12-30')).toHaveTextContent('30');
+    expect(day('2026-12-04')).toHaveAttribute('aria-label', 'Today, Friday, 4 December 2026');
+    expect(day('2026-12-12')).toHaveAttribute('aria-label', 'Saturday, 12 December 2026, selected');
+  });
+
+  it('keeps the locale long date when it already writes the day as a number', async () => {
+    const { de } = await import('date-fns/locale');
+    const { container } = render(<Calendar mode="single" locale={de} month={new Date(2026, 11, 1)} />);
+    const label = container.querySelector('button[data-day="2026-12-30"]')!.getAttribute('aria-label')!;
+    expect(label).toMatch(/(^|\P{L})30(\P{L}|$)/u);
+    expect(label).toContain('Dezember');
+  });
+
   it('marks a range start, middle and end', () => {
     const { container } = render(
       <Calendar mode="range" month={new Date(2026, 11, 1)} selected={{ from: new Date(2026, 11, 9), to: new Date(2026, 11, 11) }} />,

@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { DayPicker, type DayButton } from "@daypicker/react";
+import { DateLib, DayPicker, type DateLibOptions, type DayButton, type Modifiers } from "@daypicker/react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
@@ -53,13 +53,32 @@ const CLASS_NAMES = {
   range_end: "xs-cal-range-end",
 } as const;
 
-function Calendar({ className, classNames, showOutsideDays = true, captionLayout = "label", components, size, ...props }: CalendarProps) {
+/**
+ * A day's accessible name. It must contain the number the button shows as a whole word (WCAG 2.5.3,
+ * label in name): DayPicker's default, the locale's long date ("PPPP"), writes an ordinal in English
+ * ("November 30th"), which a speech user saying "30" would not match. The locale's long date is kept
+ * where it already holds the day as written ("Montag, 30. November 2026"); otherwise weekday, day,
+ * month, year ("Monday, 30 November 2026"). "Today" and "selected" as DayPicker says them.
+ */
+function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions, dateLib?: DateLib): string {
+  const lib = dateLib ?? new DateLib(options);
+  const day = lib.format(date, "d");
+  const long = lib.format(date, "PPPP");
+  const wholeWord = new RegExp(`(^|[^\\p{L}\\p{N}])${day}($|[^\\p{L}\\p{N}])`, "u");
+  let label = wholeWord.test(long) ? long : lib.format(date, "EEEE, d MMMM yyyy");
+  if (modifiers.today) label = `Today, ${label}`;
+  if (modifiers.selected) label = `${label}, selected`;
+  return label;
+}
+
+function Calendar({ className, classNames, showOutsideDays = true, captionLayout = "label", components, labels, size, ...props }: CalendarProps) {
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
       captionLayout={captionLayout}
       className={className}
       classNames={{ ...CLASS_NAMES, ...classNames }}
+      labels={{ labelDayButton, ...labels }}
       components={{
         Root: ({ className: rootClass, rootRef, ...rootProps }) => (
           <div data-slot="calendar" data-size={size} ref={rootRef} className={rootClass} {...rootProps} />
