@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
+import { Card } from '@/components/ui/card';
 import type { Identity, EmailAddress } from '@/lib/jmap/types';
 import { sanitizeSignatureHtml, sanitizeSignatureHtmlForDisplay } from '@/lib/email-sanitization';
 import { getEmailValidationError, validateEmailList } from '@/lib/validation';
@@ -165,9 +168,9 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
       {/* Name */}
       <div>
         {/* "Your name", like the Account page: the one name recipients see. */}
-        <label htmlFor="identity-name" className="block text-sm font-medium mb-1">
+        <Label htmlFor="identity-name" className="mb-1 block">
           {tName('label')}
-        </label>
+        </Label>
         <Input
           id="identity-name"
           type="text"
@@ -175,29 +178,31 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           disabled={isSubmitting}
-          className={errors.name ? 'border-destructive' : ''}
           aria-describedby={errors.name ? 'name-error' : 'identity-name-hint'}
           aria-invalid={!!errors.name}
         />
-        <p id="identity-name-hint" className="text-xs text-muted-foreground mt-1">{tName('description')}</p>
+        <Text as="p" id="identity-name-hint" size="xs" tone="muted" className="mt-1">{tName('description')}</Text>
         {errors.name && (
-          <p
+          <Text
+            as="p"
             id="name-error"
-            className="text-sm text-destructive mt-1"
+            size="sm"
+            tone="bad"
+            className="mt-1"
             role="alert"
             aria-live="polite"
             aria-atomic="true"
           >
             {errors.name}
-          </p>
+          </Text>
         )}
       </div>
 
       {/* Email */}
       <div>
-        <label htmlFor="identity-email" className="block text-sm font-medium mb-1">
-          {t('email_label')} <span className="text-destructive">*</span>
-        </label>
+        <Label htmlFor="identity-email" className="mb-1 block">
+          {t('email_label')} <span className="xs-label-req">*</span>
+        </Label>
         <Input
           id="identity-email"
           type="email"
@@ -206,33 +211,35 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
           placeholder={t('email_placeholder')}
           disabled={isSubmitting || isEditing}
-          className={errors.email ? 'border-destructive' : ''}
           aria-describedby={errors.email ? 'email-error' : undefined}
           aria-invalid={!!errors.email}
         />
         {isEditing && (
-          <p className="text-sm text-muted-foreground mt-1">
+          <Text as="p" size="sm" tone="muted" className="mt-1">
             {t('email_immutable')}
-          </p>
+          </Text>
         )}
         {errors.email && (
-          <p
+          <Text
+            as="p"
             id="email-error"
-            className="text-sm text-destructive mt-1"
+            size="sm"
+            tone="bad"
+            className="mt-1"
             role="alert"
             aria-live="polite"
             aria-atomic="true"
           >
             {errors.email}
-          </p>
+          </Text>
         )}
       </div>
 
       {/* Reply-To */}
       <div>
-        <label htmlFor="identity-reply-to" className="block text-sm font-medium mb-1">
+        <Label htmlFor="identity-reply-to" className="mb-1 block">
           {t('reply_to_label')}
-        </label>
+        </Label>
         <Input
           id="identity-reply-to"
           type="text"
@@ -241,28 +248,30 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
           onChange={(e) => setReplyToInput(e.target.value)}
           placeholder={t('reply_to_placeholder')}
           disabled={isSubmitting}
-          className={errors.replyTo ? 'border-destructive' : ''}
           aria-describedby={errors.replyTo ? 'reply-to-error' : undefined}
           aria-invalid={!!errors.replyTo}
         />
         {errors.replyTo && (
-          <p
+          <Text
+            as="p"
             id="reply-to-error"
-            className="text-sm text-destructive mt-1"
+            size="sm"
+            tone="bad"
+            className="mt-1"
             role="alert"
             aria-live="polite"
             aria-atomic="true"
           >
             {errors.replyTo}
-          </p>
+          </Text>
         )}
       </div>
 
       {/* BCC */}
       <div>
-        <label htmlFor="identity-bcc" className="block text-sm font-medium mb-1">
+        <Label htmlFor="identity-bcc" className="mb-1 block">
           {t('bcc_label')}
-        </label>
+        </Label>
         <Input
           id="identity-bcc"
           type="text"
@@ -271,20 +280,22 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
           onChange={(e) => setBccInput(e.target.value)}
           placeholder={t('bcc_placeholder')}
           disabled={isSubmitting}
-          className={errors.bcc ? 'border-destructive' : ''}
           aria-describedby={errors.bcc ? 'bcc-error' : undefined}
           aria-invalid={!!errors.bcc}
         />
         {errors.bcc && (
-          <p
+          <Text
+            as="p"
             id="bcc-error"
-            className="text-sm text-destructive mt-1"
+            size="sm"
+            tone="bad"
+            className="mt-1"
             role="alert"
             aria-live="polite"
             aria-atomic="true"
           >
             {errors.bcc}
-          </p>
+          </Text>
         )}
       </div>
 
@@ -311,9 +322,9 @@ export function IdentityForm({ identity, onSave, onCancel, onDirtyChange, signat
           disabled={isSubmitting}
           onChange={(next) => setFormData({ ...formData, ...next })}
           note={org.signature ? (
-            <p className="text-xs text-muted-foreground mt-1" data-testid="identity-org-signature-default">
+            <Text as="p" size="xs" tone="muted" className="mt-1" data-testid="identity-org-signature-default">
               {tOrg('identity_default')}
-            </p>
+            </Text>
           ) : null}
         />
       )}
@@ -345,9 +356,9 @@ export function SharedSignatureNote({ source }: { source: Pick<Identity, 'name' 
   const t = useTranslations('uxs2_ident.signatures');
   const address = source.name ? `${source.name} <${toUnicodeEmail(source.email)}>` : toUnicodeEmail(source.email);
   return (
-    <p className="text-xs text-muted-foreground mt-1 wrap-anywhere" data-testid="shared-signature-note">
+    <Text as="p" size="xs" tone="muted" className="mt-1 wrap-anywhere" data-testid="shared-signature-note">
       {t('shared_note', { address })}
-    </p>
+    </Text>
   );
 }
 
@@ -361,16 +372,16 @@ export function LockedSignature({ html, text, note }: { html: string; text: stri
   const plain = preview ? '' : getPlainTextSignature({ textSignature: text, htmlSignature: html });
   return (
     <div data-testid="identity-locked-signature">
-      <span className="block text-sm font-medium mb-1">{t('identity_signature_label')}</span>
-      <div className="p-2 border rounded bg-muted text-sm break-words min-w-0">
+      <span className="xs-label mb-1 block">{t('identity_signature_label')}</span>
+      <Card ground="sunken" className="xs-text p-2 break-words min-w-0" data-size="sm">
         {preview ? (
           <div dangerouslySetInnerHTML={{ __html: preview }} />
         ) : plain ? (
           <div className="whitespace-pre-wrap">{plain}</div>
         ) : (
-          <div className="text-muted-foreground">{t('identity_no_signature')}</div>
+          <Text as="div" tone="muted">{t('identity_no_signature')}</Text>
         )}
-      </div>
+      </Card>
       {note ?? <OrgLockedNote className="mt-1" />}
     </div>
   );
