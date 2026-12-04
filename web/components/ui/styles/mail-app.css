@@ -1,0 +1,91 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: mail app layout (panes, banners, FAB, reply dock, popout).
+ * Components: ../app-surface.tsx (AppSurface, Fab, SkipLink). See base.css for the conventions.
+ *
+ *   <div class="xs-mailapp-pane" data-surface="bg|surface|surface2|sel|rail|none" [data-edge="top|end|bottom|start ..."]>
+ *   <div class="xs-mailapp-motion" data-motion="width|slide|size" [data-speed="base"]>
+ *   <button class="xs-btn xs-mailapp-fab" data-variant="primary" data-size="md|lg" [data-folded]>
+ *   <a class="xs-mailapp-skip" href="#...">       a skip link, hidden until focused
+ *   <button class="xs-mailapp-barbtn">            the clickable body of a bar (Continue draft, Show message)
+ *
+ * This sheet is not in a cascade layer: a width set here would win over a screen's layout utility, so the
+ * pane only sets colours; its border widths come from data-edge or from the screen's border-* utilities. */
+
+/* ---------------------------------------------------------------- mail app layout (panes, banners, FAB, reply dock, popout) */
+
+/* A pane surface: the mock's .list / .read (surface), .side (surface2), the app ground (bg). */
+.xs-mailapp-pane { background: var(--xs-c-surface); color: var(--xs-c-text); border-color: var(--xs-c-border); }
+.xs-mailapp-pane[data-surface="bg"] { background: var(--xs-c-bg); }
+.xs-mailapp-pane[data-surface="surface2"] { background: var(--xs-c-surface2); }
+.xs-mailapp-pane[data-surface="sel"] { background: var(--xs-c-sel); }
+.xs-mailapp-pane[data-surface="rail"] { background: var(--xs-c-rail-bg); color: var(--xs-c-rail-fg); border-color: var(--xs-c-rail-border); }
+.xs-mailapp-pane[data-surface="none"] { background: transparent; }
+.xs-mailapp-pane[data-edge~="top"] { border-block-start: 1px solid var(--xs-c-border); }
+.xs-mailapp-pane[data-edge~="bottom"] { border-block-end: 1px solid var(--xs-c-border); }
+.xs-mailapp-pane[data-edge~="start"] { border-inline-start: 1px solid var(--xs-c-border); }
+.xs-mailapp-pane[data-edge~="end"] { border-inline-end: 1px solid var(--xs-c-border); }
+.xs-mailapp-pane[data-surface="rail"][data-edge] { border-color: var(--xs-c-rail-border); }
+
+/* Width and slide transitions of columns and drawers (reduced by the motion tokens). */
+.xs-mailapp-motion[data-motion="width"] { transition: width var(--xs-dur-slow) var(--xs-ease-standard); }
+.xs-mailapp-motion[data-motion="slide"] {
+  transition: width var(--xs-dur-slow) var(--xs-ease-standard), transform var(--xs-dur-slow) var(--xs-ease-standard);
+}
+.xs-mailapp-motion[data-motion="size"] {
+  transition: width var(--xs-dur-slow) var(--xs-ease-standard), height var(--xs-dur-slow) var(--xs-ease-standard),
+    opacity var(--xs-dur-slow) var(--xs-ease-standard);
+}
+.xs-mailapp-motion[data-speed="base"] { transition-duration: var(--xs-dur-base); }
+
+/* Floating action button: an extended primary button over a list's end corner that folds to its icon. */
+.xs-btn.xs-mailapp-fab {
+  height: 48px; min-height: 48px; min-width: 48px;
+  padding-block: 0; padding-inline: 16px 20px;
+  gap: 8px;
+  border-radius: calc(var(--xs-r-btn) * 2);
+  box-shadow: var(--xs-shadow-pop);
+  transition:
+    background-color var(--xs-dur-fast) var(--xs-ease-standard),
+    transform var(--xs-dur-fast) var(--xs-ease-standard),
+    padding var(--xs-dur-base) var(--xs-ease-standard),
+    gap var(--xs-dur-base) var(--xs-ease-standard);
+}
+.xs-btn.xs-mailapp-fab[data-size="lg"] { height: 56px; min-height: 56px; min-width: 56px; padding-inline: 20px; gap: 12px; }
+.xs-btn.xs-mailapp-fab[data-folded] { padding-inline: 0; gap: 0; width: 48px; }
+.xs-btn.xs-mailapp-fab[data-size="lg"][data-folded] { width: 56px; }
+.xs-mailapp-fab > .xs-ic { width: 20px; height: 20px; }
+.xs-mailapp-fab[data-size="lg"] > .xs-ic { width: 24px; height: 24px; }
+
+/* Skip link: off screen until it has the keyboard focus, then a small card at the window's start corner. */
+.xs-mailapp-skip {
+  position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 70;
+  padding: 8px 12px;
+  border-radius: var(--xs-r-btn);
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  font-family: var(--xs-font-ui); font-size: var(--xs-fs); font-weight: 600; text-decoration: none;
+  box-shadow: var(--xs-shadow-pop);
+}
+.xs-mailapp-skip:not(:focus) {
+  width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; box-shadow: none;
+}
+.xs-mailapp-skip:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* The clickable body of a bar: the whole strip is one button; its own actions sit beside it. */
+.xs-mailapp-barbtn {
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px;
+  padding: 6px 8px 6px var(--xs-pad);
+  border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: var(--xs-fs); text-align: start;
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-mailapp-barbtn:hover { background: var(--xs-c-hover); }
+.xs-mailapp-barbtn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-mailapp-barbtn[data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-mailapp-barbtn[data-tone="muted"]:hover { color: var(--xs-c-text); }
+.xs-mailapp-barbtn[data-size="lg"] { padding-block: 10px; gap: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-mailapp-motion, .xs-btn.xs-mailapp-fab, .xs-mailapp-barbtn { transition-duration: 0s !important; }
+}
