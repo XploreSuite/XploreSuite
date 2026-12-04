@@ -30,6 +30,15 @@
 //   POST /__xs-mock/expire-access      every access token stops working (refresh tokens still do)
 //   POST /__xs-mock/expire-all         every access and refresh token stops working
 //   GET  /__xs-mock/log                requests seen (method, path, status), revoked and live refresh tokens
+//   GET  /__xs-mock/metadata           the Inbox's metadata: {metadata, privateMetadata}, by namespace
+//   POST /__xs-mock/metadata           replaces it (JSON body of the same shape; missing parts empty)
+//
+// Mailbox metadata (urn:ietf:params:jmap:metadata, vendor namespaces, private too) is kept for the
+// Inbox, as Stalwart 1.0 does: Mailbox/get returns `metadata` / `privateMetadata` when asked,
+// Mailbox/set takes patches of them ("privateMetadata/<namespace>[/<member>...]", null removes),
+// and a patch below an entry that does not exist is refused with invalidPatch. The web app keeps
+// settings there that follow the user across browsers (the light/dark mode among them). Reset
+// with everything else.
 //
 // Scenarios: "admin" (a set-up server, full rights), "setup" (a server that
 // waits for its first-run setup: only the bootstrap object is visible),
@@ -37,7 +46,7 @@
 // answer 403), "schema-error" (/api/schema answers 500, as a server mid-restart).
 //
 // It binds 127.0.0.1 only and makes no outgoing connection.
-/* global Buffer, URL, URLSearchParams, setInterval, clearInterval, process, console */
+/* global Buffer, URL, URLSearchParams, setInterval, clearInterval, process, console, structuredClone */
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
@@ -128,6 +137,7 @@ function jmapSession() {
       "urn:ietf:params:jmap:submission": {},
       "urn:ietf:params:jmap:vacationresponse": {},
       "urn:stalwart:jmap": {},
+      "urn:ietf:params:jmap:metadata": {},
     },
     accounts: {
       [E2E_ACCOUNT_ID]: {
@@ -139,6 +149,7 @@ function jmapSession() {
           "urn:ietf:params:jmap:submission": { maxDelayedSend: 0, submissionExtensions: {} },
           "urn:ietf:params:jmap:vacationresponse": {},
           "urn:stalwart:jmap": {},
+          "urn:ietf:params:jmap:metadata": { dataTypes: { Mailbox: { supportsVendorNamespaces: true, supportsPrivate: true } } },
         },
       },
     },
@@ -203,6 +214,45 @@ function recordsOf(type) {
   return FIXTURES[type] ?? [];
 }
 
+// ---------------------------------------------------------------------------
+// Mailbox metadata of the Inbox (see the header)
+// ---------------------------------------------------------------------------
+
+const INBOX_ID = "mb-inbox";
+const METADATA_PROPERTIES = ["metadata", "privateMetadata"];
+const metadataStore = { metadata: {}, privateMetadata: {} };
+
+function resetMetadata(replacement = {}) {
+  for (const property of METADATA_PROPERTIES) {
+    const value = replacement[property];
+    metadataStore[property] = value && typeof value === "object" && !Array.isArray(value) ? structuredClone(value) : {};
+  }
+}
+
+const unescapeSegment = (segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~");
+
+/** Applies one Mailbox/set patch of the Inbox's metadata; returns an error type or null. */
+function patchMetadata(path, value) {
+  const [property, ...rest] = path.split("/");
+  const segments = rest.map(unescapeSegment);
+  if (!METADATA_PROPERTIES.includes(property)) return null; // other properties are not kept here
+  if (segments.length === 0) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return "invalidProperties";
+    metadataStore[property] = structuredClone(value);
+    return null;
+  }
+  let parent = metadataStore[property];
+  for (const segment of segments.slice(0, -1)) {
+    const next = parent[segment];
+    if (next === null || typeof next !== "object" || Array.isArray(next)) return "invalidPatch";
+    parent = next;
+  }
+  const last = segments[segments.length - 1];
+  if (value === null) delete parent[last];
+  else parent[last] = structuredClone(value);
+  return null;
+}
+
 let setCounter = 0;
 
 function answer(type, method, args) {
@@ -222,14 +272,26 @@ function answer(type, method, args) {
       }
       const records = recordsOf(type);
       const ids = args.ids ?? null;
+      let list = ids === null ? records : records.filter((r) => ids.includes(r.id));
+      const wantedMetadata = type === "Mailbox" && Array.isArray(args.properties)
+        ? METADATA_PROPERTIES.filter((p) => args.properties.includes(p))
+        : [];
+      if (wantedMetadata.length > 0) {
+        list = list.map((r) => {
+          const out = { ...r };
+          for (const p of wantedMetadata) out[p] = r.id === INBOX_ID ? structuredClone(metadataStore[p]) : {};
+          return out;
+        });
+      }
       return {
         accountId, state: "s1",
-        list: ids === null ? records : records.filter((r) => ids.includes(r.id)),
+        list,
         notFound: ids === null ? [] : ids.filter((id) => !records.some((r) => r.id === id)),
       };
     }
     case "query": {
-      const all = recordsOf(type).map((r) => r.id);
+      const role = type === "Mailbox" ? args.filter?.role : undefined;
+      const all = recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
       const position = Math.max(0, Number(args.position ?? 0));
       const limit = args.limit == null ? all.length : Number(args.limit);
       return {
@@ -249,13 +311,30 @@ function answer(type, method, args) {
       const created = {};
       for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
       const updated = {};
-      for (const id of Object.keys(args.update ?? {})) updated[id] = null;
+      const notUpdated = {};
+      for (const [id, patch] of Object.entries(args.update ?? {})) {
+        if (type === "Mailbox" && id === INBOX_ID && patch && typeof patch === "object") {
+          // all or none, as one Mailbox/set update
+          const before = structuredClone(metadataStore);
+          let refused = null;
+          for (const [path, value] of Object.entries(patch)) {
+            refused = patchMetadata(path, value);
+            if (refused) break;
+          }
+          if (refused) {
+            Object.assign(metadataStore, before);
+            notUpdated[id] = { type: refused, description: refused === "invalidPatch" ? "A parent of the patched value does not exist" : "Not an object" };
+            continue;
+          }
+        }
+        updated[id] = null;
+      }
       return {
         accountId, oldState: "s1", newState: "s1",
         created: Object.keys(created).length ? created : null,
         updated: Object.keys(updated).length ? updated : null,
         destroyed: args.destroy?.length ? args.destroy : null,
-        notCreated: null, notUpdated: null, notDestroyed: null,
+        notCreated: null, notUpdated: Object.keys(notUpdated).length ? notUpdated : null, notDestroyed: null,
       };
     }
     default:
@@ -348,6 +427,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId }) {
     state.refresh.clear();
     state.revoked.length = 0;
     state.log.length = 0;
+    resetMetadata();
   }
 
   function issueTokens(grant) {
@@ -528,7 +608,7 @@ ${hidden}
     return sendJson(res, 404, { type: "about:blank", status: 404, title: "Not Found" });
   }
 
-  function control(req, res, url) {
+  async function control(req, res, url) {
     const path = url.pathname.slice("/__xs-mock".length);
     if (path === "/reset" && req.method === "POST") {
       reset();
@@ -549,6 +629,19 @@ ${hidden}
       state.refresh.clear();
       return sendJson(res, 200, { ok: true });
     }
+    if (path === "/metadata" && req.method === "GET") {
+      return sendJson(res, 200, metadataStore);
+    }
+    if (path === "/metadata" && req.method === "POST") {
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        return sendJson(res, 400, { error: "not JSON" });
+      }
+      resetMetadata(body ?? {});
+      return sendJson(res, 200, metadataStore);
+    }
     if (path === "/log" && req.method === "GET") {
       return sendJson(res, 200, { scenario: state.scenario, requests: state.log, revoked: state.revoked, issuedRefreshTokens: [...state.refresh.keys()] });
     }
@@ -559,7 +652,13 @@ ${hidden}
     const url = new URL(req.url ?? "/", "http://placeholder");
     const origin = `http://${req.headers.host ?? `${HOST}`}`;
     const first = url.pathname.split("/")[1] ?? "";
-    if (first === "__xs-mock") return control(req, res, url);
+    if (first === "__xs-mock") {
+      control(req, res, url).catch((err) => {
+        if (!res.headersSent) sendJson(res, 500, { error: String(err?.message ?? err) });
+        else res.end();
+      });
+      return;
+    }
     if (isReservedStalwartSegment(first)) {
       res.on("finish", () => {
         state.log.push({ method: req.method, path: url.pathname, status: res.statusCode });

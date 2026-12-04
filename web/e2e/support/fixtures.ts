@@ -23,6 +23,12 @@ export interface MockLog {
   issuedRefreshTokens: string[];
 }
 
+/** Mailbox metadata of the Inbox, by namespace ("org.bulwarkmail.settings.shard.3"). */
+export interface MockMetadata {
+  metadata: Record<string, unknown>;
+  privateMetadata: Record<string, unknown>;
+}
+
 export class Mock {
   constructor(private readonly request: APIRequestContext) {}
 
@@ -47,6 +53,19 @@ export class Mock {
   /** Every access and refresh token stops working: the session cannot be renewed. */
   expireSession(): Promise<void> {
     return this.post("/expire-all");
+  }
+
+  /** The Inbox's metadata the server keeps (settings that follow the user, e.g. the light/dark mode). */
+  async metadata(): Promise<MockMetadata> {
+    const res = await this.request.get(`${XS_E2E_ORIGIN}/__xs-mock/metadata`);
+    expect(res.ok()).toBe(true);
+    return (await res.json()) as MockMetadata;
+  }
+
+  /** Replaces the Inbox's metadata (as if another device had written it). */
+  async setMetadata(metadata: Partial<MockMetadata>): Promise<void> {
+    const res = await this.request.post(`${XS_E2E_ORIGIN}/__xs-mock/metadata`, { data: metadata });
+    expect(res.ok(), `mock control /metadata answered ${res.status()}`).toBe(true);
   }
 
   async log(): Promise<MockLog> {
