@@ -4,15 +4,18 @@
 //! The colours of the app's chrome (title row, menus, toolbars, panels, dialogs) in the light and the dark appearance
 //! (todo-fix #78). One place decides them.
 //!
-//! The chrome's code names its colours as light-mode values (`rgb(0xf8fafd)`); in the files of the chrome the
-//! `rgb` of this module stands in for gpui's, and gives the same colour in the light appearance and its dark
-//! counterpart in the dark one: the lightness turned over about the middle (white paper becomes a dark grey, black
-//! text a light grey), the hue kept, so every colour of the chrome has its dark one without a second table.
-//! What is in the document (the pages, the cells, the slides) is drawn with gpui's own `rgb` and stays as it is,
+//! The chrome's code names its colours as upstream's light-mode values (`rgb(0xf8fafd)`); in the files of the chrome the
+//! `rgb` of this module stands in for gpui's. XploreSuite: every such value is resolved onto the chosen theme's tokens
+//! (`xploresuite::colors`, generated from brand/brand.json: the same `--xs-c-*` the web app uses), in the light and the dark
+//! appearance alike (`chrome`): the known surfaces, lines, texts and the upstream blue accents by their role, the other neutral
+//! greys by their lightness on the theme's surface -> border -> muted -> text ramp, the status hues on the theme's ok / warn /
+//! bad. Only a colour with a hue of its own that has no role keeps the old rule (itself in light, its lightness turned over in
+//! dark).
+//! What is in the document (the pages, the cells, the slides) is drawn with gpui's own `rgb` (or `doc`) and stays as it is,
 //! as Microsoft Office's does.
 //!
 //! The appearance follows the system's (`follow`, from the window's appearance, in the browser the
-//! `prefers-color-scheme`), at once when it changes.
+//! `prefers-color-scheme`), at once when it changes; the theme follows `<html data-xs-theme>` on the same event.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -28,9 +31,172 @@ pub fn is_dark() -> bool {
     DARK.load(Ordering::Relaxed)
 }
 
-/// `hex` (`0xRRGGBB`, the colour in the light appearance) as the chrome shows it now.
+/// `hex` (`0xRRGGBB`, upstream's colour in the light appearance) as the chrome shows it now: on the chosen theme (`chrome`).
 pub fn rgb(hex: u32) -> Rgba {
-    gpui::rgb(if is_dark() { darker(hex) } else { hex })
+    gpui::rgb(chrome(hex))
+}
+
+/// `hex` resolved on the chosen theme and appearance now.
+pub fn chrome(hex: u32) -> u32 {
+    let t = crate::xploresuite::current();
+    resolve(hex, if is_dark() { &t.dark } else { &t.light }, &t.light, is_dark())
+}
+
+/// The roles of upstream's chrome colours (exact values; the light appearance's). Anything not here is placed by `resolve`'s rules.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Role {
+    /// The bars, panels, menus and dialogs.
+    Surface,
+    /// The desk around the pages, the slides and the cells.
+    Desk,
+    /// A raised or alternate surface (a panel's header, an even row).
+    Surface2,
+    Border,
+    Text,
+    /// Secondary text and icons.
+    Muted,
+    /// A selected row or chip.
+    Selected,
+    Hover,
+    /// The upstream blue accents (links, focus, the primary button, a chosen tab's line).
+    Primary,
+    Ok,
+    Warn,
+    Bad,
+    /// A pale tint of a status hue (a note's background): the status colour at 12 % over the surface.
+    OkTint,
+    WarnTint,
+    BadTint,
+}
+
+/// Upstream's colours whose role is known (chrome.rs's constants and the values the chrome repeats most).
+pub(crate) const ROLES: &[(u32, Role)] = &[
+    (0xffffff, Role::Surface),
+    (crate::chrome::APP_BG, Role::Surface),
+    (crate::chrome::TOOLBAR_BG, Role::Surface),
+    (0xf8f9fa, Role::Surface2),
+    (0xf1f3f4, Role::Hover),
+    (0xf0f4f9, Role::Desk),
+    (crate::chrome::BORDER, Role::Border),
+    (0xc7c7c7, Role::Border),
+    (0xe0e0e0, Role::Border),
+    (0xe8eaed, Role::Border),
+    (crate::chrome::TEXT, Role::Text),
+    (0x202124, Role::Text),
+    (0x3c4043, Role::Text),
+    (0x000000, Role::Text),
+    (crate::chrome::ICON, Role::Muted),
+    (crate::chrome::TEXT_SECONDARY, Role::Muted),
+    (0x80868b, Role::Muted),
+    (crate::chrome::SELECTED_ROW_BG, Role::Selected),
+    (0xd3e3fd, Role::Selected),
+    (0xe3f2fd, Role::Selected),
+    (0xc2e7ff, Role::Selected),
+    (0x1a73e8, Role::Primary),
+    (0x0b57d0, Role::Primary),
+    (0x1967d2, Role::Primary),
+    (0x4a90e2, Role::Primary),
+    (0x0078d4, Role::Primary),
+    (0x8ab4f8, Role::Primary),
+    (crate::chrome::PRIMARY_BUTTON_BG, Role::Primary),
+    (0xd93025, Role::Bad),
+    (0xb3261e, Role::Bad),
+    (0xc5312b, Role::Bad),
+    (0xd32f2f, Role::Bad),
+    (0xc62828, Role::Bad),
+    (0xd9534f, Role::Bad),
+    (0x137333, Role::Ok),
+    (0x2e7d32, Role::Ok),
+    (0x188038, Role::Ok),
+    (0x1e8e3e, Role::Ok),
+    (0xf57f17, Role::Warn),
+    (0xe37400, Role::Warn),
+    (0xb06000, Role::Warn),
+    (0xe8f5e9, Role::OkTint),
+    (0xe6f4ea, Role::OkTint),
+    (0xffebee, Role::BadTint),
+    (0xfce8e6, Role::BadTint),
+    (0xfbe9e7, Role::BadTint),
+    (0xfff8e1, Role::WarnTint),
+    (0xfff4e5, Role::WarnTint),
+    (0xfef7e0, Role::WarnTint),
+    (0xfbf0d9, Role::WarnTint),
+    (0xfff4ce, Role::WarnTint),
+];
+
+/// The colour of `role` in the theme colours `k`.
+pub(crate) fn role_color(role: Role, k: &crate::xploresuite::ThemeColors) -> u32 {
+    match role {
+        Role::Surface => k.surface,
+        Role::Desk => k.bg,
+        Role::Surface2 => k.surface2,
+        Role::Border => k.border,
+        Role::Text => k.text,
+        Role::Muted => k.muted,
+        Role::Selected => k.sel,
+        Role::Hover => k.hover,
+        Role::Primary => k.primary,
+        Role::Ok => k.ok,
+        Role::Warn => k.warn,
+        Role::Bad => k.bad,
+        Role::OkTint => mix(k.ok, k.surface, 0.12),
+        Role::WarnTint => mix(k.warn, k.surface, 0.12),
+        Role::BadTint => mix(k.bad, k.surface, 0.12),
+    }
+}
+
+/// `top` laid over `base` at `alpha` (0..=1), per channel.
+pub(crate) fn mix(top: u32, base: u32, alpha: f32) -> u32 {
+    let ch = |shift: u32| {
+        let (t, b) = (((top >> shift) & 255) as f32, ((base >> shift) & 255) as f32);
+        ((t * alpha + b * (1.0 - alpha)).round().clamp(0.0, 255.0) as u32) << shift
+    };
+    ch(16) | ch(8) | ch(0)
+}
+
+/// Lightness (HSL, 0..=1) and chroma (max - min, 0..=1) of `hex`.
+fn lightness_chroma(hex: u32) -> (f32, f32) {
+    let (r, g, b) = (((hex >> 16) & 255) as f32 / 255.0, ((hex >> 8) & 255) as f32 / 255.0, (hex & 255) as f32 / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    ((max + min) / 2.0, max - min)
+}
+
+/// A neutral grey of upstream's light chrome (lightness `l`) on the theme's ramp: white the surface, the light greys of the panels
+/// the alternate surface, the line greys the border, the secondary-text grey the muted text, the dark greys the text.
+fn ramp(l: f32, k: &crate::xploresuite::ThemeColors) -> u32 {
+    let stops: [(f32, u32); 6] = [(1.0, k.surface), (0.955, k.surface2), (0.86, k.border), (0.38, k.muted), (0.12, k.text), (0.0, k.text)];
+    for w in stops.windows(2) {
+        let ((hi, a), (lo, b)) = (w[0], w[1]);
+        if l >= lo {
+            let t = if hi > lo { (l - lo) / (hi - lo) } else { 1.0 };
+            return mix(a, b, t.clamp(0.0, 1.0));
+        }
+    }
+    k.text
+}
+
+/// Upstream's light chrome colour `hex` on the theme colours `k` (the appearance shown; `light` the theme's light colours, whose
+/// values the chrome sometimes passes back in, e.g. the sheet's selection colour), `dark` whether `k` is the dark appearance.
+pub(crate) fn resolve(hex: u32, k: &crate::xploresuite::ThemeColors, light: &crate::xploresuite::ThemeColors, dark: bool) -> u32 {
+    let hex = hex & 0xff_ffff;
+    if let Some((_, role)) = ROLES.iter().find(|(h, _)| *h == hex) {
+        return role_color(*role, k);
+    }
+    // A value of the theme's own light colours (passed through the chrome's `rgb`): the same role now.
+    for (value, role) in [(light.primary, Role::Primary), (light.sel, Role::Selected), (light.hover, Role::Hover), (light.border, Role::Border), (light.text, Role::Text), (light.muted, Role::Muted), (light.bg, Role::Desk), (light.surface2, Role::Surface2)] {
+        if value == hex {
+            return role_color(role, k);
+        }
+    }
+    if light.link == hex {
+        return k.link;
+    }
+    let (l, chroma) = lightness_chroma(hex);
+    // A neutral grey (or a nearly grey tint, as Google's blue-greys 0xf8fafd, 0x5f6368).
+    if chroma <= 0.08 {
+        return ramp(l, k);
+    }
+    if dark { darker(hex) } else { hex }
 }
 
 /// A colour of the document (the page, a caret on it, ...): gpui's own `rgb`, the same in both appearances.
@@ -46,9 +212,13 @@ pub(crate) fn rgba_of(hex: u32, alpha: f32) -> Hsla {
     c
 }
 
-/// A translucent overlay (a hover or a pressed shade): grey of lightness `light` over light, white over dark, `alpha` thick.
+/// A translucent overlay (a hover or a pressed shade, a thin divider): the theme's text colour, `alpha` thick (upstream: grey of
+/// lightness `light` over light, white over dark; the theme's text is near black in light, near white in dark, tinted as the theme).
 pub fn shade(light: f32, alpha: f32) -> Hsla {
-    hsla(0.0, 0.0, if is_dark() { 1.0 } else { light }, alpha)
+    let _ = light;
+    let mut c: Hsla = gpui::rgb(crate::xploresuite::colors().text).into();
+    c.a = alpha;
+    c
 }
 
 /// `top` (with its alpha) laid over the opaque `base`: the colour that shows, as the alpha compositing of a translucent cover.
@@ -122,12 +292,13 @@ pub fn apply_theme(window: Option<&mut Window>, cx: &mut App) {
     Theme::change(if is_dark() { ThemeMode::Dark } else { ThemeMode::Light }, window, cx);
     crate::settings_dialog::apply_scrollbar_mode_only(cx);
     let theme = Theme::global_mut(cx);
-    theme.muted = rgb(crate::chrome::APP_BG).into();
-    theme.sidebar = rgb(crate::chrome::APP_BG).into();
-    // The selected text of a TextField: the theme's own dark blue (0x1d4ed8 at 30%) is nearly the surface; the light one is kept.
-    if is_dark() { theme.selection = gpui::rgb(DARK_SELECTION_BG).into(); }
     crate::chrome::apply_primary_button_colors(theme);
-    crate::xploresuite::apply_theme(theme, is_dark()); // XploreSuite
+    // XploreSuite: every surface, line, text and accent of the components from the chosen theme's tokens (the desk `muted`, the
+    // sidebar, the title and status bars, tabs, lists, tables, popovers ...), then the Base layer's copy follows.
+    crate::xploresuite::apply_theme(theme, is_dark());
+    Theme::sync_base(cx);
+    // The chrome's font is the theme's UI font (fetched once, the bundled one until it comes).
+    crate::ui_fonts::ensure(cx);
 }
 
 /// The system's appearance is what the chrome shows now (the window's, or the application's with no window).
@@ -239,5 +410,52 @@ mod tests {
         assert!((hidden.r - 0.5).abs() < 1e-4);
         let same = Rgba::from(over(base.into(), Rgba { a: 0., ..grey }.into()));
         assert!((same.r - 1.).abs() < 1e-4);
+    }
+
+    /// XploreSuite: the chrome's known colours land on the chosen theme's tokens in every theme and appearance (the layer table
+    /// of build/office-perf/CONTRACT.md): bars and panels `surface`, the desk `bg`, lines `border`, text `text`, icons and secondary
+    /// text `muted`, a selected row `sel`, the upstream blues `primary`.
+    #[core::prelude::v1::test]
+    fn chrome_colours_are_the_theme_tokens() {
+        use super::resolve;
+        use crate::chrome::{APP_BG, BORDER, ICON, SELECTED_ROW_BG, TEXT, TEXT_SECONDARY, TOOLBAR_BG};
+        for t in crate::xploresuite::THEMES.iter() {
+            for (k, dark) in [(&t.light, false), (&t.dark, true)] {
+                let r = |hex| resolve(hex, k, &t.light, dark);
+                let name = format!("{} dark={dark}", t.id);
+                assert_eq!(r(0xffffff), k.surface, "{name}: white");
+                assert_eq!(r(APP_BG), k.surface, "{name}: menu bar");
+                assert_eq!(r(TOOLBAR_BG), k.surface, "{name}: toolbar");
+                assert_eq!(r(BORDER), k.border, "{name}: border");
+                assert_eq!(r(TEXT), k.text, "{name}: text");
+                assert_eq!(r(ICON), k.muted, "{name}: icons");
+                assert_eq!(r(TEXT_SECONDARY), k.muted, "{name}: secondary text");
+                assert_eq!(r(SELECTED_ROW_BG), k.sel, "{name}: selected row");
+                assert_eq!(r(0x1a73e8), k.primary, "{name}: accent");
+                assert_eq!(r(0xd93025), k.bad, "{name}: error red");
+                assert_eq!(r(t.light.primary), k.primary, "{name}: the theme's own primary passed back in");
+                // The text reads on the bars.
+                assert!(contrast(r(TEXT), r(APP_BG)) >= 4.5, "{name}: text on the bar");
+                assert!(contrast(r(TEXT_SECONDARY), r(0xffffff)) >= 3.0, "{name}: secondary text on the surface");
+            }
+        }
+    }
+
+    /// The neutral greys keep their order on the theme's ramp (a lighter grey stays nearer the surface) in light and dark, and a
+    /// colour with a hue of its own and no role keeps the old rule.
+    #[core::prelude::v1::test]
+    fn neutral_greys_follow_the_ramp() {
+        use super::resolve;
+        for t in crate::xploresuite::THEMES.iter() {
+            for (k, dark) in [(&t.light, false), (&t.dark, true)] {
+                let greys = [0xfafafa_u32, 0xeeeeee, 0xdddddd, 0xbbbbbb, 0x999999, 0x777777, 0x555555, 0x333333, 0x111111];
+                let d = |hex: u32| contrast(resolve(hex, k, &t.light, dark), k.surface);
+                for w in greys.windows(2) {
+                    assert!(d(w[1]) + 1e-3 >= d(w[0]), "{} dark={dark}: {:06x} then {:06x}", t.id, w[0], w[1]);
+                }
+                let purple = 0x9c27b0;
+                assert_eq!(resolve(purple, k, &t.light, dark), if dark { darker(purple) } else { purple });
+            }
+        }
     }
 }

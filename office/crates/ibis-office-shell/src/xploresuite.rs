@@ -52,6 +52,8 @@ pub struct ThemeTokens {
     pub id: &'static str,
     pub name: &'static str,
     pub ui_font: &'static str,
+    /// The typeface id of `ui_font` (brand.json typefaces.*): its TTFs are office/asset/ui-fonts/<id>/ (tools/office-ui-fonts.py).
+    pub ui_font_id: &'static str,
     pub display_font: &'static str,
     pub light: ThemeColors,
     pub dark: ThemeColors,
@@ -74,6 +76,7 @@ pub const THEMES: [ThemeTokens; 5] = [
         id: "calm-indigo",
         name: "Calm Indigo",
         ui_font: "Inter",
+        ui_font_id: "inter",
         display_font: "Sora",
         light: ThemeColors { primary: 0x5b3fd1, primary_hover: 0x4a30b8, on_primary: 0xffffff, link: 0x4f35c2, focus: 0x5b3fd1, text: 0x1a1c2e, muted: 0x575c72, bg: 0xf6f7fb, surface: 0xffffff, surface2: 0xf8f9fc, border: 0xe3e5ee, input_bg: 0xffffff, sel: 0xeeeafc, hover: 0xf4f2fd, ok: 0x176a2c, warn: 0x8a4a00, bad: 0xb0202a, top_bg: 0xffffff, top_fg: 0x1a1c2e, },
         dark: ThemeColors { primary: 0xa492fa, primary_hover: 0xb8aafc, on_primary: 0x120e2c, link: 0xb5a7ff, focus: 0xb5a7ff, text: 0xe9eaf4, muted: 0xa3a6bf, bg: 0x0e0f1c, surface: 0x161729, surface2: 0x1b1d31, border: 0x2a2c44, input_bg: 0x12132a, sel: 0x262452, hover: 0x1f2040, ok: 0x7fdc98, warn: 0xf6c071, bad: 0xff9aa0, top_bg: 0x121324, top_fg: 0xe9eaf4, },
@@ -91,6 +94,7 @@ pub const THEMES: [ThemeTokens; 5] = [
         id: "crisp-grid",
         name: "Crisp Grid",
         ui_font: "IBM Plex Sans",
+        ui_font_id: "ibm-plex-sans",
         display_font: "Sora",
         light: ThemeColors { primary: 0x4a32b5, primary_hover: 0x3b2794, on_primary: 0xffffff, link: 0x4a32b5, focus: 0x4a32b5, text: 0x161616, muted: 0x525252, bg: 0xf4f4f4, surface: 0xffffff, surface2: 0xf4f4f4, border: 0xe0e0e0, input_bg: 0xffffff, sel: 0xecebf8, hover: 0xefefef, ok: 0x0e6027, warn: 0x7a4b00, bad: 0xa2191f, top_bg: 0x161616, top_fg: 0xf4f4f4, },
         dark: ThemeColors { primary: 0xa99bff, primary_hover: 0xbdb3ff, on_primary: 0x161616, link: 0xb9adff, focus: 0xb9adff, text: 0xf4f4f4, muted: 0xb0b0b0, bg: 0x121212, surface: 0x1c1c1c, surface2: 0x242424, border: 0x393939, input_bg: 0x262626, sel: 0x2c2a45, hover: 0x2a2a2a, ok: 0x6fdc8c, warn: 0xf1c21b, bad: 0xff8389, top_bg: 0x000000, top_fg: 0xf4f4f4, },
@@ -108,6 +112,7 @@ pub const THEMES: [ThemeTokens; 5] = [
         id: "friendly-rounded",
         name: "Friendly Rounded",
         ui_font: "Plus Jakarta Sans",
+        ui_font_id: "plus-jakarta-sans",
         display_font: "Sora",
         light: ThemeColors { primary: 0xf29a1f, primary_hover: 0xf5ab45, on_primary: 0x2b1700, link: 0x9a4f00, focus: 0xa85a00, text: 0x2b2118, muted: 0x6b5d50, bg: 0xfbf7f1, surface: 0xffffff, surface2: 0xfdf8f0, border: 0xefe5d6, input_bg: 0xffffff, sel: 0xfff0da, hover: 0xfff7ec, ok: 0x17692c, warn: 0x8a4a00, bad: 0xb51f29, top_bg: 0xffffff, top_fg: 0x2b2118, },
         dark: ThemeColors { primary: 0xf5a83d, primary_hover: 0xf8bb66, on_primary: 0x2b1700, link: 0xffc06b, focus: 0xffc06b, text: 0xf6efe6, muted: 0xc2b5a6, bg: 0x1c1916, surface: 0x24201c, surface2: 0x2a2520, border: 0x3a332c, input_bg: 0x1c1916, sel: 0x3d2f1d, hover: 0x2f2924, ok: 0x86e09c, warn: 0xffc777, bad: 0xff9ca1, top_bg: 0x24201c, top_fg: 0xf6efe6, },
@@ -125,6 +130,7 @@ pub const THEMES: [ThemeTokens; 5] = [
         id: "bold-navy",
         name: "Bold Navy",
         ui_font: "Albert Sans",
+        ui_font_id: "albert-sans",
         display_font: "Sora",
         light: ThemeColors { primary: 0xf29a1f, primary_hover: 0xf5ab45, on_primary: 0x14163a, link: 0x4a33c4, focus: 0x4a33c4, text: 0x14163a, muted: 0x4e5272, bg: 0xffffff, surface: 0xffffff, surface2: 0xf4f5fa, border: 0xe2e4ee, input_bg: 0xffffff, sel: 0xfff3e0, hover: 0xf6f7fb, ok: 0x15652a, warn: 0x874800, bad: 0xb01f29, top_bg: 0x14163a, top_fg: 0xffffff, },
         dark: ThemeColors { primary: 0xf5a83d, primary_hover: 0xf8bb66, on_primary: 0x14163a, link: 0xb3a6ff, focus: 0xb3a6ff, text: 0xeef0ff, muted: 0xaeb2d6, bg: 0x0f1130, surface: 0x151839, surface2: 0x1b1f45, border: 0x2b2f5c, input_bg: 0x0f1130, sel: 0x2a2550, hover: 0x1d2150, ok: 0x7fdc98, warn: 0xf6c071, bad: 0xff9aa0, top_bg: 0x090a1f, top_fg: 0xffffff, },
@@ -142,6 +148,7 @@ pub const THEMES: [ThemeTokens; 5] = [
         id: "paper-ink",
         name: "Paper & Ink",
         ui_font: "Source Sans 3",
+        ui_font_id: "source-sans-3",
         display_font: "Sora",
         light: ThemeColors { primary: 0x1c1b19, primary_hover: 0x3a3936, on_primary: 0xf9f8f6, link: 0x4733b0, focus: 0x4733b0, text: 0x1c1b19, muted: 0x5a5852, bg: 0xefeeeb, surface: 0xf9f8f6, surface2: 0xf4f3f0, border: 0xe2e0db, input_bg: 0xffffff, sel: 0xe7e5e0, hover: 0xf1efeb, ok: 0x1e5f2e, warn: 0x7a4600, bad: 0xa3232b, top_bg: 0xefeeeb, top_fg: 0x1c1b19, },
         dark: ThemeColors { primary: 0xeceae6, primary_hover: 0xffffff, on_primary: 0x181817, link: 0xb0a4ff, focus: 0xb0a4ff, text: 0xeceae6, muted: 0xaaa69f, bg: 0x181817, surface: 0x201f1e, surface2: 0x262524, border: 0x34322f, input_bg: 0x181817, sel: 0x2f2d2b, hover: 0x292826, ok: 0x8fd6a0, warn: 0xe9bd73, bad: 0xf4a0a4, top_bg: 0x181817, top_fg: 0xeceae6, },
@@ -230,8 +237,8 @@ pub fn selection_color() -> u32 {
 fn dark() -> bool {
     crate::palette::is_dark()
 }
-/// The colours of the theme and appearance shown now.
-fn colors() -> &'static ThemeColors {
+/// The colours of the theme and appearance shown now (palette::chrome resolves the chrome's colours on them).
+pub fn colors() -> &'static ThemeColors {
     let t = current();
     if dark() { &t.dark } else { &t.light }
 }
@@ -301,8 +308,7 @@ fn easing(b: [f32; 4], fallback: gpui_kit::base::Easing) -> gpui_kit::base::Easi
 }
 
 /// The chosen theme's colours, corners, shadows and motion (called at the end of `palette::apply_theme`).
-/// The UI font stays the editor's bundled one: GPUI's text system does not load the pages' woff2 faces
-/// (the family names are in ThemeTokens for when it does).
+/// The UI font follows in `ui_fonts::ensure` (palette::apply_theme): the theme's TTFs are fetched from the bundle.
 pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {
     let i = chosen_index();
     APPLIED.store(i, std::sync::atomic::Ordering::Relaxed);
@@ -326,22 +332,93 @@ pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {
     theme.tokens.button_primary_active = hover.into();
     theme.tokens.button_primary_foreground = text.into();
     theme.link = color_of(k.link);
-    // Surfaces, lines and selection from the tokens (chrome only: documents keep their own colours and fonts).
-    theme.background = color_of(k.bg);
-    theme.foreground = color_of(k.text);
-    theme.muted_foreground = color_of(k.muted);
-    theme.border = color_of(k.border);
-    theme.input = color_of(k.input_bg);
-    theme.popover = color_of(k.surface);
-    theme.popover_foreground = color_of(k.text);
-    theme.accent = color_of(k.sel);
-    theme.accent_foreground = color_of(k.text);
-    theme.list_active = color_of(k.sel);
+    theme.link_hover = color_of(k.link);
+    theme.link_active = color_of(k.link);
+    // Surfaces, lines and selection from the tokens (chrome only: documents keep their own colours and fonts). The layer table of
+    // build/office-perf/CONTRACT.md: bars, panels, menus and dialogs `surface`; the desk around pages/slides/cells `bg` (the
+    // editor draws it with `muted`); text `text`, secondary text and icons `muted`; lines `border`; hover / selected `hover` / `sel`.
+    let (bg, surface, surface2, border) = (color_of(k.bg), color_of(k.surface), color_of(k.surface2), color_of(k.border));
+    let (ink, muted_ink, sel, hover_bg) = (color_of(k.text), color_of(k.muted), color_of(k.sel), color_of(k.hover));
+    theme.background = surface;
+    theme.foreground = ink;
+    theme.muted = bg;
+    theme.muted_foreground = muted_ink;
+    theme.border = border;
+    theme.window_border = border;
+    theme.drag_border = color_of(k.focus);
+    // gpui-component's `input` is the border of inputs, selects, checkboxes (their face is `background`).
+    theme.input = border;
+    theme.caret = ink;
+    theme.popover = surface;
+    theme.popover_foreground = ink;
+    theme.accent = sel;
+    theme.accent_foreground = ink;
+    theme.secondary = surface2;
+    theme.secondary_hover = hover_bg;
+    theme.secondary_active = sel;
+    theme.secondary_foreground = ink;
+    theme.button = surface;
+    theme.button_hover = hover_bg;
+    theme.button_active = sel;
+    theme.button_foreground = ink;
+    theme.colors.list = surface;
+    theme.list_hover = hover_bg;
+    theme.list_even = surface2;
+    theme.list_head = surface2;
+    theme.list_active = sel;
     theme.list_active_border = normal;
+    theme.table = surface;
+    theme.table_hover = hover_bg;
+    theme.table_even = surface2;
+    theme.table_head = surface2;
+    theme.table_head_foreground = muted_ink;
+    theme.table_foot = surface2;
+    theme.table_foot_foreground = muted_ink;
+    theme.table_active = sel;
+    theme.table_active_border = normal;
+    theme.table_row_border = border;
+    theme.title_bar = surface;
+    theme.title_bar_border = border;
+    theme.status_bar = surface;
+    theme.status_bar_border = border;
+    theme.sidebar = surface;
+    theme.sidebar_border = border;
+    theme.sidebar_foreground = ink;
+    theme.sidebar_accent = sel;
+    theme.sidebar_accent_foreground = ink;
+    theme.sidebar_primary = normal;
+    theme.sidebar_primary_foreground = text;
+    theme.tab_bar = surface;
+    theme.tab_bar_segmented = surface2;
+    theme.tab = surface;
+    theme.tab_active = surface;
+    theme.tab_foreground = muted_ink;
+    theme.tab_active_foreground = ink;
+    theme.group_box = surface2;
+    theme.group_box_foreground = ink;
+    theme.accordion = surface;
+    theme.description_list_label = surface2;
+    theme.description_list_label_foreground = muted_ink;
+    theme.skeleton = surface2;
+    theme.overlay = color_of(k.text).opacity(0.4);
+    theme.selection = sel;
+    theme.scrollbar = gpui::transparent_black();
+    theme.scrollbar_thumb = muted_ink.opacity(0.45);
+    theme.scrollbar_thumb_hover = muted_ink.opacity(0.7);
+    theme.switch = border;
+    theme.slider_bar = normal;
+    theme.slider_thumb = surface;
+    theme.progress_bar = normal;
     theme.ring = color_of(k.focus);
     theme.danger = color_of(k.bad);
+    theme.danger_hover = color_of(k.bad);
+    theme.danger_active = color_of(k.bad);
     theme.warning = color_of(k.warn);
+    theme.warning_hover = color_of(k.warn);
+    theme.warning_active = color_of(k.warn);
     theme.success = color_of(k.ok);
+    theme.success_hover = color_of(k.ok);
+    theme.success_active = color_of(k.ok);
     theme.radius = px(t.radius);
     theme.radius_lg = px(t.radius_lg);
     theme.shadow = t.shadows;
@@ -354,6 +431,8 @@ pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {
     m.easing_move = easing(t.ease_standard, m.easing_move.clone());
     m.easing_enter = easing(if reduce { linear } else { t.ease_enter }, m.easing_enter.clone());
     m.easing_exit = easing(if reduce { linear } else { t.ease_exit }, m.easing_exit.clone());
+    // The components' resolved tokens are the colours just set (primary and all).
+    theme.tokens = theme.colors.into();
 }
 
 /// The XploreSuite mark for `size` logical pixels (GPUI rasterises an SVG at twice its own size).

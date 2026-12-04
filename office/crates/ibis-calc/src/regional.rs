@@ -15,9 +15,10 @@ use std::sync::RwLock;
 
 use crate::input::DateOrder;
 
-/// The only font the browser build loads into its text system (ibis-office-app/fonts/IBMPlexSans-Regular.ttf): what a new
-/// document is written in where the locale is not Japanese, so that what is typed is drawn in the font the file names.
-pub const BUNDLED_FONT: &str = "IBM Plex Sans";
+/// The font new files are written in where the locale is not Japanese: the brand's document font (brand.json office.documentFont,
+/// Inter), whose TrueType faces the browser build loads into its text system (and the PDF embeds), so that what is typed is drawn in
+/// the font the file names. The Japanese locale keeps its own fonts (its script needs them).
+pub const BUNDLED_FONT: &str = crate::xploresuite_brand::DOCUMENT_FONT;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Regional {
@@ -208,9 +209,32 @@ pub fn set_locale<S: AsRef<str>>(tags: &[S]) {
     }
 }
 
+thread_local! {
+    /// The defaults [`with_locale`] sets for this thread only (over the app's).
+    static OVERRIDE: std::cell::Cell<Option<&'static Regional>> = const { std::cell::Cell::new(None) };
+}
+
+/// Runs `f` with the defaults of `tag` on this thread only (the app's, and other threads', stay): what makes a file of a given locale
+/// without changing the app's, e.g. the office bundle's blank templates (ibis-formats `blank::templates`).
+pub fn with_locale<R>(tag: &str, f: impl FnOnce() -> R) -> R {
+    let regional: &'static Regional = Box::leak(Box::new(Regional::for_tag(tag)));
+    let before = OVERRIDE.with(|o| o.replace(Some(regional)));
+    struct Restore(Option<&'static Regional>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            OVERRIDE.with(|o| o.set(self.0));
+        }
+    }
+    let _restore = Restore(before);
+    f()
+}
+
 /// The defaults in use.
 pub fn current() -> &'static Regional {
     static UPSTREAM: std::sync::OnceLock<Regional> = std::sync::OnceLock::new();
+    if let Some(r) = OVERRIDE.with(|o| o.get()) {
+        return r;
+    }
     CURRENT.read().ok().and_then(|c| *c).unwrap_or_else(|| UPSTREAM.get_or_init(Regional::upstream))
 }
 

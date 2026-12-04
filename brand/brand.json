@@ -1877,6 +1877,10 @@
       "accent": "navy"
     }
   ],
+  "office": {
+    "$comment": "Product settings of the office editor. documentFont: the typefaces.* id new documents, sheets and presentations are written in where the locale needs no other script (Japanese keeps its fonts); its TTFs ship in the office bundle (tools/office-ui-fonts.py) and are what the PDF embeds.",
+    "documentFont": "inter"
+  },
   "credits": [
     {
       "name": "Stalwart",

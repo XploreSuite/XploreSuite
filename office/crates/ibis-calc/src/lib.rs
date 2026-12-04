@@ -21,6 +21,7 @@ pub mod numfmt;
 pub mod random;
 pub mod recalc;
 pub mod regional; // XploreSuite: locale-driven defaults
+pub mod xploresuite_brand; // XploreSuite: generated from brand/brand.json (tools/apply-brand.py)
 pub mod special;
 pub mod text_order;
 pub mod value;

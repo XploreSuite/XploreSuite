@@ -76,6 +76,8 @@ pub struct ThemeTokens {{
     pub id: &'static str,
     pub name: &'static str,
     pub ui_font: &'static str,
+    /// The typeface id of `ui_font` (brand.json typefaces.*): its TTFs are office/asset/ui-fonts/<id>/ (tools/office-ui-fonts.py).
+    pub ui_font_id: &'static str,
     pub display_font: &'static str,
     pub light: ThemeColors,
     pub dark: ThemeColors,
@@ -109,6 +111,7 @@ pub struct ThemeTokens {{
         id: {rust_str(t['id'])},
         name: {rust_str(t['name'])},
         ui_font: {rust_str(th.ui_face(t)['family'])},
+        ui_font_id: {rust_str(t['fonts']['ui'])},
         display_font: {rust_str(display)},
         light: {colors(t, 'light')},
         dark: {colors(t, 'dark')},
@@ -234,8 +237,8 @@ pub fn selection_color() -> u32 {{
 fn dark() -> bool {{
     crate::palette::is_dark()
 }}
-/// The colours of the theme and appearance shown now.
-fn colors() -> &'static ThemeColors {{
+/// The colours of the theme and appearance shown now (palette::chrome resolves the chrome's colours on them).
+pub fn colors() -> &'static ThemeColors {{
     let t = current();
     if dark() {{ &t.dark }} else {{ &t.light }}
 }}
@@ -305,8 +308,7 @@ fn easing(b: [f32; 4], fallback: gpui_kit::base::Easing) -> gpui_kit::base::Easi
 }}
 
 /// The chosen theme's colours, corners, shadows and motion (called at the end of `palette::apply_theme`).
-/// The UI font stays the editor's bundled one: GPUI's text system does not load the pages' woff2 faces
-/// (the family names are in ThemeTokens for when it does).
+/// The UI font follows in `ui_fonts::ensure` (palette::apply_theme): the theme's TTFs are fetched from the bundle.
 pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {{
     let i = chosen_index();
     APPLIED.store(i, std::sync::atomic::Ordering::Relaxed);
@@ -330,22 +332,93 @@ pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {{
     theme.tokens.button_primary_active = hover.into();
     theme.tokens.button_primary_foreground = text.into();
     theme.link = color_of(k.link);
-    // Surfaces, lines and selection from the tokens (chrome only: documents keep their own colours and fonts).
-    theme.background = color_of(k.bg);
-    theme.foreground = color_of(k.text);
-    theme.muted_foreground = color_of(k.muted);
-    theme.border = color_of(k.border);
-    theme.input = color_of(k.input_bg);
-    theme.popover = color_of(k.surface);
-    theme.popover_foreground = color_of(k.text);
-    theme.accent = color_of(k.sel);
-    theme.accent_foreground = color_of(k.text);
-    theme.list_active = color_of(k.sel);
+    theme.link_hover = color_of(k.link);
+    theme.link_active = color_of(k.link);
+    // Surfaces, lines and selection from the tokens (chrome only: documents keep their own colours and fonts). The layer table of
+    // build/office-perf/CONTRACT.md: bars, panels, menus and dialogs `surface`; the desk around pages/slides/cells `bg` (the
+    // editor draws it with `muted`); text `text`, secondary text and icons `muted`; lines `border`; hover / selected `hover` / `sel`.
+    let (bg, surface, surface2, border) = (color_of(k.bg), color_of(k.surface), color_of(k.surface2), color_of(k.border));
+    let (ink, muted_ink, sel, hover_bg) = (color_of(k.text), color_of(k.muted), color_of(k.sel), color_of(k.hover));
+    theme.background = surface;
+    theme.foreground = ink;
+    theme.muted = bg;
+    theme.muted_foreground = muted_ink;
+    theme.border = border;
+    theme.window_border = border;
+    theme.drag_border = color_of(k.focus);
+    // gpui-component's `input` is the border of inputs, selects, checkboxes (their face is `background`).
+    theme.input = border;
+    theme.caret = ink;
+    theme.popover = surface;
+    theme.popover_foreground = ink;
+    theme.accent = sel;
+    theme.accent_foreground = ink;
+    theme.secondary = surface2;
+    theme.secondary_hover = hover_bg;
+    theme.secondary_active = sel;
+    theme.secondary_foreground = ink;
+    theme.button = surface;
+    theme.button_hover = hover_bg;
+    theme.button_active = sel;
+    theme.button_foreground = ink;
+    theme.colors.list = surface;
+    theme.list_hover = hover_bg;
+    theme.list_even = surface2;
+    theme.list_head = surface2;
+    theme.list_active = sel;
     theme.list_active_border = normal;
+    theme.table = surface;
+    theme.table_hover = hover_bg;
+    theme.table_even = surface2;
+    theme.table_head = surface2;
+    theme.table_head_foreground = muted_ink;
+    theme.table_foot = surface2;
+    theme.table_foot_foreground = muted_ink;
+    theme.table_active = sel;
+    theme.table_active_border = normal;
+    theme.table_row_border = border;
+    theme.title_bar = surface;
+    theme.title_bar_border = border;
+    theme.status_bar = surface;
+    theme.status_bar_border = border;
+    theme.sidebar = surface;
+    theme.sidebar_border = border;
+    theme.sidebar_foreground = ink;
+    theme.sidebar_accent = sel;
+    theme.sidebar_accent_foreground = ink;
+    theme.sidebar_primary = normal;
+    theme.sidebar_primary_foreground = text;
+    theme.tab_bar = surface;
+    theme.tab_bar_segmented = surface2;
+    theme.tab = surface;
+    theme.tab_active = surface;
+    theme.tab_foreground = muted_ink;
+    theme.tab_active_foreground = ink;
+    theme.group_box = surface2;
+    theme.group_box_foreground = ink;
+    theme.accordion = surface;
+    theme.description_list_label = surface2;
+    theme.description_list_label_foreground = muted_ink;
+    theme.skeleton = surface2;
+    theme.overlay = color_of(k.text).opacity(0.4);
+    theme.selection = sel;
+    theme.scrollbar = gpui::transparent_black();
+    theme.scrollbar_thumb = muted_ink.opacity(0.45);
+    theme.scrollbar_thumb_hover = muted_ink.opacity(0.7);
+    theme.switch = border;
+    theme.slider_bar = normal;
+    theme.slider_thumb = surface;
+    theme.progress_bar = normal;
     theme.ring = color_of(k.focus);
     theme.danger = color_of(k.bad);
+    theme.danger_hover = color_of(k.bad);
+    theme.danger_active = color_of(k.bad);
     theme.warning = color_of(k.warn);
+    theme.warning_hover = color_of(k.warn);
+    theme.warning_active = color_of(k.warn);
     theme.success = color_of(k.ok);
+    theme.success_hover = color_of(k.ok);
+    theme.success_active = color_of(k.ok);
     theme.radius = px(t.radius);
     theme.radius_lg = px(t.radius_lg);
     theme.shadow = t.shadows;
@@ -358,6 +431,8 @@ pub fn apply_theme(theme: &mut gpui_kit::component::Theme, is_dark: bool) {{
     m.easing_move = easing(t.ease_standard, m.easing_move.clone());
     m.easing_enter = easing(if reduce {{ linear }} else {{ t.ease_enter }}, m.easing_enter.clone());
     m.easing_exit = easing(if reduce {{ linear }} else {{ t.ease_exit }}, m.easing_exit.clone());
+    // The components' resolved tokens are the colours just set (primary and all).
+    theme.tokens = theme.colors.into();
 }}
 
 /// The XploreSuite mark for `size` logical pixels (GPUI rasterises an SVG at twice its own size).
@@ -586,9 +661,32 @@ def manifest(ctx):
     return json.dumps(m, indent=2, ensure_ascii=False) + "\n"
 
 
+def document_font(ctx):
+    """brand.json office.documentFont: the typeface id and its family (new documents' text font)."""
+    t = ctx.tokens
+    tid = t["office"]["documentFont"]
+    return tid, t["typefaces"][tid]["family"]
+
+
+def calc_module(ctx):
+    tid, family = document_font(ctx)
+    return f'''// SPDX-License-Identifier: AGPL-3.0-only
+// GENERATED by tools/apply-brand.py (tools/brand_targets/ibis.py) from brand/brand.json. Do not edit.
+//! The product settings the lowest crates read (ibis-calc is below the formats and the shell).
+
+/// brand.json office.documentFont: the family new documents, sheets and presentations are written in where the locale needs no other
+/// script (`regional`). Its TrueType faces ship in the office bundle (office/asset/ui-fonts/{tid}/, tools/office-ui-fonts.py).
+pub const DOCUMENT_FONT: &str = {rust_str(family)};
+
+/// The typeface id of [`DOCUMENT_FONT`] (its folder under the bundle's assets/ui-fonts/).
+pub const DOCUMENT_FONT_ID: &str = {rust_str(tid)};
+'''
+
+
 def apply(ctx):
     ctx.copy_bundle(f"{WWW}/xploresuite", keep=("xs-ibis.js", "manifest.webmanifest"))
     ctx.write(f"{WWW}/xploresuite/xs-ibis.js", glue_js(ctx))
     ctx.write(f"{WWW}/xploresuite/manifest.webmanifest", manifest(ctx))
     ctx.write(f"{I}/crates/ibis-office-shell/src/xploresuite.rs", rust_module(ctx))
     ctx.write(f"{I}/crates/ibis-doc-model/src/xploresuite_brand.rs", doc_model_module(ctx))
+    ctx.write(f"{I}/crates/ibis-calc/src/xploresuite_brand.rs", calc_module(ctx))

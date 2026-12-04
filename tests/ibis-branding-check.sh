@@ -143,6 +143,14 @@ report("i18n texts (" + ", ".join(sorted(os.path.basename(d) for d in glob.glob(
 sys.exit(0 if ok else 1)
 PY
 
+# The office editor's UI and document fonts (office/asset/ui-fonts, TTF made from brand/fonts by tools/office-ui-fonts.py)
+# match brand.json's typefaces and their sources.
+if out="$(python3 -I "$ROOT/tools/office-ui-fonts.py" --check 2>&1)"; then
+    echo "PASS  office UI fonts: $out"
+else
+    echo "FAIL  office UI fonts: $out"; FAILS=$((FAILS+1))
+fi
+
 if [ "$CARGO" = 1 ]; then
     if command -v cargo >/dev/null; then
         log="$ROOT/build/test-logs/ibis-branding-metadata.log"

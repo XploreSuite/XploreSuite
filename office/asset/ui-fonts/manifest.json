@@ -1,0 +1,82 @@
+{
+  "script": "tools/office-ui-fonts.py",
+  "scriptSha256": "47720e91dbf59de7d2e41f723f0b3a60d109c7e5e3861bb26471268a37dc1a57",
+  "typefaces": [
+    {
+      "family": "Inter",
+      "files": {
+        "Inter-400.ttf": "702eb257efdeb3d9f96cd522a8533a385ab2eefedc04d5db820d9ae6fd12b30a",
+        "Inter-500.ttf": "91d7231a259ca7cc2d0cf5b65033692a8ec44e50713db981dfae65a4fab0ec2d",
+        "Inter-600.ttf": "7a65464fb5aa65a6d73801a8c8a158fe096412759abb0b6ebfd0e617cc6c441d",
+        "Inter-700.ttf": "01e5cf1eff63c64a5f39f7b3a91256785c4b3155aee32224422ab8f2e6c64f96"
+      },
+      "id": "inter",
+      "sources": {
+        "brand/fonts/inter/inter-latin-ext-wght-normal.woff2": "34b9c504cab7a73e37b746343a449132e56cf7b5481af2cb81dc74dcff25c956",
+        "brand/fonts/inter/inter-latin-wght-normal.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"
+      }
+    },
+    {
+      "family": "IBM Plex Sans",
+      "files": {
+        "IBMPlexSans-400.ttf": "f4bf700f302631870ab2d683840ec05998f90a275bd1cbe52eb229d22acd048c",
+        "IBMPlexSans-500.ttf": "0d9a1ea7794ee53671d6c4faf36bbe30e85c154cb520456a01068109f6fd6cf9",
+        "IBMPlexSans-600.ttf": "865d9e41f4f2ad0650e9a92412526a3073fbf7c9a22b8e548eed6613867e9ccb",
+        "IBMPlexSans-700.ttf": "a331c0b889a69a0a1bce719ca83349bd885a8c5738e9b2679b373baa45142c23"
+      },
+      "id": "ibm-plex-sans",
+      "sources": {
+        "brand/fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-wght-normal.woff2": "d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81",
+        "brand/fonts/ibm-plex-sans/ibm-plex-sans-latin-wght-normal.woff2": "e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470"
+      }
+    },
+    {
+      "family": "Plus Jakarta Sans",
+      "files": {
+        "PlusJakartaSans-400.ttf": "565ae9f8717363d907f41ba642a1df844bb1fe51208d463648151ed6b458366a",
+        "PlusJakartaSans-500.ttf": "d59be0a43e729feb01534374cfb964b641ae367307c2d42b4ab512ca1b518fc9",
+        "PlusJakartaSans-600.ttf": "befa674e775182f18dfccb41ffa2ecfa855b869b1bb22a87b951d87ba150da80",
+        "PlusJakartaSans-700.ttf": "5f0dcda75061970b2ebd0e65cb5e6fa34b26fefd21e70fa1c2598834235ddce6"
+      },
+      "id": "plus-jakarta-sans",
+      "sources": {
+        "brand/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-wght-normal.woff2": "38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f",
+        "brand/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2": "153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79"
+      }
+    },
+    {
+      "family": "Albert Sans",
+      "files": {
+        "AlbertSans-400.ttf": "b4eccb338e18a6bc796879016b607891f2224458fb0cbb34b6c1ac57f47295d2",
+        "AlbertSans-500.ttf": "b8d75c2539c4040d4fba7d8ef721bd62becc9a0017e95a730faa4ecc15d9c408",
+        "AlbertSans-600.ttf": "eefb4cd447b5f0856d9ceee5d07567b4629b3152788ea41a88daecd6d34d8e4f",
+        "AlbertSans-700.ttf": "95c7e95ecdac110246d732fe741a02be80fbfca8e91f224662cf207513ec488d"
+      },
+      "id": "albert-sans",
+      "sources": {
+        "brand/fonts/albert-sans/albert-sans-latin-ext-wght-normal.woff2": "78b26c5d5d82248eb13ceeb4e6598b1e4248851f3c8622b12d57571539486816",
+        "brand/fonts/albert-sans/albert-sans-latin-wght-normal.woff2": "c2fb6fda415c7bf5926c15aa98f759da45cdc5ac4ac6925a72a84db4eb3862a3"
+      }
+    },
+    {
+      "family": "Source Sans 3",
+      "files": {
+        "SourceSans3-400.ttf": "a7f84763fe70ca7a67b72cb43e4c711fd66464bbd0d874a1bca85f5c1f3a5801",
+        "SourceSans3-500.ttf": "a0c0aea35ffbbbca519903c3c2a8d2f23edc363b32fb779c2a9dc453c4a7ff71",
+        "SourceSans3-600.ttf": "d3adbb4bd7d88bcdb1e95e7cd04d6d286454942b31c4a2bfa3de32555b41717e",
+        "SourceSans3-700.ttf": "bbccf6c9c466af793dcc5a7436d9d73310204c2c2edfb75ed837be5e2d5f4c18"
+      },
+      "id": "source-sans-3",
+      "sources": {
+        "brand/fonts/source-sans-3/source-sans-3-latin-ext-wght-normal.woff2": "a85a7459bdb3cdc1136751e151a506bae653fc29ada3ca86237477df6f1b59e6",
+        "brand/fonts/source-sans-3/source-sans-3-latin-wght-normal.woff2": "19143dca075972bc84e3fd9eab7416dd40cc565dccb2435a044bdfabe060c7d5"
+      }
+    }
+  ],
+  "weights": [
+    400,
+    500,
+    600,
+    700
+  ]
+}
