@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, MoreHorizontal, CheckSquare } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, MenuShortcut } from "@/components/ui/context-menu";
+import { Text } from "@/components/ui/text";
 import { useContextMenu } from "@/hooks/use-context-menu";
-import { cn } from "@/lib/utils";
 import { TagPicker } from "./tag-picker";
 import type { MessageActionEntry, MessageActionKey } from "./message-actions";
 import type { TagScope } from "@/hooks/use-account-tags";
@@ -137,10 +137,9 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
       variant: "outline" as const,
       size: "sm" as const,
       style: { width: cell },
-      className: cn(
-        "gap-2 min-w-0 justify-center",
-        entry.kind === "item" && entry.destructive && "hover:bg-destructive/10 hover:text-destructive",
-      ),
+      className: "gap-2 min-w-0 justify-center",
+      // A destructive verb turns red on hover (styles/toolbars.css).
+      "data-tone": entry.kind === "item" && entry.destructive ? "danger" : undefined,
       onFocus: (e: React.FocusEvent<HTMLButtonElement>) => { focused.current = { el: e.currentTarget, index }; },
     };
     const label = <span className="truncate" data-selection-label="">{entry.label}</span>;
@@ -159,9 +158,9 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
           disabled={disabled || entry.disabled || isDisabled?.(entry.key)}
           onClick={(e) => open(e.currentTarget)}
         >
-          <Icon className="size-4 shrink-0" />
+          <Icon className="xs-ic" aria-hidden="true" />
           {label}
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+          <ChevronDown className="xs-ic" data-tone="muted" aria-hidden="true" />
         </Button>
       );
     }
@@ -176,7 +175,7 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
         disabled={disabled || entry.disabled || isDisabled?.(entry.key)}
         onClick={entry.run}
       >
-        <Icon className={cn("size-4 shrink-0", entry.destructive && "text-destructive")} />
+        <Icon className="xs-ic" data-tone={entry.destructive ? "bad" : undefined} aria-hidden="true" />
         {label}
       </Button>
     );
@@ -196,9 +195,9 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
       onFocus={(e) => { focused.current = { el: e.currentTarget, index: items.length }; }}
       onClick={(e) => onMore(e.currentTarget)}
     >
-      <MoreHorizontal className="size-4 shrink-0" />
+      <MoreHorizontal className="xs-ic" aria-hidden="true" />
       <span className="truncate" data-selection-label="">{tViewer("more_actions")}</span>
-      <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronDown className="xs-ic" data-tone="muted" aria-hidden="true" />
     </Button>]),
   ];
   let at = 0;
@@ -211,9 +210,9 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
 
   return (
     <section aria-label={title} className="mx-auto w-full max-w-3xl px-4 text-center" data-testid="selection-pane">
-      <CheckSquare className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-      {unread > 0 && <p className="mt-0.5 text-sm text-muted-foreground" data-testid="selection-unread">{tCount("unread_count", { count: unread })}</p>}
+      <CheckSquare className="xs-ic mx-auto mb-3" data-size="lg" data-tone="muted" aria-hidden="true" />
+      <Text as="h2" size="lg" tone="default" weight="semibold">{title}</Text>
+      {unread > 0 && <Text as="p" size="sm" tone="muted" className="mt-0.5" data-testid="selection-unread">{tCount("unread_count", { count: unread })}</Text>}
       <div ref={gridRef} className="mt-5 flex flex-col items-center gap-2" data-testid="selection-actions">
         {rows.map((row, i) => (
           <div key={i} className="flex w-full justify-center gap-2" data-selection-line="">
@@ -222,11 +221,12 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
         ))}
       </div>
       <Button
-        variant="ghost"
+        variant="quiet"
         size="sm"
         onClick={onClear}
         disabled={disabled}
-        className="mt-3 gap-2 text-muted-foreground hover:text-foreground"
+        data-tone="muted"
+        className="mt-3 gap-2"
         aria-keyshortcuts="Escape"
         data-testid="selection-clear"
       >
