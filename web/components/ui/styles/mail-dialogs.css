@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Mail dialogs, chips and side features (lane L5): the parts the mail dialogs (rules, import/export,
+ * team mailboxes, send warnings, view source) and the reader's chips need beside the shared groups.
+ * Every value a token; per-theme differences only through tokens.
+ *
+ *   <span class="xs-tag" data-tone="swatch|label" data-shape="dot" [data-truncate]>
+ *     <span class="xs-tag-text"> <button class="xs-tag-remove">
+ *   <code class="xs-code">   <pre class="xs-codeblock">   <span class="xs-text-mono">
+ *   <ul class="xs-divided">   <mark class="xs-mark">
+ *   <div class="xs-note" [data-state="error"]>   (a team mailbox's internal note) */
+
+/* ---------- Tag: user colours, the dot form, a remove button ---------- */
+.xs-tag[data-truncate] { min-width: 0; }
+.xs-tag-text { min-width: 0; }
+.xs-tag[data-truncate] > .xs-tag-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A label in a colour the user picked (a classification label): the colour is data, set by the caller
+ * as --xs-swatch, with --xs-swatch-fg the readable text colour on it. */
+.xs-tag[data-tone="swatch"] { background: var(--xs-swatch, var(--xs-c-surface2)); color: var(--xs-swatch-fg, var(--xs-c-text)); border-color: transparent; }
+/* A mail tag in the user's tag colour: the tag palette (stores/settings-store.ts KEYWORD_PALETTE, the
+ * user's data) colours it, so the library's own colours step back to it. */
+.xs-tag[data-tone="label"] { color: revert-layer; background: revert-layer; border-color: revert-layer; }
+/* The dot form: a 16px round tag holding one letter (still never colour alone). */
+.xs-tag[data-shape="dot"] { justify-content: center; min-width: 16px; height: 16px; padding: 0 2px; font-size: 9px; font-weight: 700; line-height: 1; }
+.xs-tag-remove {
+  display: inline-grid; place-items: center; flex: none;
+  /* 24px to hit, drawn inside the tag's own height */
+  width: 24px; height: 24px; margin-block: -6px; margin-inline: -2px -6px; padding: 0;
+  border: 0; border-radius: var(--xs-r-badge); background: transparent; color: inherit;
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-tag-remove .xs-ic { width: 12px; height: 12px; }
+.xs-tag-remove:hover { background: var(--xs-c-hover); }
+.xs-tag-remove:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; }
+
+/* ---------- Codes and source ---------- */
+.xs-text-mono { font-family: var(--xs-font-mono); }
+.xs-code {
+  font-family: var(--xs-font-mono); font-size: 12px;
+  padding: 0 4px; border-radius: var(--xs-r-check);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+}
+.xs-codeblock {
+  margin: 0; padding: var(--xs-pad);
+  font-family: var(--xs-font-mono); font-size: 12px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+}
+
+/* ---------- A plain bordered list of rows (a summary, a list of files): hairlines between rows ---------- */
+.xs-divided { margin: 0; padding: 0; list-style: none; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); }
+.xs-divided > * + * { border-top: 1px solid var(--xs-c-border); }
+
+/* ---------- Highlighted words (a search match inside a snippet) ---------- */
+.xs-mark { background: var(--xs-c-warn-bg); color: inherit; border-radius: var(--xs-ui-mark-r); }
+
+/* ---------- A team mailbox's internal note: the warn tint, so it never reads as mail ---------- */
+.xs-note {
+  border: 1px solid var(--xs-c-warn-fg); border-radius: var(--xs-r-card);
+  background: var(--xs-c-warn-bg); color: var(--xs-c-text);
+}
+.xs-note[data-state="error"] { border-color: var(--xs-c-bad-fg); }
+.xs-note[data-highlighted] { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
