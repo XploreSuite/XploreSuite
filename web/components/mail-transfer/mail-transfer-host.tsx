@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Pause } from "@/components/icons";
+import { Pause } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { isJobActive, useMailTransferStore } from "@/stores/mail-transfer-store";
 import { showTaskbarProgress } from "@/lib/desktop/taskbar-progress";
 import { onDeviceWipe } from "@/lib/offline/wipe-registry";
@@ -168,14 +170,14 @@ function TransferChip() {
     ? t("chip_paused", { time: formatClock(p.pausedUntil!, locale) })
     : t("chip", { percent: Math.round(p.fraction * 100) });
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       onClick={show}
-      className="fixed bottom-4 end-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+      className="fixed bottom-4 end-4 z-50 max-w-[calc(100vw-2rem)]"
       data-testid="mail-transfer-chip"
+      leadingIcon={paused ? <Pause className="xs-ic" data-tone="warn" aria-hidden="true" /> : <Spinner size="sm" tone="primary" />}
     >
-      {paused ? <Pause className="size-4 shrink-0 text-warning" aria-hidden="true" /> : <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-hidden="true" />}
       <span className="truncate">{label}</span>
-    </button>
+    </Button>
   );
 }

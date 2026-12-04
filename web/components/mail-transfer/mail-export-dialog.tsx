@@ -4,6 +4,8 @@ import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { Text } from "@/components/ui/text";
 import { useEmailStore } from "@/stores/email-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { isJobActive, useMailTransferStore, type ExportRequest } from "@/stores/mail-transfer-store";
@@ -123,30 +125,18 @@ export function MailExportDialog({ request }: { request: ExportRequest }) {
       )}
     >
       <div className="mt-4 space-y-5">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium text-foreground">{t("format_label")}</legend>
-          <div className="space-y-2">
-            {formats.map((f) => (
-              <label key={f.value} className="flex items-start gap-2 rounded-md border border-border p-3 text-sm text-foreground has-[:checked]:border-primary">
-                <input
-                  type="radio"
-                  name={`${id}-format`}
-                  value={f.value}
-                  checked={format === f.value}
-                  onChange={() => setFormat(f.value)}
-                  className="mt-0.5"
-                  aria-describedby={`${id}-${f.value}-hint`}
-                  data-testid={`mail-export-format-${f.value}`}
-                />
-                <span>
-                  {f.label}
-                  <span id={`${id}-${f.value}-hint`} className="block text-xs text-muted-foreground">{f.hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="text-xs text-muted-foreground">{t(`save_${mode}`)}</p>
+        <RadioGroup label={t("format_label")} variant="card" value={format} onValueChange={(v) => setFormat(v as ExportFormat)} name={`${id}-format`}>
+          {formats.map((f) => (
+            <Radio
+              key={f.value}
+              value={f.value}
+              label={f.label}
+              description={f.hint}
+              data-testid={`mail-export-format-${f.value}`}
+            />
+          ))}
+        </RadioGroup>
+        <Text as="p" size="xs" tone="muted">{t(`save_${mode}`)}</Text>
       </div>
     </Dialog>
   );
@@ -166,20 +156,22 @@ export function ExportProgressBody({ progress: p, t, locale, statusId }: { progr
   return (
     <div className="mt-4 space-y-4">
       {running && <TransferBar fraction={p.total > 0 ? p.fraction : null} label={t("progress_label")} paused={p.phase === "paused"} />}
-      {running && <p className="text-sm text-foreground tabular-nums" data-testid="mail-export-count">{t("status_exported", { count: p.exported, total: p.total })}</p>}
-      <p id={statusId} role="status" aria-live="polite" className={running ? "text-sm text-muted-foreground" : "text-sm text-foreground"} data-testid="mail-export-status">{status}</p>
+      {running && <Text as="p" numeric data-testid="mail-export-count">{t("status_exported", { count: p.exported, total: p.total })}</Text>}
+      <Text as="p" id={statusId} role="status" aria-live="polite" tone={running ? "muted" : undefined} data-testid="mail-export-status">{status}</Text>
       {p.phase === "done" && p.file && (
-        <p className="text-sm text-muted-foreground break-words" data-testid="mail-export-file">{t("summary_file", { name: p.file.name, size: formatFileSize(p.file.size) })}</p>
+        <Text as="p" tone="muted" className="break-words" data-testid="mail-export-file">{t("summary_file", { name: p.file.name, size: formatFileSize(p.file.size) })}</Text>
       )}
       {p.failed > 0 && (
-        <div className="text-sm">
-          <p className="font-medium text-destructive">{t("summary_failed", { count: p.failed })}</p>
-          <ul className="mt-1 list-disc ps-5 text-muted-foreground">
-            {p.failures.map((f, i) => <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason}</li>)}
-          </ul>
+        <div>
+          <Text as="p" tone="bad" weight="medium">{t("summary_failed", { count: p.failed })}</Text>
+          <Text as="div" tone="muted">
+            <ul className="mt-1 list-disc ps-5">
+              {p.failures.map((f, i) => <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason}</li>)}
+            </ul>
+          </Text>
         </div>
       )}
-      {p.phase === "failed" && <p className="text-sm text-destructive break-words">{tooLarge ? t("too_large") : p.error}</p>}
+      {p.phase === "failed" && <Text as="p" tone="bad" className="break-words">{tooLarge ? t("too_large") : p.error}</Text>}
     </div>
   );
 }

@@ -184,7 +184,7 @@ describe('MailImportDialog', () => {
     act(() => openMailImport());
     pick([new File(parts as BlobPart[], 'export.zip')]);
     const keep = await screen.findByRole('checkbox', { name: /keep_folders/ });
-    expect((keep as HTMLInputElement).checked).toBe(true);
+    expect(keep.getAttribute('aria-checked')).toBe('true');
     fireEvent.change(screen.getByTestId('mail-import-target'), { target: { value: '\u0000top' } });
     // Import waits until it knows whether an earlier run can be continued.
     await waitFor(() => expect((screen.getByTestId('mail-import-start') as HTMLButtonElement).disabled).toBe(false));

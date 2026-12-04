@@ -3,7 +3,11 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Search } from "@/components/icons";
+import { Search } from "@/components/icons";
+import { Banner } from "@/components/ui/banner";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { DividedList } from "@/components/ui/divided-list";
+import { Text } from "@/components/ui/text";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import type { DesktopLocalImportBook, DesktopLocalImportCandidate, DesktopLocalImportFile, DesktopLocalImportScanResult } from "@/lib/desktop/types";
 import { roleFor } from "@/lib/mail-import/engine";
@@ -40,10 +44,9 @@ function byFolder(a: DesktopLocalImportCandidate, b: DesktopLocalImportCandidate
 
 function ThunderbirdWarning({ t }: { t: T }) {
   return (
-    <p role="alert" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground" data-testid="local-import-running">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-      <span>{t("thunderbird_running")}</span>
-    </p>
+    <Banner variant="warning" layout="callout" role="alert" data-testid="local-import-running">
+      {t("thunderbird_running")}
+    </Banner>
   );
 }
 
@@ -61,29 +64,28 @@ function GroupList({
   const on = handles.filter((h) => ticked.has(h)).length;
   return (
     <div>
-      <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-foreground">
-        <input
-          type="checkbox"
-          className="rounded border-border"
-          checked={on === handles.length}
-          ref={(el) => { if (el) el.indeterminate = on > 0 && on < handles.length; }}
-          onChange={(e) => onToggleAll(handles, e.target.checked)}
-        />
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-      </label>
-      <ul className="border-t border-border">
+      <CheckboxField
+        className="px-3 py-2"
+        label={<Text weight="medium" truncate>{title}</Text>}
+        checked={on === handles.length ? true : on > 0 ? "indeterminate" : false}
+        onCheckedChange={(next) => onToggleAll(handles, next === true)}
+      />
+      <ul className="border-t">
         {candidates.map((c) => {
           const label = c.kind === "pst" ? c.name.replace(/^Outlook\//, "") : c.folder.join(" / ");
           return (
-            <li key={c.handle}>
-              <label className="flex items-center gap-2 py-1.5 pe-3 ps-8 text-sm text-foreground hover:bg-muted/50">
-                <input type="checkbox" className="rounded border-border" checked={ticked.has(c.handle)} onChange={() => onToggle(c.handle)} data-testid="local-import-item" />
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {c.messages !== undefined && <>{t("message_count", { count: c.messages })} · </>}
-                  {formatFileSize(c.size)}
-                </span>
-              </label>
+            <li key={c.handle} className="flex items-center gap-2 py-1.5 pe-3 ps-8">
+              <CheckboxField
+                className="min-w-0 flex-1"
+                label={<Text truncate>{label}</Text>}
+                checked={ticked.has(c.handle)}
+                onCheckedChange={() => onToggle(c.handle)}
+                data-testid="local-import-item"
+              />
+              <Text size="xs" tone="muted" numeric className="shrink-0">
+                {c.messages !== undefined && <>{t("message_count", { count: c.messages })} · </>}
+                {formatFileSize(c.size)}
+              </Text>
             </li>
           );
         })}
@@ -182,8 +184,8 @@ export function LocalImportPanel({ onPick, onListing }: {
           <Search className="me-2" aria-hidden="true" />
           {t("find")}
         </Button>
-        <p className="mt-1 text-xs text-muted-foreground">{t("find_hint")}</p>
-        {note && <p role="status" className="mt-2 text-sm text-muted-foreground" data-testid="local-import-note">{note}</p>}
+        <Text as="p" size="xs" tone="muted" className="mt-1">{t("find_hint")}</Text>
+        {note && <Text as="p" role="status" tone="muted" className="mt-2" data-testid="local-import-note">{note}</Text>}
       </div>
     );
   }
@@ -195,41 +197,46 @@ export function LocalImportPanel({ onPick, onListing }: {
 
   return (
     <div className="space-y-3" data-testid="local-import-panel">
-      {nothing && <p role="status" className="text-sm text-muted-foreground" data-testid="local-import-nothing">{t("nothing_found")}</p>}
-      {scan.incomplete && <p role="status" className="text-sm text-foreground" data-testid="local-import-incomplete">{t("scan_incomplete")}</p>}
+      {nothing && <Text as="p" role="status" tone="muted" data-testid="local-import-nothing">{t("nothing_found")}</Text>}
+      {scan.incomplete && <p role="status" data-testid="local-import-incomplete">{t("scan_incomplete")}</p>}
       {scan.thunderbirdRunning && <ThunderbirdWarning t={t} />}
       {!nothing && (
-        <div className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border" aria-label={t("found_list")} data-testid="local-import-list">
+        <DividedList as="div" className="max-h-72 overflow-y-auto" aria-label={t("found_list")} data-testid="local-import-list">
           {groups.map(([title, candidates]) => (
             <GroupList key={title} title={title} candidates={candidates} ticked={ticked} onToggle={toggle} onToggleAll={toggleAll} t={t} />
           ))}
           {scan.books.map((book: DesktopLocalImportBook) => (
-            <label key={book.handle} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground">
-              <input type="checkbox" className="rounded border-border" checked={ticked.has(book.handle)} onChange={() => toggle(book.handle)} data-testid="local-import-book" />
-              <span className="min-w-0 flex-1 truncate">{t("address_book", { name: book.group })}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{t("contact_count", { count: book.contacts })}</span>
-            </label>
+            <div key={book.handle} className="flex items-center gap-2 px-3 py-2">
+              <CheckboxField
+                className="min-w-0 flex-1"
+                label={<Text truncate>{t("address_book", { name: book.group })}</Text>}
+                checked={ticked.has(book.handle)}
+                onCheckedChange={() => toggle(book.handle)}
+                data-testid="local-import-book"
+              />
+              <Text size="xs" tone="muted" numeric className="shrink-0">{t("contact_count", { count: book.contacts })}</Text>
+            </div>
           ))}
-        </div>
+        </DividedList>
       )}
       {selected.length > 0 && hours >= WORTH_SAYING_HOURS && (
-        <p className="text-sm text-foreground" data-testid="local-import-estimate">
+        <p data-testid="local-import-estimate">
           {t("estimate", { size: formatFileSize(selectedBytes), time: durationText(t, durationWords(hours)) })}
         </p>
       )}
       {ost.length > 0 && (
-        <p className="text-sm text-muted-foreground" data-testid="local-import-ost">
+        <Text as="p" tone="muted" data-testid="local-import-ost">
           {t("ost_refused", { names: ost.join(", ") })}
-        </p>
+        </Text>
       )}
       {inUse.length > 0 && (
-        <p className="text-sm text-muted-foreground" data-testid="local-import-in-use">
+        <Text as="p" tone="muted" data-testid="local-import-in-use">
           {t("pst_in_use", { names: inUse.join(", ") })}
-        </p>
+        </Text>
       )}
-      {scan.calendars > 0 && <p className="text-xs text-muted-foreground" data-testid="local-import-calendars">{t("calendars_left_out")}</p>}
-      {scan.candidates.some((c) => c.kind === "pst") && <p className="text-xs text-muted-foreground">{t("pst_items_left_out")}</p>}
-      {note && <p role="status" className="text-sm text-muted-foreground" data-testid="local-import-note">{note}</p>}
+      {scan.calendars > 0 && <Text as="p" size="xs" tone="muted" data-testid="local-import-calendars">{t("calendars_left_out")}</Text>}
+      {scan.candidates.some((c) => c.kind === "pst") && <Text as="p" size="xs" tone="muted">{t("pst_items_left_out")}</Text>}
+      {note && <Text as="p" role="status" tone="muted" data-testid="local-import-note">{note}</Text>}
       <div className="flex gap-2">
         {!nothing && (
           <Button onClick={() => void confirm()} disabled={busy || ticked.size === 0} data-testid="local-import-confirm">

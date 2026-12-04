@@ -161,8 +161,8 @@ describe('the list of what was found', () => {
     // 5 GB at 50 MB an hour is 100 hours: 5 days, and only the ticked one counts.
     expect(estimate.textContent).toContain('duration_days');
     expect(estimate.textContent).toContain('{\\"count\\":5}');
-    const boxes = screen.getAllByTestId('local-import-item') as HTMLInputElement[];
-    expect(boxes.map((b) => b.checked)).toEqual([true, false, false]);
+    const boxes = screen.getAllByTestId('local-import-item');
+    expect(boxes.map((b) => b.getAttribute('aria-checked') === 'true')).toEqual([true, false, false]);
   });
 });
 

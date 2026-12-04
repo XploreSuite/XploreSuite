@@ -140,10 +140,10 @@ describe('before an export starts', () => {
     fireEvent.click(boxes[0]);
     // Only Archive now: all of its originals are here.
     expect(screen.queryByTestId('local-export-missing')).toBeNull();
-    const all = screen.getByTestId('local-export-all') as HTMLInputElement;
-    expect(all.indeterminate).toBe(true);
+    const all = screen.getByTestId('local-export-all');
+    expect(all.getAttribute('aria-checked')).toBe('mixed');
     fireEvent.click(all);
-    expect(boxes.every((box) => box.checked)).toBe(true);
+    expect(screen.getAllByTestId('local-export-folder').every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
   });
 
   it('can\'t start offline with no original of anything, and can as soon as the server is back', async () => {
@@ -561,8 +561,8 @@ describe('what an export couldn\'t write', () => {
     try {
       fireEvent.click(screen.getByTestId('local-export-retry'));
       await waitFor(() => expect(screen.getAllByTestId('local-export-folder')).toHaveLength(3));
-      const boxes = screen.getAllByTestId('local-export-folder') as HTMLInputElement[];
-      expect(boxes.map((box) => [box.dataset.folder, box.checked])).toEqual([['Inbox', true], ['Archive', false], ['New', false]]);
+      const boxes = screen.getAllByTestId('local-export-folder');
+      expect(boxes.map((box) => [box.dataset.folder, box.getAttribute('aria-checked') === 'true'])).toEqual([['Inbox', true], ['Archive', false], ['New', false]]);
     } finally {
       FOLDERS.pop();
     }
@@ -580,7 +580,7 @@ describe('what an export couldn\'t write', () => {
     try {
       fireEvent.click(screen.getByTestId('local-export-retry'));
       await waitFor(() => expect(screen.getAllByTestId('local-export-folder')).toHaveLength(3));
-      expect((screen.getAllByTestId('local-export-folder') as HTMLInputElement[]).every((box) => box.checked)).toBe(true);
+      expect(screen.getAllByTestId('local-export-folder').every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
     } finally {
       FOLDERS.pop();
     }

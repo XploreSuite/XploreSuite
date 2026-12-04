@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 import { useSettingsStore } from "@/stores/settings-store";
 
 /**
@@ -23,23 +23,13 @@ export function useFocusOnStage(target: RefObject<HTMLElement | null>, stage: st
 export function TransferBar({ fraction, label, paused }: { fraction: number | null; label: string; paused?: boolean }) {
   const percent = fraction === null ? null : Math.round(Math.max(0, Math.min(1, fraction)) * 100);
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent ?? undefined}
-      className="h-2 w-full rounded-full bg-primary/15 overflow-hidden"
-    >
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-300",
-          paused ? "bg-warning" : "bg-primary",
-          percent === null && "w-1/3 animate-pulse",
-        )}
-        style={percent === null ? undefined : { width: `${percent}%` }}
-      />
-    </div>
+    <Progress
+      label={label}
+      value={percent ?? undefined}
+      indeterminate={percent === null}
+      tone={paused ? "warn" : "primary"}
+      className="w-full"
+    />
   );
 }
 

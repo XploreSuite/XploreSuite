@@ -5,6 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { DividedList } from "@/components/ui/divided-list";
+import { Field } from "@/components/ui/field";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Text } from "@/components/ui/text";
 import { FileArchive, FileText, Upload, X, FolderOpen } from "@/components/icons";
 import { useEmailStore } from "@/stores/email-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -224,7 +229,7 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
       )}
     >
       <div className="mt-4 space-y-5">
-        {lockHeld && <p role="status" className="text-sm text-destructive" data-testid="local-import-busy">{t("error_busy")}</p>}
+        {lockHeld && <Text as="p" role="status" tone="bad" data-testid="local-import-busy">{t("error_busy")}</Text>}
         {inDesktopApp && !local && (
           <LocalImportPanel
             onListing={setListing}
@@ -238,11 +243,12 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
         {local && (
           <div className="space-y-3" data-testid="local-import-picked">
             {local.files.length > 0 && (
-              <div className="flex items-center gap-3 rounded-md border border-border px-3 py-2 text-sm">
-                <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <DividedList>
+                <li className="flex items-center gap-3 px-3 py-2">
+                <FolderOpen className="xs-ic" data-tone="muted" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">{tLocal("picked", { count: local.files.length })}</span>
-                  <span className="block text-xs text-muted-foreground">{formatFileSize(localBytes)}</span>
+                  <Text as="span" weight="medium" truncate className="block">{tLocal("picked", { count: local.files.length })}</Text>
+                  <Text as="span" size="xs" tone="muted" className="block">{formatFileSize(localBytes)}</Text>
                 </span>
                 <IconButton
                   label={tLocal("remove_picked")}
@@ -253,20 +259,18 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
                 >
                   <X aria-hidden="true" />
                 </IconButton>
-              </div>
+                </li>
+              </DividedList>
             )}
-            {local.contacts.length > 0 && <p className="text-sm text-foreground">{tLocal("contacts_picked", { count: local.contacts.length })}</p>}
-            {local.refused.length > 0 && <p className="text-sm text-muted-foreground">{tLocal("files_refused", { names: local.refused.join(", ") })}</p>}
+            {local.contacts.length > 0 && <p>{tLocal("contacts_picked", { count: local.contacts.length })}</p>}
+            {local.refused.length > 0 && <Text as="p" tone="muted">{tLocal("files_refused", { names: local.refused.join(", ") })}</Text>}
             {local.thunderbirdRunning && <ThunderbirdWarning t={tLocal} />}
             {localHours >= WORTH_SAYING_HOURS && (
-              <p className="text-sm text-foreground" data-testid="local-import-estimate">
+              <p data-testid="local-import-estimate">
                 {tLocal("estimate", { size: formatFileSize(localBytes), time: durationText(tLocal, durationWords(localHours)) })}
               </p>
             )}
-            <label className="flex items-start gap-2 text-sm text-foreground">
-              <input type="checkbox" className="mt-0.5 rounded border-border" checked={skipSeen} onChange={(e) => setSkipSeen(e.target.checked)} data-testid="local-import-skip-seen" />
-              <span>{tLocal("skip_seen")}</span>
-            </label>
+            <CheckboxField label={tLocal("skip_seen")} checked={skipSeen} onCheckedChange={(on) => setSkipSeen(on === true)} data-testid="local-import-skip-seen" />
           </div>
         )}
         <div className={cn("space-y-5", listing && "hidden")}>
@@ -287,18 +291,18 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
             {t("choose_files")}
           </Button>
           {ostChosen.length > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground" data-testid="local-import-ost-chosen">
+            <Text as="p" tone="muted" className="mt-2" data-testid="local-import-ost-chosen">
               {tLocal("ost_refused", { names: ostChosen.join(", ") })}
-            </p>
+            </Text>
           )}
           {picked.length > 0 && (
-            <ul className="mt-3 divide-y divide-border rounded-md border border-border" aria-label={t("chosen_files")}>
+            <DividedList className="mt-3" aria-label={t("chosen_files")}>
               {picked.map((p, i) => (
-                <li key={`${p.file.name}:${p.file.size}`} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  {p.format === "eml" ? <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <FileArchive className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                <li key={`${p.file.name}:${p.file.size}`} className="flex items-center gap-3 px-3 py-2">
+                  {p.format === "eml" ? <FileText className="xs-ic" data-tone="muted" aria-hidden="true" /> : <FileArchive className="xs-ic" data-tone="muted" aria-hidden="true" />}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-foreground">{p.file.name}</span>
-                    <span className="block text-xs text-muted-foreground">{formatName(p.format)} · {formatFileSize(p.file.size)}</span>
+                    <Text as="span" weight="medium" truncate className="block">{p.file.name}</Text>
+                    <Text as="span" size="xs" tone="muted" className="block">{formatName(p.format)} · {formatFileSize(p.file.size)}</Text>
                   </span>
                   <IconButton
                     label={t("remove_file", { name: p.file.name })}
@@ -308,55 +312,41 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
                   </IconButton>
                 </li>
               ))}
-            </ul>
+            </DividedList>
           )}
         </div>
 
-        <div>
-          <label htmlFor={`${id}-target`} className="mb-1 block text-sm font-medium text-foreground">{t("target_label")}</label>
-          <select
+        <Field label={t("target_label")}>
+          <NativeSelect
             id={`${id}-target`}
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             data-testid="mail-import-target"
           >
             {anyFolders && <option value={TOP}>{t("target_top")}</option>}
             {targets.map((x) => <option key={x.mailbox.id} value={mailboxValue(x.mailbox)}>{x.label}</option>)}
-          </select>
-        </div>
+          </NativeSelect>
+        </Field>
 
         {anyFolders && (
-          <label className="flex items-start gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              className="mt-0.5 rounded border-border"
-              checked={keepFolders}
-              onChange={(e) => {
-                setKeepFolders(e.target.checked);
-                if (!e.target.checked && target === TOP) setTarget(initialTarget === TOP ? targets[0]?.mailbox.id ?? TOP : initialTarget);
-              }}
-              aria-describedby={`${id}-keep-hint`}
-            />
-            <span>
-              {t("keep_folders")}
-              <span id={`${id}-keep-hint`} className="block text-xs text-muted-foreground">
-                {t("keep_folders_hint")}
-                {target === TOP && <> {t("keep_folders_top_hint")}</>}
-              </span>
-            </span>
-          </label>
+          <CheckboxField
+            label={t("keep_folders")}
+            description={<>{t("keep_folders_hint")}{target === TOP && <> {t("keep_folders_top_hint")}</>}</>}
+            checked={keepFolders}
+            onCheckedChange={(next) => {
+              const on = next === true;
+              setKeepFolders(on);
+              if (!on && target === TOP) setTarget(initialTarget === TOP ? targets[0]?.mailbox.id ?? TOP : initialTarget);
+            }}
+          />
         )}
 
         {resumable > 0 && (
-          <label className="flex items-start gap-2 text-sm text-foreground">
-            <input type="checkbox" className="mt-0.5 rounded border-border" checked={resume} onChange={(e) => setResume(e.target.checked)} />
-            <span>{t("resume", { count: resumable })}</span>
-          </label>
+          <CheckboxField label={t("resume", { count: resumable })} checked={resume} onCheckedChange={(on) => setResume(on === true)} />
         )}
 
-        {(picked.some((p) => p.format === "pst") || local?.files.some((f) => f.kind === "pst")) && <p className="text-xs text-muted-foreground">{t("pst_note")}</p>}
-        <p className="text-xs text-muted-foreground">{t("quota_note")}</p>
+        {(picked.some((p) => p.format === "pst") || local?.files.some((f) => f.kind === "pst")) && <Text as="p" size="xs" tone="muted">{t("pst_note")}</Text>}
+        <Text as="p" size="xs" tone="muted">{t("quota_note")}</Text>
         </div>
       </div>
     </Dialog>
@@ -406,42 +396,46 @@ function ProgressBody({ progress: p, t, tLocal, locale, statusId }: { progress: 
   return (
     <div className="mt-4 space-y-4">
       {running && <TransferBar fraction={p.fraction} label={t("progress_label")} paused={p.phase === "paused"} />}
-      <p className="text-sm text-foreground tabular-nums" data-testid="mail-import-count">
+      <Text as="p" numeric data-testid="mail-import-count">
         {running ? t("status_imported", { count: p.imported }) : null}
-      </p>
-      <p id={statusId} role="status" aria-live="polite" className="text-sm text-muted-foreground" data-testid="mail-import-status">
+      </Text>
+      <Text as="p" id={statusId} role="status" aria-live="polite" tone="muted" data-testid="mail-import-status">
         {status}
-      </p>
+      </Text>
       {hoursLeft >= WORTH_SAYING_HOURS && (
-        <p className="text-sm text-muted-foreground" data-testid="local-import-time-left">
+        <Text as="p" tone="muted" data-testid="local-import-time-left">
           {tLocal("time_left", { time: durationText(tLocal, durationWords(hoursLeft)) })}
-        </p>
+        </Text>
       )}
       {!running && (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3">
           {p.foldersCreated > 0 && <p>{t("summary_folders", { count: p.foldersCreated })}</p>}
           {skipped.length > 0 && (
             <div>
-              <p className="font-medium">{t("summary_skipped")}</p>
-              <ul className="mt-1 list-disc ps-5 text-muted-foreground">
-                {skipped.map((r) => <li key={r}>{t(`skip_${r}`, { count: p.skipped[r] ?? 0 })}</li>)}
-              </ul>
+              <Text as="p" weight="medium">{t("summary_skipped")}</Text>
+              <Text as="div" tone="muted">
+                <ul className="mt-1 list-disc ps-5">
+                  {skipped.map((r) => <li key={r}>{t(`skip_${r}`, { count: p.skipped[r] ?? 0 })}</li>)}
+                </ul>
+              </Text>
             </div>
           )}
-          {(p.skipped.duplicate ?? 0) > 0 && <p className="text-muted-foreground" data-testid="local-import-duplicates">{tLocal("skip_duplicate", { count: p.skipped.duplicate ?? 0 })}</p>}
+          {(p.skipped.duplicate ?? 0) > 0 && <Text as="p" tone="muted" data-testid="local-import-duplicates">{tLocal("skip_duplicate", { count: p.skipped.duplicate ?? 0 })}</Text>}
           {p.failed > 0 && (
             <div>
-              <p className="font-medium text-destructive">{t("summary_failed", { count: p.failed })}</p>
-              <ul className="mt-1 list-disc ps-5 text-muted-foreground">
-                {p.failures.map((f, i) => (
-                  <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason === "invalid" ? t("failure_invalid") : f.reason === LOCAL_FILE_UNAVAILABLE ? tLocal("file_unavailable") : f.reason}</li>
-                ))}
-              </ul>
+              <Text as="p" tone="bad" weight="medium">{t("summary_failed", { count: p.failed })}</Text>
+              <Text as="div" tone="muted">
+                <ul className="mt-1 list-disc ps-5">
+                  {p.failures.map((f, i) => (
+                    <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason === "invalid" ? t("failure_invalid") : f.reason === LOCAL_FILE_UNAVAILABLE ? tLocal("file_unavailable") : f.reason}</li>
+                  ))}
+                </ul>
+              </Text>
             </div>
           )}
-          {p.phase === "cancelled" && <p className="text-muted-foreground">{t("cancelled_hint")}</p>}
-          {p.phase === "done" && (p.retryable ?? 0) > 0 && <p className="text-muted-foreground">{t("retry_hint")}</p>}
-          {p.phase === "failed" && p.error && <p className="text-destructive break-words">{errorText(t, tLocal, p.error)}</p>}
+          {p.phase === "cancelled" && <Text as="p" tone="muted">{t("cancelled_hint")}</Text>}
+          {p.phase === "done" && (p.retryable ?? 0) > 0 && <Text as="p" tone="muted">{t("retry_hint")}</Text>}
+          {p.phase === "failed" && p.error && <Text as="p" tone="bad" className="break-words">{errorText(t, tLocal, p.error)}</Text>}
         </div>
       )}
     </div>

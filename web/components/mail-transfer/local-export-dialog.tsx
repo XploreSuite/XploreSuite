@@ -4,6 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { DividedList } from "@/components/ui/divided-list";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { Text } from "@/components/ui/text";
 import { downloadAllowed } from "@/lib/download-guard";
 import { folderTree, safeName, type ExportFolder, type ExportFormat, type ExportProgress } from "@/lib/mail-export/engine";
 import { MEMORY_EXPORT_LIMIT, openExportSink, spoolLimit } from "@/lib/mail-export/sinks";
@@ -88,7 +92,7 @@ export function LocalExportDialog({ request }: { request: LocalExportRequest }) 
   const progress = job?.kind === "export" ? job.progress : null;
   const active = isJobActive(job);
   const stageButton = useRef<HTMLButtonElement>(null);
-  const allFolders = useRef<HTMLInputElement | null>(null);
+  const allFolders = useRef<HTMLButtonElement | null>(null);
   const knownFolders = useRef<ReadonlySet<string>>(new Set());
   useFocusOnStage(stageButton, progress ? (active ? "running" : "ended") : "setup");
   const inSetup = !progress;
@@ -167,15 +171,15 @@ export function LocalExportDialog({ request }: { request: LocalExportRequest }) 
         )}
       >
         <ExportProgressBody progress={shown} t={tExport} locale={locale} statusId={`${id}-status`} />
-        {progress.phase === "cancelled" && reason === "policy" && <p className="mt-4 text-sm text-destructive" role="alert" data-testid="local-export-stop-reason">{tPolicy("export_blocked")}</p>}
-        {progress.phase === "cancelled" && reason === "offline-off" && <p className="mt-4 text-sm text-destructive" role="alert" data-testid="local-export-stop-reason">{t("stopped_offline_off")}</p>}
-        {progress.phase === "done" && progress.exported === 0 && progress.failed === 0 && <p className="mt-4 text-sm text-foreground" data-testid="local-export-wrote-nothing">{t("nothing_kept")}</p>}
-        {leftover && <p className="mt-4 text-sm text-destructive break-words" role="alert" data-testid="local-export-leftover">{t("leftover_file", { name: leftover })}</p>}
+        {progress.phase === "cancelled" && reason === "policy" && <Text as="p" tone="bad" className="mt-4" role="alert" data-testid="local-export-stop-reason">{tPolicy("export_blocked")}</Text>}
+        {progress.phase === "cancelled" && reason === "offline-off" && <Text as="p" tone="bad" className="mt-4" role="alert" data-testid="local-export-stop-reason">{t("stopped_offline_off")}</Text>}
+        {progress.phase === "done" && progress.exported === 0 && progress.failed === 0 && <p className="mt-4" data-testid="local-export-wrote-nothing">{t("nothing_kept")}</p>}
+        {leftover && <Text as="p" tone="bad" className="mt-4 break-words" role="alert" data-testid="local-export-leftover">{t("leftover_file", { name: leftover })}</Text>}
         {notKeptCount > 0 && (
-          <div className="mt-4 space-y-1 text-sm text-foreground" data-testid="local-export-not-kept">
+          <div className="mt-4 space-y-1" data-testid="local-export-not-kept">
             {!!notKept?.attachments_off && <p data-testid="local-export-not-kept-attachments">{t("not_kept_attachments_off", { count: notKept.attachments_off })}</p>}
             {!!notKept?.not_kept && <p data-testid="local-export-not-kept-missing">{t("not_kept_not_kept", { count: notKept.not_kept })}</p>}
-            <p className="text-xs text-muted-foreground" data-testid="local-export-retry-hint">{reachable ? t("retry_online") : t("retry_offline")}</p>
+            <Text as="p" size="xs" tone="muted" data-testid="local-export-retry-hint">{reachable ? t("retry_online") : t("retry_offline")}</Text>
           </div>
         )}
       </Dialog>
@@ -251,87 +255,60 @@ export function LocalExportDialog({ request }: { request: LocalExportRequest }) 
     >
       <div className="mt-4 space-y-5">
         {loadFailed ? (
-          <p className="text-sm text-destructive" role="alert" data-testid="local-export-load-failed">{t("load_failed")}</p>
+          <Text as="p" tone="bad" role="alert" data-testid="local-export-load-failed">{t("load_failed")}</Text>
         ) : !loaded ? (
-          <p className="text-sm text-muted-foreground" role="status" data-testid="local-export-loading">{t("loading")}</p>
+          <Text as="p" tone="muted" role="status" data-testid="local-export-loading">{t("loading")}</Text>
         ) : (
           <>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium text-foreground">{t("folders_label")}</legend>
-              <label className="flex items-center gap-2 py-1 text-sm font-medium text-foreground">
-                <input
-                  type="checkbox"
-                  checked={excluded.size === 0}
-                  ref={(input) => {
-                    allFolders.current = input;
-                    if (input) input.indeterminate = excluded.size > 0 && excluded.size < rows.length;
-                  }}
-                  onChange={(event) => setExcluded(event.target.checked ? new Set() : new Set(rows.map((row) => row.folder.mailboxId)))}
-                  data-testid="local-export-all"
-                />
-                {t("all_folders")}
-              </label>
-              <ul className="max-h-56 overflow-y-auto rounded-md border border-border">
+            <fieldset className="xs-fieldset">
+              <legend className="xs-label">{t("folders_label")}</legend>
+              <CheckboxField
+                ref={allFolders}
+                label={t("all_folders")}
+                checked={excluded.size === 0 ? true : excluded.size < rows.length ? "indeterminate" : false}
+                onCheckedChange={(on) => setExcluded(on === true ? new Set() : new Set(rows.map((row) => row.folder.mailboxId)))}
+                data-testid="local-export-all"
+              />
+              <DividedList className="max-h-56 overflow-y-auto">
                 {rows.map((row) => (
-                  <li key={row.folder.mailboxId} className="border-b border-border last:border-b-0">
-                    <label className="flex items-start gap-2 px-3 py-2 text-sm text-foreground">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 shrink-0"
-                        checked={!excluded.has(row.folder.mailboxId)}
-                        onChange={(event) => toggleFolder(row.folder.mailboxId, event.target.checked)}
-                        data-testid="local-export-folder"
-                        data-folder={row.folder.path.join("/")}
-                      />
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.folder.path.join(" / ")}</span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("folder_kept", { kept: row.kept, total: row.total })}</span>
-                    </label>
+                  <li key={row.folder.mailboxId} className="flex items-start gap-2 px-3 py-2">
+                    <CheckboxField
+                      className="min-w-0 flex-1"
+                      label={<span className="[overflow-wrap:anywhere]">{row.folder.path.join(" / ")}</span>}
+                      checked={!excluded.has(row.folder.mailboxId)}
+                      onCheckedChange={(on) => toggleFolder(row.folder.mailboxId, on === true)}
+                      data-testid="local-export-folder"
+                      data-folder={row.folder.path.join("/")}
+                    />
+                    <Text size="xs" tone="muted" numeric className="shrink-0">{t("folder_kept", { kept: row.kept, total: row.total })}</Text>
                   </li>
                 ))}
-              </ul>
+              </DividedList>
             </fieldset>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium text-foreground">{tExport("format_label")}</legend>
-              <div className="space-y-2">
-                {formats.map((f) => (
-                  <label key={f.value} className="flex items-start gap-2 rounded-md border border-border p-3 text-sm text-foreground has-[:checked]:border-primary">
-                    <input
-                      type="radio"
-                      name={`${id}-format`}
-                      value={f.value}
-                      checked={format === f.value}
-                      onChange={() => setFormat(f.value)}
-                      className="mt-0.5"
-                      aria-describedby={`${id}-${f.value}-hint`}
-                      data-testid={`local-export-format-${f.value}`}
-                    />
-                    <span>
-                      {f.label}
-                      <span id={`${id}-${f.value}-hint`} className="block text-xs text-muted-foreground">{f.hint}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <div className="space-y-1 text-sm text-foreground" role="status" aria-live="polite" data-testid="local-export-summary">
+            <RadioGroup label={tExport("format_label")} variant="card" value={format} onValueChange={(v) => setFormat(v as ExportFormat)} name={`${id}-format`}>
+              {formats.map((f) => (
+                <Radio key={f.value} value={f.value} label={f.label} description={f.hint} data-testid={`local-export-format-${f.value}`} />
+              ))}
+            </RadioGroup>
+            <div className="space-y-1" role="status" aria-live="polite" data-testid="local-export-summary">
               {total === 0 ? (
                 <p data-testid="local-export-nothing">{t("nothing_kept")}</p>
               ) : (
                 <p data-testid="local-export-kept">{t("kept", { kept, total })}</p>
               )}
               {missing > 0 && (
-                <p data-testid="local-export-missing" className={reachable ? undefined : "font-medium"}>
+                <Text as="p" data-testid="local-export-missing" weight={reachable ? undefined : "medium"}>
                   {reachable ? t("missing_online", { count: missing }) : t("missing_offline", { count: missing })}
-                </p>
+                </Text>
               )}
               {missing > 0 && !reachable && (
-                <p className="text-xs text-muted-foreground" data-testid="local-export-reason">{attachmentsOff ? t("reason_attachments_off") : t("reason_not_kept")}</p>
+                <Text as="p" size="xs" tone="muted" data-testid="local-export-reason">{attachmentsOff ? t("reason_attachments_off") : t("reason_not_kept")}</Text>
               )}
-              {overLimit && <p className="font-medium text-destructive" data-testid="local-export-over-limit">{t("over_limit", { limit: formatFileSize(limit), size: formatFileSize(needed) })}</p>}
-              {noRoom && !overLimit && <p className="font-medium text-destructive" data-testid="local-export-no-room">{t("no_room", { size: formatFileSize(needed), free: formatFileSize(loaded?.free ?? 0) })}</p>}
-              {refused && <p className="font-medium text-destructive" data-testid="local-export-refused">{refused}</p>}
+              {overLimit && <Text as="p" tone="bad" weight="medium" data-testid="local-export-over-limit">{t("over_limit", { limit: formatFileSize(limit), size: formatFileSize(needed) })}</Text>}
+              {noRoom && !overLimit && <Text as="p" tone="bad" weight="medium" data-testid="local-export-no-room">{t("no_room", { size: formatFileSize(needed), free: formatFileSize(loaded?.free ?? 0) })}</Text>}
+              {refused && <Text as="p" tone="bad" weight="medium" data-testid="local-export-refused">{refused}</Text>}
             </div>
-            <p className="text-xs text-muted-foreground">{tExport(`save_${mode}`)}</p>
+            <Text as="p" size="xs" tone="muted">{tExport(`save_${mode}`)}</Text>
           </>
         )}
       </div>
