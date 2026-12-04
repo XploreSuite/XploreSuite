@@ -25,6 +25,19 @@ describe('AppSurface', () => {
   });
 });
 
+describe('AppSurface raised', () => {
+  it('marks a raised surface, and a raised card', () => {
+    const { rerender } = render(<AppSurface data-testid="s" />);
+    expect(screen.getByTestId('s')).not.toHaveAttribute('data-raised');
+    rerender(<AppSurface data-testid="s" raised />);
+    expect(screen.getByTestId('s')).toHaveAttribute('data-raised', '');
+    rerender(<AppSurface data-testid="s" raised="card" />);
+    expect(screen.getByTestId('s')).toHaveAttribute('data-raised', 'card');
+    rerender(<AppSurface data-testid="s" raised={false} />);
+    expect(screen.getByTestId('s')).not.toHaveAttribute('data-raised');
+  });
+});
+
 describe('Fab', () => {
   it('is a primary button with its label, named, and folds to the icon', () => {
     const onClick = vi.fn();

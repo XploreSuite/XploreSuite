@@ -33,16 +33,28 @@ export interface AppSurfaceProps extends React.HTMLAttributes<HTMLElement> {
   surface?: AppSurfaceTone;
   /** The hairline(s) toward the next pane, in the theme's border colour (logical: end flips in RTL). */
   edge?: AppSurfaceEdge | AppSurfaceEdge[];
+  /** Lifted over what is under it (the theme's popover shadow); "card" adds a border and the card radius
+   *  (a panel laid over a pane, e.g. the composer's plugin panel in overlay mode). */
+  raised?: boolean | "card";
   inert?: boolean;
 }
 
 /** A pane's surface: its ground colour, text colour and hairline edges from the theme. */
 export const AppSurface = React.forwardRef<HTMLElement, AppSurfaceProps>(function AppSurface(
-  { as = "div", surface = "surface", edge, className, ...props },
+  { as = "div", surface = "surface", edge, raised, className, ...props },
   ref,
 ) {
   const As = as as React.ElementType;
-  return <As ref={ref} data-slot="app-surface" {...surfaceAttrs(surface, edge)} className={cn("xs-mailapp-pane", className)} {...props} />;
+  return (
+    <As
+      ref={ref}
+      data-slot="app-surface"
+      {...surfaceAttrs(surface, edge)}
+      data-raised={raised === "card" ? "card" : raised ? "" : undefined}
+      className={cn("xs-mailapp-pane", className)}
+      {...props}
+    />
+  );
 });
 
 export interface FabProps extends Omit<ButtonProps, "variant" | "size" | "children"> {

@@ -2,7 +2,7 @@
  * XploreSuite component library: mail app layout (panes, banners, FAB, reply dock, popout).
  * Components: ../app-surface.tsx (AppSurface, Fab, SkipLink). See base.css for the conventions.
  *
- *   <div class="xs-mailapp-pane" data-surface="bg|surface|surface2|sel|rail|none" [data-edge="top|end|bottom|start ..."]>
+ *   <div class="xs-mailapp-pane" data-surface="bg|surface|surface2|sel|rail|none" [data-edge="top|end|bottom|start ..."] [data-raised[="card"]]>
  *   <div class="xs-mailapp-motion" data-motion="width|slide|size" [data-speed="base"]>
  *   <button class="xs-btn xs-mailapp-fab" data-variant="primary" data-size="md|lg" [data-folded]>
  *   <a class="xs-mailapp-skip" href="#...">       a skip link, hidden until focused
@@ -25,6 +25,9 @@
 .xs-mailapp-pane[data-edge~="start"] { border-inline-start: 1px solid var(--xs-c-border); }
 .xs-mailapp-pane[data-edge~="end"] { border-inline-end: 1px solid var(--xs-c-border); }
 .xs-mailapp-pane[data-surface="rail"][data-edge] { border-color: var(--xs-c-rail-border); }
+/* Raised over what is under it; "card": also a border and the card radius (a panel laid over a pane). */
+.xs-mailapp-pane[data-raised] { box-shadow: var(--xs-shadow-pop); }
+.xs-mailapp-pane[data-raised="card"] { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); }
 
 /* Width and slide transitions of columns and drawers (reduced by the motion tokens). */
 .xs-mailapp-motion[data-motion="width"] { transition: width var(--xs-dur-slow) var(--xs-ease-standard); }
