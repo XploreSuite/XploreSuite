@@ -758,6 +758,7 @@
     "cannotAdminister": "Your account cannot administer this server.",
     "cannotAdministerHint": "Sign in with an account that has administrator rights.",
     "consoleToolbar": "Console",
+    "serverSettings": "Server settings",
     "signInAgain": "Sign in again",
     "signInAsOther": "Sign in as another user"
   },
@@ -905,6 +906,7 @@
     "dashboard": "Dashboard",
     "liveTracing": "Live tracing"
   },
+  "xsSettings": "Settings",
   "xsTrace": {
     "actions": {
       "clear": "Clear",

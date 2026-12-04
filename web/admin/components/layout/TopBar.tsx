@@ -8,6 +8,7 @@ import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { LogOut, Menu, Search, Settings, User } from '@/components/icons';
 import { appPath, buildSettingsPath } from '@/lib/deep-links';
+import { consoleSectionLabel } from '@admin/xploresuite/section-label';
 import { Button } from '@/components/ui/button';
 import { CommandPalette } from '@admin/components/common/CommandPalette';
 import {
@@ -127,7 +128,7 @@ export function TopBar() {
                       }}
                     >
                       <DynamicIcon name={layout.icon} className="mr-2 h-4 w-4" />
-                      {layout.name}
+                      {consoleSectionLabel(layout.name, t)}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuGroup>
