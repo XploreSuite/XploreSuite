@@ -37,7 +37,7 @@ for (const theme of THEMES) {
       test("looks as reviewed (visual snapshot)", async ({ page }) => {
         await open(page, `theme=${theme}&mode=${mode}`);
         await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important;caret-color:transparent!important}" });
-        await expect(page.locator(".xs-gal-main")).toHaveScreenshot(`gallery-${theme}-${mode}.png`, { fullPage: true });
+        await expect(page.locator(".xs-gal-main")).toHaveScreenshot(`gallery-${theme}-${mode}.png`);
       });
 
       test("passes axe (WCAG 2.1 AA)", async ({ page }) => {
