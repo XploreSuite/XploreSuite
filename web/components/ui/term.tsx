@@ -1,9 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 "use client";
+// Look: styles/navigation.css (.xs-term, .xs-term-btn, .xs-term-panel), theme tokens only.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Info } from '@/components/icons';
-import { TOUCH_HIT_AREA } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /**
@@ -79,7 +80,7 @@ export function TermInfo({ id, className }: TermInfoProps) {
   return (
     <span
       ref={wrapperRef}
-      className={cn('relative inline-flex align-middle', className)}
+      className={cn('xs-term-info', className)}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
@@ -101,25 +102,19 @@ export function TermInfo({ id, className }: TermInfoProps) {
           event.stopPropagation();
           setOpen((value) => !value);
         }}
-        className={cn(
-          'inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground',
-          TOUCH_HIT_AREA,
-        )}
+        className="xs-term-btn"
       >
-        <Info size={14} aria-hidden="true" />
+        <Info className="xs-ic" aria-hidden="true" />
       </button>
       <span
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        style={shift ? { transform: `translateX(${shift}px)` } : undefined}
-        className={cn(
-          'absolute start-0 top-full z-50 mt-1 block w-72 max-w-[calc(100vw-1rem)]',
-          'rounded-md border border-border bg-popover p-3 text-start text-xs font-normal normal-case leading-relaxed tracking-normal text-popover-foreground shadow-md whitespace-normal',
-        )}
+        style={shift ? { translate: `${shift}px 0` } : undefined}
+        className="xs-term-panel"
       >
-        <span className="block font-medium text-foreground">{term}</span>
-        <span id={explanationId} className="mt-1 block">{t(`terms.${id}.text`)}</span>
+        <b>{term}</b>
+        <span id={explanationId}>{t(`terms.${id}.text`)}</span>
       </span>
     </span>
   );
@@ -134,9 +129,9 @@ interface TermProps {
 /** A technical term in running text, followed by its info button. */
 export function Term({ id, children }: TermProps) {
   return (
-    <span className="whitespace-nowrap">
+    <span className="xs-term">
       {children}
-      <TermInfo id={id} className="ms-0.5" />
+      <TermInfo id={id} />
     </span>
   );
 }

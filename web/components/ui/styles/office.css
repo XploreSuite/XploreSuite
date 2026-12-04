@@ -1,2 +1,211 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite component library: office. See base.css for the conventions. */
+ * Office chrome: the editors' toolbar (Toolbar, ToolbarGroup, toggles, dropdowns, the "more" menu),
+ * SheetsToolbar / DocToolbar, FormulaBar, SheetTabs, SheetTitle and the spreadsheet grid.
+ * Source: brand/style-options page.css .sheet .stitle .tb .ib[aria-pressed] .sep .dd .fx .ref .fxi .fxv
+ * .grid, build.mjs (.s3 .stitle .i: Friendly Rounded's Sheets red, here --xs-ui-sheet-ic),
+ * design-system components/SheetsToolbar. Sheet tabs have no mock: the toolbar's vocabulary.
+ * The same classes serve the office editor host page (office/www), which loads this file + tokens.
+ *
+ *   <div class="xs-sheet">                          the strip: title, toolbar, formula bar, grid, tabs
+ *   <div class="xs-stitle"> .xs-ic  title  <span class="xs-stitle-app">· Sheets</span>
+ *   <div class="xs-otb" role="toolbar" [data-overflow="menu|wrap"] [aria-disabled]>
+ *     <div class="xs-otb-group" role="group">  .xs-icon-btn[aria-pressed]  .xs-dd  .xs-otb-sep
+ *   <div class="xs-fx"> <input class="xs-fx-ref"> <span class="xs-fx-i">fx</span> <input class="xs-fx-val">
+ *   <div class="xs-grid"><table> th / th.xs-grid-rn / td[data-num] / td[data-current]
+ *   <div class="xs-sheettabs"> .xs-sheettab[aria-selected] .xs-sheettab-input .xs-sheettabs-add
+ */
+
+/* ---------------------------------------------------------------- the strip */
+.xs-sheet { background: var(--xs-c-surface); color: var(--xs-c-text); border-block-start: 1px solid var(--xs-c-border); min-width: 0; }
+.xs-sheet[data-frame] { border: 1px solid var(--xs-c-frame); border-radius: var(--xs-r-frame); overflow: hidden; }
+
+/* SheetTitle: app icon, file name, "· Sheets" */
+.xs-stitle {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 8px var(--xs-pad);
+  font-weight: 600; font-size: calc(var(--xs-fs) - 1px);
+}
+.xs-stitle > .xs-ic { color: var(--xs-stitle-ic, var(--xs-ui-sheet-ic)); }
+.xs-stitle-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-stitle-app { color: var(--xs-c-muted); font-weight: 400; white-space: nowrap; }
+.xs-stitle-status { margin-inline-start: auto; color: var(--xs-c-muted); font-weight: 400; font-size: 12px; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Toolbar (.tb) */
+.xs-otb {
+  display: flex; align-items: center; gap: 2px; flex-wrap: wrap; min-width: 0;
+  padding: 4px var(--xs-pad);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+  border-block: 1px solid var(--xs-c-border);
+}
+.xs-otb[data-overflow="menu"] { flex-wrap: nowrap; overflow: hidden; }
+.xs-otb[data-bare] { padding: 0; background: transparent; border: 0; }
+.xs-otb-group { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.xs-otb-group[hidden] { display: none; }
+/* a separator before every visible group that follows another */
+.xs-otb-group:not([hidden]) ~ .xs-otb-group:not([hidden])::before,
+.xs-otb-sep {
+  content: ""; display: block; flex: none;
+  width: 1px; height: 20px; margin: 0 6px;
+  background: var(--xs-c-ctrl-soft);
+}
+.xs-otb-group[data-no-sep]::before { display: none !important; }
+.xs-otb-more { margin-inline-start: auto; flex: none; }
+/* the toolbar's icon buttons: the mock's 30px .tb .ib (pressed = selection fill) */
+.xs-otb .xs-icon-btn { width: 30px; height: 30px; color: var(--xs-c-text); }
+.xs-otb .xs-icon-btn .xs-ic { width: 18px; height: 18px; }
+.xs-otb .xs-icon-btn:hover:not(:disabled) { background: var(--xs-c-hover); }
+.xs-otb .xs-icon-btn[aria-pressed="true"] { background: var(--xs-c-sel); color: var(--xs-c-text); }
+.xs-otb .xs-icon-btn[aria-expanded="true"] { background: var(--xs-c-hover); }
+.xs-otb .xs-icon-btn:disabled { color: var(--xs-c-muted); opacity: .5; }
+.xs-otb[aria-disabled="true"] { opacity: .7; }
+.xs-otb-text-btn {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 30px; padding: 0 8px;
+  border: 0; border-radius: var(--xs-r-control);
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: calc(var(--xs-fs) - 1px); cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-otb-text-btn .xs-ic { width: 16px; height: 16px; }
+.xs-otb-text-btn > .xs-ic:last-child { width: 14px; height: 14px; color: var(--xs-c-muted); }
+.xs-otb-text-btn:hover:not(:disabled), .xs-otb-text-btn[aria-expanded="true"] { background: var(--xs-c-hover); }
+.xs-otb-text-btn:active:not(:disabled) { transform: scale(var(--xs-press-scale)); }
+.xs-otb-text-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-otb-text-btn:disabled { color: var(--xs-c-muted); cursor: not-allowed; opacity: .55; }
+
+/* Dropdown (.dd): font family, size, paragraph style */
+.xs-dd {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; flex: none;
+  height: 28px; padding: 0 6px 0 10px; padding-inline: 10px 6px;
+  border: 1px solid var(--xs-c-ctrl); border-radius: var(--xs-r-input);
+  background: var(--xs-c-input-bg); color: var(--xs-c-text);
+  font: inherit; font-size: calc(var(--xs-fs) - 1px); line-height: 1; white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-dd > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xs-dd > .xs-ic { width: 14px; height: 14px; color: var(--xs-c-muted); transition: transform var(--xs-dur-base) var(--xs-ease-standard); }
+.xs-dd:hover:not(:disabled) { border-color: var(--xs-c-text); }
+.xs-dd:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-dd[aria-expanded="true"], .xs-dd[data-state="open"] { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-dd[aria-expanded="true"] > .xs-ic, .xs-dd[data-state="open"] > .xs-ic { transform: rotate(180deg); }
+.xs-dd:disabled { background: var(--xs-c-surface2); color: var(--xs-c-muted); border-color: var(--xs-c-ctrl-soft); cursor: not-allowed; }
+.xs-dd[data-width="font"] { width: 136px; }
+.xs-dd[data-width="size"] { width: 56px; }
+.xs-dd[data-width="style"] { width: 128px; }
+/* an inline dropdown panel (gallery, previews): the library menu, placed under its trigger */
+.xs-dd-wrap { position: relative; display: inline-flex; flex: none; }
+.xs-dd-wrap > .xs-menu { position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 5; min-width: 180px; }
+
+/* ---------------------------------------------------------------- FormulaBar (.fx) */
+.xs-fx {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 6px var(--xs-pad);
+  border-block-end: 1px solid var(--xs-c-border);
+  font-size: calc(var(--xs-fs) - 1px);
+}
+.xs-fx-ref {
+  flex: none; width: 7ch; min-width: 44px; height: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--xs-c-ctrl); border-radius: var(--xs-r-input);
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; font-variant-numeric: tabular-nums; text-align: center;
+  outline: 0;
+  transition: border-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-fx-ref:hover:not(:focus):not([readonly]) { border-color: var(--xs-c-text); }
+.xs-fx-ref:focus { border-color: var(--xs-c-focus); box-shadow: var(--xs-ui-input-focus); }
+.xs-fx-ref[aria-invalid="true"] { border-color: var(--xs-c-bad-fg); }
+.xs-fx-i { flex: none; font-style: italic; font-weight: 600; color: var(--xs-c-muted); user-select: none; }
+.xs-fx-val {
+  flex: 1; min-width: 0; height: auto; padding: 1px 2px;
+  border: 0; border-radius: 2px; background: transparent; color: var(--xs-c-text);
+  font-family: var(--xs-font-mono); font-size: 12.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  outline: 0;
+}
+.xs-fx-val:focus-visible, .xs-fx-val:focus { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-fx-val[readonly] { cursor: default; }
+.xs-fx-val[aria-invalid="true"] { color: var(--xs-c-bad-fg); }
+.xs-fx-error { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--xs-c-bad-fg); font-size: 12px; font-weight: 600; }
+.xs-fx-error .xs-ic { width: 14px; height: 14px; }
+
+/* ---------------------------------------------------------------- Grid (.grid) */
+.xs-grid { overflow-x: auto; min-width: 0; background: var(--xs-c-surface); }
+.xs-grid table { border-collapse: collapse; width: 100%; font-size: calc(var(--xs-fs) - 1px); background: var(--xs-c-surface); }
+.xs-grid th, .xs-grid td {
+  border: 1px solid var(--xs-c-row-line);
+  padding: 4px 10px;
+  white-space: nowrap; text-align: start;
+  font-size: inherit; text-transform: none; letter-spacing: 0;
+}
+.xs-grid tr:last-child > td, .xs-grid tr:last-child > th { border-block-end: 0; }
+.xs-grid thead th {
+  background: var(--xs-c-surface2); color: var(--xs-ui-th-fg);
+  text-align: center; font-weight: 500;
+}
+.xs-grid thead th:first-child { width: 36px; }
+/* row numbers: the first cell of each row */
+.xs-grid .xs-grid-rn { width: 36px; background: var(--xs-c-surface2); color: var(--xs-c-muted); text-align: center; font-weight: 400; font-variant-numeric: tabular-nums; }
+.xs-grid td[data-num] { text-align: end; font-variant-numeric: tabular-nums; }
+.xs-grid td[data-head] { font-weight: 700; }
+.xs-grid td[data-current], .xs-grid td.cur { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-grid thead th[data-current], .xs-grid .xs-grid-rn[data-current] { background: var(--xs-c-sel); color: var(--xs-c-text); font-weight: 600; }
+.xs-grid td[data-selected] { background: var(--xs-c-sel); }
+.xs-grid td[data-error] { color: var(--xs-c-bad-fg); }
+
+/* ---------------------------------------------------------------- SheetTabs (a workbook's bottom tabs) */
+.xs-sheettabs {
+  display: flex; align-items: stretch; gap: 4px; min-width: 0;
+  padding: 0 var(--xs-pad);
+  background: var(--xs-c-surface2);
+  border-block-start: 1px solid var(--xs-c-border);
+  font-size: calc(var(--xs-fs) - 1px);
+}
+.xs-sheettabs > .xs-icon-btn { align-self: center; width: 28px; height: 28px; margin-block: 3px; }
+.xs-sheettabs-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-behavior: smooth; }
+.xs-sheettabs-scroll::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .xs-sheettabs-scroll { scroll-behavior: auto; } }
+.xs-sheettabs-list { display: flex; align-items: stretch; gap: 2px; width: max-content; }
+.xs-sheettab {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; max-width: 22ch; padding: 0 14px;
+  margin-block-start: -1px;
+  border: 1px solid transparent; border-block-start: 0;
+  border-end-start-radius: var(--xs-r-control); border-end-end-radius: var(--xs-r-control);
+  background: transparent; color: var(--xs-c-muted);
+  font: inherit; white-space: nowrap; cursor: pointer; user-select: none;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-sheettab > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xs-sheettab:hover:not([aria-selected="true"]) { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-sheettab:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; --focus-ring-color: var(--xs-c-focus); }
+/* the active sheet: a surface tab hanging from the grid, the Sheets colour on its top edge */
+.xs-sheettab[aria-selected="true"] {
+  background: var(--xs-c-surface); color: var(--xs-c-text); font-weight: 600;
+  border-color: var(--xs-c-border);
+  box-shadow: inset 0 2px 0 var(--xs-ui-sheet-ic);
+}
+/* a sheet's own colour (set by the workbook), as a strip at the bottom */
+.xs-sheettab[data-colour]::after {
+  content: ""; position: absolute; inset-inline: 8px; bottom: 3px; height: 3px; border-radius: 2px;
+  background: var(--xs-sheettab-c);
+}
+.xs-sheettab[data-hidden-sheet] { font-style: italic; }
+.xs-sheettab-input {
+  width: 14ch; min-width: 6ch; height: 24px; margin-block: 4px; padding: 0 6px;
+  border: 1px solid var(--xs-c-focus); border-radius: var(--xs-r-input);
+  background: var(--xs-c-input-bg); color: var(--xs-c-text);
+  font: inherit; font-weight: 600;
+  box-shadow: var(--xs-ui-input-focus); outline: 0;
+}
+.xs-sheettab-input[aria-invalid="true"] { border-color: var(--xs-c-bad-fg); }
+.xs-sheettabs-scrollbtn[hidden] { display: none; }
+:dir(rtl) .xs-sheettabs-scrollbtn .xs-ic { transform: scaleX(-1); }
+
+/* ---------------------------------------------------------------- the office editor host page (office/www) */
+/* The loading screen around the WASM canvas: the theme's ground and progress colours. */
+.xs-office-status { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font: 14px/1.4 var(--xs-font-ui); color: var(--xs-c-muted); background: var(--xs-c-bg); }
+.xs-office-progress { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: var(--xs-c-ctrl-soft); overflow: hidden; }
+.xs-office-progress > div { height: 100%; background: var(--xs-c-primary); }

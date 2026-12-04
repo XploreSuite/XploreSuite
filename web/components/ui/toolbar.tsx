@@ -1,32 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 "use client";
-
+//
+// The header rows of Mail, Calendar, Contacts, Files and Settings: small icon buttons, muted until
+// hovered, one "on" look for a toggle that is on or a panel that is open, and one search field.
+// Look: styles/navigation.css (.xs-tbar-btn, .xs-tbar-on, .xs-tbar-search), the theme's small control
+// height (--xs-ui-btn-h-sm), selection colours (--xs-c-sel / --xs-c-on). The office editors' toolbar
+// (role="toolbar", roving focus, toggles, dropdowns) is ./office-toolbar.
 import * as React from "react";
 import { Search, X } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { Input } from "@/components/ui/input";
 import { IconButton, type IconButtonProps } from "@/components/ui/icon-button";
-import { TOUCH_HIT_AREA } from "@/components/ui/button";
 
-// One look for the header rows of Mail, Calendar, Contacts and Files: 32px
-// controls, muted icon buttons, one tint for a toggle that is on, and one
-// search field.
-
-/** A toggle, panel or menu that is on. */
-export const TOOLBAR_ACTIVE = "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary";
+/** A toggle, panel or menu that is on: add to any button's className (styles/navigation.css .xs-tbar-on). */
+export const TOOLBAR_ACTIVE = "xs-tbar-on";
 
 export interface ToolbarButtonProps extends IconButtonProps {
   /** The toggle is on, or its panel or menu is open. */
   active?: boolean;
 }
 
-/** An icon button in a header row: muted until hovered, tinted while active. */
+/** An icon button in a header row: muted until hovered, the selection colours while active. */
 export const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ({ active, className, ...props }, ref) => (
     <IconButton
       ref={ref}
       data-active={active || undefined}
-      className={cn("shrink-0", active ? TOOLBAR_ACTIVE : "text-muted-foreground hover:text-foreground", className)}
+      className={cn("xs-tbar-btn", active && TOOLBAR_ACTIVE, className)}
       {...props}
     />
   ),
@@ -40,19 +41,14 @@ export const ToolbarSearchAction = React.forwardRef<HTMLButtonElement, React.But
       ref={ref}
       type={type}
       data-active={active || undefined}
-      className={cn(
-        "p-1 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
-        TOUCH_HIT_AREA,
-        active ? TOOLBAR_ACTIVE : "text-muted-foreground hover:text-foreground hover:bg-muted",
-        className,
-      )}
+      className={cn("xs-tbar-search-act", active && TOOLBAR_ACTIVE, className)}
       {...props}
     />
   ),
 );
 ToolbarSearchAction.displayName = "ToolbarSearchAction";
 
-export interface ToolbarSearchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "value"> {
+export interface ToolbarSearchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "size"> {
   value: string;
   /** Empties the field. The clear button shows while there is text. */
   onClear?: () => void;
@@ -78,28 +74,22 @@ export const ToolbarSearch = React.forwardRef<HTMLInputElement, ToolbarSearchPro
     const showClear = !!onClear && (!!value || !!alwaysShowClear);
     const endItems = (showKey || showClear ? 1 : 0) + (trailing ? 1 : 0);
     return (
-      <div className={cn("relative group/search", className)}>
-        <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
+      <div className={cn("xs-tbar-search", className)} data-end={endItems}>
+        <Search className="xs-ic xs-tbar-search-ic" aria-hidden="true" />
         {/* type="search" keeps password managers out (Bitwarden skips search fields). */}
         <Input
           ref={ref}
           type={type}
           value={value}
+          size="sm"
           aria-keyshortcuts={shortcut && !touch ? shortcut : undefined}
-          className={cn(
-            "h-8 ps-8 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none",
-            endItems === 2 ? "pe-16" : endItems === 1 ? "pe-8" : "pe-3",
-            inputClassName,
-          )}
+          className={inputClassName}
           {...props}
         />
         {endItems > 0 && (
-          <div className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+          <div className="xs-tbar-search-end">
             {showKey && (
-              <kbd
-                aria-hidden="true"
-                className="pointer-events-none mx-1 rounded border border-border px-1.5 font-sans text-[0.6875rem] leading-4 text-muted-foreground group-focus-within/search:invisible"
-              >
+              <kbd aria-hidden="true" className="xs-kbd">
                 {shortcut}
               </kbd>
             )}
@@ -107,14 +97,12 @@ export const ToolbarSearch = React.forwardRef<HTMLInputElement, ToolbarSearchPro
               <button
                 type="button"
                 onClick={onClear}
-                // The wrapper places it: the hit area's `relative` would beat
-                // an `absolute` on the button and push it under the field.
-                className={cn("p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors", TOUCH_HIT_AREA)}
+                className="xs-tbar-search-act"
                 aria-label={clearLabel}
                 title={clearLabel}
                 data-testid="search-clear"
               >
-                <X className="w-4 h-4" />
+                <X className="xs-ic" aria-hidden="true" />
               </button>
             )}
             {trailing}
