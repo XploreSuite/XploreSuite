@@ -16,7 +16,7 @@ import init, {
   host_command,
   host_set_name,
   host_layout,
-} from './pkg/ibis_office_app.js';
+} from './pkg/xs_office.js';
 import { installHostLoader, resolveOptionUrls, waitForEditor, type HostSession } from './host-loader.js';
 import { APP_VERSION } from './build-info.js';
 import { loadChunkedWasm, readManifest, type ChunkedEnv, type Manifest } from './chunked-fetch.js';
@@ -620,7 +620,7 @@ async function fetchWasm(): Promise<Response> {
   // WebAssembly.instantiateStreaming untouched: the browser compiles while the bytes arrive (gzip/brotli decoded by the
   // network stack) and keeps the compiled code with the cached response, so a later start skips the compilation. A
   // response rebuilt from the bytes (to count them for the progress bar) would lose both, so the bar sweeps instead.
-  const url = new URL('./pkg/ibis_office_app_bg.wasm', import.meta.url);
+  const url = new URL('./pkg/xs_office_bg.wasm', import.meta.url);
   const abort = new AbortController();
   const plain = fetch(url, { signal: abort.signal });
   plain.catch(() => undefined);

@@ -16,7 +16,7 @@
 #
 # Artifact paths (defaults under build/ of this checkout; override with these variables):
 #   EGRESS_STALWART_BIN  build/target/release/xploresuite
-#   EGRESS_IBIS_WASM     office/www/pkg/ibis_office_app_bg.wasm
+#   EGRESS_IBIS_WASM     office/www/pkg/xs_office_bg.wasm
 #   EGRESS_BULWARK_ZIP   build/web/xploresuite-web.zip   (tools/build-web.sh)
 #   EGRESS_OFFICE_ZIP    build/web/xploresuite-office.zip    (tools/package-office.sh)
 #   EGRESS_ADMIN_ZIP     build/web/xploresuite-admin.zip     (earlier builds only; scanned if present)
@@ -37,7 +37,7 @@ fi
 
 export EGRESS_ROOT="$ROOT" EGRESS_MODE="$MODE"
 export EGRESS_STALWART_BIN="${EGRESS_STALWART_BIN:-$ROOT/build/target/release/xploresuite}"
-export EGRESS_IBIS_WASM="${EGRESS_IBIS_WASM:-$ROOT/office/www/pkg/ibis_office_app_bg.wasm}"
+export EGRESS_IBIS_WASM="${EGRESS_IBIS_WASM:-$ROOT/office/www/pkg/xs_office_bg.wasm}"
 export EGRESS_BULWARK_ZIP="${EGRESS_BULWARK_ZIP:-$ROOT/build/web/xploresuite-web.zip}"
 export EGRESS_OFFICE_ZIP="${EGRESS_OFFICE_ZIP:-$ROOT/build/web/xploresuite-office.zip}"
 export EGRESS_ADMIN_ZIP="${EGRESS_ADMIN_ZIP:-$ROOT/build/web/xploresuite-admin.zip}"
@@ -238,11 +238,13 @@ if MODE == "all":
         with zipfile.ZipFile(oz) as z:
             names = set(z.namelist())
             import hashlib
-            zipped = hashlib.sha256(z.read("pkg/ibis_office_app_bg.wasm")).hexdigest() if "pkg/ibis_office_app_bg.wasm" in names else None
+            # The zip names the module by its content (pkg/xs_office_bg.<first 16 hex of its SHA-256>.wasm,
+            # tools/bundle-finish.mjs) and may carry only its .br copy, so the name is the check.
             with open(os.environ["EGRESS_IBIS_WASM"], "rb") as fh:
-                scanned = hashlib.sha256(fh.read()).hexdigest()
-            if zipped != scanned:
-                problems.append("office-zip: pkg/ibis_office_app_bg.wasm is missing or differs from EGRESS_IBIS_WASM (the one scanned)")
+                scanned = hashlib.sha256(fh.read()).hexdigest()[:16]
+            shipped = f"pkg/xs_office_bg.{scanned}.wasm"
+            if shipped not in names and shipped + ".br" not in names:
+                problems.append(f"office-zip: {shipped} (the module scanned, EGRESS_IBIS_WASM) is not in the zip")
             for lst in ("assets/resources/resource-list.txt", "assets/resources/font-list.txt"):
                 if lst not in names:
                     problems.append(f"office-zip: {lst} missing (run tools/stage-office-resources.py before packaging)")

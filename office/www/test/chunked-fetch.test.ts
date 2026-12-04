@@ -33,7 +33,7 @@ async function build(size: number, part: number, encoding: 'gzip' | 'none', app 
     encoding,
     files: [
       {
-        path: 'pkg/ibis_office_app_bg.wasm',
+        path: 'pkg/xs_office_bg.wasm',
         role: 'wasm',
         contentType: 'application/wasm',
         size,

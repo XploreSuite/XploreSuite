@@ -974,7 +974,7 @@ def t_office_bundle_delivery(ctx):
     check(status == 200 and "immutable" not in headers.get("cache-control", ""), "office-host.js keeps its name: must revalidate")
 
     _, _, main_js = http_req(cfg, "GET", "/office/" + main.group(1).decode())
-    wasm = re.search(rb"(pkg/ibis_office_app_bg\.[0-9a-f]{16}\.wasm)", main_js)
+    wasm = re.search(rb"(pkg/xs_office_bg\.[0-9a-f]{16}\.wasm)", main_js)
     check(wasm, "main.js names no content-hashed WebAssembly")
     url = "/office/" + wasm.group(1).decode()
     status, headers, raw = http_req(cfg, "GET", url, headers={"Accept-Encoding": "identity"})

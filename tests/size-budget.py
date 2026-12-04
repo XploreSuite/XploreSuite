@@ -50,7 +50,8 @@ def main():
     report = json.load(open(REPORT, encoding="utf-8")) if os.path.exists(REPORT) else {}
     with zipfile.ZipFile(office) as z:
         names = set(z.namelist())
-        wasm = sorted(n for n in names if re.fullmatch(r"pkg/ibis_office_app_bg\.[0-9a-f]{16}\.wasm", n))
+        # The module's name: the plain file, or only its .br when it ships brotli only.
+        wasm = sorted({m.group(1) for n in names if (m := re.fullmatch(r"(pkg/xs_office_bg\.[0-9a-f]{16}\.wasm)(?:\.br)?", n))})
         if len(wasm) != 1:
             failures.append(f"office: expected one content-hashed WASM, found {wasm or 'none'}")
         else:

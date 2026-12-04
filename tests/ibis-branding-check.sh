@@ -5,7 +5,7 @@
 #   tests/ibis-branding-check.sh [--no-cargo]
 #
 # Checks (each prints PASS/FAIL; exit 1 on any FAIL):
-#   wasm      every printable string of www/pkg/ibis_office_app_bg.wasm that names ibisOffice (ibisOffice, ibis office, ibisjp,
+#   wasm      every printable string of www/pkg/xs_office_bg.wasm that names ibisOffice (ibisOffice, ibis office, ibisjp,
 #             ibis inc, アイビス) matches ALLOW_WASM below. Skipped (and reported) when the wasm is not built.
 #   www       the string literals and HTML text of www/*.js, www/*.html, www/xploresuite/*.js, www/pkg/*.js: the same, against
 #             ALLOW_WWW (comments are not shown to anyone and are not checked).
@@ -94,9 +94,27 @@ def report(label, bad):
         print(f"PASS  {label}")
 
 # ---- wasm
-wasm = os.path.join(ibis, "www/pkg/ibis_office_app_bg.wasm")
+wasm = os.path.join(ibis, "www/pkg/xs_office_bg.wasm")
+# Source paths (panic locations, file!()) in the shipped module: tools/build-office-wasm.sh builds the release and fast
+# modules with -Zlocation-detail=none and remaps every remaining path to a neutral one (o/m<N>, r, g, t), which is
+# allowed. Paths of the prebuilt standard library (/rustc/<hash>/library/...) name no crate of ours and are allowed too.
+SOURCE_PATH = re.compile(r"[\w.\-/]*(?:crates/|ibis[\w\-]*/src/)[\w.\-/]*|[\w.\-/]+\.rs\b")
+STD_PATH = re.compile(r"^(?:/rustc/[0-9a-f]+/)?library/[a-z_]+/src/|^/rustc/")
 if os.path.exists(wasm):
     data = open(wasm, "rb").read()
+    paths = set()
+    for run in re.finditer(rb"[\x20-\x7e]{6,}", data):
+        for m in SOURCE_PATH.finditer(run.group().decode("ascii")):
+            p = m.group()
+            # A remapped path (o/m<N>/..., r/<crate>-<version>/..., g/..., t/...) names no folder of ours; anything
+            # else that looks like a source path (a crate folder, an absolute or home path, office/...) fails.
+            remapped = re.match(r"^(?:o/m\d+|r|g|t)/", p) and "ibis" not in p.lower() and "crates/" not in p
+            if not STD_PATH.match(p) and not remapped:
+                paths.add(p)
+    report("wasm source paths (" + os.path.relpath(wasm, ibis) + ")", sorted(paths))
+    # The names a browser sees: no upstream crate names in pkg/ (xs_office.js, xs_office_bg.wasm, snippets/<name>-<hash>/).
+    pkg_names = [os.path.relpath(os.path.join(dp, f), ibis) for dp, _, fs in os.walk(os.path.join(ibis, "www/pkg")) for f in fs]
+    report("pkg file names", sorted(n for n in pkg_names if "ibis" in n.lower()))
     bad = []
     for run in re.finditer(rb"(?:[\x20-\x7e]|[\xc2-\xf4][\x80-\xbf]{1,3}){4,}", data):
         text = run.group().decode("utf-8", "replace")
@@ -106,7 +124,7 @@ if os.path.exists(wasm):
                 bad.append(repr(text[a:m.end() + 50]))
     report("wasm strings (" + os.path.relpath(wasm, ibis) + ")", sorted(set(bad)))
 else:
-    print("SKIP  wasm strings: www/pkg/ibis_office_app_bg.wasm not built (tools/build-office-wasm.sh)")
+    print("SKIP  wasm strings: www/pkg/xs_office_bg.wasm not built (tools/build-office-wasm.sh)")
 
 # ---- www
 files = []

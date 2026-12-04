@@ -30,7 +30,7 @@ printf '{"id":"xploresuite-office","version":"%s"}\n' "$PRODUCT_VERSION" >"$META
 # HTTP 200. The loader treats a missing loader-manifest.json (404) as "fetch
 # the wasm as one file" but rejects a non-JSON one, so ship a manifest that
 # lists no parts and no font subsets: same behaviour as a 404.
-printf '{"schema":1,"app":"%s","files":[],"subsets":{"schema":0,"note":"No parts and no font subsets in this bundle: the loader fetches pkg/ibis_office_app_bg.wasm as one file. Present because the server answers unknown paths under an app prefix with index.html (200), which the loader would reject as a non-JSON manifest."}}\n' "$VERSION" >"$META/loader-manifest.json"
+printf '{"schema":1,"app":"%s","files":[],"subsets":{"schema":0,"note":"No parts and no font subsets in this bundle: the loader fetches pkg/xs_office_bg.wasm as one file. Present because the server answers unknown paths under an app prefix with index.html (200), which the loader would reject as a non-JSON manifest."}}\n' "$VERSION" >"$META/loader-manifest.json"
 
 # Every JavaScript file of the bundle, without comments (licence banners included: the licences ship as LICENSE, NOTICE
 # and THIRD_PARTY_LICENSES at the zip root). tsc reads each file and writes it back without comments; it runs on copies in

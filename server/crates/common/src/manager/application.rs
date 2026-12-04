@@ -1208,14 +1208,14 @@ mod cache_policy_tests {
             "zh/mail/__next._tree.txt",
             "manifest.webmanifest",
             "sw.js",
-            "pkg/ibis_office_app_bg.wasm",
+            "pkg/xs_office_bg.wasm",
             "xploresuite/xs-tokens.css",
             "_next/staticx.js",
             "_next/lite/boot.js",
             "_next/lite/sub/00422fd05c940e10209e.js",
             // office bundle names that are not content hashes
             "office-host.js",
-            "pkg/ibis_office_app.js",
+            "pkg/xs_office.js",
             "assets/icons/undo.svg",
             "main.d50464a53e6fd44.js",
             "main.D50464A53E6FD446.js",
@@ -1226,8 +1226,8 @@ mod cache_policy_tests {
         }
         for path in [
             "main.d50464a53e6fd446.js",
-            "pkg/ibis_office_app_bg.7f67002f489433ee.wasm",
-            "pkg/snippets/ibis-office-shell-b8f7d18ec9f7ae07/js/web_scripts.0123456789abcdef.js",
+            "pkg/xs_office_bg.7f67002f489433ee.wasm",
+            "pkg/snippets/shell-b8f7d18ec9f7ae07/js/web_scripts.0123456789abcdef.js",
             "xploresuite/xs-tokens.0123456789abcdef.css",
         ] {
             assert_eq!(app_cache_policy(path), AppCache::Immutable, "{path}");

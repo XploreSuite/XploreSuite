@@ -36,13 +36,40 @@ esac
 # dist-profile.sh exports CARGO_PROFILE_RELEASE_*, which these profiles do not inherit through the
 # environment (only the release profile reads them), so they keep their own settings.
 
-REMAP="--remap-path-prefix=$HOME/.cargo/registry/src=crates.io --remap-path-prefix=$HOME/.cargo/git/checkouts=git --remap-path-prefix=$HOME/.rustup=rustup --remap-path-prefix=$ROOT=.. --remap-path-prefix=$ROOT/office=."   # last match wins
+# XploreSuite: no source paths in the shipped module. -Zlocation-detail=none (nightly) drops the file/line/column of
+# panics and #[track_caller] locations; every remaining file!() path is remapped to a neutral one, with no crate
+# folder names (ibis-office-*, the registry's index.crates.io-*): the office's own crates and forks become o/m<N>,
+# the registry r/<crate>, git checkouts g, the toolchain t. Last match wins, so the narrower prefixes come last.
+# tests/ibis-branding-check.sh fails a module that still carries such a path. The dev build keeps real locations.
+REMAP="--remap-path-prefix=$HOME/.cargo/registry/src=r --remap-path-prefix=$HOME/.cargo/git/checkouts=g --remap-path-prefix=$HOME/.rustup=t --remap-path-prefix=$ROOT=.. --remap-path-prefix=$ROOT/office=o"
+for d in "$HOME"/.cargo/registry/src/*/; do [ -d "$d" ] && REMAP="$REMAP --remap-path-prefix=${d%/}=r"; done
+n=0
+for d in crates/*/ forks/*/; do n=$((n + 1)); REMAP="$REMAP --remap-path-prefix=$ROOT/office/${d%/}=o/m$n"; done
+[[ "$PROFILE" == debug ]] || REMAP="$REMAP -Zlocation-detail=none"
 RUSTFLAGS="$REMAP" CARGO_TARGET_DIR="$TARGET_DIR" cargo rustc -p ibis-office-app --lib --crate-type cdylib --target wasm32-unknown-unknown ${FLAGS[@]+"${FLAGS[@]}"} -- \
   -C link-arg=-zstack-size=8388608
 
 WASM="$TARGET_DIR/wasm32-unknown-unknown/$PROFILE/ibis_office_app.wasm"
 # XploreSuite: no function-name or producers section in the shipped wasm (debug sections are dropped by default: no --keep-debug).
-wasm-bindgen "$WASM" --out-dir www/pkg --target web --remove-name-section --remove-producers-section
+# The output is named for XploreSuite (pkg/xs_office.js, pkg/xs_office_bg.wasm), not after the upstream crate: a browser
+# sees these names. Each build writes a fresh pkg/; the previous one is moved to build/office-pkg-old/<stamp> (kept, not
+# deleted), so no file of an earlier build (an old name) is packaged.
+if [ -d www/pkg ]; then
+  OLD_PKG="$ROOT/build/office-pkg-old/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  mkdir -p "$(dirname "$OLD_PKG")"
+  mv www/pkg "$OLD_PKG"
+fi
+wasm-bindgen "$WASM" --out-dir www/pkg --out-name xs_office --target web --remove-name-section --remove-producers-section
+# wasm-bindgen names the folders of the crates' JS snippets after the crates (snippets/ibis-office-shell-<hash>/):
+# drop the upstream prefix and rewrite the imports of the generated module.
+for d in www/pkg/snippets/*/; do
+  [ -d "$d" ] || continue
+  b=$(basename "$d"); n=${b#ibis-office-}; n=${n#ibis-}
+  [ "$n" != "$b" ] || continue
+  mv "www/pkg/snippets/$b" "www/pkg/snippets/$n"
+  B="$b" N="$n" perl -pi -e 's#snippets/\Q$ENV{B}\E/#snippets/$ENV{N}/#g' www/pkg/xs_office.js
+done
+if grep -rl 'snippets/ibis' www/pkg --include='*.js' >/dev/null 2>&1; then echo "pkg: a snippet import still names ibis" >&2; exit 1; fi
 
 if [[ "$PROFILE" == office-web ]]; then
   # binaryen's wasm-opt: on PATH, or the fixed install of ops/build-server/setup-toolchain.sh. The shipped
@@ -50,16 +77,16 @@ if [[ "$PROFILE" == office-web ]]; then
   WASM_OPT="$(command -v wasm-opt || true)"
   [[ -n "$WASM_OPT" ]] || for c in "$HOME"/.local/opt/binaryen-version_*/bin/wasm-opt; do [[ -x "$c" ]] && WASM_OPT="$c"; done
   [[ -n "$WASM_OPT" ]] || { echo "wasm-opt (binaryen) is not installed: ops/build-server/setup-toolchain.sh" >&2; exit 1; }
-  before=$(wc -c < www/pkg/ibis_office_app_bg.wasm | tr -d " ")
+  before=$(wc -c < www/pkg/xs_office_bg.wasm | tr -d " ")
   "$WASM_OPT" -Oz --strip-debug --strip-producers --enable-bulk-memory --enable-nontrapping-float-to-int \
     --enable-sign-ext --enable-mutable-globals \
-    www/pkg/ibis_office_app_bg.wasm -o www/pkg/ibis_office_app_bg.wasm.opt
-  mv -f www/pkg/ibis_office_app_bg.wasm.opt www/pkg/ibis_office_app_bg.wasm
-  echo "wasm-opt -Oz: $before -> $(wc -c < www/pkg/ibis_office_app_bg.wasm | tr -d " ") bytes"
+    www/pkg/xs_office_bg.wasm -o www/pkg/xs_office_bg.wasm.opt
+  mv -f www/pkg/xs_office_bg.wasm.opt www/pkg/xs_office_bg.wasm
+  echo "wasm-opt -Oz: $before -> $(wc -c < www/pkg/xs_office_bg.wasm | tr -d " ") bytes"
 fi
 
 # portable byte count (BSD `stat -f %z` and GNU `stat -c %s` differ)
-wc -c < www/pkg/ibis_office_app_bg.wasm | tr -d " " > www/pkg/ibis_office_app_bg.wasm.size
+wc -c < www/pkg/xs_office_bg.wasm | tr -d " " > www/pkg/xs_office_bg.wasm.size
 
 [[ -x node_modules/.bin/tsc ]] || { echo "TypeScript is not installed; run: npm ci (in office)" >&2; exit 1; }
 printf "export const APP_VERSION = '%s';\n" "$(awk -F'\t' '$1 == "wasm" { sub(/\r$/, "", $2); print $2 }' crates/build-version.txt)" > www/build-info.ts
