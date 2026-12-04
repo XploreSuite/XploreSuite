@@ -124,13 +124,13 @@
   [class*="xs-"].xl\:contents { display: contents !important; }
 }
 @media (width >= 96rem) {
-  [class*="xs-"].2xl\:hidden { display: none !important; }
-  [class*="xs-"].2xl\:block { display: block !important; }
-  [class*="xs-"].2xl\:inline-block { display: inline-block !important; }
-  [class*="xs-"].2xl\:inline { display: inline !important; }
-  [class*="xs-"].2xl\:flex { display: flex !important; }
-  [class*="xs-"].2xl\:inline-flex { display: inline-flex !important; }
-  [class*="xs-"].2xl\:grid { display: grid !important; }
-  [class*="xs-"].2xl\:inline-grid { display: inline-grid !important; }
-  [class*="xs-"].2xl\:contents { display: contents !important; }
+  [class*="xs-"].\32 xl\:hidden { display: none !important; }
+  [class*="xs-"].\32 xl\:block { display: block !important; }
+  [class*="xs-"].\32 xl\:inline-block { display: inline-block !important; }
+  [class*="xs-"].\32 xl\:inline { display: inline !important; }
+  [class*="xs-"].\32 xl\:flex { display: flex !important; }
+  [class*="xs-"].\32 xl\:inline-flex { display: inline-flex !important; }
+  [class*="xs-"].\32 xl\:grid { display: grid !important; }
+  [class*="xs-"].\32 xl\:inline-grid { display: inline-grid !important; }
+  [class*="xs-"].\32 xl\:contents { display: contents !important; }
 }

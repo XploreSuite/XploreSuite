@@ -18,8 +18,14 @@ BREAKPOINTS = [("desk", "37.5rem"), ("sm", "40rem"), ("md", "48rem"), ("lg", "64
 LIB = '[class*="xs-"]'
 
 
+def css_class(name):
+    """A class name as a CSS selector part: ':' escaped, a leading digit as a hex escape ('2xl:' -> '\\32 xl\\:')."""
+    esc = name.replace(":", "\\:")
+    return f"\\{ord(esc[0]):x} {esc[1:]}" if esc[:1].isdigit() else esc
+
+
 def rules(prefix):
-    esc = prefix.replace(":", "\\:")
+    esc = css_class(prefix)
     return "\n".join(f"  {LIB}.{esc}{name} {{ display: {value} !important; }}" for name, value in DISPLAYS)
 
 

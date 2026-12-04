@@ -24,6 +24,12 @@ class DisplayCss(unittest.TestCase):
             self.assertIn(f"md\\:hidden".replace("md", bp), css)
             self.assertIn(f"max-{bp}\\:flex", css)
 
+    def test_no_class_selector_starts_with_a_digit(self):
+        # ".2xl\:hidden" is not valid CSS (Next's CSS parser rejects the whole stylesheet); it must be "\32 xl\:hidden"
+        import re
+        self.assertEqual([l for l in gen.build().splitlines() if re.search(r"\]\.\d", l)], [])
+        self.assertIn('.\\32 xl\\:hidden', gen.build())
+
 
 if __name__ == "__main__":
     unittest.main()
