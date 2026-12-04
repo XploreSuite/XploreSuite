@@ -140,6 +140,10 @@ describe("TopBar", () => {
     expect(bar).toHaveTextContent("Mail");
     expect(within(bar).getByRole("button", { name: "All apps" })).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Account: Anitha Nair" })).toBeInTheDocument();
+    // the initials are the button's picture, not text that would read as another label (WCAG 2.5.3)
+    const account = within(bar).getByRole("button", { name: "Account: Anitha Nair" });
+    expect(account.textContent).toBe("");
+    expect(account.querySelector(".xs-avatar")).toHaveAttribute("data-initials", "AN");
     expect(within(bar).getByRole("searchbox", { name: "Search mail" })).toBeInTheDocument();
   });
 
@@ -239,6 +243,15 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("button", { name: "Inbox, 12 unread" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "GST" })).toHaveAttribute("data-drop", "ok");
     expect(screen.getByRole("button", { name: "Read only" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("names a counted item with its visible text first, the count written as shown (WCAG 2.5.3)", () => {
+    const big = [{ id: "a", items: [{ id: "all", label: "All mail", count: 12345 }, { id: "inbox", label: "Inbox", count: 1234, countTone: "unread" as const }] }];
+    render(<SidebarNav label="Folders" groups={big} />);
+    const inbox = screen.getByRole("button", { name: "Inbox, 1,234 unread" });
+    // label and count are separate words in the visible text ("Inbox 1,234", not "Inbox1,234")
+    expect(inbox.textContent).toBe("Inbox 1,234");
+    expect(screen.getByRole("button", { name: "All mail, 9999+" }).textContent).toBe("All mail 9999+");
   });
 
   it("folds a group and says so", async () => {
