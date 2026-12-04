@@ -1,8 +1,12 @@
 'use client';
 
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent } from 'react';
+import { forwardRef, useId, useImperativeHandle, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, ChevronDown, LabelIcon } from '@/components/icons';
+import { Check, LabelIcon } from '@/components/icons';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { PickerTrigger } from '@/components/ui/picker-trigger';
+import { SwatchDot } from '@/components/ui/swatch-dot';
+import { Text } from '@/components/ui/text';
 import type { ClassificationLabel } from '@/lib/admin/organisation-policy';
 import { textColorOn } from '@/lib/classification/labels';
 import { cn } from '@/lib/utils';
@@ -42,19 +46,12 @@ export const ClassificationLabelPicker = forwardRef<ClassificationPickerHandle, 
 
   useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
 
-  useEffect(() => {
-    if (!open) return;
+  // As it opens the focus goes to the label picked (Radix would take the first focusable).
+  const focusPicked = (e: Event) => {
+    e.preventDefault();
     const radios = groupRef.current?.querySelectorAll<HTMLElement>('[role="radio"]');
     radios?.[selectedIndex]?.focus();
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!groupRef.current?.parentElement?.contains(target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-    // Focus only when it opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  };
 
   const close = () => {
     setOpen(false);
@@ -108,65 +105,61 @@ export const ClassificationLabelPicker = forwardRef<ClassificationPickerHandle, 
 
   const name = selected?.name ?? (required ? t('pick_required') : t('none'));
   return (
-    <div className={cn('relative', className)} data-testid="composer-classification">
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={t('chip_label', { name })}
-        aria-invalid={invalid || undefined}
-        data-testid="composer-classification-trigger"
-        className={cn(
-          'inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors max-md:h-9',
-          selected ? 'border-transparent' : 'border-dashed border-border text-muted-foreground hover:bg-muted',
-          invalid && !selected && 'border-destructive text-destructive animate-pulse',
-        )}
-        style={selected ? { backgroundColor: selected.color, color: textColorOn(selected.color) } : undefined}
+    <Popover open={open} onOpenChange={setOpen}>
+      <div className={cn('relative', className)} data-testid="composer-classification">
+        <PopoverTrigger asChild>
+          <PickerTrigger
+            ref={triggerRef}
+            aria-label={t('chip_label', { name })}
+            invalid={invalid}
+            data-testid="composer-classification-trigger"
+            className="max-w-full"
+            swatch={selected?.color}
+            swatchText={selected ? textColorOn(selected.color) : undefined}
+            icon={<LabelIcon className="xs-ic" aria-hidden="true" />}
+          >
+            {name}
+          </PickerTrigger>
+        </PopoverTrigger>
+      </div>
+      <PopoverContent
+        align="end"
+        aria-label={t('picker_label')}
+        className="w-72 max-w-[calc(100vw-2rem)] p-1"
+        onOpenAutoFocus={focusPicked}
+        onKeyDown={onKeyDown}
       >
-        <LabelIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate">{name}</span>
-        <ChevronDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label={t('picker_label')}
-          className="absolute end-0 top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg max-md:start-0 max-md:end-auto"
-          onKeyDown={onKeyDown}
-        >
-          {required && <p className="px-2 py-1 text-xs text-muted-foreground">{t('required_hint')}</p>}
-          <div ref={groupRef} role="radiogroup" aria-labelledby={`${id}-label`} data-testid="composer-classification-options">
-            <span id={`${id}-label`} className="sr-only">{t('picker_label')}</span>
-            {options.map((option, index) => {
-              const checked = (option?.id ?? null) === (selected?.id ?? null);
-              return (
-                <div
-                  key={option?.id ?? 'none'}
-                  role="radio"
-                  aria-checked={checked}
-                  tabIndex={index === selectedIndex ? 0 : -1}
-                  data-testid={`composer-classification-option-${option?.id ?? 'none'}`}
-                  onClick={() => { pick(option); close(); }}
-                  className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span
-                    className={cn('mt-1 h-3 w-3 shrink-0 rounded-full', !option && 'border border-dashed border-muted-foreground')}
-                    style={option ? { backgroundColor: option.color } : undefined}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{option?.name ?? t('none')}</span>
-                    {option?.description && <span className="block text-xs text-muted-foreground">{option.description}</span>}
+        {required && <Text as="p" size="xs" tone="muted" className="px-2 py-1">{t('required_hint')}</Text>}
+        <div ref={groupRef} role="radiogroup" aria-labelledby={`${id}-label`} data-testid="composer-classification-options">
+          <span id={`${id}-label`} className="sr-only">{t('picker_label')}</span>
+          {options.map((option, index) => {
+            const checked = (option?.id ?? null) === (selected?.id ?? null);
+            return (
+              <div
+                key={option?.id ?? 'none'}
+                role="radio"
+                aria-checked={checked}
+                tabIndex={index === selectedIndex ? 0 : -1}
+                data-testid={`composer-classification-option-${option?.id ?? 'none'}`}
+                onClick={() => { pick(option); close(); }}
+                className="xs-option"
+                data-wrap=""
+              >
+                <SwatchDot color={option?.color} empty={!option} />
+                <span className="xs-option-text">
+                  <Text weight="medium">{option?.name ?? t('none')}</Text>
+                  {option?.description && <span className="xs-option-hint">{option.description}</span>}
+                </span>
+                {checked && (
+                  <span className="xs-option-check">
+                    <Check className="xs-ic" aria-hidden="true" />
                   </span>
-                  {checked && <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-                </div>
-              );
-            })}
-          </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 });
