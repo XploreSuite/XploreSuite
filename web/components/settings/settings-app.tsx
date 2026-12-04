@@ -46,10 +46,11 @@ import { AboutDataSettings, AboutSettings, TroubleshootingSettings } from '@/com
 import { DesktopAppSettings } from '@/components/settings/desktop-app-settings';
 import { PrivacySettings } from '@/components/settings/privacy-settings';
 import { OfflineSettings } from '@/components/offline/offline-settings';
-import { IS_LITE } from '@/lib/lite';
+import { IS_LITE, IS_LITE_STALWART } from '@/lib/lite';
 import { HelpLinks } from '@/components/layout/help-links';
 import { OrganizeSettings } from '@/components/settings/organize-settings';
 import { AccountSecuritySettings } from '@/components/settings/account-security-settings';
+import { AccountSecurityLinks } from '@/components/settings/account-security-links';
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DesktopFilesSettings } from '@/components/settings/desktop-files-settings';
 import { useFilesSyncStore } from '@/stores/files-sync-store';
@@ -743,7 +744,9 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     page('appearance', 'you', t('tabs.appearance')),
     page('general', 'you'),
     page('notifications', 'you', t('tabs.notifications')),
-    ...(stalwartFeaturesEnabled ? [page('security', 'you')] : []),
+    // On Stalwart: through the server's passthrough, or (the shipped static build, which has none)
+    // through Stalwart's own account screens (account-security-links.tsx).
+    ...(stalwartFeaturesEnabled || IS_LITE_STALWART ? [page('security', 'you')] : []),
 
     // Each app: Mail (a heading over its pages), Calendar, Contacts, Files, Docs/Sheets/Slides.
     { id: 'mail', label: tXs('tabs.mail'), icon: Mail, group: 'apps', heading: true } satisfies TabDef,
@@ -972,7 +975,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       {effectiveActiveTab === 'vacation' && <VacationSettings />}
       {effectiveActiveTab === 'filters' && <FilterSettings />}
       {effectiveActiveTab === 'organize' && <OrganizeSettings />}
-      {effectiveActiveTab === 'security' && <AccountSecuritySettings />}
+      {effectiveActiveTab === 'security' && (stalwartFeaturesEnabled ? <AccountSecuritySettings /> : <AccountSecurityLinks />)}
       {effectiveActiveTab === 'sharing' && <DelegatesSettings />}
       {effectiveActiveTab === RECOVERY_SETTINGS_TAB && <RecoverDeletedSettings />}
       {effectiveActiveTab === 'calendar' && (

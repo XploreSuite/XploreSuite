@@ -8760,19 +8760,18 @@
       }
     },
     "security": {
-      "title": "Passkeys and sessions",
-      "description": "Sign in without a password, and see where you're signed in.",
+      "title": "Passkeys and signed-in apps",
+      "description": "Sign in without a password, and see which apps and browsers are signed in.",
+      "open": "Manage",
+      "password_description": "Change the password you sign in with.",
       "passkeys": {
         "label": "Passkeys",
-        "description": "Sign in with your fingerprint, face or device PIN.",
-        "button": "Add a passkey"
+        "description": "Sign in with your fingerprint, face or device PIN."
       },
       "sessions": {
-        "label": "Signed-in sessions",
-        "description": "Browsers and apps signed in to your account, and signing them out.",
-        "button": "Show sessions"
-      },
-      "unavailable": "This server doesn't support passkeys or a list of sessions yet; use two-step sign-in and app passwords meanwhile."
+        "label": "Signed-in apps",
+        "description": "Browsers and apps signed in to your account; remove one to sign it out."
+      }
     },
     "back": "Back",
     "nav_groups": {

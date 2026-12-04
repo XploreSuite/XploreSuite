@@ -497,7 +497,9 @@ const NEW_TAB_LABELS: Partial<Record<Tab, string>> = {
   offline: 'uxs_structure.tabs.offline',
   files_sync: 'files_sync.title',
   privacy: 'settings_reorg.tabs.privacy',
-  security: 'settings_reorg.tabs.security',
+  // XploreSuite: "Security" (password, two-step sign-in, passkeys, app passwords, signed-in apps),
+  // the owner's name for the page; upstream's reorg called it "Password & sign-in".
+  security: 'settings.tabs.security',
   backup: 'settings_reorg.tabs.backup',
   desktop: 'desktopOs.section_title',
   troubleshooting: 'desktopDevTools.section_title',
