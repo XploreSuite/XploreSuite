@@ -5,6 +5,10 @@
 //
 //   node scripts/theme-screens.cjs [--out DIR] [--only signin,mail,files,sheets,admin,appearance]
 //
+// Light/dark is the user's setting too, synced to the account: each browser context picks its mode
+// once (first page load) and puts the account back to "system" before it closes
+// (scripts/account-mode.cjs), so no run leaves an account in dark mode.
+//
 // Instance A: http://localhost:${XS_DEV_HTTP_PORT:-8080}, provisioned by scripts/provision-dev.py.
 // Reads run/credentials.env (never prints it). Output: run/screens/<UTC timestamp>-themes/ (or
 // --out), one PNG per screen and index.txt (file, page title, URL).
@@ -17,6 +21,7 @@ const PW = [path.join(ROOT, 'build/bulwark-brand-src/node_modules/playwright'), 
   .find((p) => fs.existsSync(p));
 if (!PW) { console.error('no Playwright: build the web app first (tools/build-web.sh)'); process.exit(2); }
 const { chromium } = require(PW);
+const { restoreSystemMode } = require('./account-mode.cjs');
 
 const A = `http://localhost:${process.env.XS_DEV_HTTP_PORT || 8080}`;
 const argOut = process.argv.indexOf('--out');
@@ -36,14 +41,30 @@ for (const l of fs.readFileSync(path.join(ROOT, 'run/credentials.env'), 'utf8').
 const index = [];
 const problems = [];
 
+// Contexts still open, and whether they signed in (their account's mode is put back on close).
+const open = new Map();
 async function context(browser, theme, mode) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: mode });
   await ctx.addInitScript(([t, m]) => {
-    try { localStorage.setItem('xs-style', t); localStorage.setItem('xs-theme', m); } catch (e) { /* storage off */ }
+    try {
+      localStorage.setItem('xs-style', t);
+      // the mode once, on the first load: later loads keep what the app has (the restore below)
+      if (!localStorage.getItem('xs-theme-stamp')) localStorage.setItem('xs-theme', m);
+    } catch (e) { /* storage off */ }
   }, [theme, mode]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${theme}/${mode} ${page.url()}: page error: ${e.message}`));
+  open.set(ctx, { page, signedIn: false });
   return { ctx, page };
+}
+// Puts the signed-in account's light/dark back to "system", then closes the context.
+async function closeContext(ctx) {
+  const entry = open.get(ctx);
+  open.delete(ctx);
+  if (entry && entry.signedIn) {
+    try { await restoreSystemMode(entry.page, A); } catch (e) { problems.push(`mode not restored: ${e.message.split('\n')[0]}`); }
+  }
+  await ctx.close().catch(() => {});
 }
 async function shot(page, name) {
   await page.screenshot({ path: path.join(OUT, name + '.png') });
@@ -64,6 +85,7 @@ async function signIn(page, user, pw) {
   await page.locator('#submit-btn').click();
   try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
   await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 30000 });
+  for (const entry of open.values()) if (entry.page === page) entry.signedIn = true;
   await page.waitForLoadState('load');
   await page.waitForTimeout(5000);
 }
@@ -91,6 +113,8 @@ async function editorReady(page) {
 }
 async function step(name, fn) {
   try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); console.error(`FAILED ${name}: ${e.message.split('\n')[0]}`); }
+  // a step that failed half-way still puts its accounts' mode back
+  finally { for (const ctx of [...open.keys()]) await closeContext(ctx); }
 }
 
 (async () => {
@@ -117,7 +141,7 @@ async function step(name, fn) {
           await checkTheme(page, theme, mode, `mail-${theme}-${mode}`);
           await shot(page, `mail-${theme}-${mode}`);
         }
-        await ctx.close();
+        await closeContext(ctx);
       });
     }
   }
@@ -145,7 +169,7 @@ async function step(name, fn) {
           await editorReady(page);
           await shot(page, `sheets-xlsx-open-${mode}`);
         }
-        await ctx.close();
+        await closeContext(ctx);
       });
     }
     if (want('appearance')) {
@@ -157,7 +181,7 @@ async function step(name, fn) {
         await page.waitForTimeout(700);
         await checkTheme(page, theme, mode, `settings-appearance-${mode}`);
         await shot(page, `settings-appearance-${mode}`);
-        await ctx.close();
+        await closeContext(ctx);
       });
     }
     if (want('admin')) {
@@ -173,7 +197,7 @@ async function step(name, fn) {
         await page.getByRole('link', { name: 'Dashboard' }).first().click({ timeout: 15000 });
         await page.waitForTimeout(6000);
         await shot(page, `admin-dashboard-${mode}`);
-        await ctx.close();
+        await closeContext(ctx);
       });
     }
   }
