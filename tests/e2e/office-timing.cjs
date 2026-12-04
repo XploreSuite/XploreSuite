@@ -80,13 +80,50 @@ async function instance() {
 
 async function signIn(page, base, user, pw) {
   await page.goto(`${base}/webmail/`, { waitUntil: 'load' });
-  await page.waitForSelector('#password', { timeout: 60000 });
-  const u = page.locator('#username');
-  if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
-  await page.locator('#password').fill(pw);
-  await page.locator('#submit-btn').click();
-  try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
-  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 60000 });
+  await finishSignIn(page, user, pw);
+}
+
+/**
+ * From wherever the page is, through the sign-in steps until the app is open: the app's own
+ * sign-in page ("Sign in", to the server), the server's form (#password), its consent (#allow-btn).
+ * A server session that is still valid skips the form. Done after 2 s in the app.
+ */
+async function finishSignIn(page, user, pw) {
+  const deadline = Date.now() + 90000;
+  let submitted = false;
+  let settled = 0; // polls in a row in the app (the app redirects to its sign-in page after it loads)
+  while (Date.now() < deadline) {
+    const url = new URL(page.url());
+    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/login');
+    if (await page.locator('#password').isVisible().catch(() => false) && !submitted) {
+      const u = page.locator('#username');
+      if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
+      await page.locator('#password').fill(pw);
+      await page.locator('#submit-btn').click();
+      submitted = true;
+    } else if (await page.locator('#allow-btn').isVisible().catch(() => false)) {
+      await page.locator('#allow-btn').click();
+    } else if (url.pathname.includes('/login') && await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: /^sign in$/i }).click();
+    } else if (inApp) {
+      if (++settled >= 8) return;
+      await page.waitForTimeout(250);
+      continue;
+    }
+    settled = 0;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`sign-in did not finish: ${page.url()}`);
+}
+
+/** Files, signed in. A reload that lands on the app's sign-in page signs in again (the server's session). */
+async function openFiles(page, base, user, pw) {
+  await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
+  for (let i = 0; i < 2 && page.url().includes('/login'); i++) {
+    await finishSignIn(page, user, pw);
+    await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
+  }
+  if (page.url().includes('/login')) throw new Error(`not signed in: ${page.url()}`);
 }
 
 /** Network counters of the page (CDP): requests and encoded bytes, read as deltas. */
@@ -176,7 +213,7 @@ async function saveAndBack(page) {
         await cdp.send('Network.enable');
         await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LATENCY, downloadThroughput: -1, uploadThroughput: -1 });
         const net = await netCounter(cdp);
-        await page.goto(`${inst.base}/webmail/files`, { waitUntil: 'load' });
+        await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
         for (const mode of ['cold', 'warm']) {
           try {
             const r = await createOnce(page, net, ext, mode);
