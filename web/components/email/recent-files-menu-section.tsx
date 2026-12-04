@@ -2,7 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CONTEXT_MENU_ITEM_CLASS, menuLevelItems } from "@/components/ui/context-menu";
+import { menuLevelItems } from "@/components/ui/context-menu";
+import { MenuPanelItem, MenuPanelSeparator } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/text";
 import { attachmentIcon } from "@/components/email/attachment-chips";
 import { listRecentFiles, recentWhen, shortFolder } from "@/lib/desktop/recent-files";
 import type { DesktopRecentFile } from "@/lib/desktop/types";
@@ -57,7 +59,7 @@ export function RecentFilesMenuSection({ onPick, maxBytes = 0 }: {
     <div ref={rootRef} data-native-menu="html" data-testid="composer-recent-files" hidden={!files?.length}>
       {files && files.length > 0 && (
         <>
-          <div role="presentation" className="px-3 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
+          <div role="presentation" className="xs-menu-label">
             {t("heading")}
           </div>
           {files.map((file) => {
@@ -65,32 +67,30 @@ export function RecentFilesMenuSection({ onPick, maxBytes = 0 }: {
             // Picking it only said "larger than the server allows" afterwards.
             const tooLarge = maxBytes > 0 && typeof file.size === "number" && file.size > maxBytes;
             return (
-              <button
+              <MenuPanelItem
                 key={file.id}
-                type="button"
-                role="menuitem"
                 title={tooLarge ? `${file.path}\n${tLimit("too_large_hint", { max: formatFileSize(maxBytes) })}` : file.path}
                 aria-disabled={tooLarge || undefined}
                 onClick={() => { if (!tooLarge) onPick(file); }}
                 data-testid="composer-recent-file"
                 // As wide as the menu and never wider: the row was 24rem in a menu of at
                 // most 22rem, so the dates were cut and the menu scrolled sideways (compose-p3-5).
-                className={cn(CONTEXT_MENU_ITEM_CLASS, "w-full min-w-[min(20rem,calc(100vw-3rem))] gap-2.5", tooLarge && "cursor-default text-muted-foreground opacity-60 hover:bg-transparent")}
-              >
-                {file.icon && ICON_URL.test(file.icon) ? (
+                className={cn("pointer-coarse:min-h-11 w-full min-w-[min(20rem,calc(100vw-3rem))]", tooLarge && "cursor-default opacity-60")}
+                icon={file.icon && ICON_URL.test(file.icon) ? (
                   <img src={file.icon} alt="" aria-hidden="true" draggable={false} className="h-4 w-4 shrink-0" />
                 ) : (
-                  <Fallback className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <Fallback className="xs-ic" data-tone="muted" aria-hidden="true" />
                 )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{file.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{shortFolder(file.folder)}</span>
+                hint={<span className="block truncate">{shortFolder(file.folder)}</span>}
+              >
+                <span className="flex min-w-0 items-baseline gap-2.5">
+                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                  <Text size="xs" tone="muted" className="shrink-0 whitespace-nowrap" data-testid="composer-recent-file-when">{tooLarge ? tLimit("too_large") : recentWhen(file.usedAt, now, locale)}</Text>
                 </span>
-                <span className="shrink-0 self-start whitespace-nowrap pt-0.5 text-xs text-muted-foreground" data-testid="composer-recent-file-when">{tooLarge ? tLimit("too_large") : recentWhen(file.usedAt, now, locale)}</span>
-              </button>
+              </MenuPanelItem>
             );
           })}
-          <div role="separator" className="my-1 h-px bg-border" />
+          <MenuPanelSeparator />
         </>
       )}
     </div>

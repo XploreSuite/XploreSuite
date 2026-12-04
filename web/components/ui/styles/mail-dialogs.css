@@ -15,3 +15,11 @@
 }
 .xs-note[data-state="error"] { border-color: var(--xs-c-bad-fg); }
 .xs-note[data-highlighted] { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* ---------- A docked window (Mountain View's compose window, its inline reply card) ----------
+ *   <div class="xs-dock-window" data-placement="docked|centred|inline"> */
+.xs-dock-window { background: var(--xs-c-surface); color: var(--xs-c-text); box-shadow: var(--xs-shadow-dlg); border-radius: var(--xs-r-dialog); }
+/* Docked on the bottom edge: rounded on top only */
+.xs-dock-window[data-placement="docked"] { border-end-start-radius: 0; border-end-end-radius: 0; }
+/* In the page under a conversation: a card, the popover's lighter shadow */
+.xs-dock-window[data-placement="inline"] { border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); box-shadow: var(--xs-shadow-pop); }

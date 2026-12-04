@@ -35,7 +35,7 @@ export function MvComposeWindow({ children }: { children: ReactNode }) {
     <MvComposeWindowContext.Provider value={controls}>
       {maximized && (
         <div
-          className="fixed inset-0 z-40 bg-scrim"
+          className="xs-scrim fixed inset-0 z-40"
           aria-hidden
           onClick={() => setState("normal")}
         />
@@ -47,11 +47,12 @@ export function MvComposeWindow({ children }: { children: ReactNode }) {
         aria-labelledby={maximized ? titleId : undefined}
         data-mv-compose-window=""
         data-state={state}
+        data-placement={maximized ? "centred" : "docked"}
         className={cn(
-          "fixed z-40 flex flex-col overflow-hidden bg-background shadow-[0_8px_10px_1px_rgb(0_0_0/0.14),0_3px_14px_2px_rgb(0_0_0/0.12),0_5px_5px_-3px_rgb(0_0_0/0.2)]",
+          "xs-dock-window fixed z-40 flex flex-col overflow-hidden",
           maximized
-            ? "inset-x-[8vw] inset-y-[6vh] rounded-lg"
-            : "bottom-0 end-[var(--mv-compose-end,1rem)] w-[min(560px,calc(100vw-var(--mv-compose-end,1rem)-1rem))] rounded-t-lg",
+            ? "inset-x-[8vw] inset-y-[6vh]"
+            : "bottom-0 end-[var(--mv-compose-end,1rem)] w-[min(560px,calc(100vw-var(--mv-compose-end,1rem)-1rem))]",
           minimized && "h-10 w-[min(280px,calc(100vw-var(--mv-compose-end,1rem)-1rem))]",
           state === "normal" && "h-[min(600px,calc(100dvh-5rem))]",
         )}
@@ -78,7 +79,8 @@ export function MvComposeInline({ children, onPopOut }: { children: ReactNode; o
     <MvComposeWindowContext.Provider value={controls}>
       <div
         data-mv-compose-inline=""
-        className="flex h-[min(480px,70dvh)] flex-col overflow-hidden rounded-lg border border-border bg-background shadow-[0_1px_2px_0_rgb(60_64_67/0.3),0_2px_6px_2px_rgb(60_64_67/0.15)]"
+        data-placement="inline"
+        className="xs-dock-window flex h-[min(480px,70dvh)] flex-col overflow-hidden"
       >
         {children}
       </div>

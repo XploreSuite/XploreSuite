@@ -17,6 +17,8 @@ import { useContextMenu } from "@/hooks/use-context-menu";
 import { runAction } from "@/lib/plugin-sandbox/actions";
 import { QUOTE_TOGGLE_ATTR } from "@/lib/quote-collapse";
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
+import { MenuPanelItem, MenuPanelSeparator } from "@/components/ui/dropdown-menu";
 import type { AttachmentInfo } from "@/lib/plugin-types";
 
 // ─── attachment-menu ─────────────────────────────────────────
@@ -59,18 +61,18 @@ export function AttachmentPluginMenu({
   if (actions.length === 0 || !emailId || !attachment.blobId) return null;
   return (
     <>
-      <button
-        type="button"
-        className={cn("p-1 hover:bg-accent rounded transition-colors", className)}
-        title={t("more_actions")}
-        aria-label={t("more_actions")}
+      <IconButton
+        variant="ghost"
+        size="icon-sm"
+        className={className}
+        label={t("more_actions")}
         aria-haspopup="menu"
         aria-expanded={contextMenu.isOpen}
         data-attachment-plugin-menu=""
         onClick={(e) => openContextMenu(e, true)}
       >
-        <MoreVertical className={cn(iconClassName, "text-foreground")} />
-      </button>
+        <MoreVertical className={cn("xs-ic", iconClassName)} />
+      </IconButton>
       <ContextMenu ref={menuRef} isOpen={contextMenu.isOpen} position={contextMenu.position} onClose={closeContextMenu}>
         <PluginActions
           surface="attachment-menu"
@@ -144,23 +146,21 @@ export function PluginPanelEntries({
   if (actions.length === 0) return null;
   return (
     <>
-      <div className="h-px bg-border my-1" />
+      <MenuPanelSeparator />
       {actions.map((action) => {
         const Icon = iconForName(action.icon) ?? Puzzle;
         return (
-          <button
+          <MenuPanelItem
             key={`${action.pluginId}:${action.id}`}
-            role="menuitem"
             title={action.pluginName}
             onClick={() => { onRan?.(); void runAction(action, surface, clickContext); }}
-            className={cn(
-              "w-full px-4 py-3 min-h-[44px] text-sm text-start hover:bg-muted flex items-center gap-3",
-              action.danger ? "text-destructive" : "text-foreground",
-            )}
+            danger={action.danger}
+            // A phone panel row: 44px to hit.
+            className="w-full min-h-[44px]"
+            icon={<Icon className="xs-ic" data-size="lg" />}
           >
-            <Icon className="w-5 h-5" />
             {action.label}
-          </button>
+          </MenuPanelItem>
         );
       })}
     </>

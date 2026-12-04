@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Clock, RotateCcw } from "@/components/icons";
@@ -41,27 +43,28 @@ export function TrashRecoveryLink({ mailbox, notice }: { mailbox: Mailbox | unde
   if (!showLink) {
     if (!notice) return null;
     return (
-      <div className="flex items-center gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground" data-testid="retention-notice">
-        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 border-b px-4 py-1.5" data-testid="retention-notice">
+        <Clock className="xs-ic" data-size="xs" aria-hidden="true" />
         <span className="min-w-0">{notice}</span>
-      </div>
+      </Text>
     );
   }
   return (
-    <div className="flex items-center gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground" data-testid="trash-recovery-link">
+    <Text as="div" size="xs" tone="muted" className="flex items-center gap-2 border-b px-4 py-1.5" data-testid="trash-recovery-link">
       {notice ? (
         <span className="min-w-0" data-testid="retention-notice">{notice}</span>
       ) : (
         <span className="min-w-0">{t("trash_hint")}</span>
       )}
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         onClick={() => router.push(buildSettingsPath(RECOVERY_SETTINGS_TAB))}
-        className="ms-auto inline-flex min-h-11 shrink-0 items-center gap-1 font-medium text-primary hover:underline sm:min-h-0"
+        className="ms-auto min-h-11 shrink-0 sm:min-h-0"
+        leadingIcon={<RotateCcw className="xs-ic" data-size="xs" aria-hidden="true" />}
       >
-        <RotateCcw className="h-3.5 w-3.5" />
         {t("trash_link")}
-      </button>
-    </div>
+      </Button>
+    </Text>
   );
 }
