@@ -59,7 +59,9 @@ describe('the received label chip', () => {
     const chips = screen.getAllByTestId('received-label-chip');
     expect(chips[0].getAttribute('aria-label')).toBe('chip_label');
     expect(chips[0].textContent).toBe('Confidential');
-    expect(chips[0].getAttribute('style')).toContain('background-color');
+    // The label's own colour reaches the library Tag as data (--xs-swatch), not as a look of the chip's own.
+    expect(chips[0]).toHaveAttribute('data-tone', 'swatch');
+    expect(chips[0].style.getPropertyValue('--xs-swatch')).not.toBe('');
   });
 
   it('matches by the extra header when there is no SIO-Label', async () => {
