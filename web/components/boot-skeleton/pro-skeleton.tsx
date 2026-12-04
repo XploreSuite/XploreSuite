@@ -12,7 +12,8 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import type { BootSurface } from "@/lib/boot-skeleton/surfaces";
-import { Bar, Block, SkeletonRegion, repeat, textWidth } from "./kit";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonRegion, repeat, textWidth } from "./kit";
 import { SkeletonBody } from "./bodies";
 import { LoginSkeleton } from "./login-skeleton";
 import { RailSkeleton } from "./shell";
@@ -22,43 +23,25 @@ export interface ProSkeletonProps {
   label?: string;
 }
 
-const LINE = "1px solid var(--color-border)";
-const STRIP_BORDER: CSSProperties = { borderBottom: LINE };
-const DIVIDER: CSSProperties = { borderInlineStart: LINE };
 /** Most tabs a strip draws; the boot script caps its count to match. */
 const MAX_TABS = 8;
 const BODIES: BootSurface[] = ["mail", "calendar", "tasks", "contacts", "files", "settings"];
+/** The boot CSS picks the active tab of the focused pane (--sk-pro-tab-accent); the library tab draws its edge. */
+const TAB_ACCENT = { "--xs-panetab-accent": "var(--sk-pro-tab-accent, transparent)" } as CSSProperties;
 
-/** ProTabBar: up to eight tabs, shown by CSS from the stored count. */
+/**
+ * ProTabBar: up to eight tabs, shown by CSS from the stored count. The library's pane tabs
+ * (components/ui/pane-tabs.tsx, .xs-panetabs / .xs-panetab), drawn as plain markup.
+ */
 function TabStripSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      data-pane-strip=""
-      data-window-row-right=""
-      className="relative flex items-stretch h-9 bg-secondary px-1 overflow-hidden flex-shrink-0"
-      style={STRIP_BORDER}
-    >
+    <div aria-hidden="true" data-pane-strip="" data-window-row-right="" className="xs-panetabs">
       {repeat(MAX_TABS, (i) => (
-        <span
-          data-sk-pro-tab=""
-          className={cn(
-            "relative flex items-center gap-1.5 px-3 h-9 text-sm",
-            "min-w-0 flex-1 basis-0 max-w-[200px] [min-width:80px]",
-            "border-e border-border first:border-s",
-          )}
-        >
-          <Block className="w-4 h-4 flex-shrink-0 rounded-sm" />
+        <span data-sk-pro-tab="" className="xs-panetab" style={TAB_ACCENT}>
+          <Skeleton style={{ width: 16, height: 16 }} />
           <span className="flex-1 min-w-0">
-            <Bar className="h-3 max-w-full" w={textWidth(i, 50, 30)} />
+            <Skeleton style={{ width: textWidth(i, 50, 30) }} />
           </span>
-          {/* The active tab's bottom edge hides the strip's border; the
-              focused pane's active tab gets the accent top edge. */}
-          <span className="absolute inset-x-0 -bottom-px h-px" style={{ backgroundColor: "inherit" }} />
-          <span
-            className="absolute inset-x-0 top-0 h-0.5"
-            style={{ backgroundColor: "var(--sk-pro-tab-accent, transparent)" }}
-          />
         </span>
       ))}
       <span className="flex-1 min-w-[8px]" />
@@ -80,7 +63,7 @@ function PaneSkeleton({ pane, bodies, className }: { pane: "main" | "split"; bod
           </div>
         ))}
         {/* A message, folder, search or compose tab: no page skeleton of its own. */}
-        <div data-sk-pro-body="other" className="absolute inset-0 overflow-hidden bg-background" />
+        <div data-sk-pro-body="other" className="xs-mailapp-pane absolute inset-0 overflow-hidden" />
       </div>
     </div>
   );
@@ -111,16 +94,16 @@ export function ProFrameSkeleton({
     <SkeletonRegion
       surface="pro"
       label={label}
-      className={cn("flex flex-col h-dvh bg-background overflow-hidden pt-[var(--app-top-inset)]", className)}
+      className={cn("xs-mailapp-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]", className)}
     >
       <div data-pro-shell="" className="flex flex-1 overflow-hidden">
         <RailSkeleton search className="flex" />
         <div className="relative flex flex-row flex-1 overflow-hidden min-w-0">
           <PaneSkeleton pane="main" bodies={bodies} />
-          <div
+          <span
             aria-hidden="true"
-            className="hidden boot-pro-split:block boot-pro-split-left:-order-1 flex-shrink-0 w-px"
-            style={DIVIDER}
+            data-orientation="vertical"
+            className="xs-sep hidden boot-pro-split:block boot-pro-split-left:-order-1"
           />
           <PaneSkeleton pane="split" bodies={bodies} className="hidden boot-pro-split:flex boot-pro-split-left:order-first" />
         </div>

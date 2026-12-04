@@ -55,7 +55,7 @@ describe('AppShellSkeleton under the Pro interface', () => {
       // above the pane body.
       const [strip, body] = [...pane.children];
       expect(strip.querySelectorAll('[data-sk-pro-tab]')).toHaveLength(8);
-      expect(classes(strip)).toEqual(expect.arrayContaining(['h-9', 'bg-secondary']));
+      expect(classes(strip)).toEqual(expect.arrayContaining(['xs-panetabs']));
       // A page Pro takes over draws its panes empty, to keep its HTML small.
       // (The /pro page draws every body, see ProSkeleton below.)
       expect([...body.children].map((b) => b.getAttribute('data-sk-pro-body'))).toEqual(['other']);
