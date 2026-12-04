@@ -243,7 +243,7 @@ export function ProComposeTabBody({ tabId, data }: ProComposeTabBodyProps) {
   }, [composeFromAccountEmail, data.sourceEmailId, data.sourceEmailSource]);
 
   return (
-    <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full flex-col">
+    <div data-surface="surface" className="xs-pane flex h-full w-full flex-col">
       <ErrorBoundary fallback={ComposerErrorFallback}>
         <EmailComposer
           key={data.sessionId}

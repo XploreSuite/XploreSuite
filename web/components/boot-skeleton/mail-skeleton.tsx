@@ -136,10 +136,10 @@ function FolderSectionHeaderSkeleton({ className }: { className?: string }) {
 function SidebarSkeleton({ embedded }: { embedded: boolean }) {
   return (
     // The folder pane (the mock's .side): the library's second surface and its rule.
-    <div data-surface="surface2" className="xs-mailapp-pane relative flex flex-col h-full border-e overflow-hidden">
+    <div data-surface="surface2" className="xs-pane relative flex flex-col h-full border-e overflow-hidden">
       {/* Header: collapse button and account switcher. Hidden in a Pro pane and under Mountain View. */}
       {!embedded && (
-        <div data-surface="none" className="xs-mailapp-pane border-b desk:mv:hidden">
+        <div data-surface="none" className="xs-pane border-b desk:mv:hidden">
           <div className="flex items-center h-14 gap-1 px-2 desk:max-lg:justify-center">
             <span className="hidden desk:flex items-center justify-center h-8 w-8 flex-shrink-0">
               <ChevronsLeft className="xs-ic desk:max-lg:hidden" data-size="sm" data-tone="muted" />
@@ -360,7 +360,7 @@ function ListToolbarSkeleton({ embedded }: { embedded: boolean }) {
   const icon = "flex items-center justify-center h-8 w-8 shrink-0";
   const round = "grid place-items-center w-10 h-10 shrink-0";
   return (
-    <div className="xs-mailapp-pane border-b max-desk:hidden">
+    <div className="xs-pane border-b max-desk:hidden">
       <div className={cn("px-3 h-14 flex items-center", !embedded && "desk:mv:hidden")}>
         <div className="flex items-center gap-1 w-full">
           <span className={icon}>
@@ -414,7 +414,7 @@ function MobileHeaderSkeleton() {
   return (
     <div
       className={cn(
-        "xs-mailapp-pane desk:hidden flex items-center justify-between h-14 shrink-0",
+        "xs-pane desk:hidden flex items-center justify-between h-14 shrink-0",
         "border-b px-4",
         "mv:mx-2 mv:mt-2 mv:mb-1 mv:border-b-0 mv:px-2",
       )}
@@ -461,7 +461,7 @@ function MobileHeaderSkeleton() {
 export function MailMessageToolbarSkeleton({ end }: { end?: ReactNode } = {}) {
   const button = <Box w={80} h={32} />;
   return (
-    <div className="xs-mailapp-pane flex-shrink-0 border-b">
+    <div className="xs-pane flex-shrink-0 border-b">
       <div data-window-row-right="" className="px-2 sm:px-4 lg:px-6 flex items-center h-14">
         {/* Phones: back, then icon-over-label actions. */}
         <div className="sm:hidden flex items-center justify-between gap-0.5 w-full">
@@ -500,9 +500,9 @@ export function MailMessageToolbarSkeleton({ end }: { end?: ReactNode } = {}) {
 
 export function MailMessageSkeleton({ className, toolbar = true }: { className?: string; toolbar?: boolean }) {
   return (
-    <div aria-hidden="true" className={cn("xs-mailapp-pane flex-1 min-w-0 flex flex-col h-full overflow-hidden", className)}>
+    <div aria-hidden="true" className={cn("xs-pane flex-1 min-w-0 flex flex-col h-full overflow-hidden", className)}>
       {toolbar ? <MailMessageToolbarSkeleton /> : null}
-      <div className="xs-mailapp-pane border-b">
+      <div className="xs-pane border-b">
         <div className="px-4 lg:px-6" style={{ paddingBlock: "var(--density-header-py)" }}>
           <div className="flex items-start justify-between gap-2 lg:gap-4">
             <TextLine className="flex-1 min-w-0" size="lg" weight="bold" w="70%" bar={18} />
@@ -514,7 +514,7 @@ export function MailMessageSkeleton({ className, toolbar = true }: { className?:
           </div>
         </div>
       </div>
-      <div className="xs-mailapp-pane px-4 lg:px-6 border-b" style={{ paddingBlock: "var(--density-header-py)" }}>
+      <div className="xs-pane px-4 lg:px-6 border-b" style={{ paddingBlock: "var(--density-header-py)" }}>
         <div className="flex items-start" style={{ gap: "var(--density-item-gap)" }}>
           <Box w={40} h={40} round />
           <div className="flex-1 min-w-0">
@@ -524,7 +524,7 @@ export function MailMessageSkeleton({ className, toolbar = true }: { className?:
           </div>
         </div>
       </div>
-      <div data-surface="surface2" className="xs-mailapp-pane flex-1 overflow-hidden">
+      <div data-surface="surface2" className="xs-pane flex-1 overflow-hidden">
         <div className="px-6 pt-4 pb-6">
           <div className="space-y-3">
             {["100%", "83%", "67%", "100%", "75%"].map((w, i) => (
@@ -534,7 +534,7 @@ export function MailMessageSkeleton({ className, toolbar = true }: { className?:
         </div>
       </div>
       {/* Phones: the reply bar along the bottom (previous, reply, reply all, forward, next). */}
-      <div className="xs-mailapp-pane sm:hidden flex items-center flex-shrink-0 border-t pb-[calc(env(safe-area-inset-bottom)/2)]">
+      <div className="xs-pane sm:hidden flex items-center flex-shrink-0 border-t pb-[calc(env(safe-area-inset-bottom)/2)]">
         {[ChevronLeft, Reply, ReplyAll, Forward, ChevronRight].map((Icon, i) => (
           <span key={i} className="flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px]">
             <Icon className="xs-ic" data-size="lg" data-tone="muted" />
@@ -552,9 +552,9 @@ export function MailMessageSkeleton({ className, toolbar = true }: { className?:
  */
 export function MailConversationSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("xs-mailapp-pane flex-1 min-w-0 flex flex-col h-full overflow-hidden", className)}>
+    <div aria-hidden="true" className={cn("xs-pane flex-1 min-w-0 flex flex-col h-full overflow-hidden", className)}>
       <div
-        className="xs-mailapp-pane flex items-center px-4 border-b"
+        className="xs-pane flex items-center px-4 border-b"
         style={{ gap: "var(--density-item-gap)", paddingBlock: "var(--density-header-py)" }}
       >
         <span className="flex items-center justify-center h-11 w-11 -ms-2 flex-shrink-0">
@@ -580,7 +580,7 @@ export function MailConversationSkeleton({ className }: { className?: string }) 
                   <TextLine size="sm" w="3rem" />
                 </span>
               </div>
-              <div data-surface="none" className="xs-mailapp-pane border-t px-4 py-4 space-y-3">
+              <div data-surface="none" className="xs-pane border-t px-4 py-4 space-y-3">
                 {["100%", "83%", textWidth(i + 2, 40, 40)].map((w, j) => (
                   <Skeleton key={j} style={{ width: w, height: 14 }} />
                 ))}
@@ -618,7 +618,7 @@ function EmptyReaderSkeleton({ className }: { className?: string }) {
 /** The reader's frame (EmailViewer's shell()). */
 function ReaderFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="xs-mailapp-pane flex-1 flex flex-col h-full overflow-hidden relative">
+    <div className="xs-pane flex-1 flex flex-col h-full overflow-hidden relative">
       <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">{children}</div>
     </div>
   );
@@ -671,7 +671,7 @@ export function MailSkeletonBody({ embedded = false }: { embedded?: boolean }) {
           {/* The message list. */}
           <div
             className={cn(
-              "xs-mailapp-pane relative flex flex-col min-w-0 h-full border-e",
+              "xs-pane relative flex flex-col min-w-0 h-full border-e",
               // Phones give an open message the whole width.
               "max-desk:flex-1 max-desk:border-e-0 max-desk:boot-open:hidden",
               "desk:flex-shrink-0 desk:w-[var(--boot-mail-list-w,384px)]",
@@ -712,7 +712,7 @@ export function MailSkeletonBody({ embedded = false }: { embedded?: boolean }) {
           {/* The reading pane. */}
           <div
             className={cn(
-              "xs-mailapp-pane flex flex-col flex-1 min-w-0 h-full desk:relative",
+              "xs-pane flex flex-col flex-1 min-w-0 h-full desk:relative",
               "max-desk:hidden max-desk:boot-open:flex",
               "desk:boot-onepane:hidden desk:boot-onepane:boot-open:flex",
               !embedded && "desk:boot-horizontal:hidden desk:boot-horizontal:boot-open:flex desk:boot-horizontal:h-auto desk:boot-horizontal:min-h-0",
@@ -740,7 +740,7 @@ export function MailSkeleton({ label, labels, embedded = false }: MailSkeletonPr
   if (embedded) {
     return (
       <ServerMarkup>
-        <SkeletonRegion surface="mail" label={label} className="xs-mailapp-pane flex h-full overflow-hidden">
+        <SkeletonRegion surface="mail" label={label} className="xs-pane flex h-full overflow-hidden">
           <MailSkeletonBody embedded />
         </SkeletonRegion>
       </ServerMarkup>

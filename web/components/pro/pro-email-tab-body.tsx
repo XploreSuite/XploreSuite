@@ -782,7 +782,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
   }, [email, accountId, localAccountId, identities, multiAccountIdentities, openComposeTab, onClose, t]);
 
   return (
-    <div data-surface="surface" className={cn("xs-mailapp-pane flex h-full flex-col", className)}>
+    <div data-surface="surface" className={cn("xs-pane flex h-full flex-col", className)}>
       <ErrorBoundary fallback={EmailViewerErrorFallback}>
         <EmailViewer
           noAutomaticActions={noAutomaticActions}
@@ -898,7 +898,7 @@ export function ProEmailTabBody({ tabId, data }: ProEmailTabBodyProps) {
   // other login the same id is another message.
   if (!login || !loginClient) {
     return (
-      <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full items-center justify-center p-6">
+      <div data-surface="surface" className="xs-pane flex h-full w-full items-center justify-center p-6">
         <Text as="p" size="sm" tone="muted" className="text-center" data-tab-without-login={login ? undefined : ''}>
           {login ? tNotifications('not_connected') : tRouting('tab_names_no_account')}
         </Text>

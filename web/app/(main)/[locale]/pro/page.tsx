@@ -546,13 +546,13 @@ export default function ProHome() {
   return (
     <EmbeddedContext.Provider value={true}>
       {/* data-pro-shell: a page skeleton inside a pane draws its own frame, not the Pro one. */}
-      <div data-pro-shell="" className="xs-mailapp-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]">
+      <div data-pro-shell="" className="xs-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]">
         {/* Once for the whole shell: email and folder tabs have no app strip, and split panes would show it twice. */}
         <OrgAnnouncement />
         <ImpersonationReturnBar />
         <div className="flex flex-1 overflow-hidden">
           {/* Leftmost Navigation Rail - identical to the standard layout */}
-          <div className="xs-mailapp-pane w-14 flex flex-col flex-shrink-0" data-surface="rail" data-edge="end">
+          <div className="xs-pane w-14 flex flex-col flex-shrink-0" data-surface="rail" data-edge="end">
             <NavigationRail
               collapsed
               quota={quota}

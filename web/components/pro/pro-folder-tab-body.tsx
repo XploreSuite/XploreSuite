@@ -511,7 +511,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
   // nothing of its folder.
   if (!client) {
     return (
-      <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full items-center justify-center p-6">
+      <div data-surface="surface" className="xs-pane flex h-full w-full items-center justify-center p-6">
         <Text as="p" size="sm" tone="muted" className="text-center" data-tab-without-login={clientLogin ? undefined : ''}>
           {clientLogin ? tNotifications('not_connected') : tRouting('tab_names_no_account')}
         </Text>
@@ -526,7 +526,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
     <div
       data-surface="surface"
       data-edge={isMobile ? undefined : "end"}
-      className={cn("xs-mailapp-pane flex h-full flex-col", isMobile ? "w-full" : "w-96 flex-shrink-0")}
+      className={cn("xs-pane flex h-full flex-col", isMobile ? "w-full" : "w-96 flex-shrink-0")}
     >
       <ListHeader
         title={folderLabel}
@@ -592,7 +592,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
   }
 
   return (
-    <div data-surface="surface" className="xs-mailapp-pane flex h-full w-full">
+    <div data-surface="surface" className="xs-pane flex h-full w-full">
       {list}
       <ConfirmDialog {...dialogProps} />
       {selectedEmailId ? (

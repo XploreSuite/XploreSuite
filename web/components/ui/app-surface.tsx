@@ -51,7 +51,7 @@ export const AppSurface = React.forwardRef<HTMLElement, AppSurfaceProps>(functio
       data-slot="app-surface"
       {...surfaceAttrs(surface, edge)}
       data-raised={raised === "card" ? "card" : raised ? "" : undefined}
-      className={cn("xs-mailapp-pane", className)}
+      className={cn("xs-pane", className)}
       {...props}
     />
   );
@@ -80,7 +80,7 @@ export const Fab = React.forwardRef<HTMLButtonElement, FabProps>(function Fab(
       {...props}
       data-size={size}
       data-folded={showLabel ? undefined : ""}
-      className={cn("xs-mailapp-fab", className)}
+      className={cn("xs-fab", className)}
     >
       {icon}
       {showLabel && <span className="xs-btn-label">{label}</span>}
@@ -93,7 +93,7 @@ export const SkipLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttr
   { className, ...props },
   ref,
 ) {
-  return <a ref={ref} data-slot="skip-link" className={cn("xs-mailapp-skip", className)} {...props} />;
+  return <a ref={ref} data-slot="skip-link" className={cn("xs-skip-link", className)} {...props} />;
 });
 
 export interface BarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -115,7 +115,7 @@ export const BarButton = React.forwardRef<HTMLButtonElement, BarButtonProps>(fun
       data-slot="bar-button"
       data-tone={tone === "default" ? undefined : tone}
       data-size={size === "md" ? undefined : size}
-      className={cn("xs-mailapp-barbtn", className)}
+      className={cn("xs-bar-btn", className)}
       {...props}
     />
   );

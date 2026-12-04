@@ -11,7 +11,7 @@ describe('AppSurface', () => {
     render(<AppSurface ref={ref} as="section" surface="surface2" edge={['top', 'end']} aria-label="Side" data-testid="s" />);
     const el = screen.getByTestId('s');
     expect(el.tagName).toBe('SECTION');
-    expect(el).toHaveClass('xs-mailapp-pane');
+    expect(el).toHaveClass('xs-pane');
     expect(el).toHaveAttribute('data-surface', 'surface2');
     expect(el).toHaveAttribute('data-edge', 'top end');
     expect(ref.current).toBe(el);
@@ -43,7 +43,7 @@ describe('Fab', () => {
     const onClick = vi.fn();
     const { rerender } = render(<Fab icon={<svg data-testid="ic" />} label="Compose" aria-label="Compose" onClick={onClick} />);
     const btn = screen.getByRole('button', { name: 'Compose' });
-    expect(btn).toHaveClass('xs-btn', 'xs-mailapp-fab');
+    expect(btn).toHaveClass('xs-btn', 'xs-fab');
     expect(btn).toHaveAttribute('data-variant', 'primary');
     expect(btn).toHaveAttribute('data-size', 'md');
     expect(btn.textContent).toBe('Compose');
@@ -72,7 +72,7 @@ describe('BarButton', () => {
     render(<BarButton tone="muted" size="lg" aria-expanded={false} onClick={onClick}>Show message</BarButton>);
     const btn = screen.getByRole('button', { name: 'Show message' });
     expect(btn).toHaveAttribute('type', 'button');
-    expect(btn).toHaveClass('xs-mailapp-barbtn');
+    expect(btn).toHaveClass('xs-bar-btn');
     expect(btn).toHaveAttribute('data-tone', 'muted');
     expect(btn).toHaveAttribute('data-size', 'lg');
     expect(btn).toHaveAttribute('aria-expanded', 'false');
@@ -94,7 +94,7 @@ describe('SkipLink', () => {
     render(<SkipLink href="#message-list" onClick={onClick}>Skip to the list</SkipLink>);
     const link = screen.getByRole('link', { name: 'Skip to the list' });
     expect(link).toHaveAttribute('href', '#message-list');
-    expect(link).toHaveClass('xs-mailapp-skip');
+    expect(link).toHaveClass('xs-skip-link');
     link.focus();
     expect(document.activeElement).toBe(link);
     fireEvent.click(link);

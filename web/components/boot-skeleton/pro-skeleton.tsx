@@ -63,7 +63,7 @@ function PaneSkeleton({ pane, bodies, className }: { pane: "main" | "split"; bod
           </div>
         ))}
         {/* A message, folder, search or compose tab: no page skeleton of its own. */}
-        <div data-sk-pro-body="other" className="xs-mailapp-pane absolute inset-0 overflow-hidden" />
+        <div data-sk-pro-body="other" className="xs-pane absolute inset-0 overflow-hidden" />
       </div>
     </div>
   );
@@ -94,7 +94,7 @@ export function ProFrameSkeleton({
     <SkeletonRegion
       surface="pro"
       label={label}
-      className={cn("xs-mailapp-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]", className)}
+      className={cn("xs-pane flex flex-col h-dvh overflow-hidden pt-[var(--app-top-inset)]", className)}
     >
       <div data-pro-shell="" className="flex flex-1 overflow-hidden">
         <RailSkeleton search className="flex" />

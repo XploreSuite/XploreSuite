@@ -51,7 +51,7 @@ export function FloatingComposeButton({ kind, onCompose }: { kind: FloatingCompo
       ref={ref}
       onClick={onCompose}
       // Over the pane's end corner, under the drawer's backdrop (z-40), which
-      // comes earlier in the page (styles/mail-app.css .xs-mailapp-fab).
+      // comes earlier in the page (styles/mail-app.css .xs-fab).
       size={large ? "lg" : "md"}
       icon={<PenSquare className="xs-ic" />}
       label={labelled ? t("sidebar.compose") : undefined}

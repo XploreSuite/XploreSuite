@@ -6572,7 +6572,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
   return (
     <DragDropProvider>
-      <div ref={appRootRef} {...surfaceAttrs(mvShell ? "surface2" : "bg")} className={cn("xs-mailapp-pane flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
+      <div ref={appRootRef} {...surfaceAttrs(mvShell ? "surface2" : "bg")} className={cn("xs-pane flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
         {/* Rail and folders are many Tab stops: jump past them (WCAG 2.4.1). */}
         <SkipLink
           href="#message-list"
@@ -6624,7 +6624,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         {/* Desktop Navigation Rail (hidden when embedded inside Pro shell, and
             under Mountain View, whose header carries the app grid instead) */}
         {!isMobile && !isEmbedded && !mvShell && (
-          <div {...surfaceAttrs("rail", "end")} className="xs-mailapp-pane w-14 flex flex-col flex-shrink-0">
+          <div {...surfaceAttrs("rail", "end")} className="xs-pane w-14 flex flex-col flex-shrink-0">
             <StableNavigationRail
               collapsed
               onCompose={composePlacement === 'rail' ? () => void handleCompose() : undefined}
@@ -6772,7 +6772,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             data-motion={isResizing ? undefined : "size"}
             data-speed="base"
             className={cn(
-              "xs-mailapp-pane xs-mailapp-motion relative flex flex-col min-w-0",
+              "xs-pane xs-mailapp-motion relative flex flex-col min-w-0",
               isHorizontalMailLayout
                 ? (shouldHideHorizontalViewerPane ? "desk:w-full desk:min-h-0" : "desk:w-full desk:h-auto")
                 : "h-full border-e",
@@ -6848,11 +6848,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 refresh already cover them on the list itself. */}
             {(!isMobile || mobileSearchOpen) && (
             <div className={cn(
-              "xs-mailapp-pane border-b",
+              "xs-pane border-b",
               isMobile && mobileSearchOpen && "fixed inset-0 z-50 overflow-y-auto pt-[var(--app-top-inset)]"
             )}>
               {isMobile && mobileSearchOpen && (
-                <div className="xs-mailapp-pane h-14 px-2 flex items-center border-b">
+                <div className="xs-pane h-14 px-2 flex items-center border-b">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -7200,7 +7200,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             aria-label={t('shell.reading_pane')}
             data-pane="reader"
             className={cn(
-              "xs-mailapp-pane flex flex-col flex-1 min-w-0",
+              "xs-pane flex flex-col flex-1 min-w-0",
               isHorizontalMailLayout ? "min-h-0" : "h-full",
               // Mobile: full screen overlay when active
               "max-desk:fixed max-desk:inset-0 max-desk:z-30",
