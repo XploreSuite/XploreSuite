@@ -38,13 +38,14 @@ import { Avatar } from "@/components/ui/avatar";
 import { useSenderWarning } from "@/hooks/use-sender-warning";
 import { useBrandDomain } from "@/hooks/use-brand-domain";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
+import { MailText, MessageAttachment, MessageAttachmentMore, MessageCard, MessageCardActions, MessageCardBody, MessageCardHead, MessageCardScheduled, ThreadHeader } from "@/components/ui/message-card";
 import { formatDate, formatFileSize, cn, cleanPreview } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
 import { MailConversationSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import {
   ArrowLeft,
-  ChevronDown,
-  ChevronUp,
   Reply,
   ReplyAll,
   Forward,
@@ -311,7 +312,7 @@ export function ThreadConversationView({
   if (isLoading) {
     // The conversation's shape (the page skeleton's), with one status message.
     return (
-      <div className="flex flex-col h-full bg-background" aria-busy="true">
+      <div className="xs-thread flex flex-col h-full" aria-busy="true">
         <span role="status" className="sr-only">{t("threads.loading")}</span>
         <MailConversationSkeleton />
       </div>
@@ -320,25 +321,24 @@ export function ThreadConversationView({
 
   return (
     <TeamNotesProvider email={thread.latestEmail} messages={ordered}>
-    <div className="flex flex-col h-full bg-background">
-      {/* Header */}
-      <div data-plugin-list-avoid="" className="flex items-center px-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 sticky top-0 z-10" style={{ gap: 'var(--density-item-gap)', paddingBlock: 'var(--density-header-py)' }}>
-        <IconButton size="icon-lg" className="-ms-2 flex-shrink-0" onClick={onBack} label={t('email_viewer.back_to_list')}>
-          <ArrowLeft />
-        </IconButton>
-        <div className="flex-1 min-w-0">
-          {/* Two lines at most, so a long subject leaves the actions their room. */}
-          <h2 className="font-semibold text-foreground break-words line-clamp-2" dir="auto" title={thread.latestEmail.subject || undefined}>
-            {thread.latestEmail.subject || t("email_viewer.no_subject")}
-          </h2>
-          <p className="truncate text-xs sm:text-sm text-muted-foreground">
-            {t("threads.messages_count", { count: emails.length })}
-          </p>
-          {/* Team mailboxes: who has the conversation's newest message, Assign and Done. */}
-          <TeamAssigneeLine email={thread.latestEmail} className="mt-1" />
-        </div>
-        {actions && <ConversationHeaderActions email={thread.latestEmail} actions={actions} />}
-      </div>
+    <div className="xs-thread flex flex-col h-full">
+      {/* Header: the subject in two lines at most, so a long one leaves the actions their room. */}
+      <ThreadHeader
+        data-plugin-list-avoid=""
+        className="sticky top-0 z-10 px-4"
+        style={{ gap: 'var(--density-item-gap)', paddingBlock: 'var(--density-header-py)' }}
+        leading={
+          <IconButton size="icon-lg" className="-ms-2 flex-shrink-0" onClick={onBack} label={t('email_viewer.back_to_list')}>
+            <ArrowLeft className="xs-ic" data-flip-rtl="" />
+          </IconButton>
+        }
+        title={thread.latestEmail.subject || t("email_viewer.no_subject")}
+        titleTitle={thread.latestEmail.subject || undefined}
+        subtitle={t("threads.messages_count", { count: emails.length })}
+        /* Team mailboxes: who has the conversation's newest message, Assign and Done. */
+        extra={<TeamAssigneeLine email={thread.latestEmail} className="mt-1" />}
+        actions={actions ? <ConversationHeaderActions email={thread.latestEmail} actions={actions} /> : undefined}
+      />
 
       {/* Email Cards */}
       <div className="flex-1 overflow-y-auto">
@@ -484,24 +484,15 @@ function EmailCard({
   return (
     // Unfolded, focusable by a click (tabIndex -1), so Ctrl+P knows which
     // message the user is in.
-    <div {...(isExpanded ? { [CONVERSATION_MESSAGE_ATTR]: email.id, tabIndex: -1 } : {})} className={cn(
-      "rounded-lg border border-border overflow-hidden transition-all duration-200 outline-none",
-      isExpanded ? "bg-background shadow-sm" : "bg-muted/30",
-      isUnread && !isExpanded && "start-bar border-s-transparent [--start-bar-width:2px] [--start-bar:var(--color-primary)]"
-    )}>
+    <MessageCard {...(isExpanded ? { [CONVERSATION_MESSAGE_ATTR]: email.id, tabIndex: -1 } : {})} expanded={isExpanded} unread={isUnread}>
       {isExpanded && <PluginSlot name="reader-header" className="w-full" extraProps={plugin.emailProps} />}
       {/* Card Header - Always visible */}
-      <button
+      <MessageCardHead
+        expanded={isExpanded}
         onClick={onToggleExpanded}
-        aria-expanded={isExpanded}
         data-plugin-list-avoid=""
-        className={cn(
-          "w-full flex items-start text-start transition-colors",
-          !isExpanded && "hover:bg-muted/50"
-        )}
         style={{ gap: 'var(--density-item-gap)', padding: 'var(--density-card-p)' }}
-      >
-        {densityShowsAvatar(density) && (
+        avatar={densityShowsAvatar(density) ? (
           <Avatar
             name={sender?.name}
             email={sender?.email}
@@ -510,73 +501,57 @@ function EmailCard({
             senderWarning={senderWarning}
             brandDomain={brandDomain}
           />
-        )}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <span dir="auto" data-conversation-sender="" className={cn(
-              "font-medium truncate",
-              isUnread ? "text-foreground" : "text-muted-foreground"
-            )} title={isOwn && !isExpanded ? (sender?.name || sender?.email) : undefined}>
-              {isOwn && !isExpanded
-                ? t('email_viewer.recipient_me')
-                : sender?.name || (sender?.email && formatAddress(sender.email)) || t('email_viewer.unknown_sender')}
-            </span>
+        ) : undefined}
+        from={isOwn && !isExpanded
+          ? t('email_viewer.recipient_me')
+          : sender?.name || (sender?.email && formatAddress(sender.email)) || t('email_viewer.unknown_sender')}
+        fromProps={{
+          "data-conversation-sender": "",
+          title: isOwn && !isExpanded ? (sender?.name || sender?.email) : undefined,
+        }}
+        badges={
+          <>
             <ExternalSenderChip from={email.from} accountId={email.sourceClientAccountId} interactive={false} />
             <ReceivedLabelChip email={email} />
             <ImportanceChip email={email} />
             {isDraft && (
-              <span data-testid="conversation-draft-label" className="text-xs font-medium text-destructive shrink-0">
+              <Badge variant="destructive" data-testid="conversation-draft-label" className="shrink-0">
                 {t('email_list.draft')}
-              </span>
+              </Badge>
             )}
             {email.isScheduled && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary shrink-0">
-                <CalendarClock className="w-3.5 h-3.5" />
+              <Badge variant="info" className="shrink-0">
+                <CalendarClock className="xs-ic" aria-hidden="true" />
                 {t('sidebar.scheduled')}
-              </span>
+              </Badge>
             )}
-            {isStarred && (
-              <Star className="w-4 h-4 fill-warning text-warning flex-shrink-0" />
-            )}
-            {email.hasAttachment && (
-              <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            )}
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {email.isScheduled && email.scheduledSendAt ? (
-              <span className="text-primary font-medium inline-flex items-center gap-1">
-                <CalendarClock className="w-3.5 h-3.5" />
-                {formatScheduledSendAt(email.scheduledSendAt, timeFormat)}
-              </span>
-            ) : (
-              formatDate(emailListDate(email))
-            )}
-          </div>
-          {!isExpanded && density !== 'extra-compact' && (
-            <p dir="auto" className="text-sm text-muted-foreground mt-1 line-clamp-2">
-              {cleanPreview(email.preview) || t('email_viewer.no_preview_available')}
-            </p>
-          )}
-        </div>
-        <div className="flex-shrink-0 p-1">
-          {isExpanded ? (
-            <ChevronUp className="w-5 h-5 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="w-5 h-5 text-muted-foreground" />
-          )}
-        </div>
-      </button>
+          </>
+        }
+        flags={isStarred || email.hasAttachment ? (
+          <>
+            {isStarred && <Star className="xs-ic" data-tone="warn" data-fill="" aria-hidden="true" />}
+            {email.hasAttachment && <Paperclip className="xs-ic" data-tone="muted" aria-hidden="true" />}
+          </>
+        ) : undefined}
+        time={email.isScheduled && email.scheduledSendAt ? (
+          <MessageCardScheduled icon={<CalendarClock className="xs-ic" aria-hidden="true" />}>
+            {formatScheduledSendAt(email.scheduledSendAt, timeFormat)}
+          </MessageCardScheduled>
+        ) : (
+          formatDate(emailListDate(email))
+        )}
+        snippet={!isExpanded && density !== 'extra-compact'
+          ? cleanPreview(email.preview) || t('email_viewer.no_preview_available')
+          : undefined}
+      />
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="border-t border-border animate-in slide-in-from-top-2 duration-200">
+        <MessageCardBody>
           {email.isScheduled && (
-            <div className="px-4 py-2 bg-primary/10 border-b border-border flex items-center gap-2 text-primary text-xs font-medium">
-              <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {t('email_viewer.scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
-              </span>
-            </div>
+            <Banner variant="info" icon={<CalendarClock className="xs-ic" />}>
+              {t('email_viewer.scheduled_banner', { date: email.scheduledSendAt ? formatScheduledSendAt(email.scheduledSendAt, timeFormat) : '' })}
+            </Banner>
           )}
           <PluginSlot name="reader-below-subject" className="w-full" extraProps={plugin.emailProps} />
           <PluginSlot name="email-banner" className="w-full" extraProps={plugin.emailProps} />
@@ -593,7 +568,7 @@ function EmailCard({
           {/* Action Buttons; plugin reader actions behind a "more" button, as
               in the single reader's More panel on phones. Long names (Arabic
               "Reply all") wrap to a second line instead of being cut. */}
-          <div className="px-4 pb-4 flex flex-wrap gap-2" data-conversation-message-actions="" data-plugin-list-avoid="">
+          <MessageCardActions className="flex-wrap" data-conversation-message-actions="" data-plugin-list-avoid="">
             {onEditDraft && (
               <Button
                 variant="outline"
@@ -603,8 +578,8 @@ function EmailCard({
                   onEditDraft();
                 }}
                 className="flex-auto px-2 whitespace-nowrap"
+                leadingIcon={<Pencil className="xs-ic" aria-hidden="true" />}
               >
-                <Pencil className="w-4 h-4 me-1.5 shrink-0" />
                 {t("email_viewer.edit_draft")}
               </Button>
             )}
@@ -617,8 +592,8 @@ function EmailCard({
                   onDiscardDraft();
                 }}
                 className="flex-auto px-2 whitespace-nowrap"
+                leadingIcon={<Trash2 className="xs-ic" aria-hidden="true" />}
               >
-                <Trash2 className="w-4 h-4 me-1.5 shrink-0" />
                 {t("email_composer.discard")}
               </Button>
             )}
@@ -631,8 +606,8 @@ function EmailCard({
                   onReply();
                 }}
                 className="flex-auto px-2 whitespace-nowrap"
+                leadingIcon={<Reply className="xs-ic" aria-hidden="true" />}
               >
-                <Reply className="w-4 h-4 me-1.5 shrink-0" />
                 {t("email_viewer.reply")}
               </Button>
             )}
@@ -645,8 +620,8 @@ function EmailCard({
                   onReplyAll();
                 }}
                 className="flex-auto px-2 whitespace-nowrap"
+                leadingIcon={<ReplyAll className="xs-ic" aria-hidden="true" />}
               >
-                <ReplyAll className="w-4 h-4 me-1.5 shrink-0" />
                 {t("email_viewer.reply_all")}
               </Button>
             )}
@@ -659,8 +634,8 @@ function EmailCard({
                   onForward();
                 }}
                 className="flex-auto px-2 whitespace-nowrap"
+                leadingIcon={<Forward className="xs-ic" aria-hidden="true" />}
               >
-                <Forward className="w-4 h-4 me-1.5 shrink-0" />
                 {t("email_viewer.forward")}
               </Button>
             )}
@@ -670,8 +645,7 @@ function EmailCard({
               blobSource={blobSource}
               onPrint={onPrint}
               hasExtra={readerActions.length > 0}
-              className="w-auto h-8 px-2 flex-shrink-0 rounded-md border border-border"
-              iconClassName="w-4 h-4"
+              className="flex-shrink-0"
             >
               <PluginActions
                 surface="reader-actions"
@@ -681,10 +655,10 @@ function EmailCard({
                 mailboxRole={mailboxRole ?? null}
               />
             </ConversationMessageMenu>
-          </div>
-        </div>
+          </MessageCardActions>
+        </MessageCardBody>
       )}
-    </div>
+    </MessageCard>
   );
 }
 
@@ -865,7 +839,7 @@ export function ConversationEmailBody({
     }
     if (pluginBody.text) {
       return {
-        html: collapsePlainTextQuotes(plainTextToSafeHtml(pluginBody.text, 'text-primary hover:underline'), {
+        html: collapsePlainTextQuotes(plainTextToSafeHtml(pluginBody.text), {
           show: t('email_viewer.show_quoted_text'),
           hide: t('email_viewer.hide_quoted_text'),
         }),
@@ -923,7 +897,7 @@ export function ConversationEmailBody({
         const text = email.bodyValues[email.textBody[0].partId].value;
         return {
           // Trailing ">"-quoted block collapses behind a <details> toggle (#480).
-          html: collapsePlainTextQuotes(plainTextToSafeHtml(text, 'text-primary hover:underline'), {
+          html: collapsePlainTextQuotes(plainTextToSafeHtml(text), {
             show: t('email_viewer.show_quoted_text'),
             hide: t('email_viewer.hide_quoted_text'),
           }),
@@ -958,7 +932,7 @@ export function ConversationEmailBody({
       : null;
     if (!text?.trim()) text = htmlToReadableText(formattedContent.html);
     return {
-      html: collapsePlainTextQuotes(plainTextToSafeHtml(text, 'text-primary hover:underline'), {
+      html: collapsePlainTextQuotes(plainTextToSafeHtml(text), {
         show: t('email_viewer.show_quoted_text'),
         hide: t('email_viewer.hide_quoted_text'),
       }),
@@ -1195,36 +1169,32 @@ export function ConversationEmailBody({
               const locked = devices.noDownloads && !opensPreview;
               return (
                 <span key={idx} {...{ [ROW_ITEM_ATTR]: "" }} className="inline-flex min-w-0 max-w-full items-center">
-                <button
+                <MessageAttachment
                   onClick={(e) => {
                     e.stopPropagation();
                     if (locked) return;
                     onDownloadAttachment?.(attachment.blobId, attachment.name || 'attachment', attachment.type, source);
                   }}
-                  aria-disabled={locked || undefined}
+                  locked={locked}
                   title={locked ? t('device_policy.downloads_off') : opensPreview ? t('files.preview') : t('email_viewer.download')}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors text-sm"
-                >
-                  <Icon className={cn("w-4 h-4", iconClass)} />
-                  {/* The action, for screen readers: the visible name alone
-                      doesn't say whether the button previews or downloads. */}
-                  <span className="sr-only">{opensPreview ? t('files.preview') : t('email_viewer.download')}</span>{' '}
-                  <span className="truncate max-w-[150px]">{attachment.name ? stripBidiControls(attachment.name) : 'Attachment'}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {formatFileSize(attachment.size)}
-                  </span>
-                  {opensPreview ? (
-                    <Eye className="w-4 h-4 text-muted-foreground" />
-                  ) : locked ? null : (
-                    <Download className="w-4 h-4 text-muted-foreground" />
+                  icon={<Icon className={cn("xs-ic", iconClass)} aria-hidden="true" />}
+                  /* The action, for screen readers: the visible name alone
+                     doesn't say whether the button previews or downloads. */
+                  actionLabel={opensPreview ? t('files.preview') : t('email_viewer.download')}
+                  name={attachment.name ? stripBidiControls(attachment.name) : 'Attachment'}
+                  size={formatFileSize(attachment.size)}
+                  actionIcon={opensPreview ? (
+                    <Eye className="xs-ic" />
+                  ) : locked ? undefined : (
+                    <Download className="xs-ic" />
                   )}
-                </button>
+                />
                 {blobClient && attachment.blobId && !phishingMarked && canEditAttachment(attachment.name) && (
-                  <button
-                    type="button"
+                  <IconButton
                     title={t('desktopEdit.edit')}
-                    aria-label={t('desktopEdit.edit_named', { name: stripBidiControls(attachment.name ?? '') })}
-                    className="-ms-1.5 self-center rounded-lg p-2 text-muted-foreground hover:text-foreground"
+                    label={t('desktopEdit.edit_named', { name: stripBidiControls(attachment.name ?? '') })}
+                    tone="muted"
+                    className="-ms-1.5 self-center"
                     onClick={(e) => {
                       e.stopPropagation();
                       const { blobId } = attachment;
@@ -1238,82 +1208,81 @@ export function ConversationEmailBody({
                       });
                     }}
                   >
-                    <FilePen className="h-4 w-4" />
-                  </button>
+                    <FilePen className="xs-ic" />
+                  </IconButton>
                 )}
                 {canSaveToFiles && attachment.blobId && (
                   <IconButton
                     label={t('email_viewer.save_to_files.title')}
-                    className="-ms-1.5 self-center text-muted-foreground hover:text-foreground"
+                    tone="muted"
+                    className="-ms-1.5 self-center"
                     onClick={(e) => { e.stopPropagation(); setSaveToFilesTarget(attachment); }}
                   >
-                    <CloudUpload className="h-4 w-4" />
+                    <CloudUpload className="xs-ic" />
                   </IconButton>
                 )}
-                <AttachmentPluginMenu emailId={email.id} attachment={attachment} className="-ms-1.5 self-center p-2 rounded-lg" />
+                <AttachmentPluginMenu emailId={email.id} attachment={attachment} className="-ms-1.5 self-center" />
                 </span>
               );
             })}
             {hiddenAttachments.length > 0 && (
-              <button
-                type="button"
+              <MessageAttachmentMore
                 {...{ [ROW_MORE_ATTR]: "" }}
                 onClick={(e) => { e.stopPropagation(); setAttachmentsExpanded(true); }}
-                className="px-3 py-2 rounded-lg text-sm text-primary hover:bg-muted transition-colors"
               >
                 {t('email_viewer.attachments_show_more', { count: hiddenAttachments.length })}
-              </button>
+              </MessageAttachmentMore>
             )}
             {attachmentsExpanded && (
-              <button
-                type="button"
+              <MessageAttachmentMore
                 onClick={(e) => { e.stopPropagation(); setAttachmentsExpanded(false); }}
-                className="px-3 py-2 rounded-lg text-sm text-primary hover:bg-muted transition-colors"
               >
                 {t('email_viewer.attachments_show_fewer')}
-              </button>
+              </MessageAttachmentMore>
             )}
           </div>
         </div>
       )}
       {/* External content warning */}
       {hasBlockedContent && !allowExternal && !pluginBody.blockExternal && emailContent.isHtml && (
-        <div className="px-4 py-2 bg-muted/50 flex items-center justify-between text-sm" data-testid="external-content-notice">
-          <span className="text-muted-foreground">
-            {remoteBlockedByOrg ? t("third_party.remote_content_blocked") : t("email_viewer.external_content_warning")}
-          </span>
-          {!remoteBlockedByOrg && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAllowExternal();
-              }}
-            >
-              {t("email_viewer.load_external_content")}
-            </Button>
-            {onTrustSender && (
+        <Banner
+          variant="neutral"
+          icon={false}
+          data-testid="external-content-notice"
+          actions={!remoteBlockedByOrg ? (
+            <>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onTrustSender();
+                  onAllowExternal();
                 }}
               >
-                {t("email_viewer.trust_sender")}
+                {t("email_viewer.load_external_content")}
               </Button>
-            )}
-          </div>
-          )}
-        </div>
+              {onTrustSender && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTrustSender();
+                  }}
+                >
+                  {t("email_viewer.trust_sender")}
+                </Button>
+              )}
+            </>
+          ) : undefined}
+        >
+          {remoteBlockedByOrg ? t("third_party.remote_content_blocked") : t("email_viewer.external_content_warning")}
+        </Banner>
       )}
 
       {verificationCode && (
         <div className="flex" style={{ paddingInline: 'var(--density-card-p)', paddingTop: 'var(--density-card-p)' }}>
-          <VerificationCodeChip code={verificationCode} className="py-1 text-sm" />
+          <VerificationCodeChip code={verificationCode} />
         </div>
       )}
 
@@ -1346,20 +1315,12 @@ export function ConversationEmailBody({
             onLoad={() => handleIframeLoad(true)}
           />
         ) : (
-          <div
+          <MailText
             ref={setPlainBodyEl}
             // Its own direction, as in the reader: English text in an Arabic
             // UI read "1+" and ".change".
             dir="auto"
             lang={bodyLanguage ?? undefined}
-            className={cn(
-              "prose prose-sm max-w-none",
-              !emailAlwaysLightMode && "dark:prose-invert",
-              "prose-p:my-2 prose-headings:my-3",
-              "prose-a:text-primary prose-a:no-underline hover:prose-a:underline",
-              "[&_table]:border-collapse [&_td]:p-2 [&_th]:p-2",
-              "[&_img]:max-w-full [&_img]:h-auto"
-            )}
             style={{ whiteSpace: 'pre-wrap', ...(plainTextFont === 'mono' && { fontFamily: 'var(--xs-font-mono)' }), fontSize: reading.plainFontSize(13), ...(reading.comfortableWidth && { maxWidth: '80ch', marginInline: 'auto' }) }}
             data-plugin-source="email-body"
             data-email-id={email.id}
