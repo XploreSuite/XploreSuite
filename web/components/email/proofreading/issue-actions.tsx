@@ -6,19 +6,10 @@
 // issue list.
 
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { IssueKindDot } from "@/components/ui/proofreading";
+import { Text } from "@/components/ui/text";
 import type { DismissAction, PlacedIssue } from "@/lib/proofreading/composer-proofreader";
-
-export const KIND_DOT: Record<PlacedIssue["kind"], string> = {
-  spelling: "bg-[var(--text-issue-spelling)]",
-  grammar: "bg-[var(--text-issue-grammar)]",
-  style: "bg-[var(--text-issue-style)]",
-  other: "bg-[var(--text-issue-other)]",
-};
-
-const itemClass =
-  "inline-flex min-h-8 items-center rounded-md px-2.5 text-sm outline-none transition-colors " +
-  "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-10";
 
 interface Props {
   issue: PlacedIssue;
@@ -35,35 +26,36 @@ interface Props {
 export function IssueHeading({ issue }: { issue: PlacedIssue }) {
   const t = useTranslations("proofreading");
   return (
-    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <span className={cn("h-2 w-2 shrink-0 rounded-full", KIND_DOT[issue.kind])} aria-hidden="true" />
+    <Text size="xs" tone="muted" className="flex items-center gap-1.5">
+      <IssueKindDot kind={issue.kind} />
       <span>{t(`kind.${issue.kind}`)}</span>
       <span aria-hidden="true">·</span>
       <span className="truncate">{issue.checkerLabel}</span>
-    </span>
+    </Text>
   );
 }
 
 function Suggestions({ issue, onApply }: Pick<Props, "issue" | "onApply">) {
   const t = useTranslations("proofreading");
   if (!issue.annotation.replacements.length) {
-    return <p className="text-sm text-muted-foreground">{t("popup.no_suggestions")}</p>;
+    return <Text as="p" size="sm" tone="muted">{t("popup.no_suggestions")}</Text>;
   }
   return (
     <div className="flex flex-wrap gap-1" role="group" aria-label={t("popup.suggestions")}>
       {issue.annotation.replacements.map((r) => (
-        <button
+        <Button
           key={r}
           type="button"
+          variant="secondary"
+          size="sm"
           data-popup-item=""
           data-testid="proofreading-replacement"
           aria-label={t("popup.replace_with", { text: r })}
-          className={cn(itemClass, "border border-border bg-background font-medium")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onApply(issue, r)}
         >
           <bdi dir="auto">{r}</bdi>
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -75,39 +67,40 @@ export function IssueActions({ issue, onApply, onDismiss, showWord = false, erro
   return (
     <div className="flex flex-col gap-2">
       <IssueHeading issue={issue} />
-      <p id={messageId} className="text-sm text-foreground" dir="auto">
-        {showWord && <><bdi className="font-semibold">{a.text}</bdi>{": "}</>}
+      <Text as="p" id={messageId} size="sm" tone="default" dir="auto">
+        {showWord && <><Text as="strong" weight="semibold"><bdi>{a.text}</bdi></Text>{": "}</>}
         {a.message}
-      </p>
+      </Text>
       <Suggestions issue={issue} onApply={onApply} />
       {issue.alternatives.map((alt) => (
-        <div key={alt.key} className="flex flex-col gap-1.5 border-t border-border pt-2">
-          <span className="text-xs text-muted-foreground">{t("popup.also", { checker: alt.checkerLabel })}</span>
-          <p className="text-sm" dir="auto">{alt.annotation.message}</p>
+        <div key={alt.key} className="flex flex-col gap-1.5 border-t pt-2">
+          <Text size="xs" tone="muted">{t("popup.also", { checker: alt.checkerLabel })}</Text>
+          <Text as="p" size="sm" dir="auto">{alt.annotation.message}</Text>
           <Suggestions issue={alt} onApply={onApply} />
         </div>
       ))}
-      {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-1 border-t border-border pt-2">
-        <button type="button" data-popup-item="" className={itemClass} onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(issue, "ignore")}>
+      {error && <Text as="p" size="xs" tone="bad" role="alert">{error}</Text>}
+      <div className="flex flex-wrap gap-1 border-t pt-2">
+        <Button type="button" variant="quiet" size="sm" data-popup-item="" onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(issue, "ignore")}>
           {t("popup.ignore")}
-        </button>
+        </Button>
         {issue.kind === "spelling" && (
-          <button type="button" data-popup-item="" className={itemClass} onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(issue, "dictionary")}>
+          <Button type="button" variant="quiet" size="sm" data-popup-item="" onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(issue, "dictionary")}>
             {t("popup.add_to_dictionary")}
-          </button>
+          </Button>
         )}
         {a.ruleId && (
-          <button
+          <Button
             type="button"
+            variant="quiet"
+            size="sm"
             data-popup-item=""
-            className={itemClass}
             title={a.ruleLabel}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onDismiss(issue, "disable-rule")}
           >
             {t("popup.disable_rule")}
-          </button>
+          </Button>
         )}
       </div>
     </div>

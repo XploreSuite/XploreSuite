@@ -12,14 +12,19 @@
 
 import { useEffect, useId, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, Lock, SpellCheck } from "@/components/icons";
-import { ToggleSwitch } from "@/components/settings/settings-section";
+import { AlertTriangle, Lock, SpellCheck } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { PopoverPanel } from "@/components/ui/popover";
+import { IssueCard, IssueKindDot, IssueRow } from "@/components/ui/proofreading";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
 import { formatShortcutCombo } from "@/lib/shortcut-keys";
 import type { Proofreading } from "./use-proofreading";
-import { IssueActions, KIND_DOT, issueListLabel } from "./issue-actions";
+import { IssueActions, issueListLabel } from "./issue-actions";
 import { issueNavigationKey } from "./text-check-extension";
 import { useComposerBarLabels } from "../composer-bar-labels";
 import { useAdminProofreadingNotice } from "./proofreading-notice";
@@ -77,23 +82,24 @@ export function ProofreadingStatus({ proofreading, plainTextMode }: Props) {
 
   if (!status.available) return null;
 
-  let icon = <SpellCheck className="h-4 w-4" aria-hidden="true" />;
+  let icon = <SpellCheck className="xs-ic" data-size="sm" aria-hidden="true" />;
   let label: string;
-  let tone = "text-muted-foreground";
+  // Muted until there is something to look at.
+  let quiet = true;
   if (!status.on) {
     label = t("status.off");
   } else if (status.paused) {
-    icon = <Lock className="h-4 w-4" aria-hidden="true" />;
+    icon = <Lock className="xs-ic" data-size="sm" aria-hidden="true" />;
     label = t("status.paused");
   } else if (status.trouble) {
-    icon = <AlertTriangle className="h-4 w-4" aria-hidden="true" />;
+    icon = <AlertTriangle className="xs-ic" data-size="sm" aria-hidden="true" />;
     label = status.trouble.status === "paused" ? t("status.rate_limited") : t("status.unavailable");
   } else if (status.checking && status.count === 0) {
-    icon = <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />;
+    icon = <Spinner size="sm" />;
     label = t("status.checking");
   } else {
     label = t("status.issues", { count: status.count });
-    if (status.count > 0) tone = "text-foreground";
+    if (status.count > 0) quiet = false;
   }
 
   const close = (refocus: boolean) => {
@@ -110,9 +116,11 @@ export function ProofreadingStatus({ proofreading, plainTextMode }: Props) {
 
   return (
     <div className="relative">
-      <button
+      <Button
         ref={buttonRef}
         type="button"
+        variant="quiet"
+        size="sm"
         data-testid="proofreading-status"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -120,27 +128,23 @@ export function ProofreadingStatus({ proofreading, plainTextMode }: Props) {
         aria-label={`${label}, ${t("status.title")}`}
         title={t("status.title")}
         onClick={() => setPanel(open ? null : { focusKey: null })}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs transition-colors hover:bg-muted",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-10 pointer-coarse:min-h-11",
-          tone,
-        )}
       >
-        {icon}
-        {/* In a narrow composer the words run over Discard; the count still shows. */}
-        <span className={cn(bar.label, "whitespace-nowrap")}>{label}</span>
-        {status.on && !status.paused && !status.trouble && status.count > 0 && (
-          <span className={cn(bar.count, "tabular-nums")}>{status.count}</span>
-        )}
-      </button>
+        <Text tone={quiet ? "muted" : "inherit"} className="inline-flex items-center gap-1.5">
+          {icon}
+          {/* In a narrow composer the words run over Discard; the count still shows. */}
+          <span className={cn(bar.label, "whitespace-nowrap")}>{label}</span>
+          {status.on && !status.paused && !status.trouble && status.count > 0 && (
+            <Text numeric className={bar.count}>{status.count}</Text>
+          )}
+        </Text>
+      </Button>
       {open && (
-        <div
+        <PopoverPanel
           ref={panelRef}
           id={panelId}
-          role="dialog"
           aria-label={t("panel.title")}
           data-testid="proofreading-panel"
-          className="absolute bottom-full start-0 z-50 mb-1 flex max-h-[60vh] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg max-md:fixed max-md:inset-x-2 max-md:bottom-20 max-md:w-auto max-md:max-w-none"
+          className="absolute bottom-full start-0 z-50 mb-1 flex max-h-[60vh] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto p-3 max-md:fixed max-md:inset-x-2 max-md:bottom-20 max-md:w-auto max-md:max-w-none"
           onKeyDown={(e) => {
             if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
             const dir = issueNavigationKey(e.nativeEvent);
@@ -148,7 +152,7 @@ export function ProofreadingStatus({ proofreading, plainTextMode }: Props) {
           }}
         >
           <PanelBody proofreading={proofreading} plainTextMode={plainTextMode} issues={issues} onDone={() => close(false)} onTurnedOn={focusFirst} />
-        </div>
+        </PopoverPanel>
       )}
     </div>
   );
@@ -174,52 +178,49 @@ function PanelBody({ proofreading, plainTextMode, issues, onDone, onTurnedOn }: 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{t("panel.title")}</h2>
+        <Text as="h2" size="sm" weight="semibold">{t("panel.title")}</Text>
         {status.forced ? (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Lock className="h-3 w-3" aria-hidden="true" />
+          <Text size="xs" tone="muted" className="flex items-center gap-1">
+            <Lock className="xs-ic" data-size="xs" aria-hidden="true" />
             {t("panel.required")}
-          </span>
+          </Text>
         ) : status.userOn ? (
-          <label className="flex items-center gap-2 text-xs">
+          <Text as="label" size="xs" className="flex items-center gap-2">
             <span>{t("panel.check_message")}</span>
-            <ToggleSwitch checked={composerOn} onChange={setComposerOn} ariaLabel={t("panel.check_message")} testId="proofreading-composer-switch" />
-          </label>
+            <Switch size="sm" checked={composerOn} onCheckedChange={setComposerOn} aria-label={t("panel.check_message")} data-testid="proofreading-composer-switch" />
+          </Text>
         ) : null}
       </div>
 
       {!status.userOn && !status.forced && (
         <div className="flex flex-col gap-2">
           {adminNotice
-            ? <p dir="auto" className="whitespace-pre-line break-words text-sm text-muted-foreground">{adminNotice}</p>
-            : <p className="text-sm text-muted-foreground">{t("panel.notice", { checkers: names })}</p>}
-          <button
-            type="button"
-            data-testid="proofreading-turn-on"
-            onClick={turnOn}
-            className="self-start rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t("panel.turn_on")}
-          </button>
+            ? <Text as="p" dir="auto" size="sm" tone="muted" className="whitespace-pre-line break-words">{adminNotice}</Text>
+            : <Text as="p" size="sm" tone="muted">{t("panel.notice", { checkers: names })}</Text>}
+          <div className="self-start">
+            <Button type="button" variant="primary" size="sm" data-testid="proofreading-turn-on" onClick={turnOn}>
+              {t("panel.turn_on")}
+            </Button>
+          </div>
         </div>
       )}
 
       {status.on && status.paused && (
-        <p className="text-sm text-muted-foreground">
+        <Text as="p" size="sm" tone="muted">
           {status.paused.reason === "unknown" ? t("panel.paused_unknown", { plugin: status.paused.pluginName }) : t("panel.paused_protected")}
-        </p>
+        </Text>
       )}
 
       {status.on && !status.paused && status.trouble && (
-        <p className="text-sm text-muted-foreground" role="status">
+        <Text as="p" size="sm" tone="muted" role="status">
           {t(status.trouble.status === "paused" ? "panel.rate_limited" : "panel.unavailable", { checker: status.trouble.label })}
-          {status.trouble.message && <span className="block text-xs" dir="auto">{status.trouble.message}</span>}
-        </p>
+          {status.trouble.message && <Text size="xs" className="block" dir="auto">{status.trouble.message}</Text>}
+        </Text>
       )}
 
       {status.on && !status.paused && (
         issues.length === 0 ? (
-          !status.trouble && <p className="text-sm text-muted-foreground">{status.checking ? t("status.checking") : t("panel.no_issues")}</p>
+          !status.trouble && <Text as="p" size="sm" tone="muted">{status.checking ? t("status.checking") : t("panel.no_issues")}</Text>
         ) : (
           <ul aria-label={t("panel.list_label")} className="flex flex-col gap-1" data-testid="proofreading-issue-list">
             {issues.map((issue) => (
@@ -227,24 +228,22 @@ function PanelBody({ proofreading, plainTextMode, issues, onDone, onTurnedOn }: 
                 {plainTextMode ? (
                   <PlainIssue issue={issue} proofreading={proofreading} />
                 ) : (
-                  <button
-                    type="button"
+                  <IssueRow
                     data-issue-key={issue.key}
                     aria-label={issueListLabel(t, issue)}
                     onClick={() => { onDone(); proofreading.jumpTo(issue); }}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", KIND_DOT[issue.kind])} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <bdi className="font-medium">{issue.annotation.text}</bdi>
+                    <IssueKindDot kind={issue.kind} />
+                    <Text size="sm" className="min-w-0 flex-1">
+                      <Text weight="medium"><bdi>{issue.annotation.text}</bdi></Text>
                       {issue.annotation.replacements[0] && (
                         <> <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span> <bdi>{issue.annotation.replacements[0]}</bdi></>
                       )}
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <Text size="xs" tone="muted" className="block truncate">
                         {t(`kind.${issue.kind}`)} · <span dir="auto">{issue.annotation.shortMessage ?? issue.annotation.message}</span>
-                      </span>
-                    </span>
-                  </button>
+                      </Text>
+                    </Text>
+                  </IssueRow>
                 )}
               </li>
             ))}
@@ -253,9 +252,9 @@ function PanelBody({ proofreading, plainTextMode, issues, onDone, onTurnedOn }: 
       )}
 
       {status.on && (
-        <p className="text-xs text-muted-foreground">
+        <Text as="p" size="xs" tone="muted">
           {t("panel.shortcuts", { next: formatShortcutCombo(NEXT_ISSUE_KEYS), previous: formatShortcutCombo(PREVIOUS_ISSUE_KEYS) })}
-        </p>
+        </Text>
       )}
     </>
   );
@@ -276,13 +275,12 @@ function PlainIssue({ issue, proofreading }: { issue: Proofreading["issues"][num
     });
   };
   return (
-    <div
+    <IssueCard
       ref={ref}
       role="group"
       tabIndex={-1}
       data-issue-key={issue.key}
       aria-label={issueListLabel(t, issue)}
-      className="rounded-md border border-border p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <IssueActions
         issue={issue}
@@ -290,6 +288,6 @@ function PlainIssue({ issue, proofreading }: { issue: Proofreading["issues"][num
         onApply={(i, r) => thenFocusNext(() => { proofreading.apply(i, r); })}
         onDismiss={(i, action) => thenFocusNext(() => proofreading.dismiss(i, action))}
       />
-    </div>
+    </IssueCard>
   );
 }

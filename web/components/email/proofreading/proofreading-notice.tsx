@@ -7,6 +7,8 @@
 // own text per language (Organisation > Proofreading); a language without
 // one gets the built-in text.
 
+import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SpellCheck } from "@/components/icons";
@@ -32,19 +34,27 @@ export function ProofreadingNotice({ status }: { status: ProofreaderStatus }) {
   if (!unseen.length) return null;
   const names = new Intl.ListFormat(undefined, { type: "conjunction" }).format(status.activePlugins.map((p) => p.label));
   return (
-    <div role="note" data-testid="proofreading-notice" className="mx-4 my-2 flex items-start gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
-      <SpellCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <p id={textId} dir={adminText ? "auto" : undefined} className="min-w-0 flex-1 whitespace-pre-line break-words text-muted-foreground">
+    <Banner
+      variant="neutral"
+      role="note"
+      data-testid="proofreading-notice"
+      className="mx-4 my-2"
+      icon={<SpellCheck className="xs-ic" aria-hidden="true" />}
+      actions={
+        <Button
+          type="button"
+          variant="quiet"
+          size="sm"
+          aria-describedby={textId}
+          onClick={() => updateSetting("proofreadingNoticeSeen", { ...seen, ...Object.fromEntries(unseen.map((p) => [p.pluginId, true])) })}
+        >
+          {t("notice.ok")}
+        </Button>
+      }
+    >
+      <p id={textId} dir={adminText ? "auto" : undefined} className="min-w-0 whitespace-pre-line break-words">
         {adminText ?? t(status.forced ? "notice.forced" : "notice.on", { checkers: names })}
       </p>
-      <button
-        type="button"
-        aria-describedby={textId}
-        onClick={() => updateSetting("proofreadingNoticeSeen", { ...seen, ...Object.fromEntries(unseen.map((p) => [p.pluginId, true])) })}
-        className="shrink-0 rounded-md px-2 py-0.5 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-      >
-        {t("notice.ok")}
-      </button>
-    </div>
+    </Banner>
   );
 }

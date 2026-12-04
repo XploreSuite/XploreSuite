@@ -10,6 +10,7 @@
 // before and after, so typing right after it isn't merged in), and only
 // happens while the underlined range still holds the text the checker saw.
 
+import { issueMarkAttrs } from "@/components/ui/proofreading";
 import { Extension, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
@@ -72,7 +73,8 @@ function decorationFor(range: TextIssueRange, active: boolean): Decoration {
     range.from,
     range.to,
     {
-      class: `text-issue text-issue-${range.kind}${active ? ' text-issue-active' : ''}`,
+      // The library's mark (styles/proofreading.css .xs-issue-mark): kind and active state as data attributes.
+      ...issueMarkAttrs(range.kind, active),
       'data-text-issue': range.key,
       // Screen readers announce this as they do the browser's own markers,
       // which are off while a checker checks spelling.

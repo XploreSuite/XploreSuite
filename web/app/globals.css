@@ -1135,9 +1135,6 @@ html[data-window-controls-left] [data-window-rail] {
     --app-color-card-foreground: var(--color-card-foreground);
     --app-color-selection: var(--color-selection);
     --app-color-selection-foreground: var(--color-selection-foreground);
-    --app-text-issue-grammar: var(--text-issue-grammar);
-    --app-text-issue-style: var(--text-issue-style);
-    --app-text-issue-other: var(--text-issue-other);
   }
   [data-composer-writing][data-light-paper] {
     color-scheme: light;
@@ -1162,9 +1159,11 @@ html[data-window-controls-left] [data-window-rail] {
     --color-card-foreground: #0f172a;
     --color-selection: var(--brand-accent, #dbeafe);
     --color-selection-foreground: var(--brand-accent-foreground, #1e40af);
-    --text-issue-grammar: #2563eb;
-    --text-issue-style: #b45309;
-    --text-issue-other: #6b7280;
+    /* proofreading underlines on the paper (components/ui/styles/proofreading.css reads these) */
+    --xs-issue-spelling: #dc2626;
+    --xs-issue-grammar: #2563eb;
+    --xs-issue-style: #b45309;
+    --xs-issue-other: #6b7280;
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
@@ -1191,9 +1190,6 @@ html[data-window-controls-left] [data-window-rail] {
     --color-card-foreground: var(--app-color-card-foreground);
     --color-selection: var(--app-color-selection);
     --color-selection-foreground: var(--app-color-selection-foreground);
-    --text-issue-grammar: var(--app-text-issue-grammar);
-    --text-issue-style: var(--app-text-issue-style);
-    --text-issue-other: var(--app-text-issue-other);
     color: var(--color-foreground);
   }
 }
@@ -1316,47 +1312,7 @@ html[data-window-controls-left] [data-window-rail] {
   height: auto;
 }
 
-/*
- * Proofreading underlines (components/email/proofreading). The kind shows in
- * the line's style as well as its colour, so it survives forced colours and
- * colour blindness: spelling wavy, grammar double, style dotted, other dashed.
- */
-:root {
-  --text-issue-spelling: var(--color-destructive);
-  /* XploreSuite: theme tokens (light and dark come from the theme) */
-  --text-issue-grammar: var(--xs-c-link);
-  --text-issue-style: var(--xs-c-warn-fg);
-  --text-issue-other: var(--xs-c-muted);
-}
-.tiptap .text-issue {
-  text-decoration-line: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  text-decoration-skip-ink: none;
-}
-.tiptap .text-issue-spelling {
-  text-decoration-style: wavy;
-  text-decoration-color: var(--text-issue-spelling);
-}
-.tiptap .text-issue-grammar {
-  text-decoration-style: double;
-  text-decoration-color: var(--text-issue-grammar);
-}
-.tiptap .text-issue-style {
-  text-decoration-style: dotted;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--text-issue-style);
-}
-.tiptap .text-issue-other {
-  text-decoration-style: dashed;
-  text-decoration-color: var(--text-issue-other);
-}
-.tiptap .text-issue-active {
-  background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  outline: 1px solid var(--color-primary);
-  outline-offset: 1px;
-  border-radius: 2px;
-}
+/* Proofreading underlines: the library's .xs-issue-mark (components/ui/styles/proofreading.css). */
 
 .tiptap hr {
   border: none;

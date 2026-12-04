@@ -333,29 +333,7 @@ html.dark[data-contrast="more"] {
 :root[data-contrast="more"] a[href]:not([role]) {
   text-decoration-line: underline;
 }
-/* Proofreading underlines: darker in light mode, lighter in dark mode. */
-@media (prefers-contrast: more) {
-  :root:not([data-contrast="normal"]) {
-    --text-issue-grammar: #1d4ed8;
-    --text-issue-style: #92400e;
-    --text-issue-other: #374151;
-  }
-  .dark:not([data-contrast="normal"]) {
-    --text-issue-grammar: #93c5fd;
-    --text-issue-style: #fcd34d;
-    --text-issue-other: #e5e7eb;
-  }
-}
-:root[data-contrast="more"] {
-  --text-issue-grammar: #1d4ed8;
-  --text-issue-style: #92400e;
-  --text-issue-other: #374151;
-}
-html.dark[data-contrast="more"] {
-  --text-issue-grammar: #93c5fd;
-  --text-issue-style: #fcd34d;
-  --text-issue-other: #e5e7eb;
-}
+/* Proofreading underlines with more contrast: components/ui/styles/proofreading.css. */
 
 /* ---------- Reduced transparency ---------- */
 
@@ -601,15 +579,4 @@ html.dark[data-contrast="more"] {
   display: none !important;
 }
 
-/* Proofreading underlines in forced colours: one colour, so the line styles tell the kinds apart. */
-@media (forced-colors: active) {
-  .tiptap .text-issue {
-    text-decoration-color: CanvasText;
-    text-decoration-thickness: 2px;
-  }
-  .tiptap .text-issue-active {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    color: HighlightText;
-  }
-}
+/* Proofreading underlines in forced colours: components/ui/styles/proofreading.css. */

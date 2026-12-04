@@ -33,7 +33,7 @@ describe('text check underlines', () => {
     const { editor } = setup('Ich habe dem Brief geschrieben');
     setTextIssues(editor, [range(editor, 'dem'), { ...range(editor, 'Brief', 'stale'), text: 'Briefe' }]);
     expect(drawnIssues(editor.state).map((r) => r.key)).toEqual(['dem']);
-    expect(editor.view.dom.querySelector('[data-text-issue="dem"]')?.className).toContain('text-issue-grammar');
+    expect(editor.view.dom.querySelector('[data-text-issue="dem"]')?.getAttribute('data-kind')).toBe('grammar');
     // Screen readers hear it as they do the browser's own markers.
     expect(editor.view.dom.querySelector('[data-text-issue="dem"]')?.getAttribute('aria-invalid')).toBe('grammar');
   });
@@ -57,7 +57,7 @@ describe('text check underlines', () => {
   it('marks the issue whose popup is open, keeps the others, and goes back when it closes', () => {
     const { editor } = setup('Ich habe dem Brief geschrieben');
     setTextIssues(editor, [range(editor, 'dem'), range(editor, 'Brief')]);
-    const active = () => [...editor.view.dom.querySelectorAll('.text-issue-active')].map((el) => el.getAttribute('data-text-issue'));
+    const active = () => [...editor.view.dom.querySelectorAll('.xs-issue-mark[data-active]')].map((el) => el.getAttribute('data-text-issue'));
 
     setActiveIssue(editor, 'dem');
     expect(active()).toEqual(['dem']);

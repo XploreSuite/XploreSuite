@@ -9,6 +9,7 @@
 // issue list, the context-menu key), it takes the focus: arrows move between
 // its buttons, Enter picks, Escape goes back to the text.
 
+import { PopoverPanel } from "@/components/ui/popover";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { issueNavigationKey } from "./text-check-extension";
 import { createPortal } from "react-dom";
@@ -137,13 +138,12 @@ export function IssuePopup({ state, issue, anchor, onApply, onDismiss, onClose, 
   };
 
   return createPortal(
-    <div
+    <PopoverPanel
       ref={ref}
-      role="dialog"
       aria-label={t("popup.label", { kind: t(`kind.${issue.kind}`), word: issue.annotation.text })}
       aria-describedby={messageId}
       data-testid="proofreading-popup"
-      className="fixed z-50 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+      className="fixed z-50 overflow-y-auto p-3"
       style={{ width: WIDTH, maxWidth: "calc(100vw - 16px)", maxHeight: "calc(100dvh - 16px)", top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
       onKeyDown={onKeyDown}
       onBlur={(e) => {
@@ -154,7 +154,7 @@ export function IssuePopup({ state, issue, anchor, onApply, onDismiss, onClose, 
       }}
     >
       <IssueActions issue={issue} onApply={apply} onDismiss={onDismiss} error={error} messageId={messageId} />
-    </div>,
+    </PopoverPanel>,
     container,
   );
 }
