@@ -49,6 +49,7 @@ import {
 import { PLUGIN_SYNC_FIELD } from '@/lib/plugin-sync';
 import { exportPluginSync, importPluginSync, onPluginSyncChange, setPluginSyncAccount } from '@/lib/plugin-sandbox/synced-prefs';
 import { nextStamp } from '@/lib/settings-metadata-sync';
+import { setNumberFormatPreference, type NumberFormat } from '@/lib/number-format';
 import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { forgetSignedOutChoices, signedOutChoices } from '@/lib/signed-out-choices';
 import { isValidKeywordDefinitionId, MAX_KEYWORD_LABEL_LENGTH } from '@/lib/keyword-nesting';
@@ -850,6 +851,12 @@ interface SettingsState extends AccessibilitySettings {
   // Language & Region
   dateFormat: DateFormat;
   dateLocale: DateLocale;
+  /** XploreSuite: how numbers (file sizes, quotas) are written; 'auto' follows the language. lib/number-format.ts */
+  numberFormat: NumberFormat;
+  /** XploreSuite: a toast when someone shares an address book with you or changes your access to one. */
+  contactsShareNotifications: boolean;
+  /** XploreSuite: a toast when someone shares a folder or file (documents too) with you or changes your access. */
+  filesShareNotifications: boolean;
   timeFormat: TimeFormat;
   firstDayOfWeek: FirstDayOfWeek;
   timeZone: TimeZoneSetting;
@@ -1275,6 +1282,9 @@ const DEFAULT_SETTINGS = {
   // Language & Region
   dateFormat: 'smart' as DateFormat,
   dateLocale: 'auto' as DateLocale,
+  numberFormat: 'auto' as NumberFormat,
+  contactsShareNotifications: true,
+  filesShareNotifications: true,
   timeFormat: '24h' as TimeFormat,
   firstDayOfWeek: 1 as FirstDayOfWeek, // Monday
   timeZone: 'auto' as TimeZoneSetting,
@@ -1930,6 +1940,9 @@ export const useSettingsStore = create<SettingsState>()(
           messageListOrderScope: state.messageListOrderScope,
           dateFormat: state.dateFormat,
           dateLocale: state.dateLocale,
+          numberFormat: state.numberFormat,
+          contactsShareNotifications: state.contactsShareNotifications,
+          filesShareNotifications: state.filesShareNotifications,
           timeFormat: state.timeFormat,
           firstDayOfWeek: state.firstDayOfWeek,
           timeZone: state.timeZone,
@@ -3237,3 +3250,8 @@ export function getMessageListOrderFor(role: string | null | undefined): SortLev
   const { messageListOrder, messageListOrderScope } = useSettingsStore.getState();
   return orderForMailbox(messageListOrder, messageListOrderScope, role);
 }
+
+// XploreSuite: the number format is read where numbers are written (lib/number-format.ts formatNumber,
+// formatFileSize), outside React; keep its copy in step with the store.
+setNumberFormatPreference(useSettingsStore.getState().numberFormat);
+useSettingsStore.subscribe((state) => setNumberFormatPreference(state.numberFormat));

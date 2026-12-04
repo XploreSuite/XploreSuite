@@ -188,12 +188,15 @@ describe('settings section links', () => {
     await waitFor(() => expect(scrolled).toContain('receipts'));
   });
 
-  it('lists Offline and Privacy among the first pages, and About last', () => {
+  // XploreSuite's one Settings: you (Account, Appearance, Language & region, Notifications,
+  // Security), then each app (Mail's pages under Mail), then the rest, About last.
+  it('lists your pages first, then each app, then Privacy and Offline, and About last', () => {
     render(<SettingsApp />);
     const ids = Array.from(document.querySelectorAll('[data-testid^="settings-tab-"]')).map((el) => el.getAttribute('data-testid'));
     expect(ids).toContain('settings-tab-offline');
-    expect(ids.indexOf('settings-tab-privacy')).toBeLessThan(ids.indexOf('settings-tab-message_list'));
-    expect(ids.indexOf('settings-tab-offline')).toBeLessThan(ids.indexOf('settings-tab-message_list'));
+    expect(ids.indexOf('settings-tab-appearance')).toBeLessThan(ids.indexOf('settings-tab-message_list'));
+    expect(ids.indexOf('settings-tab-message_list')).toBeLessThan(ids.indexOf('settings-tab-privacy'));
+    expect(ids.indexOf('settings-tab-message_list')).toBeLessThan(ids.indexOf('settings-tab-offline'));
     expect(ids[ids.length - 1]).toBe('settings-tab-about');
   });
 });

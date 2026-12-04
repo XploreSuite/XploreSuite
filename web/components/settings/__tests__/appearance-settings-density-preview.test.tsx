@@ -51,15 +51,15 @@ describe('appearance settings density sample', () => {
     useSettingsStore.setState({ density: 'regular-no-avatars', showPreview: true });
     const { getByText, queryByText } = render(<AppearanceSettings />);
     expect(queryByText(PREVIEW_TEXT)).not.toBeNull();
-    const sample = getByText('Alice Johnson').closest('.overflow-hidden')!;
-    expect(sample.querySelector('.rounded-full.bg-muted')).toBeNull();
+    const sample = getByText('Alice Johnson').closest('.xs-set-density')!;
+    expect(sample.querySelector('.xs-set-density-avatar')).toBeNull();
   });
 
   it('draws the sample avatars at Normal', () => {
     useSettingsStore.setState({ density: 'regular', showPreview: true });
     const { getByText } = render(<AppearanceSettings />);
-    const sample = getByText('Alice Johnson').closest('.overflow-hidden')!;
-    expect(sample.querySelectorAll('.rounded-full.bg-muted')).toHaveLength(3);
+    const sample = getByText('Alice Johnson').closest('.xs-set-density')!;
+    expect(sample.querySelectorAll('.xs-set-density-avatar')).toHaveLength(3);
   });
 
   it('leaves it out at Compact even with Show preview on', () => {

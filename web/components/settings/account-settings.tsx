@@ -20,6 +20,7 @@ import { liteSignInMethod } from '@/lib/auth/lite-tokens';
 import { usePolicyStore } from '@/stores/policy-store';
 import { AccountArchiveSettings } from './account-archive-settings';
 import { SignOutRow } from './sign-out-row';
+import { UnavailableNote } from './office-settings';
 import { YourNameRow } from './your-name-row';
 import { EmailAddressesSection } from './identity-settings';
 import { MultipleAccountsSection } from './layout-settings';
@@ -43,6 +44,7 @@ function firstScopedTab(caps: SharedAccount['capabilities']): string | null {
 
 export function AccountSettings() {
   const t = useTranslations('settings.account');
+  const tXsAccount = useTranslations('xs_settings.account');
   const tCommon = useTranslations('common');
   const tSidebar = useTranslations('sidebar');
   const router = useRouter();
@@ -152,6 +154,16 @@ export function AccountSettings() {
         {/* One name: the primary address's, what recipients see (settings-p2-2).
             Stalwart's principal description is an admin's field and isn't shown. */}
         <YourNameRow fallbackName={displayName} />
+
+        {/* XploreSuite: a profile photo needs a field on the server's account (follow-up); until
+            then the initials stand in, and the row says why it can't be changed. */}
+        <SettingItem label={tXsAccount('photo.label')} description={tXsAccount('photo.description')}>
+          <div className="xs-set-mode">
+            <Avatar name={displayName} email={email ?? undefined} contactPhoto={null} disableImages size="lg" />
+            <Button type="button" variant="secondary" size="sm" disabled>{tXsAccount('photo.button')}</Button>
+          </div>
+          <UnavailableNote>{tXsAccount('photo.unavailable')}</UnavailableNote>
+        </SettingItem>
 
         {/* Email Address */}
         <SettingItem label={t('email.label')}>

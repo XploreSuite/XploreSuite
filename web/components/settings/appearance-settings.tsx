@@ -7,21 +7,28 @@ import { SettingsSection, SettingItem, RadioGroup } from './settings-section';
 import { Button } from '@/components/ui/button';
 import { ChevronRight } from '@/components/icons';
 import { ThemesSettings } from './themes-settings';
-// XploreSuite: the five product themes (brand/brand.json), synced per user.
-import { XsThemePicker } from './xs-theme-picker';
+// XploreSuite: the five product themes (brand/brand.json), synced per user; the library ThemePicker.
+import { ThemePicker } from '@/components/ui/theme-picker';
+import { XS_THEMES } from '@/components/ui/theme/themes.generated';
+import { useXsThemeStore } from '@/stores/xs-theme-store';
+import { useStalwartAdmin } from '@/hooks/use-stalwart-admin';
+import { getPathPrefix } from '@/lib/browser-navigation';
 import { LayoutSection, SidebarSection, ExperimentalSection } from './layout-settings';
 import { PrintingSection } from './printing-settings';
-import { cn } from '@/lib/utils';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useConfig } from '@/hooks/use-config';
 import { productName } from '@/lib/product-name';
 
-const DENSITY_PREVIEW: Record<Density, { py: string; gap: string; showAvatar: boolean; showPreview: boolean }> = {
-  'extra-compact': { py: 'py-0.5', gap: 'gap-1.5', showAvatar: false, showPreview: false },
-  compact:         { py: 'py-1',   gap: 'gap-2',   showAvatar: true,  showPreview: false },
-  regular:         { py: 'py-2.5', gap: 'gap-3',   showAvatar: true,  showPreview: true },
-  'regular-no-avatars': { py: 'py-2.5', gap: 'gap-3', showAvatar: false, showPreview: true },
-  comfortable:     { py: 'py-4',   gap: 'gap-4',   showAvatar: true,  showPreview: true },
+/**
+ * A few list rows drawn at the chosen density (settings.css .xs-set-density): row height, gap,
+ * avatars and the preview line as the message list draws them.
+ */
+const DENSITY_PREVIEW: Record<Density, { showAvatar: boolean; showPreview: boolean }> = {
+  'extra-compact': { showAvatar: false, showPreview: false },
+  compact: { showAvatar: true, showPreview: false },
+  regular: { showAvatar: true, showPreview: true },
+  'regular-no-avatars': { showAvatar: false, showPreview: true },
+  comfortable: { showAvatar: true, showPreview: true },
 };
 
 function DensityPreview({ density }: { density: Density }) {
@@ -36,35 +43,17 @@ function DensityPreview({ density }: { density: Density }) {
   ];
 
   return (
-    <div className="mt-3 rounded-lg border border-border overflow-hidden bg-background text-xs select-none">
+    <div className="xs-set-density" data-density={density} aria-hidden="true">
       {rows.map((row, i) => (
-        <div
-          key={i}
-          className={cn(
-            "flex items-center px-3 border-b border-border last:border-b-0",
-            cfg.py,
-            cfg.gap
-          )}
-        >
-          {cfg.showAvatar && (
-            <div className={cn(
-              "flex-shrink-0 rounded-full bg-muted",
-              density === 'comfortable' ? "w-8 h-8" : "w-6 h-6"
-            )} />
-          )}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <span className={cn("truncate", row.unread ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                {row.sender}
-              </span>
-              <span className="text-[0.625rem] text-muted-foreground flex-shrink-0 tabular-nums">12:00</span>
+        <div key={i} className="xs-set-density-row" data-unread={row.unread ? '' : undefined}>
+          {cfg.showAvatar && <span className="xs-set-density-avatar" />}
+          <div className="xs-set-density-text">
+            <div className="xs-set-density-line">
+              <span className="xs-set-density-sender">{row.sender}</span>
+              <span className="xs-set-density-time">12:00</span>
             </div>
-            <div className={cn("truncate", row.unread ? "font-medium text-foreground" : "text-foreground")}>
-              {row.subject}
-            </div>
-            {showPreview && (
-              <div className="truncate text-muted-foreground">{row.preview}</div>
-            )}
+            <div className="xs-set-density-subject">{row.subject}</div>
+            {showPreview && <div className="xs-set-density-preview">{row.preview}</div>}
           </div>
         </div>
       ))}
@@ -73,22 +62,34 @@ function DensityPreview({ density }: { density: Density }) {
 }
 
 /**
- * The Appearance page: theme, text and motion, layout, sidebar, how several
- * accounts show together, and the experimental Pro interface. The former
- * Layout and Themes tabs live here as sections, and Printing (the print
- * style add-ons can offer).
+ * The Appearance page of the suite's one Settings: the theme (five themes with live previews) and
+ * Light / Dark / System, list density, reduced motion, then layout, sidebar, how several accounts
+ * show together, printing and the experimental Pro interface.
+ *
+ * XploreSuite: one theme preference for the whole suite. The theme is stores/xs-theme-store (the
+ * organisation default and lock, synced to the account); the light/dark preference is
+ * stores/theme-store -> lib/xploresuite/color-mode, the same 'xs-theme' key the shared bar's toggle
+ * writes, so both always show the same mode and every open app (an office document in another tab,
+ * the console) follows at once through the theme runtime's 'xs-themechange' and storage events.
  */
 export function AppearanceSettings() {
   const t = useTranslations('settings.appearance');
   const tWords = useTranslations('ux_p3_words');
   const tXs = useTranslations('xs_appearance');
+  const tSet = useTranslations('xs_settings.appearance');
   const appName = productName(useConfig().appName);
   const { theme, setTheme } = useThemeStore();
   const { density, updateSetting } = useSettingsStore();
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
+  const pauseAnimatedImages = useSettingsStore((s) => s.pauseAnimatedImages);
+  const tA11y = useTranslations('settings.accessibility');
   const { isSettingLocked, isSettingHidden, getColorModePolicy, isFeatureEnabled } = usePolicyStore();
+  const { themeId, userThemeId, locked, org, chooseTheme, clearChoice } = useXsThemeStore();
+  const orgThemeName = org.defaultTheme ? XS_THEMES.find((x) => x.id === org.defaultTheme)?.name : undefined;
+  const isAdmin = useStalwartAdmin();
 
   return (
-    <div className="space-y-8">
+    <>
       {/* The product's name, not "your webmail" (desktop-p3-16). */}
       <SettingsSection id="theme" title={t('title')} description={tWords('appearance_description', { appName })}>
         <SettingItem label={t('theme.label')} description={t('theme.description')} locked={getColorModePolicy().locked}>
@@ -102,10 +103,32 @@ export function AppearanceSettings() {
             ]}
           />
         </SettingItem>
-        {/* XploreSuite: which theme, before the light/dark choice's add-on themes. */}
-        <SettingItem label={tXs('picker_label')} description={tXs('picker_description')}>
-          <XsThemePicker />
-        </SettingItem>
+        <div className="xs-set-row" data-wide="" data-search-label={tXs('picker_label')}>
+          <ThemePicker
+            data-testid="xs-theme-picker"
+            hideMode
+            value={themeId}
+            onValueChange={(id) => { if (!locked) chooseTheme(id); }}
+            locked={locked}
+            lockedReason={tXs('locked_note', { theme: orgThemeName ?? '' })}
+            labels={{ themes: tXs('picker_label') }}
+          />
+        </div>
+        <div className="xs-set-row">
+          <p className="xs-hint" aria-live="polite">{tXs('synced_hint')}</p>
+          {!locked && userThemeId && org.defaultTheme && userThemeId !== org.defaultTheme && (
+            <Button type="button" variant="link" size="sm" onClick={clearChoice}>
+              {tXs('use_org_default', { theme: orgThemeName ?? '' })}
+            </Button>
+          )}
+        </div>
+        {isAdmin && (
+          <SettingItem label={tSet('org_label')} description={tSet('org_description')}>
+            <Button asChild variant="secondary" size="sm">
+              <a href={`${getPathPrefix()}/admin`} data-testid="settings-org-appearance-link">{tSet('org_button')}</a>
+            </Button>
+          </SettingItem>
+        )}
         {isFeatureEnabled('themesEnabled') && <ThemesSettings embedded />}
       </SettingsSection>
 
@@ -129,7 +152,26 @@ export function AppearanceSettings() {
         </SettingItem>
         )}
 
-        {/* Text size and motion moved to Settings > Accessibility. */}
+        {/* Text size is in Settings > Accessibility. XploreSuite: motion is here (moved from
+            Accessibility, MOVED_SECTIONS 'accessibility/motion'), each following the device by default. */}
+        {(['reduceMotion', 'pauseAnimatedImages'] as const).map((key) => !isSettingHidden(key) && (
+          <SettingItem
+            key={key}
+            label={tA11y(key === 'reduceMotion' ? 'reduce_motion.label' : 'pause_images.label')}
+            description={tA11y(key === 'reduceMotion' ? 'reduce_motion.description' : 'pause_images.description')}
+            locked={isSettingLocked(key)}
+          >
+            <RadioGroup
+              value={key === 'reduceMotion' ? reduceMotion : pauseAnimatedImages}
+              onChange={(value) => updateSetting(key, value as typeof reduceMotion)}
+              options={[
+                { value: 'system', label: tA11y('system') },
+                { value: 'on', label: tA11y('on') },
+                { value: 'off', label: tA11y('off') },
+              ]}
+            />
+          </SettingItem>
+        ))}
         <SettingItem label={t('accessibility_link.label')} description={t('accessibility_link.description')}>
           <Button
             variant="outline"
@@ -137,7 +179,7 @@ export function AppearanceSettings() {
             onClick={() => window.dispatchEvent(new CustomEvent('settings-tab-change', { detail: { tab: 'accessibility', section: 'text' } }))}
           >
             {t('accessibility_link.button')}
-            <ChevronRight className="w-4 h-4 ms-1" />
+            <ChevronRight className="xs-ic" data-size="sm" />
           </Button>
         </SettingItem>
       </SettingsSection>
@@ -148,6 +190,6 @@ export function AppearanceSettings() {
       <PrintingSection />
 
       <ExperimentalSection />
-    </div>
+    </>
   );
 }

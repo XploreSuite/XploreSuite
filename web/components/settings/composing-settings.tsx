@@ -11,6 +11,8 @@ import { TemplateSettings } from './template-settings';
 import { ProofreadingSettings } from './proofreading-settings';
 import { PrivacyLinkRow } from './privacy-settings';
 import { SignaturesSection } from './signatures-section';
+import { ProtocolHandlerSettings } from './protocol-handler-settings';
+import { IS_LITE } from '@/lib/lite';
 import { X } from '@/components/icons';
 
 /**
@@ -294,6 +296,9 @@ export function ComposingSettings() {
       {templatesEnabled && <TemplateSettings />}
 
       <SignaturesSection />
+
+      {/* XploreSuite: the browser's mailto/webcal links (were on General); the desktop app sets its own on Desktop app. */}
+      {!IS_LITE && <ProtocolHandlerSettings supportsCalendar={typeof client?.supportsCalendars === 'function' && client.supportsCalendars()} />}
     </div>
   );
 }

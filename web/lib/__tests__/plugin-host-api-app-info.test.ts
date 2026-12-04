@@ -73,7 +73,7 @@ describe('api.app.searchSettings', () => {
   it('returns texts with the configured name, never the raw placeholder (#1314)', async () => {
     await setUp();
     const results = await dispatchApiCall(plugin(), 'app.searchSettings', ['Rath Mail email links']) as { pageId: string; description?: string }[];
-    expect(results.some((r) => r.pageId === 'general' && r.description?.includes('Rath Mail'))).toBe(true);
+    expect(results.some((r) => r.pageId === 'composing' && r.description?.includes('Rath Mail'))).toBe(true);
     expect(JSON.stringify(results)).not.toContain('{appName}');
   });
 
@@ -82,7 +82,7 @@ describe('api.app.searchSettings', () => {
     fetchConfig.mockRejectedValueOnce(new Error('offline'));
     const results = await dispatchApiCall(plugin(), 'app.searchSettings', ['bulwark email links']) as { pageId: string; description?: string }[];
     expect(fetchConfig).toHaveBeenCalledTimes(1);
-    expect(results.some((r) => r.pageId === 'general' && r.description?.includes('XploreSuite Mail'))).toBe(true);
+    expect(results.some((r) => r.pageId === 'composing' && r.description?.includes('XploreSuite Mail'))).toBe(true);
     expect(JSON.stringify(results)).not.toContain('{appName}');
   });
 

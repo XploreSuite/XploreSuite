@@ -75,7 +75,8 @@ describe('Settings plugin pages', () => {
     const addons = screen.getByTestId('settings-tab-addons');
     const entry = screen.getByTestId('settings-tab-plugin:smime');
     expect(addons.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(entry.className).toContain('ps-9');
+    // Drawn indented under Add-ons (settings.css .xs-set-nav-item[data-sub]).
+    expect(entry.hasAttribute('data-sub')).toBe(true);
   });
 
   it('lists the plugin by name under Add-ons and opens its page full width', async () => {
@@ -85,7 +86,8 @@ describe('Settings plugin pages', () => {
     const addons = screen.getByTestId('settings-tab-addons');
     const entry = screen.getByRole('button', { name: /Kanban/ });
     expect(addons.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(entry.className).toContain('ps-9');
+    // Drawn indented under Add-ons (settings.css .xs-set-nav-item[data-sub]).
+    expect(entry.hasAttribute('data-sub')).toBe(true);
     expect(createSlotInstance).not.toHaveBeenCalled();
 
     act(() => { fireEvent.click(entry); });

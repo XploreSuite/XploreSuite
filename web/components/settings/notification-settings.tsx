@@ -90,6 +90,9 @@ export function NotificationSettings() {
     pushRelayUrl,
     updateSetting,
   } = useSettingsStore();
+  const contactsShareNotifications = useSettingsStore((st) => st.contactsShareNotifications);
+  const filesShareNotifications = useSettingsStore((st) => st.filesShareNotifications);
+  const tXsNotify = useTranslations('xs_settings.notifications');
   const { isSettingLocked, isSettingHidden } = usePolicyStore();
   const policy = usePolicyStore((s) => s.policy);
   const pushRelayLocked = policy.pushRelayUrlLocked === true;
@@ -437,6 +440,27 @@ export function NotificationSettings() {
             checked={calendarNotificationSound}
             onChange={(checked) => updateSetting('calendarNotificationSound', checked)}
             disabled={!calendarNotificationsEnabled}
+          />
+        </SettingItem>
+      </SettingsSection>
+
+      {/* XploreSuite: per app. Contacts and Files (documents too) tell you about shares. */}
+      <SettingsSection id="contacts" title={tXsNotify('contacts_title')} description={tXsNotify('contacts_description')}>
+        <SettingItem label={tXsNotify('contacts_share.label')} description={tXsNotify('contacts_share.description')}>
+          <ToggleSwitch
+            testId="settings-contacts-share-notifications"
+            checked={contactsShareNotifications}
+            onChange={(checked) => updateSetting('contactsShareNotifications', checked)}
+          />
+        </SettingItem>
+      </SettingsSection>
+
+      <SettingsSection id="files" title={tXsNotify('files_title')} description={tXsNotify('files_description')}>
+        <SettingItem label={tXsNotify('files_share.label')} description={tXsNotify('files_share.description')}>
+          <ToggleSwitch
+            testId="settings-files-share-notifications"
+            checked={filesShareNotifications}
+            onChange={(checked) => updateSetting('filesShareNotifications', checked)}
           />
         </SettingItem>
       </SettingsSection>

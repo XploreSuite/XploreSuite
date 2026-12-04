@@ -4,7 +4,11 @@ import { ReactNode, createContext, useContext, useEffect, useId, useState, useCa
 import { useTranslations } from 'next-intl';
 import { OrgLockedNote } from './org-locked-note';
 import { cn } from '@/lib/utils';
-import { Button, TOUCH_HIT_AREA } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { TermInfo, type GlossaryId } from '@/components/ui/term';
 import { useSettingsStore } from '@/stores/settings-store';
 import { scrollBehavior } from '@/lib/reduced-motion';
@@ -141,19 +145,12 @@ function HiddenAdvancedNotice({ count }: { count: number }) {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   if (count === 0) return null;
   return (
-    <div
-      data-testid="settings-hidden-advanced"
-      className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
-    >
-      <span>{t('hidden_count', { count })}</span>
-      <button
-        type="button"
-        onClick={() => updateSetting('showAdvancedSettings', true)}
-        className="font-medium text-primary hover:underline"
-      >
+    <Card ground="sunken" data-testid="settings-hidden-advanced" className="xs-set-hidden-note">
+      <span className="xs-text-muted">{t('hidden_count', { count })}</span>
+      <Button type="button" variant="link" size="sm" onClick={() => updateSetting('showAdvancedSettings', true)}>
         {t('show')}
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }
 
@@ -164,7 +161,7 @@ export function AdvancedSettingsSwitch() {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const labelId = useId();
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+    <div className="xs-set-advanced-switch">
       <span id={labelId}>{t('label')}</span>
       <SettingLabelContext.Provider value={labelId}>
         <ToggleSwitch checked={show} onChange={(checked) => updateSetting('showAdvancedSettings', checked)} testId="settings-advanced-switch" />
@@ -233,15 +230,14 @@ export function SectionNav() {
   }, []);
 
   return (
-    <div ref={ref} hidden={sections.length < 2} data-testid="settings-section-nav" className="flex flex-wrap gap-1.5 mb-6">
+    <div ref={ref} hidden={sections.length < 2} data-testid="settings-section-nav" className="xs-set-jump">
       {sections.map((section) => (
         <Button
           key={section.id}
           type="button"
-          variant="ghost"
+          variant="secondary"
           size="xs"
           onClick={() => { if (ref.current?.parentElement) scrollToSettingsSection(section.id, ref.current.parentElement); }}
-          className="px-3 text-xs font-normal bg-muted text-foreground"
         >
           {section.title}
         </Button>
@@ -253,11 +249,7 @@ export function SectionNav() {
 /** Small marker next to a label of a row that only shows with Advanced on. */
 function AdvancedBadge() {
   const t = useTranslations('settings.advanced_switch');
-  return (
-    <span className="text-[0.625rem] px-1.5 py-0.5 rounded bg-accent text-accent-foreground font-medium">
-      {t('badge')}
-    </span>
-  );
+  return <Badge variant="secondary">{t('badge')}</Badge>;
 }
 
 /**
@@ -279,26 +271,28 @@ interface SettingsSectionProps {
   term?: GlossaryId;
 }
 
+/**
+ * One section of a settings page: a library Card with the section's heading, its description and
+ * its rows (XploreSuite global Settings: PageHeader + Cards of fields).
+ */
 export function SettingsSection({ title, description, children, advanced, id, term }: SettingsSectionProps) {
   const { visible, marker } = useAdvancedVisibility(advanced);
   if (!visible) return null;
   return (
-    <div data-search-label={title} data-settings-section={id} {...marker} className="space-y-4 scroll-mt-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <h3 className="text-lg font-medium text-foreground flex items-center gap-2">
+    <Card data-search-label={title} data-settings-section={id} {...marker} className="xs-set-section">
+      <CardHeader>
+        <div className="xs-set-section-title">
+          <CardTitle as="h3">
             {title}
             {advanced && <AdvancedBadge />}
-          </h3>
+          </CardTitle>
           {/* Beside the heading, so its name in the headings list stays the title. */}
           {term && <TermInfo id={term} />}
         </div>
-        {description && (
-          <p className="text-sm text-muted-foreground mt-1">{description}</p>
-        )}
-      </div>
-      <div className="space-y-4">{children}</div>
-    </div>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="xs-set-rows">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -344,28 +338,19 @@ export function SettingItem({ label, description, children, locked, advanced, ne
   });
   if (!visible) return null;
   return (
-    <div
-      data-search-label={label}
-      {...marker}
-      className={cn(
-        "flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-3 border-b border-border last:border-0",
-        nested && "ms-4 ps-3 border-s-2 border-s-border border-b-transparent py-2",
-      )}
-    >
-      <div className="flex-1 min-w-0 sm:pe-4">
-        <div className="flex items-center gap-1.5">
-          <label id={labelId} className="text-sm font-medium text-foreground">{label}</label>
+    <div data-search-label={label} {...marker} className="xs-set-row" data-nested={nested ? '' : undefined}>
+      <div className="xs-set-row-text">
+        <div className="xs-set-row-label">
+          <label id={labelId} className="xs-label">{label}</label>
           {term && <TermInfo id={term} />}
           {advanced && <AdvancedBadge />}
         </div>
-        {description && (
-          <p className="text-xs text-muted-foreground mt-1">{description}</p>
-        )}
-        {locked && <OrgLockedNote className="mt-1" />}
+        {description && <p className="xs-hint">{description}</p>}
+        {locked && <OrgLockedNote />}
       </div>
       <SettingLabelContext.Provider value={labelId}>
         {/* The admin's value stays readable; inert keeps mouse and keyboard off it. */}
-        <div ref={controlsRef} className={cn("flex-shrink-0 min-w-0 max-w-full sm:max-w-[70%] wrap-anywhere", locked && "opacity-60")} inert={locked || undefined}>{children}</div>
+        <div ref={controlsRef} className="xs-set-row-control" data-locked={locked ? '' : undefined} inert={locked || undefined}>{children}</div>
       </SettingLabelContext.Provider>
     </div>
   );
@@ -381,36 +366,18 @@ interface ToggleSwitchProps {
   testId?: string;
 }
 
+/** The row's on/off control: the library Switch, named by the row's label. */
 export function ToggleSwitch({ checked, onChange, disabled, ariaLabel, testId }: ToggleSwitchProps) {
   const labelledBy = useContext(SettingLabelContext);
   return (
-    <button
-      type="button"
-      role="switch"
+    <Switch
       data-testid={testId}
-      aria-checked={checked}
+      checked={checked}
+      onCheckedChange={(next) => onChange(next)}
+      disabled={disabled}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabel ? undefined : labelledBy}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150',
-        // 44px to hit on a touch screen, drawn the same size (R1).
-        TOUCH_HIT_AREA,
-        // Off: an outlined track and a grey knob, 3:1 against the page in
-        // both schemes (a light track with a white knob was ~1.1:1). The
-        // ring is inset, so the on state keeps its size and look.
-        checked ? 'bg-primary' : 'bg-muted ring-1 ring-inset ring-muted-foreground',
-        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-      )}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full transition-transform duration-150',
-          checked ? 'bg-background ltr:translate-x-6 rtl:-translate-x-6' : 'bg-muted-foreground ltr:translate-x-1 rtl:-translate-x-1'
-        )}
-      />
-    </button>
+    />
   );
 }
 
@@ -420,29 +387,26 @@ interface RadioGroupProps {
   options: { value: string; label: string }[];
 }
 
+/** One of a few choices, as a row of library buttons; the chosen one is pressed and drawn primary. */
 export function RadioGroup({ value, onChange, options }: RadioGroupProps) {
   const labelledBy = useContext(SettingLabelContext);
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={labelledBy}>
+    <ButtonGroup role="group" aria-labelledby={labelledBy} className="xs-set-choices">
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
           type="button"
+          size="sm"
+          variant={value === option.value ? 'primary' : 'secondary'}
           aria-pressed={value === option.value}
           // Read by useOptionPreview, which draws the option under the pointer.
           data-option-value={option.value}
           onClick={() => onChange(option.value)}
-          className={cn(
-            'px-3 py-1.5 text-xs rounded-md transition-colors duration-150',
-            value === option.value
-              ? 'bg-primary text-primary-foreground font-medium'
-              : 'bg-muted hover:bg-accent text-foreground'
-          )}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
-    </div>
+    </ButtonGroup>
   );
 }
 
@@ -455,27 +419,27 @@ interface SelectProps {
   ariaLabel?: string;
 }
 
+/** A native select drawn as the library's field (styles/inputs.css .xs-select-native). */
 export function Select({ value, onChange, options, disabled, className, ariaLabel }: SelectProps) {
   const labelledBy = useContext(SettingLabelContext);
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabel ? undefined : labelledBy}
-      dir="auto"
-      className={cn(
-        "max-w-full px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground focus:outline-hidden transition-colors duration-150 pointer-coarse:min-h-11",
-        disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:border-muted-foreground",
-        className
-      )}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <span className={cn('xs-select-native', className)}>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel ? undefined : labelledBy}
+        dir="auto"
+        className="xs-input"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <svg className="xs-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </span>
   );
 }

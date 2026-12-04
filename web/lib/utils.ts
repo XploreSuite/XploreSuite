@@ -4,6 +4,7 @@ import { getEffectiveLocale } from '@/i18n/detect-locale';
 import { useSettingsStore } from "@/stores/settings-store";
 import type { DateFormat, DateLocale } from "@/stores/settings-store";
 import { getEffectiveTimeZone, getWallClock } from "./timezone";
+import { formatNumber } from "./number-format";
 
 export { cn } from "./cn";
 
@@ -422,7 +423,8 @@ export function formatFileSize(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
   let value = bytes / Math.pow(k, i);
-  if (i === 0) return `${Math.round(bytes)} B`;
+  // XploreSuite: written in the number format chosen in Settings > Language & region (lib/number-format.ts).
+  if (i === 0) return `${formatNumber(Math.round(bytes), { maximumFractionDigits: 0 })} B`;
 
   let rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
   // 1023.6 KB rounds to 1024 KB: show it as 1 MB instead.
@@ -431,7 +433,7 @@ export function formatFileSize(bytes: number): string {
     value /= k;
     rounded = Math.round(value * 10) / 10;
   }
-  return `${rounded} ${units[i]}`;
+  return `${formatNumber(rounded, { maximumFractionDigits: 1 })} ${units[i]}`;
 }
 
 // Types for mailbox tree

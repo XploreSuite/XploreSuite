@@ -10,6 +10,7 @@ import { Shield, Key, Smartphone, Lock, Trash2, Plus, Eye, EyeOff, Copy, Check, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SettingsSection, SettingItem, ToggleSwitch, AdvancedOnly } from './settings-section';
+import { UnavailableNote } from './office-settings';
 import { useAccountSecurityStore, isLegacyEncryptionType, type AppPasswordInfo, type ApiKeyInfo, type AppCredentialInput } from '@/stores/account-security-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -1426,6 +1427,7 @@ export function LinkDeviceSection() {
 
 export function AccountSecuritySettings() {
   const t = useTranslations('settings.security');
+  const tXsSecurity = useTranslations('xs_settings.security');
   const { isStalwart, isProbing, probe, fetchAll, fetchAuthInfo, fetchPublicKeys, fetchCryptoInfo } = useAccountSecurityStore();
   const { isAuthenticated, authMode, client } = useAuthStore();
   const activeAccount = useAccountStore((s) => s.getActiveAccount());
@@ -1542,6 +1544,18 @@ export function AccountSecuritySettings() {
             <ApiKeysSection />
           </AdvancedOnly>
         </div>
+      </SettingsSection>
+
+      {/* XploreSuite: listed in the suite's Settings > Security, shown disabled until the server
+          has them (follow-ups: WebAuthn passkeys, a list of signed-in sessions with sign-out). */}
+      <SettingsSection id="passkeys" title={tXsSecurity('title')} description={tXsSecurity('description')}>
+        <SettingItem label={tXsSecurity('passkeys.label')} description={tXsSecurity('passkeys.description')}>
+          <Button type="button" variant="secondary" size="sm" disabled>{tXsSecurity('passkeys.button')}</Button>
+        </SettingItem>
+        <SettingItem label={tXsSecurity('sessions.label')} description={tXsSecurity('sessions.description')}>
+          <Button type="button" variant="secondary" size="sm" disabled>{tXsSecurity('sessions.button')}</Button>
+        </SettingItem>
+        <UnavailableNote>{tXsSecurity('unavailable')}</UnavailableNote>
       </SettingsSection>
 
       <MaskedAddressesSection />

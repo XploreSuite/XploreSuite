@@ -1,5 +1,6 @@
 "use client";
 
+import { TourSettings } from './general-settings';
 import { useState, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -147,6 +148,8 @@ export function AboutSettings() {
         </div>
       </SettingsSection>
       {!IS_LITE && <DesktopUpdateSettings />}
+      {/* XploreSuite: the getting-started tour (was on General). */}
+      <TourSettings />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { ComponentType } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '@/locales/en/common.json';
 
@@ -54,7 +55,7 @@ const { SETTINGS_TAB_IDS } = await import('@/lib/settings-tabs');
 const { AdvancedSettingsProvider } = await import('../settings-section');
 const { tabSearchEntries, getByPath, withAppName, settingsTabLabelKey } = await import('@/lib/settings-search');
 const { setStoreBackend } = await import('@/lib/store/client/api');
-const pages = {
+const pages: Record<string, ComponentType<{ supportsCalendar?: boolean }>> = {
   account: (await import('../account-settings')).AccountSettings,
   general: (await import('../general-settings')).GeneralSettings,
   notifications: (await import('../notification-settings')).NotificationSettings,
@@ -75,6 +76,7 @@ const pages = {
   contacts2: (await import('../address-book-management-settings')).AddressBookManagementSettings,
   files: (await import('../files-settings')).FilesSettingsComponent,
   files_sync: (await import('../desktop-files-settings')).DesktopFilesSettings,
+  office: (await import('../office-settings')).OfficeSettings,
   addons: (await import('../addons-settings')).AddonsSettings,
   backup: (await import('../about-data-settings')).AboutDataSettings,
   offline: (await import('@/components/offline/offline-settings')).OfflineSettings,
@@ -95,7 +97,7 @@ const OVERRIDES: Record<string, () => unknown> = {
   getPrincipals: async () => [], listArchivedEmails: async () => ({ items: [], nextPosition: null }),
 };
 /** Pages with rows of the desktop app's own, or browser rows it hides. */
-const DESKTOP_PAGES = new Set(['general', 'notifications', 'privacy', 'backup', 'files_sync', 'desktop', 'troubleshooting', 'about']);
+const DESKTOP_PAGES = new Set(['general', 'composing', 'notifications', 'privacy', 'backup', 'files_sync', 'desktop', 'troubleshooting', 'about']);
 
 /** The desktop app's bridge, answering as Windows does, with every switch off. */
 const DESKTOP_BRIDGE = {
@@ -141,7 +143,7 @@ const TAB_PAGES: Record<string, string[]> = {
   accessibility: ['accessibility'],
   message_list: ['message_list'], reading: ['reading'], composing: ['composing'], vacation: ['vacation'],
   filters: ['filters'], organize: ['organize'], security: ['security'], sharing: ['sharing'], recovery: ['recovery'], calendar: ['calendar', 'calendar2'],
-  contacts: ['contacts', 'contacts2'], files: ['files'], files_sync: ['files_sync'], addons: ['addons'], backup: ['backup'],
+  contacts: ['contacts', 'contacts2'], files: ['files'], files_sync: ['files_sync'], office: ['office'], addons: ['addons'], backup: ['backup'],
   offline: ['offline'], privacy: ['privacy'], about: ['about'], desktop: ['desktop'], troubleshooting: ['troubleshooting'],
 };
 

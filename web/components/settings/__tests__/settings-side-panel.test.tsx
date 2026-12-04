@@ -87,11 +87,12 @@ describe('Settings side panel', () => {
     expect(row.querySelector('[data-plugin-panel-toggle]')).toBeNull();
   });
 
-  it('puts the page name and the button in an h-14 row over the page and the panel', () => {
+  it('puts the page name and the button in a 56px row over the page and the panel', () => {
     activate('assistant', 'Assistant', ['app-side-panel']);
     render(<SettingsApp linkSegments={[]} />);
     const row = document.querySelector<HTMLElement>('[data-settings-panel-row]')!;
-    expect(row.className).toContain('h-14');
+    // .xs-set-topline: min-height 56px (settings.css), the height of the app's top rows.
+    expect(row.className).toContain('xs-set-topline');
     expect(row.hasAttribute('data-window-only')).toBe(false);
     expect(row.classList.contains('flex')).toBe(true);
     const toggle = row.querySelector<HTMLElement>('[data-plugin-panel-toggle]')!;

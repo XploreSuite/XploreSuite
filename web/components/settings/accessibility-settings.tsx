@@ -304,15 +304,7 @@ export function AccessibilitySettings() {
         </SettingItem>
       </SettingsSection>
 
-      <SettingsSection id="motion" title={t('sections.motion')}>
-        <SettingItem label={t('reduce_motion.label')} description={t('reduce_motion.description')}>
-          {systemToggle('reduceMotion')}
-        </SettingItem>
-        <SettingItem label={t('pause_images.label')} description={t('pause_images.description')}>
-          {systemToggle('pauseAnimatedImages')}
-        </SettingItem>
-      </SettingsSection>
-
+      {/* XploreSuite: Motion (reduce motion, pause animated images) is in Appearance > Motion. */}
       <SettingsSection id="keyboard" title={t('sections.keyboard')}>
         {!isSettingHidden('singleKeyShortcuts') && (
           <SettingItem label={t('single_key_shortcuts.label')} description={t('single_key_shortcuts.description')} locked={isSettingLocked('singleKeyShortcuts')}>

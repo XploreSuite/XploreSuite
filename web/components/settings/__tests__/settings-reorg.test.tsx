@@ -126,7 +126,7 @@ describe('About & updates', () => {
     expect(screen.getByText('desktop_updates.channel_label')).toBeTruthy();
     cleanup();
 
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(screen.queryByText('ux_p3_search.updates_label')).toBeNull();
   });
@@ -145,7 +145,7 @@ describe('Troubleshooting', () => {
   it('has the developer tools, only with advanced settings on; General has none', async () => {
     installBridge();
     useSettingsStore.setState({ showAdvancedSettings: true });
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(screen.queryByTestId('desktop-devtools-toggle')).toBeNull();
     cleanup();
@@ -184,7 +184,7 @@ describe('Privacy & security', () => {
     await settle();
     expect(document.querySelector('[data-settings-section="app-lock"]')).not.toBeNull();
     cleanup();
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(document.querySelector('[data-settings-section="app-lock"]')).toBeNull();
   });
@@ -208,7 +208,7 @@ describe('Desktop app page', () => {
       expect(screen.getByText(label)).toBeTruthy();
     }
     cleanup();
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(screen.queryByText('desktopOs.close_to_tray_label')).toBeNull();
     expect(screen.queryByText('desktopOs.default_app_label')).toBeNull();

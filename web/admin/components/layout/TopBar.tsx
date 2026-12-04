@@ -6,7 +6,8 @@
 
 import { useNavigate } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
-import { LogOut, Menu, Search, User } from '@/components/icons';
+import { LogOut, Menu, Search, Settings, User } from '@/components/icons';
+import { appPath, buildSettingsPath } from '@/lib/deep-links';
 import { Button } from '@/components/ui/button';
 import { CommandPalette } from '@admin/components/common/CommandPalette';
 import {
@@ -148,6 +149,15 @@ export function TopBar() {
               </>
             )}
 
+            {/* XploreSuite: the suite's one Settings (theme, language, notifications, security, each
+                app), the same page every app opens (web/lib/settings-routes.ts). */}
+            <DropdownMenuItem asChild>
+              <a href={appPath(buildSettingsPath('appearance'))} data-testid="admin-menu-settings">
+                <Settings aria-hidden="true" className="mr-2 h-4 w-4" />
+                {t('xsSettings', 'Settings')}
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
 
             <DropdownMenuItem
               disabled={signingOut}

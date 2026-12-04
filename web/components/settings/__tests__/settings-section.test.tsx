@@ -110,14 +110,16 @@ describe('ToggleSwitch off state (finding 56)', () => {
 
   it('outlines the off track and greys its knob; the on state is unchanged', () => {
     const { rerender } = render(<ToggleSwitch checked={false} onChange={() => {}} ariaLabel="Off" />);
+    // XploreSuite: the library Switch (.xs-switch); its off track is outlined and its knob grey
+    // in every theme (components/ui/styles), keyed on data-state.
     const off = screen.getByRole('switch');
-    expect(off).toHaveClass('ring-1', 'ring-inset', 'ring-muted-foreground');
-    expect(off.firstElementChild).toHaveClass('bg-muted-foreground');
+    expect(off).toHaveClass('xs-switch');
+    expect(off).toHaveAttribute('data-state', 'unchecked');
+    expect(off).toHaveAttribute('aria-checked', 'false');
     rerender(<ToggleSwitch checked onChange={() => {}} ariaLabel="On" />);
     const on = screen.getByRole('switch');
-    expect(on).toHaveClass('bg-primary');
-    expect(on).not.toHaveClass('ring-1');
-    expect(on.firstElementChild).toHaveClass('bg-background');
+    expect(on).toHaveClass('xs-switch');
+    expect(on).toHaveAttribute('data-state', 'checked');
   });
 
   it('reaches 3:1 against the page in light and dark', () => {

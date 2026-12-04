@@ -180,7 +180,7 @@ describe('settings search: no two rows with the same name', () => {
 
 describe('{appName} in the index (#1314)', () => {
   it('fills in the configured name', () => {
-    const results = settingsSubResults(en, 'general', 'Rath Mail');
+    const results = settingsSubResults(en, 'composing', 'Rath Mail');
     const text = results.map((r) => `${r.label} ${r.description ?? ''}`).join(' ');
     expect(text).not.toContain('{appName}');
     expect(text).toContain('Rath Mail');

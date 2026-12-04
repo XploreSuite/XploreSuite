@@ -1891,8 +1891,8 @@
         "none": "Nothing"
       },
       "accessibility_link": {
-        "label": "Text size and motion",
-        "description": "Text size, fonts, spacing and reduced motion are on the Accessibility page.",
+        "label": "Text size and fonts",
+        "description": "Text size, fonts and spacing are on the Accessibility page.",
         "button": "Accessibility"
       }
     },
@@ -8749,5 +8749,102 @@
     "locked_note": "Your organisation has set the theme to {theme} for everyone, so it can't be changed here.",
     "use_org_default": "Use your organisation's theme ({theme})",
     "synced_hint": "Saved with your account: your other devices switch too."
+  },
+  "xs_settings": {
+    "account": {
+      "photo": {
+        "label": "Photo",
+        "description": "Shown to you in the top bar and account menus.",
+        "button": "Change photo",
+        "unavailable": "This server can't keep a profile photo yet, so your initials are shown for now."
+      }
+    },
+    "security": {
+      "title": "Passkeys and sessions",
+      "description": "Sign in without a password, and see where you're signed in.",
+      "passkeys": {
+        "label": "Passkeys",
+        "description": "Sign in with your fingerprint, face or device PIN.",
+        "button": "Add a passkey"
+      },
+      "sessions": {
+        "label": "Signed-in sessions",
+        "description": "Browsers and apps signed in to your account, and signing them out.",
+        "button": "Show sessions"
+      },
+      "unavailable": "This server doesn't support passkeys or a list of sessions yet; use two-step sign-in and app passwords meanwhile."
+    },
+    "back": "Back",
+    "nav_groups": {
+      "more": "More"
+    },
+    "tabs": {
+      "language": "Language & region",
+      "mail": "Mail",
+      "office": "Docs, Sheets & Slides"
+    },
+    "region": {
+      "title": "Region",
+      "description": "How numbers and money are written across the suite.",
+      "number_format": {
+        "label": "Number format",
+        "description": "Digit grouping and decimal mark, used for sizes in Files and Mail and your storage.",
+        "auto": "Same as the language",
+        "in": "Indian",
+        "us": "International",
+        "de": "Comma decimal",
+        "fr": "Space grouping",
+        "ch": "Swiss"
+      },
+      "currency": {
+        "label": "Currency",
+        "description": "The currency Sheets uses for new money cells.",
+        "inr": "Indian rupee (₹)",
+        "unavailable": "Sheets can't take a currency from Settings yet, so this is fixed for now; set the format on the cells in Sheets meanwhile."
+      }
+    },
+    "office": {
+      "defaults_title": "New documents",
+      "defaults_description": "Defaults for new documents, spreadsheets and presentations.",
+      "font": {
+        "label": "Default font",
+        "description": "The typeface new documents start with.",
+        "editor_default": "The editor's default"
+      },
+      "units": {
+        "label": "Units",
+        "description": "Rulers, margins and sizes.",
+        "cm": "Centimetres",
+        "in": "Inches",
+        "pt": "Points"
+      },
+      "unavailable": "The editor can't take defaults from Settings yet, so these are fixed for now; change fonts and units inside each document meanwhile.",
+      "look_title": "Look",
+      "look_description": "Documents, spreadsheets and presentations follow the suite's theme.",
+      "theme": {
+        "label": "Theme",
+        "description": "Light, dark and the five themes are set once for every app, open documents included.",
+        "button": "Open Appearance"
+      }
+    },
+    "appearance": {
+      "org_label": "Organisation default",
+      "org_description": "As an admin you can set a default theme for everyone, and lock it, in the Admin console.",
+      "org_button": "Open Admin console"
+    },
+    "notifications": {
+      "contacts_title": "Contacts",
+      "contacts_description": "When someone shares an address book with you.",
+      "contacts_share": {
+        "label": "Address books shared with me",
+        "description": "Tell me when someone shares an address book with me or changes my access."
+      },
+      "files_title": "Files",
+      "files_description": "When someone shares folders, files or documents with you.",
+      "files_share": {
+        "label": "Files shared with me",
+        "description": "Tell me when someone shares a folder, file or document with me or changes my access."
+      }
+    }
   }
 }

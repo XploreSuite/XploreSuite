@@ -30,7 +30,9 @@ export type SettingsSearchTab =
   | 'desktop'
   /** Listed only with advanced settings on: logging, developer tools, fixes. */
   | 'troubleshooting'
-  | 'about';
+  | 'about'
+  /** XploreSuite: Docs, Sheets & Slides. */
+  | 'office';
 
 type Tab = SettingsSearchTab;
 
@@ -89,6 +91,7 @@ const syn3 = (id: string) => `ux_p3_search.search.${id}`;
 export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
   account: [
     { label: 'uxs2_ident.your_name.label', synonyms: 'uxs2_ident.search.your_name' },
+    { label: 'xs_settings.account.photo.label' },
     { label: 'settings.account.email.label' },
     { label: 'settings.account.auth_method_label' },
     { label: 'settings.account.server.label', advanced: true },
@@ -107,14 +110,10 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.language_region.time_format.label' },
     { label: 'settings.language_region.time_zone.label', synonyms: syn2('timezone') },
     { label: 'settings.language_region.first_day.label', synonyms: syn2('week_start') },
-    // A browser's mail and calendar links; the desktop app sets its own on Desktop app.
-    { label: 'protocol_handlers.title', when: 'browser' },
-    { label: 'protocol_handlers.mailto_label', when: 'browser' },
-    { label: 'protocol_handlers.webcal_label', when: 'browser' },
-    { label: 'protocol_handlers.protocol_open_mode_label', advanced: true, when: 'browser' },
-    { label: 'tour.settings_section' },
-    { label: 'tour.restart_title' },
-    { label: 'tour.show_on_new_devices_title', advanced: true },
+    // XploreSuite: Language & region (the links went to Mail > Composing, the tour to About).
+    { label: 'xs_settings.region.title' },
+    { label: 'xs_settings.region.number_format.label' },
+    { label: 'xs_settings.region.currency.label' },
   ],
   // The desktop app's own page (settings reorg 2026-11-05): how it starts,
   // closes, shows its windows and takes keys, and its mail links.
@@ -156,12 +155,19 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.notifications.push.title', when: 'browser' },
     { label: 'settings.notifications.push.relay_label', advanced: true, when: 'browser' },
     { label: 'settings.notifications.push.devices_title', advanced: true },
+    { label: 'xs_settings.notifications.contacts_title' },
+    { label: 'xs_settings.notifications.contacts_share.label' },
+    { label: 'xs_settings.notifications.files_title' },
+    { label: 'xs_settings.notifications.files_share.label' },
   ],
   appearance: [
     { label: 'settings.appearance.theme.label', synonyms: syn2('dark_mode') },
+    { label: 'xs_appearance.picker_label' },
     { label: 'settings.themes.title' },
     { label: 'settings.appearance.sections.text' },
     { label: 'settings.appearance.list_density.label' },
+    { label: 'settings.accessibility.reduce_motion.label' },
+    { label: 'settings.accessibility.pause_images.label' },
     { label: 'settings.appearance.sections.layout' },
     { label: 'settings.appearance.interface_layout.label' },
     { label: 'settings.email_behavior.mail_layout.label', synonyms: syn2('reading_pane'), when: 'notMountainView' },
@@ -198,9 +204,6 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.accessibility.color_names.label' },
     { label: 'settings.accessibility.cvd_palette.label' },
     { label: 'settings.accessibility.theme_link.label' },
-    { label: 'settings.accessibility.sections.motion' },
-    { label: 'settings.accessibility.reduce_motion.label' },
-    { label: 'settings.accessibility.pause_images.label' },
     { label: 'settings.accessibility.sections.keyboard' },
     { label: 'settings.accessibility.single_key_shortcuts.label' },
     { label: 'settings.accessibility.shortcut_list.label' },
@@ -314,6 +317,11 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.templates.title' },
     { label: 'settings.templates.export_import', advanced: true },
     { label: 'uxs2_ident.signatures.title', synonyms: 'uxs2_ident.search.signatures' },
+    // A browser's mail and calendar links; the desktop app sets its own on Desktop app.
+    { label: 'protocol_handlers.title', when: 'browser' },
+    { label: 'protocol_handlers.mailto_label', when: 'browser' },
+    { label: 'protocol_handlers.webcal_label', when: 'browser' },
+    { label: 'protocol_handlers.protocol_open_mode_label', advanced: true, when: 'browser' },
   ],
   vacation: [
     { label: 'uxs_vacation.from_label' },
@@ -354,6 +362,9 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.security.encryption.section_title', advanced: true },
     { label: 'settings.security.email_client.title' },
     { label: 'settings.security.link_device.title' },
+    { label: 'xs_settings.security.title' },
+    { label: 'xs_settings.security.passkeys.label' },
+    { label: 'xs_settings.security.sessions.label' },
   ],
   sharing: [
     { label: 'delegates.title' },
@@ -467,11 +478,23 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'desktop_updates.title', when: 'desktop' },
     { label: 'ux_p3_search.updates_label', when: 'desktop', synonyms: syn2('updates') },
     { label: 'desktop_updates.channel_label', when: 'desktop' },
+    { label: 'tour.settings_section' },
+    { label: 'tour.restart_title' },
+    { label: 'tour.show_on_new_devices_title', advanced: true },
+  ],
+  // XploreSuite: Docs, Sheets & Slides.
+  office: [
+    { label: 'xs_settings.office.defaults_title' },
+    { label: 'xs_settings.office.font.label' },
+    { label: 'xs_settings.office.units.label' },
+    { label: 'xs_settings.office.look_title' },
   ],
 };
 
 /** Pages whose own names are in a namespace other than `settings.tabs`. */
 const NEW_TAB_LABELS: Partial<Record<Tab, string>> = {
+  general: 'xs_settings.tabs.language',
+  office: 'xs_settings.tabs.office',
   offline: 'uxs_structure.tabs.offline',
   files_sync: 'files_sync.title',
   privacy: 'settings_reorg.tabs.privacy',
@@ -504,14 +527,14 @@ export const ARCHIVE_ACTION_SEARCH_PATHS: ReadonlySet<string> = new Set([
 
 export const tabKeywords: Record<Tab, string> = {
   account: 'profile email user signin signout reorder rearrange drag dropdown switcher multi-account identities from address signature plus addressing unified mailbox shared group',
-  general: 'language locale region timezone date time format mailto webcal links default app protocol handler tour onboarding',
+  general: 'language locale region timezone date time format number decimal thousands grouping currency rupee',
   notifications: 'sound alert push badge favicon tab icon unread count background relay device',
   appearance: 'theme dark light font size accent color animation density custom theme css skin toolbar sidebar account switcher icons rail layout reading pane',
   accessibility: 'a11y accessible vision blind low vision screen reader contrast motion animation reduce zoom text size font dyslexia spacing keyboard shortcuts focus outline cursor pointer targets colour blind color sound visual alert hearing deaf simple plain language read aloud',
   message_list: 'inbox list preview thread conversation grouping sort order columns archive delete swipe hover favicon avatar tag color',
   reading: 'mark read attachment open monospace mono font plain text dark light download filename template eml save export',
   // No "quick": Quick compose is on Desktop app, in the desktop app (settings-p3-7).
-  composing: 'editor signature plain text reply forward draft compose template snippet mention undo send receipt attachment reminder',
+  composing: 'editor signature plain text reply forward draft compose template snippet mention undo send receipt attachment reminder mailto webcal links default app protocol handler',
   vacation: 'auto reply away out of office holiday responder',
   filters: 'sieve rules add create new block junk forward',
   organize: 'folders mailbox subscribe roles tags labels keywords colors nested',
@@ -528,7 +551,8 @@ export const tabKeywords: Record<Tab, string> = {
   backup: 'export import backup sync mbox eml',
   desktop: 'desktop app tray autostart startup login minimized shortcut hotkey keys quick compose default mail app mailto windows double click restore menu bar',
   troubleshooting: 'troubleshoot problem fix reset cache refresh debug logs logging developer tools devtools console diagnostic',
-  about: 'about version update updates channel beta stable check source code github license',
+  about: 'about version update updates channel beta stable check source code github license tour onboarding',
+  office: 'docs sheets slides document spreadsheet presentation office font typeface units centimetres inches points',
 };
 
 // Some settings texts name the app with {appName} (#1314). The index keeps

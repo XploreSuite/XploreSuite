@@ -200,6 +200,9 @@ const ENTRIES: SettingSchemaEntry[] = [
   choice('dateLocale', 'general', `${LR}date_locale.label`,
     opts(`${LR}date_locale.`, ['auto', 'iso', 'en-GB', 'en-US'], { 'en-GB': 'dmy', 'en-US': 'mdy' })),
   choice('timeFormat', 'general', `${LR}time_format.label`, opts(`${LR}time_format.`, ['12h', '24h'])),
+  // XploreSuite: Language & region > Number format (lib/number-format.ts).
+  choice('numberFormat', 'general', 'xs_settings.region.number_format.label',
+    opts('xs_settings.region.number_format.', ['auto', 'en-IN', 'en-US', 'de-DE', 'fr-FR', 'de-CH'], { 'en-IN': 'in', 'en-US': 'us', 'de-DE': 'de', 'fr-FR': 'fr', 'de-CH': 'ch' })),
   entry('timeZone', 'general', `${LR}time_zone.label`, { type: 'timeZone' }),
   choice('firstDayOfWeek', 'general', `${LR}first_day.label`,
     opts('calendar.days.', [1, 6, 0], { 1: 'monday', 6: 'saturday', 0: 'sunday' })),
@@ -323,6 +326,9 @@ const ENTRIES: SettingSchemaEntry[] = [
   bool('emailNotificationSound', 'notifications', `${NO}email.sound`),
   choice('notificationSoundChoice', 'notifications', `${NO}sound_selection.choose`, opts(`${NO}sounds.`, NOTIFICATION_SOUND_IDS)),
   bool('pushNotifyInboxOnly', 'notifications', `${NO}email.inbox_only`),
+  // XploreSuite: per-app sharing notifications (Notifications > Contacts, Files).
+  bool('contactsShareNotifications', 'notifications', 'xs_settings.notifications.contacts_share.label'),
+  bool('filesShareNotifications', 'notifications', 'xs_settings.notifications.files_share.label'),
   bool('faviconUnreadBadge', 'notifications', `${AP}favicon_unread_badge.label`),
   bool('unreadBadgeAllAccounts', 'notifications', 'account_unread.badge_all_accounts.label'),
   bool('calendarNotificationsEnabled', 'notifications', `${NO}calendar.enabled`),

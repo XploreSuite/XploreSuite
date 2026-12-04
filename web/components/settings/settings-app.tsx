@@ -1,19 +1,27 @@
 "use client";
 
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
-import { LEGACY_TAB_MAP, MOVED_SECTIONS } from "@/lib/settings-tabs";
+import { LEGACY_TAB_MAP } from "@/lib/settings-tabs";
+import { MAIL_SETTINGS_PAGES, SETTINGS_NAV, SETTINGS_SUB_PAGES, migrateSettingsTarget, type SettingsNavGroup } from "@/lib/settings-routes";
+
+/** A page and the section on it to open. */
+type SettingsTarget = { tab: SettingsTabId; section: string | null };
+import "./settings.css";
 import { useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from 'react';
-import { useRouter } from '@/i18n/navigation';
 import { useTranslations, useMessages } from 'next-intl';
 import {
   ArrowLeft,
   ChevronRight,
   LogOut,
-  Settings as SettingsIcon,
+  Mail,
   Puzzle,
   type AppIcon,
 } from '@/components/icons';
-import { SETTINGS_TAB_ICONS, type SettingsTabGroup } from '@/components/settings/settings-tab-icons';
+import { SETTINGS_TAB_ICONS } from '@/components/settings/settings-tab-icons';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { OfficeSettings } from '@/components/settings/office-settings';
+import { useSettingsReturn } from '@/components/settings/use-settings-return';
 import { SettingsSkeleton, SettingsSkeletonBody } from '@/components/boot-skeleton/settings-skeleton';
 import { useSkeletonLabels } from '@/components/boot-skeleton/use-skeleton-labels';
 import { writeSettingsHints } from '@/lib/boot-skeleton/hints';
@@ -111,9 +119,10 @@ import { scrollBehavior } from '@/lib/reduced-motion';
 
 type Tab = SettingsSearchTab;
 
-// `top` and `bottom` have no heading: the first pages, and Backup & reset and
-// About after a rule at the end.
-type TabGroup = SettingsTabGroup;
+// XploreSuite: one Settings for the whole suite (lib/settings-routes.ts SETTINGS_NAV): `you` (no
+// heading: Account, Appearance, Language & region, Notifications, Security), `apps` (Mail and its
+// pages, Calendar, Contacts, Files, Docs/Sheets/Slides, add-ons), `more` (everything else).
+type TabGroup = SettingsNavGroup;
 
 // A plugin that exposes a `settings-section` slot gets its own first-class
 // Settings entry, keyed `plugin:<id>`, so its UI (e.g. S/MIME key import) is
@@ -126,59 +135,28 @@ type SettingsTabId = Tab | PluginTabId | PluginPageTabId;
 const PLUGIN_PAGE_PREFIX = 'plugin-page:';
 
 interface TabDef {
-  id: SettingsTabId;
+  /** A page, or 'mail': the heading row over Mail's pages. */
+  id: SettingsTabId | 'mail';
   label: string;
   icon: AppIcon;
   group: TabGroup;
-  /** Indented under the entry before it (plugin pages under Add-ons). */
+  /** Indented under the entry before it (Mail's pages, plugin pages under Add-ons). */
   sub?: boolean;
+  /** A heading row, not a page (Mail, above its pages). */
+  heading?: boolean;
 }
 
 // Shared with the boot skeleton, which draws the same nav before any script runs.
 const tabIcons = SETTINGS_TAB_ICONS;
 
-const tabGroupOrder: TabGroup[] = ['top', 'mail', 'apps', 'bottom'];
+const tabGroupOrder: TabGroup[] = SETTINGS_NAV.map((g) => g.group);
 
 // Legacy tab ids and their current pages live in lib/settings-tabs.ts, which
 // the pre-paint boot script reads too.
 export { LEGACY_TAB_MAP };
 
-// Where on the new page a legacy tab's settings now sit, so an old link
-// lands on that section rather than at the top of the page.
-const LEGACY_SECTION_MAP: Record<string, string> = {
-  layout: 'layout',
-  themes: 'theme',
-  content_senders: 'images',
-  identities: 'addresses',
-  language: 'language',
-  protocol_handlers: 'links',
-  templates: 'templates',
-  folders: 'folders',
-  keywords: 'tags',
-  downloads: 'downloads',
-  sidebar_apps: 'sidebar-apps',
-  plugins: 'plugins',
-  about_data: 'backup',
-  debug: 'debug',
-};
-
-/** A tab and, optionally, the section of it a link or event names. */
-interface SettingsTarget {
-  tab: SettingsTabId;
-  section: string | null;
-}
-
-/**
- * Migrates a legacy tab id to the page and section that hold it now, and a
- * section that moved to another page (MOVED_SECTIONS in lib/settings-tabs.ts)
- * to that page. An explicit section wins over the legacy one.
- */
-function migrateTarget(raw: string, section: string | null = null): { tab: string; section: string | null } {
-  const tab = raw in LEGACY_TAB_MAP ? LEGACY_TAB_MAP[raw] : raw;
-  const target = section ?? (raw in LEGACY_SECTION_MAP ? LEGACY_SECTION_MAP[raw] : null);
-  const moved = target ? MOVED_SECTIONS[`${tab}/${target}`] : undefined;
-  return moved ? { tab: moved.tab, section: moved.section } : { tab, section: target };
-}
+/** Legacy ids, moved sections: lib/settings-routes.ts (shared with the proxy's redirects). */
+const migrateTarget = migrateSettingsTarget;
 
 /** Whether the desktop app's bridge is here; false on the server and in the first render. */
 const subscribeNever = () => () => {};
@@ -258,18 +236,15 @@ const APP_SETTINGS_TABS = new Set(['calendar', 'contacts', 'files']);
 
 /** A search result for a row the page shows only with Advanced on: opening it shows the row anyway. */
 function SearchResultAdvancedBadge({ label }: { label: string }) {
-  return (
-    <span data-testid="settings-result-advanced" className="shrink-0 text-[0.625rem] px-1.5 py-0.5 rounded bg-accent text-accent-foreground font-medium">
-      {label}
-    </span>
-  );
+  return <Badge data-testid="settings-result-advanced" variant="secondary">{label}</Badge>;
 }
 
 export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = {}) {
   // Static Lite build: the route params are empty, read the link from the URL.
   const linkSegments = useLiteLinkSegments('settings', routeSegments);
-  const router = useRouter();
   const t = useTranslations('settings');
+  // Back to the app Settings was opened from (mail, calendar, files, a document, the console).
+  const settingsReturn = useSettingsReturn();
   const tSidebar = useTranslations('sidebar');
   const tRoot = useTranslations();
   const tShell = useTranslations('shell');
@@ -750,36 +725,44 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       || (supportsCalendar && isFeatureEnabled('calendarEnabled'))
       || ((client?.supportsContacts() ?? false) && isFeatureEnabled('contactsEnabled')));
 
+  const tXs = useTranslations('xs_settings');
+  const label = (tab: Tab) => tRoot(settingsTabLabelKey(tab, tab === 'about' && inDesktopApp));
+  const page = (id: Tab, group: TabGroup, text = label(id)): TabDef => ({ id, label: text, icon: tabIcons[id], group, sub: SETTINGS_SUB_PAGES.has(id) || undefined });
+  const mailPages: TabDef[] = [
+    page('message_list', 'apps', t('tabs.message_list')),
+    page('reading', 'apps', t('tabs.reading')),
+    page('composing', 'apps', t('tabs.composing')),
+    page('organize', 'apps', isFeatureEnabled('customKeywordsEnabled') ? t('tabs.organize') : t('tabs.folders')),
+    ...(supportsSieve ? [page('filters', 'apps', t('tabs.filters'))] : []),
+    ...(supportsVacation ? [page('vacation', 'apps', t('tabs.vacation'))] : []),
+    ...(recoveryAvailable ? [page(RECOVERY_SETTINGS_TAB as Tab, 'apps', tRecover('tab'))] : []),
+  ];
   const tabs: TabDef[] = [
-    // You and the app
-    { id: 'account', label: t('tabs.account'), icon: tabIcons.account, group: 'top' },
-    ...(stalwartFeaturesEnabled ? [{ id: 'security' as Tab, label: tRoot(settingsTabLabelKey('security')), icon: tabIcons.security, group: 'top' as TabGroup }] : []),
-    { id: 'privacy', label: tRoot(settingsTabLabelKey('privacy')), icon: tabIcons.privacy, group: 'top' },
-    ...(supportsSharing ? [{ id: 'sharing' as Tab, label: tDelegates('tab'), icon: tabIcons.sharing, group: 'top' as TabGroup }] : []),
-    { id: 'notifications', label: t('tabs.notifications'), icon: tabIcons.notifications, group: 'top' },
-    { id: 'general', label: t('tabs.general'), icon: tabIcons.general, group: 'top' },
+    // You: the same everywhere in the suite.
+    page('account', 'you', t('tabs.account')),
+    page('appearance', 'you', t('tabs.appearance')),
+    page('general', 'you'),
+    page('notifications', 'you', t('tabs.notifications')),
+    ...(stalwartFeaturesEnabled ? [page('security', 'you')] : []),
+
+    // Each app: Mail (a heading over its pages), Calendar, Contacts, Files, Docs/Sheets/Slides.
+    { id: 'mail', label: tXs('tabs.mail'), icon: Mail, group: 'apps' as TabGroup, heading: true },
+    ...mailPages,
+    ...(supportsCalendar && isFeatureEnabled('calendarEnabled') ? [page('calendar', 'apps', t('tabs.calendar'))] : []),
+    ...(isFeatureEnabled('contactsEnabled') ? [page('contacts', 'apps', t('tabs.contacts'))] : []),
+    ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [page('files', 'apps', t('tabs.files'))] : []),
+    ...(filesSyncAvailable && supportsFiles && isFeatureEnabled('filesEnabled') ? [page('files_sync', 'apps')] : []),
+    ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [page('office', 'apps')] : []),
+
+    // More: privacy, sharing, accessibility, the desktop app, offline, add-ons, backup, about.
+    page('privacy', 'more'),
+    ...(supportsSharing ? [page('sharing', 'more', tDelegates('tab'))] : []),
+    page('accessibility', 'more', t('tabs.accessibility')),
     // The desktop app's own page: tray, start at sign-in, windows, shortcuts, mail links.
-    ...(inDesktopApp ? [{ id: 'desktop' as Tab, label: tRoot(settingsTabLabelKey('desktop')), icon: tabIcons.desktop, group: 'top' as TabGroup }] : []),
+    ...(inDesktopApp ? [page('desktop', 'more')] : []),
     // Keeping mail on this device; the static Lite build has no offline mode.
-    ...(!IS_LITE ? [{ id: 'offline' as Tab, label: tRoot(settingsTabLabelKey('offline')), icon: tabIcons.offline, group: 'top' as TabGroup }] : []),
-    { id: 'appearance', label: t('tabs.appearance'), icon: tabIcons.appearance, group: 'top' },
-    { id: 'accessibility', label: t('tabs.accessibility'), icon: tabIcons.accessibility, group: 'top' },
-
-    // Mail
-    { id: 'message_list', label: t('tabs.message_list'), icon: tabIcons.message_list, group: 'mail' },
-    { id: 'reading', label: t('tabs.reading'), icon: tabIcons.reading, group: 'mail' },
-    { id: 'composing', label: t('tabs.composing'), icon: tabIcons.composing, group: 'mail' },
-    { id: 'organize', label: isFeatureEnabled('customKeywordsEnabled') ? t('tabs.organize') : t('tabs.folders'), icon: tabIcons.organize, group: 'mail' },
-    ...(supportsSieve ? [{ id: 'filters' as Tab, label: t('tabs.filters'), icon: tabIcons.filters, group: 'mail' as TabGroup }] : []),
-    ...(supportsVacation ? [{ id: 'vacation' as Tab, label: t('tabs.vacation'), icon: tabIcons.vacation, group: 'mail' as TabGroup }] : []),
-    ...(recoveryAvailable ? [{ id: RECOVERY_SETTINGS_TAB as Tab, label: tRecover('tab'), icon: tabIcons.recovery, group: 'mail' as TabGroup }] : []),
-
-    // Apps
-    ...(supportsCalendar && isFeatureEnabled('calendarEnabled') ? [{ id: 'calendar' as Tab, label: t('tabs.calendar'), icon: tabIcons.calendar, group: 'apps' as TabGroup }] : []),
-    ...(isFeatureEnabled('contactsEnabled') ? [{ id: 'contacts' as Tab, label: t('tabs.contacts'), icon: tabIcons.contacts, group: 'apps' as TabGroup }] : []),
-    ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [{ id: 'files' as Tab, label: t('tabs.files'), icon: tabIcons.files, group: 'apps' as TabGroup }] : []),
-    ...(filesSyncAvailable && supportsFiles && isFeatureEnabled('filesEnabled') ? [{ id: 'files_sync' as Tab, label: tRoot(settingsTabLabelKey('files_sync')), icon: tabIcons.files_sync, group: 'apps' as TabGroup }] : []),
-    ...(isFeatureEnabled('sidebarAppsEnabled') || isFeatureEnabled('pluginsEnabled') ? [{ id: 'addons' as Tab, label: t('tabs.addons'), icon: tabIcons.addons, group: 'apps' as TabGroup }] : []),
+    ...(!IS_LITE ? [page('offline', 'more')] : []),
+    ...(isFeatureEnabled('sidebarAppsEnabled') || isFeatureEnabled('pluginsEnabled') ? [page('addons', 'more', t('tabs.addons'))] : []),
     // Plugin-contributed pages nest under Add-ons: a page of its own for each
     // plugin that offers one, and an entry for each plugin that offers only a
     // `settings-section` slot (e.g. S/MIME key & certificate manager). A plugin
@@ -788,23 +771,21 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       id: `${PLUGIN_PAGE_PREFIX}${offer.pluginId}` as PluginPageTabId,
       label: getActivePlugin(offer.pluginId)?.plugin.name || offer.pluginId,
       icon: Puzzle,
-      group: 'apps',
+      group: 'more',
       sub: true,
     })),
     ...pluginSettingsOffers.filter((offer) => !pluginPageIds.has(offer.pluginId)).map((offer): TabDef => ({
       id: `plugin:${offer.pluginId}` as PluginTabId,
       label: getActivePlugin(offer.pluginId)?.plugin.name ?? offer.pluginId,
       icon: Puzzle,
-      group: 'apps',
+      group: 'more',
       sub: true,
     })),
-
-    // After a rule at the end, with no heading.
-    { id: 'backup', label: tRoot(settingsTabLabelKey('backup')), icon: tabIcons.backup, group: 'bottom' },
+    page('backup', 'more'),
     // Listed only with advanced settings on (ADVANCED_ONLY_TABS); search and links open it anyway.
-    { id: 'troubleshooting', label: tRoot(settingsTabLabelKey('troubleshooting')), icon: tabIcons.troubleshooting, group: 'bottom' },
-    { id: 'about', label: tRoot(settingsTabLabelKey('about', inDesktopApp)), icon: tabIcons.about, group: 'bottom' },
-  ];
+    page('troubleshooting', 'more'),
+    page('about', 'more'),
+  ].filter((tab) => !tab.heading || mailPages.length > 0);
 
   // In scoped (shared-account) mode, restrict to the account-relevant tabs the
   // account actually advertises. Folders is intentionally excluded (mailbox CRUD
@@ -821,6 +802,8 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const visibleTabs = managedAccountId
     ? tabs.filter((tab) => scopedTabIds.includes(tab.id as Tab))
     : tabs;
+  // The pages only, without heading rows (Mail).
+  const pageTabs = visibleTabs.filter((tab): tab is TabDef & { id: SettingsTabId } => !tab.heading && tab.id !== 'mail');
 
   // Every word of the query starts a word, in any order. A page matches by
   // its own name and keywords, or when one of its rows has all the words:
@@ -833,11 +816,11 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const listedTabs = visibleTabs.filter((tab) => !ADVANCED_ONLY_TABS.has(tab.id as Tab)
     || showAdvancedSettings || !!trimmedQuery || tab.id === activeTab);
 
-  // Group tabs by category. Only Mail and Apps carry a heading.
+  // Group tabs by category. Apps and More carry a heading; the first group (you) none.
   const groupedTabs = tabGroupOrder
     .map((group) => ({
       group,
-      label: group === 'mail' || group === 'apps' ? t(`tab_groups.${group}`) : null,
+      label: group === 'apps' ? t('tab_groups.apps') : group === 'more' ? tXs('nav_groups.more') : null,
       items: listedTabs.filter((tab) => tab.group === group),
     }))
     .filter((g) => g.items.length > 0);
@@ -861,8 +844,13 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
 
   const filteredGroupedTabs = trimmedQuery
     ? groupedTabs
-        .map((g) => ({ ...g, items: g.items.filter(matchesQuery) }))
-        .filter((g) => g.items.length > 0)
+        .map((g) => {
+          const pages = g.items.filter((tab) => !tab.heading && matchesQuery(tab));
+          // Mail's heading stays above its pages that match.
+          const items = g.items.filter((tab) => (tab.heading ? pages.some((p) => (MAIL_SETTINGS_PAGES as readonly string[]).includes(p.id)) : pages.includes(tab)));
+          return { ...g, items };
+        })
+        .filter((g) => g.items.some((tab) => !tab.heading))
     : groupedTabs;
 
   // If active tab is not in the visible list (e.g., feature disabled, or scoped
@@ -874,14 +862,14 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const requestedTab: SettingsTabId = sectionPluginId && pluginPageIds.has(sectionPluginId)
     ? (`${PLUGIN_PAGE_PREFIX}${sectionPluginId}` as PluginPageTabId)
     : activeTab;
-  const isActiveVisible = visibleTabs.some((tab) => tab.id === requestedTab);
+  const isActiveVisible = pageTabs.some((tab) => tab.id === requestedTab);
   const effectiveActiveTab: SettingsTabId = isActiveVisible
     ? requestedTab
-    : (managedAccountId ? (visibleTabs[0]?.id ?? 'appearance') : 'appearance');
+    : (managedAccountId ? (pageTabs[0]?.id ?? 'appearance') : 'appearance');
 
   // "<Page> - Settings - <account> - <app>" (WCAG 2.4.2). On a phone the
   // page list alone, with no page open, is just Settings.
-  const activeTabLabel = visibleTabs.find((tab) => tab.id === effectiveActiveTab)?.label ?? '';
+  const activeTabLabel = pageTabs.find((tab) => tab.id === effectiveActiveTab)?.label ?? '';
 
   // The plugin side panel (app-side-panel), with the open page. Docked on
   // desktop under a row with the page's name and its button; below 1024 px
@@ -918,7 +906,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   // they don't read as the app's own "Go to Calendar" next to them.
   useRegisterCommands(
     tSidebar('settings'),
-    visibleTabs.map((tab) => ({
+    pageTabs.map((tab) => ({
       id: `go-${tab.id}`,
       label: APP_SETTINGS_TABS.has(tab.id)
         ? tPalette('go_to_settings_page', { name: tab.label })
@@ -935,7 +923,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   // (lib/boot-skeleton/hints.ts). Only the account's own list, once its
   // capabilities are known; plugin entries are left out.
   const hintedTabs = client && !managedAccountId
-    ? visibleTabs
+    ? pageTabs
         .filter((tab) => !tab.id.includes(':') && (!ADVANCED_ONLY_TABS.has(tab.id as Tab) || showAdvancedSettings))
         .map((tab) => tab.id).join(' ')
     : null;
@@ -957,23 +945,24 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     <AdvancedSettingsProvider key={effectiveActiveTab}>
       <SectionNav />
       {managedAccountId && managedAccount && (
-        <button
-          type="button"
-          onClick={() => {
-            clearManagedAccount();
-            handleTabSelect('account');
-          }}
-          className="flex items-center gap-2 w-full mb-4 px-3 py-2 rounded-md border border-border bg-muted/40 hover:bg-muted text-start transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-          <span className="text-sm text-muted-foreground">{t('scoped.back')}</span>
-          <span className="ms-auto text-sm font-medium truncate">
-            {t('scoped.managing', { name: managedAccount.name })}
-          </span>
-        </button>
+        <Card ground="sunken" className="xs-set-hidden-note">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              clearManagedAccount();
+              handleTabSelect('account');
+            }}
+          >
+            <ArrowLeft className="xs-ic" data-size="sm" />
+            {t('scoped.back')}
+          </Button>
+          <span>{t('scoped.managing', { name: managedAccount.name })}</span>
+        </Card>
       )}
       {effectiveActiveTab === 'account' && <AccountSettings />}
-      {effectiveActiveTab === 'general' && <GeneralSettings supportsCalendar={supportsCalendar} />}
+      {effectiveActiveTab === 'general' && <GeneralSettings />}
       {effectiveActiveTab === 'notifications' && <NotificationSettings />}
       {effectiveActiveTab === 'appearance' && <AppearanceSettings />}
       {effectiveActiveTab === 'accessibility' && <AccessibilitySettings />}
@@ -989,15 +978,16 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       {effectiveActiveTab === 'calendar' && (
         managedAccountId
           ? <CalendarManagementSettings />
-          : <><CalendarSettings /><div className="mt-8"><CalendarManagementSettings /></div></>
+          : <div className="xs-set-page-body"><CalendarSettings /><CalendarManagementSettings /></div>
       )}
       {effectiveActiveTab === 'contacts' && (
         managedAccountId
           ? <AddressBookManagementSettings />
-          : <><ContactsSettings /><div className="mt-8"><AddressBookManagementSettings /></div></>
+          : <div className="xs-set-page-body"><ContactsSettings /><AddressBookManagementSettings /></div>
       )}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'files_sync' && <DesktopFilesSettings />}
+      {effectiveActiveTab === 'office' && <OfficeSettings />}
       {effectiveActiveTab === 'addons' && <AddonsSettings />}
       {effectiveActiveTab === 'privacy' && <PrivacySettings />}
       {effectiveActiveTab === 'offline' && <OfflineSettings />}
@@ -1017,7 +1007,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
           {/* The plugin's settings-section, on its page rather than as a
               second entry with the same name. */}
           {pluginSectionIds.has(effectiveActiveTab.slice(PLUGIN_PAGE_PREFIX.length)) && (
-            <div className="max-w-3xl mb-6" data-plugin-slot="settings-section">
+            <div data-plugin-slot="settings-section">
               <PluginIframeSlot
                 key={`${effectiveActiveTab}:section`}
                 pluginId={effectiveActiveTab.slice(PLUGIN_PAGE_PREFIX.length)}
@@ -1025,7 +1015,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
               />
             </div>
           )}
-          <div className="w-full" data-plugin-slot="settings-page">
+          <div data-plugin-slot="settings-page">
             <PluginIframeSlot
               key={effectiveActiveTab}
               pluginId={effectiveActiveTab.slice(PLUGIN_PAGE_PREFIX.length)}
@@ -1037,23 +1027,95 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     </AdvancedSettingsProvider>
   );
 
+  /** The nav: the groups, Mail's heading, each page and (while searching) its matching rows. */
+  const renderNav = (phone: boolean) => (
+    <>
+      {filteredGroupedTabs.length === 0 && (
+        <div className="xs-set-nav-empty">{t('search_no_results')}</div>
+      )}
+      {filteredGroupedTabs.map((group) => (
+        <div key={group.group} className="xs-set-nav-group" data-group={group.group}>
+          {group.label && <span className="xs-set-nav-label">{group.label}</span>}
+          {group.items.map((tab) => {
+            const Icon = tab.icon;
+            if (tab.heading) {
+              return (
+                <div key={tab.id} className="xs-set-nav-heading" data-testid={`settings-heading-${tab.id}`}>
+                  <Icon className="xs-ic" data-size="sm" />
+                  <span>{tab.label}</span>
+                </div>
+              );
+            }
+            const id = tab.id as SettingsTabId;
+            const subs = subResultsForTab(id);
+            return (
+              <div key={id}>
+                <button
+                  type="button"
+                  data-testid={`settings-tab-${id}`}
+                  aria-current={!phone && effectiveActiveTab === id ? 'page' : undefined}
+                  data-sub={tab.sub ? '' : undefined}
+                  onClick={() => handleTabSelect(id)}
+                  className="xs-set-nav-item"
+                >
+                  <Icon className="xs-ic" data-size="sm" />
+                  <span dir="auto" title={tab.label}>{tab.label}</span>
+                  {phone && <ChevronRight className="xs-ic xs-chev" data-size="sm" />}
+                </button>
+                {subs.map((sub) => (
+                  <button
+                    type="button"
+                    key={`${id}:${sub.label}`}
+                    onClick={() => handleSubResultSelect(id, sub)}
+                    className="xs-set-nav-result"
+                  >
+                    <span title={sub.label}>{sub.label}</span>
+                    {sub.advanced && <SearchResultAdvancedBadge label={t('advanced_switch.badge')} />}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+
+  const searchField = (
+    <div className="xs-set-search">
+      <ToolbarSearch
+        ref={searchFieldRef}
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        onClear={() => setSearchQuery('')}
+        clearLabel={t('search_clear')}
+        placeholder={t('search_placeholder')}
+        aria-label={t('search_placeholder')}
+        aria-keyshortcuts="/ Control+F"
+        autoComplete="off"
+      />
+    </div>
+  );
+
   // Mobile layout
   if (!isDesktop) {
     if (mobileShowContent) {
       return (
-        <div className={cn("flex flex-col bg-background pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
+        <div className={cn("xs-set-shell pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
           <AppTopBannerSlot />
-          <div className="flex items-center gap-2 px-4 h-14 border-b border-border bg-background shrink-0">
+          <div className="xs-set-topline shrink-0">
             <IconButton label={t('back_to_settings')} size="icon-lg" onClick={() => window.history.back()}>
               <ArrowLeft />
             </IconButton>
-            <h1 className="font-semibold text-lg truncate">{activeTabLabel}</h1>
+            <h1 className="xs-heading" data-level="3">{activeTabLabel}</h1>
             <PhoneHeaderActions />
           </div>
 
           {/* A key per page: a page opens at its top, not at the scroll offset of the one before. */}
-          <AppMain key={effectiveActiveTab} embedded={isEmbedded} label={activeTabLabel} className="relative flex-1 overflow-y-auto p-4">
-            {renderTabContent()}
+          <AppMain key={effectiveActiveTab} embedded={isEmbedded} label={activeTabLabel} className="relative flex-1 overflow-y-auto">
+            <div className="xs-set-page">
+              <div className="xs-set-page-body">{renderTabContent()}</div>
+            </div>
           </AppMain>
 
           {!isEmbedded && (
@@ -1071,16 +1133,13 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     }
 
     return (
-      <div className={cn("flex flex-col bg-background pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
+      <div className={cn("xs-set-shell pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
         <AppTopBannerSlot />
-        <div className="flex items-center gap-2 px-4 h-14 border-b border-border bg-background shrink-0">
-          <IconButton label={t('back_to_mail')} size="icon-lg" onClick={() => router.push('/')}>
+        <div className="xs-set-topline shrink-0">
+          <IconButton label={settingsReturn.label} size="icon-lg" onClick={settingsReturn.go} data-testid="settings-back">
             <ArrowLeft />
           </IconButton>
-          <div className="flex items-center gap-2">
-            <SettingsIcon className="w-5 h-5 text-muted-foreground" />
-            <h1 className="font-semibold text-lg">{t('title')}</h1>
-          </div>
+          <h1 className="xs-heading" data-level="3">{t('title')}</h1>
           <PhoneHeaderActions />
         </div>
 
@@ -1093,83 +1152,19 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
           className="relative flex-1 overflow-y-auto"
           data-tour="settings-tabs"
         >
-          <div className="px-4 pt-3 pb-1">
-            <ToolbarSearch
-              ref={searchFieldRef}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery('')}
-              clearLabel={t('search_clear')}
-              placeholder={t('search_placeholder')}
-              aria-label={t('search_placeholder')}
-              aria-keyshortcuts="/ Control+F"
-              autoComplete="off"
-            />
-          </div>
-          <div className="py-2">
-            {filteredGroupedTabs.length === 0 && (
-              <div className="px-5 py-6 text-sm text-muted-foreground text-center">
-                {t('search_no_results')}
-              </div>
-            )}
-            {filteredGroupedTabs.map((group, groupIndex) => (
-              <div key={group.group}>
-                {groupIndex > 0 && <div className="mx-5 my-2 border-t border-border" />}
-                {group.label && (
-                  <div className="px-5 pt-3 pb-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      {group.label}
-                    </span>
-                  </div>
-                )}
-                {group.items.map((tab) => {
-                  const Icon = tab.icon;
-                  const subs = subResultsForTab(tab.id);
-                  return (
-                    <div key={tab.id}>
-                      <button
-                        data-testid={`settings-tab-${tab.id}`}
-                        onClick={() => handleTabSelect(tab.id)}
-                        className={cn(
-                          'w-full flex items-center justify-between py-3.5 pe-5 text-sm text-foreground hover:bg-muted transition-colors duration-150',
-                          tab.sub ? 'ps-12' : 'ps-5',
-                        )}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon className="w-4 h-4 text-muted-foreground" />
-                          {tab.label}
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                      </button>
-                      {subs.map((sub) => (
-                        <button
-                          key={`${tab.id}:${sub.label}`}
-                          onClick={() => handleSubResultSelect(tab.id, sub)}
-                          className="w-full flex items-center gap-2 ps-12 pe-5 py-2 pointer-coarse:min-h-11 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 text-start"
-                        >
-                          <span className="truncate" title={sub.label}>{sub.label}</span>
-                          {sub.advanced && <SearchResultAdvancedBadge label={t('advanced_switch.badge')} />}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          <div className="border-t border-border px-2 py-2">
+          {searchField}
+          <nav aria-label={t('title')} className="xs-set-nav" data-phone="">
+            {renderNav(true)}
+          </nav>
+          <div className="xs-set-foot">
             <HelpLinks className="px-3 py-2" />
             <AdvancedSettingsSwitch />
           </div>
-          <div className="border-t border-border px-5 py-3">
-            <button
-              onClick={() => logout()}
-              className="w-full flex items-center gap-3 py-2.5 text-sm text-destructive hover:bg-muted rounded-md px-2 transition-colors duration-150"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>{tSidebar('sign_out')}</span>
-            </button>
+          <div className="xs-set-foot">
+            <Button type="button" variant="danger-ghost" onClick={() => logout()}>
+              <LogOut className="xs-ic" data-size="sm" />
+              {tSidebar('sign_out')}
+            </Button>
           </div>
         </AppMain>
 
@@ -1190,16 +1185,17 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   // Desktop layout
   const settingsMain = (
       <AppMain key={effectiveActiveTab} ref={attachContentScroll as (el: HTMLElement | null) => void} embedded={isEmbedded} label={activeTabLabel} className="relative flex-1 overflow-y-auto">
-        <div className={effectiveActiveTab.startsWith(PLUGIN_PAGE_PREFIX) ? "px-6 py-6" : "max-w-3xl mx-auto px-6 py-6"}>
-          {/* The page's heading for screen readers; the sidebar shows which
-              page is open (the phone header has a visible one). */}
-          <h1 className="sr-only">{activeTabLabel}</h1>
-          {renderTabContent()}
+        <div className="xs-set-page" data-wide={effectiveActiveTab.startsWith(PLUGIN_PAGE_PREFIX) ? '' : undefined}>
+          {/* The page header: its name (the nav shows which page is open too). */}
+          <header className="xs-set-page-head">
+            <h1 className="xs-heading" data-level="2">{activeTabLabel}</h1>
+          </header>
+          <div className="xs-set-page-body">{renderTabContent()}</div>
         </div>
       </AppMain>
   );
   return (
-    <div className={cn("flex flex-col pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
+    <div className={cn("xs-set-shell pt-[var(--app-top-inset)]", mvShell && "bg-[var(--mv-canvas)]", isEmbedded ? "h-full" : "h-dvh")}>
       {!isEmbedded && <SkipLink>{tShell("skip_to_content")}</SkipLink>}
       <AppTopBannerSlot />
       {mvShell && (
@@ -1235,7 +1231,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       <div
         data-pane="sidebar"
         className={cn(
-          "border-e border-border bg-secondary flex flex-col",
+          "xs-set-sidebar",
           // A compact desktop keeps more of its width for the page.
           "max-lg:max-w-52",
           !isResizing && "transition-[width] duration-300"
@@ -1244,95 +1240,27 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       >
         {!proInterface && (
           // Same h-14 box as the mail sidebar's account switcher, so the apps line up.
-          <div className="border-b border-border">
-            <div className="flex items-center h-14 px-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push('/')}
-                className="w-full justify-start"
-              >
-                <ArrowLeft className="w-4 h-4 me-2" />
-                {t('back_to_mail')}
-              </Button>
-            </div>
+          <div className="xs-set-topline">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={settingsReturn.go}
+              data-testid="settings-back"
+            >
+              <ArrowLeft className="xs-ic" data-size="sm" />
+              {settingsReturn.label}
+            </Button>
           </div>
         )}
 
-        <nav aria-label={t('title')} className="flex-1 overflow-y-auto py-2" data-tour="settings-tabs">
-          <div className="px-3 pt-1 pb-1">
-            <ToolbarSearch
-              ref={searchFieldRef}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery('')}
-              clearLabel={t('search_clear')}
-              placeholder={t('search_placeholder')}
-              aria-label={t('search_placeholder')}
-              aria-keyshortcuts="/ Control+F"
-              autoComplete="off"
-            />
-          </div>
-          <div className="px-3 space-y-0.5">
-            {filteredGroupedTabs.length === 0 && (
-              <div className="px-3 py-6 text-sm text-muted-foreground text-center">
-                {t('search_no_results')}
-              </div>
-            )}
-            {filteredGroupedTabs.map((group, groupIndex) => (
-              <div key={group.group}>
-                {groupIndex > 0 && <div className="mx-1 my-2 border-t border-border" />}
-                {group.label && (
-                  <div className="px-3 pt-2.5 pb-1">
-                    <span className="text-[0.6875rem] font-semibold text-muted-foreground">
-                      {group.label}
-                    </span>
-                  </div>
-                )}
-                {group.items.map((tab) => {
-                  const Icon = tab.icon;
-                  const subs = subResultsForTab(tab.id);
-                  return (
-                    <div key={tab.id}>
-                      <button
-                        data-testid={`settings-tab-${tab.id}`}
-                        aria-current={effectiveActiveTab === tab.id ? 'page' : undefined}
-                        onClick={() => handleTabSelect(tab.id)}
-                        className={cn(
-                          'w-full text-start py-2 pe-3 rounded-md text-sm transition-colors duration-150 flex items-center gap-2.5',
-                          tab.sub ? 'ps-9' : 'ps-3',
-                          effectiveActiveTab === tab.id
-                            ? 'bg-accent text-accent-foreground font-medium'
-                            : 'hover:bg-muted text-foreground'
-                        )}
-                      >
-                        <Icon className={cn(
-                          'w-4 h-4 shrink-0',
-                          effectiveActiveTab === tab.id ? 'text-accent-foreground' : 'text-muted-foreground'
-                        )} />
-                        <span className="truncate" dir="auto" title={tab.label}>{tab.label}</span>
-                      </button>
-                      {subs.map((sub) => (
-                        <button
-                          key={`${tab.id}:${sub.label}`}
-                          onClick={() => handleSubResultSelect(tab.id, sub)}
-                          className="w-full text-start ps-9 pe-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 flex items-center gap-2"
-                        >
-                          <span className="truncate block" title={sub.label}>{sub.label}</span>
-                          {sub.advanced && <SearchResultAdvancedBadge label={t('advanced_switch.badge')} />}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+        <nav aria-label={t('title')} className="xs-set-nav" data-tour="settings-tabs">
+          {searchField}
+          {renderNav(false)}
         </nav>
         {/* Only the Advanced switch (and the operator's help links, when set):
             the About card is a page at the end of the list, so the footer
             doesn't take room from the pages on short screens. */}
-        <div className="border-t border-border px-1 py-1">
+        <div className="xs-set-foot">
           <HelpLinks className="px-3 py-2" />
           <AdvancedSettingsSwitch />
         </div>
@@ -1358,9 +1286,9 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
           what was typed when the panel starts or stops docking. */}
       <div className="flex-1 min-w-0 flex flex-col" data-settings-side-panel-column="">
         {(sidePanel.docks || !isEmbedded) && (
-          <div data-window-only={sidePanel.docks ? undefined : ""} className={cn("items-center gap-2 h-14 box-content border-b border-border px-2 sm:px-4 lg:px-6 shrink-0", sidePanel.docks ? "flex" : "hidden")} data-settings-panel-row="">
+          <div data-window-only={sidePanel.docks ? undefined : ""} className={cn("xs-set-topline shrink-0", sidePanel.docks ? "flex" : "hidden")} data-settings-panel-row="">
             {/* The page's h1 below names it for screen readers. */}
-            <div className="flex-1 min-w-0 truncate text-sm font-semibold" aria-hidden="true">{activeTabLabel}</div>
+            <div className="flex-1 min-w-0 truncate" aria-hidden="true">{activeTabLabel}</div>
             {sidePanel.toggle}
           </div>
         )}

@@ -10,6 +10,7 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { useContactStore } from "@/stores/contact-store";
 import { useFileStore } from "@/stores/file-store";
 import { toast } from "@/stores/toast-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
 /** What happened to the user's rights, for the message wording. */
 export function shareNotificationKind(n: ShareNotification): "shared" | "changed" | "revoked" {
@@ -24,6 +25,16 @@ const OBJECT_KEYS: Record<string, string> = {
   AddressBook: "address_book",
   FileNode: "files",
 };
+
+/** Whether Settings > Notifications wants a toast for this notification (per app: Contacts, Files). */
+export function shareNotificationWanted(
+  n: Pick<ShareNotification, "objectType">,
+  prefs: { contactsShareNotifications?: boolean; filesShareNotifications?: boolean },
+): boolean {
+  if (n.objectType === "AddressBook") return prefs.contactsShareNotifications !== false;
+  if (n.objectType === "FileNode") return prefs.filesShareNotifications !== false;
+  return true;
+}
 
 /** From this many notifications by one person, one toast says how many. */
 export const SUMMARY_FROM = 3;
@@ -117,7 +128,10 @@ export function ShareNotificationToaster({ client }: { client: IJMAPClient | nul
     void (async () => {
       await Promise.allSettled(refreshes);
       for (const n of fresh) if (!names.get(n.id)) names.set(n.id, storedName(n));
-      for (const item of shareNotificationToasts(fresh, (n) => names.get(n.id))) {
+      // XploreSuite: Settings > Notifications turns these off per app (the lists still refresh, the
+      // notifications are still acknowledged).
+      const shown = fresh.filter((n) => shareNotificationWanted(n, useSettingsStore.getState()));
+      for (const item of shareNotificationToasts(shown, (n) => names.get(n.id))) {
         if (item.type === "summary") {
           const name = item.changedBy?.name || item.changedBy?.email || t("someone");
           const message = t("summary", { name, count: item.count });

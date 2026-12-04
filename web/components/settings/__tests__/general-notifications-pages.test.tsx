@@ -28,6 +28,7 @@ vi.mock('@/lib/web-push', () => ({
 }));
 
 const { GeneralSettings } = await import('../general-settings');
+const { ProtocolHandlerSettings } = await import('../protocol-handler-settings');
 const { NotificationSettings } = await import('../notification-settings');
 const { AppLockSettings } = await import('../app-lock-settings');
 const { DesktopWindowSettings } = await import('../desktop-window-settings');
@@ -77,15 +78,19 @@ afterEach(() => {
 });
 
 describe('General page', () => {
-  it('offers the browser link handlers in a browser', async () => {
-    render(<GeneralSettings supportsCalendar />);
+  it('offers the browser link handlers in a browser (on Mail > Composing since the suite-wide Settings)', async () => {
+    render(<ProtocolHandlerSettings supportsCalendar />);
     await settle();
     expect(screen.getByText('mailto_label')).toBeTruthy();
+    cleanup();
+    render(<GeneralSettings />);
+    await settle();
+    expect(screen.queryByText('mailto_label')).toBeNull();
   });
 
   it('has no browser link handlers and no usage info in the desktop app', async () => {
     installBridge();
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     // The app's own "Default mail app" row is on the Desktop app page instead (settings reorg 2026-11-05).
     expect(screen.queryByText('default_app_label')).toBeNull();
@@ -97,7 +102,7 @@ describe('General page', () => {
 
   it('keeps taskbar flashing and quiet hours off the General page', async () => {
     installBridge();
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(screen.queryByText('attention_label')).toBeNull();
     expect(screen.queryByText('quiet_hours_label')).toBeNull();
@@ -105,7 +110,7 @@ describe('General page', () => {
 
   it('describes the time zone for the desktop app without the browser', async () => {
     installBridge();
-    render(<GeneralSettings supportsCalendar />);
+    render(<GeneralSettings />);
     await settle();
     expect(screen.getByText('time_zone_desktop_description')).toBeTruthy();
   });
