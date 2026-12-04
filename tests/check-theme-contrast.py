@@ -9,7 +9,7 @@ Exit 0 when every pair passes, 1 otherwise (one line per failure:
 `<theme> <mode>: <fg> <hex> on <bg> <hex> = <ratio> < <min> (<why>)`).
 
 The pairs are the ones brand/style-options/src/build.mjs checks (text 4.5:1, large text and UI
-parts 3:1), plus the pairs our variable mappings create: tools/brand_targets/bulwark.py,
+parts 3:1), plus the pairs the component library's stylesheets create (LIBRARY_PAIRS), plus the pairs our variable mappings create: tools/brand_targets/bulwark.py,
 webui.py and the shell CSS put some colours on backgrounds the style sheet itself never pairs
 them with (status colours as text on the content surface, the bar's secondary text on the bar).
 A pair is skipped when the theme does not define both colours (app tile colours exist only in
@@ -62,6 +62,23 @@ MAPPING_PAIRS = [
     ("link", "sel", 4.5, "current app label on its selection (xs-shell.css); info text on --color-info-soft"),
 ]
 
+# Pairs the component library (web/components/ui/styles/*.css) creates; same thresholds. Keep in step
+# with the stylesheets: a new colour-on-colour pairing there gets a line here.
+LIBRARY_PAIRS = [
+    ("badBg", "badFg", 4.5, "danger button on hover: its fill and text swap (actions.css)"),
+    ("badFg", "surface2", 4.5, "field error text in a side panel (inputs.css .xs-error)"),
+    ("badFg", "bg", 4.5, "field error text on the ground"),
+    ("badFg", "inputBg", 3, "invalid field border (inputs.css)"),
+    ("muted", "surface2", 4.5, "disabled button and field text (actions.css, inputs.css)"),
+    ("link", "hover", 4.5, "ghost button label on hover (actions.css)"),
+    ("text", "sel", 4.5, "count pill, pressed toolbar button, drag-over file drop"),
+    ("ctrl", "inputBg", 3, "checkbox, radio and switch track border at rest"),
+    ("onOn", "on", 3, "checkbox tick, radio dot and switch knob when on"),
+    ("on", "inputBg", 3, "checked control fill against the field background"),
+    ("topFg", "topBg", 4.5, "inverse buttons and top-bar text"),
+    ("text", "surface2", 4.5, "table header and side panel text"),
+]
+
 
 def lum(hex_):
     h = hex_.lstrip("#")
@@ -88,7 +105,7 @@ def check(tokens, verbose=False):
         for mode in ("light", "dark"):
             c = dict(theme["colors"][mode])
             c.setdefault("railFocus", c.get("focus"))
-            for fg, bg, minimum, why in STYLE_PAIRS + MAPPING_PAIRS:
+            for fg, bg, minimum, why in STYLE_PAIRS + MAPPING_PAIRS + LIBRARY_PAIRS:
                 if fg not in c or bg not in c or not c[fg] or not c[bg]:
                     continue
                 r = ratio(c[fg], c[bg])
