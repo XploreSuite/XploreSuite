@@ -1,2 +1,90 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite component library: tabbed panes and boot skeleton panes (pro view, app boot). See base.css for the conventions. */
+ * XploreSuite component library: tabbed panes and boot skeleton panes (pro view, app boot). See base.css for the conventions.
+ * Component: ../pane-tabs.tsx (PaneTabStrip, PaneTab).
+ *
+ *   <div class="xs-panetabs" role="tablist" [data-drop-over]>          a pane's strip of closable tabs
+ *     <div class="xs-panetab" role="tab" aria-selected [data-focused] [data-drop="before|after"]>
+ *       <svg class="xs-ic">  <span class="xs-panetab-label">  <button class="xs-panetab-close">
+ *   <div class="xs-dropzone" aria-hidden="true">                       where a dragged tab or item would land
+ *
+ * The active tab is a surface tab that hangs from the strip: its bottom edge covers the strip's rule (the
+ * ::after takes the tab's own background). The active tab of the pane that has focus carries the primary
+ * colour on its top edge (data-focused), so it is always clear which side of a split the next action
+ * affects. A page skeleton draws the same tabs aria-hidden and lets its own CSS pick the active one by
+ * setting --xs-panetab-bg and --xs-panetab-accent. */
+
+/* ---------------------------------------------------------------- the strip */
+.xs-panetabs {
+  position: relative;
+  display: flex; align-items: stretch; flex: none;
+  block-size: 36px; min-inline-size: 0;
+  padding-inline: 4px;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  background: var(--xs-c-surface2); color: var(--xs-c-muted);
+  border-block-end: 1px solid var(--xs-c-border);
+  font-size: calc(var(--xs-fs) - 1px);
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-panetabs::-webkit-scrollbar { display: none; }
+/* something droppable (a message, a folder) is over the strip */
+.xs-panetabs[data-drop-over] { background: var(--xs-c-sel); }
+
+/* ---------------------------------------------------------------- a tab */
+.xs-panetab {
+  position: relative;
+  display: flex; align-items: center; gap: 6px;
+  flex: 1 1 0; min-inline-size: 96px; max-inline-size: 200px;
+  padding-inline: 12px;
+  border-inline-end: 1px solid var(--xs-c-border);
+  background: var(--xs-panetab-bg, transparent); color: inherit;
+  box-shadow: inset 0 2px 0 var(--xs-panetab-accent, transparent);
+  cursor: pointer; user-select: none; white-space: nowrap;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-panetab:first-child { border-inline-start: 1px solid var(--xs-c-border); }
+.xs-panetab > .xs-ic { width: 16px; height: 16px; }
+.xs-panetab:hover:not([aria-selected="true"]) { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-panetab:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; --focus-ring-color: var(--xs-c-focus); }
+/* the tab's bottom edge: its own background, so an active tab opens into the pane below */
+.xs-panetab::after {
+  content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 1px;
+  background: inherit; pointer-events: none;
+}
+.xs-panetab:hover:not([aria-selected="true"])::after { background: transparent; }
+.xs-panetab[aria-selected="true"] { --xs-panetab-bg: var(--xs-c-surface); color: var(--xs-c-text); }
+/* the active tab of the focused pane */
+.xs-panetab[data-focused] { --xs-panetab-accent: var(--xs-c-primary); font-weight: 500; }
+.xs-panetab[data-focused] > .xs-ic { color: var(--xs-c-link); }
+
+.xs-panetab-label { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* close: takes no room until wanted (the active tab, a hovered one), so a full strip keeps its labels */
+.xs-panetab-close {
+  display: inline-grid; place-items: center; flex: none;
+  inline-size: 16px; block-size: 16px; margin-inline-start: 4px; padding: 0;
+  border: 0; border-radius: var(--xs-r-check);
+  background: transparent; color: var(--xs-c-muted);
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-panetab-close > .xs-ic { width: 12px; height: 12px; }
+.xs-panetab-close:hover { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-panetab-close:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 0; }
+.xs-panetab:not([aria-selected="true"]):not(:hover):not(:focus-within) > .xs-panetab-close { display: none; }
+
+/* where a dragged tab lands: a bar on the tab's start or end edge */
+.xs-panetab[data-drop]::before {
+  content: ""; position: absolute; inset-block: 4px; inline-size: 2px; z-index: 1;
+  border-radius: var(--xs-ui-mark-r); background: var(--xs-c-primary); pointer-events: none;
+}
+.xs-panetab[data-drop="before"]::before { inset-inline-start: -1px; }
+.xs-panetab[data-drop="after"]::before { inset-inline-end: -1px; }
+
+/* ---------------------------------------------------------------- drop zone */
+/* Half a pane (or a whole one) tinted where a dragged tab or message would open. */
+.xs-dropzone {
+  pointer-events: none;
+  background: var(--xs-c-sel);
+  box-shadow: inset 0 0 0 2px var(--xs-c-focus);
+  opacity: .85;
+}
