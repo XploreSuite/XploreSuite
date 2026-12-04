@@ -43,7 +43,9 @@ import { useRegisteredCommandGroups } from '@/lib/command-registry';
 import { interceptLeave } from '@/lib/leave-guard';
 
 /** The empty hour slots of the time grid (buttons inside the day cells). */
-const slots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-slot]'));
+// The time grid's slots (data-slot="2026-10-14T9"); the UI library's own parts (Button, Input)
+// carry data-slot too, with their part name.
+const slots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-slot]')).filter((el) => /^\d{4}-\d{2}-\d{2}T\d+$/.test(el.dataset.slot ?? ''));
 
 /** A month view day cell, found by its date button (the cell itself has no name). */
 function monthCell(day: RegExp): HTMLElement | undefined {

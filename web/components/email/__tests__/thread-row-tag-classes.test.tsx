@@ -145,7 +145,7 @@ describe('list-row tag suffix classes', () => {
       expect(suffix).toHaveClass('shrink-0', 'max-w-full', 'flex-wrap', 'justify-end');
       expect(suffix.parentElement).toHaveClass('flex-wrap');
       expect(suffix.querySelector('.tabular-nums')).not.toBeNull();
-      expect(suffix.querySelector('.fill-amber-400')).not.toBeNull();
+      expect(suffix.querySelector('.fill-warning')).not.toBeNull();
       expect(suffix.querySelector('.tabler-icon-arrow-back-up')).not.toBeNull();
       // The existing row boundary clips swipe/hover layers, not this control lane.
       expect(suffix.closest('.overflow-hidden')).toBe(suffix.closest('[role="row"]'));
@@ -174,9 +174,9 @@ describe('list-row tag suffix classes', () => {
     const renderedRows = Array.from(container.querySelectorAll('[role="row"]'));
     expect(renderedRows).toHaveLength(4);
     for (const row of renderedRows.slice(1)) {
-      expect(row.querySelector('.fill-amber-400')?.closest('.overflow-hidden')).toBeNull();
+      expect(row.querySelector('.fill-warning')?.closest('.overflow-hidden')).toBeNull();
       expect(row.querySelector('.tabular-nums')?.closest('.overflow-hidden')).toBeNull();
-      expect(row.querySelector('.fill-amber-400')).not.toBeNull();
+      expect(row.querySelector('.fill-warning')).not.toBeNull();
       expect(row.querySelector('.tabular-nums')).not.toBeNull();
     }
   });
