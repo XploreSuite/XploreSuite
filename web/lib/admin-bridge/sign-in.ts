@@ -3,7 +3,7 @@
 // XploreSuite: what the one sign-in (components/xploresuite/xs-sign-in.tsx)
 // needs so the same session also works for the admin console.
 //
-// Scopes: the console asked Stalwart for `stalwart_required_scopes` (from the
+// Scopes: the console asked Stalwart for `xploresuite_required_scopes` (from the
 // account discovery document) plus any `<meta name="oauth-scopes">`. The web
 // sign-in asks for its own scopes; when the server's metadata names required
 // scopes, they are added, so one token serves mail and the console. (Stalwart
@@ -25,7 +25,7 @@ function scopeList(value: unknown): string[] {
 
 /**
  * The `scope` parameter: the sign-in's own scopes, then every scope the
- * server requires (`stalwart_required_scopes`) and the page's meta scopes,
+ * server requires (`xploresuite_required_scopes`) and the page's meta scopes,
  * each once and in that order. An empty base (the provider has no `openid`)
  * stays without the extras only when nothing is required either.
  */

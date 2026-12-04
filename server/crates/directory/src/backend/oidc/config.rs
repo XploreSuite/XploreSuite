@@ -50,7 +50,7 @@ enum MetadataFetch {
 struct WebDiscoveryDocument<'x> {
     #[serde(flatten)]
     document: &'x DiscoveryDocument,
-    stalwart_required_scopes: &'x [&'x str],
+    xploresuite_required_scopes: &'x [&'x str],
 }
 
 impl OpenIdDirectory {
@@ -234,7 +234,7 @@ impl OpenIdDirectory {
 
         let web_document = serde_json::to_vec(&WebDiscoveryDocument {
             document: &document,
-            stalwart_required_scopes: &required_scopes(config, &document),
+            xploresuite_required_scopes: &required_scopes(config, &document),
         })
         .map_err(|err| OidcError::Provider(format!("Failed to serialize metadata: {err}")))?
         .into();

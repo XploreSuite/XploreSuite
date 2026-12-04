@@ -104,7 +104,7 @@ export function XsSignIn() {
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
       // The admin console uses this session too: add the scopes the server requires for it.
-      const required = (metadata as { stalwart_required_scopes?: unknown }).stalwart_required_scopes;
+      const required = (metadata as { xploresuite_required_scopes?: unknown }).xploresuite_required_scopes;
       const scope = signInScope(pickScope(metadata.scopes_supported), required, readMetaScopes());
       if (scope) url.searchParams.set("scope", scope);
       url.searchParams.set("state", state);
