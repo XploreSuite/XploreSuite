@@ -4,11 +4,11 @@
 "use client";
 
 import * as React from "react";
-import { IconArrowDown, IconBuilding, IconKey, IconTag } from "@tabler/icons-react";
+import { IconArrowDown, IconBuilding, IconTag } from "@tabler/icons-react";
 import { AvatarCheck } from "../../avatar-check";
 import { AvatarFace } from "../../avatar";
 import { Badge, BadgeButton } from "../../badge";
-import { Chip } from "../../chip";
+import { CopyChip } from "../../copy-chip";
 import { StatusPill, Tag } from "../../status-pill";
 import { Text } from "../../text";
 import { Specimen, Specimens } from "../demo";
@@ -55,11 +55,10 @@ function ReaderChipsDemo() {
           <Tag>Priya Menon</Tag>
         </div>
       </Specimen>
-      <Specimen label="Verification code (copies on a click)">
+      <Specimen label="Verification code (CopyChip): at rest · copied">
         <div style={row}>
-          <Chip selected={false} icon={<IconKey {...ic} />} aria-label="Copy code 482913">
-            <Text mono>482913</Text>
-          </Chip>
+          <CopyChip value="482913" aria-label="Copy code 482913" />
+          <CopyChip value="482913" copied aria-label="Copy code 482913" />
         </div>
       </Specimen>
       <Specimen label="Internal note (a team mailbox)">
