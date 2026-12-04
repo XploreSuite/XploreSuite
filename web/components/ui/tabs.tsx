@@ -18,10 +18,38 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/cn";
 
+// The values that have a TabsContent. A trigger points aria-controls at its panel only when there is
+// one: tabs used as navigation (no panels) would otherwise reference an element that never exists.
+// Each TabsContent registers while mounted (Radix unmounts only the inner panel of an inactive tab, not
+// this wrapper), so the set is right whichever tab is active.
+interface PanelRegistry {
+  values: ReadonlySet<string>;
+  register: (value: string) => () => void;
+}
+const PanelRegistryContext = React.createContext<PanelRegistry | null>(null);
+
 const Tabs = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
->(({ className, ...props }, ref) => <TabsPrimitive.Root ref={ref} data-slot="tabs" className={cn("xs-tabs", className)} {...props} />);
+>(({ className, ...props }, ref) => {
+  const [values, setValues] = React.useState<ReadonlySet<string>>(() => new Set());
+  const register = React.useCallback((value: string) => {
+    setValues((prev) => (prev.has(value) ? prev : new Set(prev).add(value)));
+    return () =>
+      setValues((prev) => {
+        if (!prev.has(value)) return prev;
+        const next = new Set(prev);
+        next.delete(value);
+        return next;
+      });
+  }, []);
+  const registry = React.useMemo(() => ({ values, register }), [values, register]);
+  return (
+    <PanelRegistryContext.Provider value={registry}>
+      <TabsPrimitive.Root ref={ref} data-slot="tabs" className={cn("xs-tabs", className)} {...props} />
+    </PanelRegistryContext.Provider>
+  );
+});
 Tabs.displayName = "Tabs";
 
 export interface TabsListProps extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
@@ -48,17 +76,23 @@ TabsList.displayName = "TabsList";
 const TabsTrigger = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger ref={ref} data-slot="tabs-trigger" className={cn("xs-tab", className)} {...props} />
-));
+>(({ className, ...props }, ref) => {
+  const registry = React.useContext(PanelRegistryContext);
+  // No panel for this tab: no aria-controls (Radix would point it at a panel id that is never rendered).
+  const noPanel = registry !== null && !registry.values.has(props.value) ? { "aria-controls": undefined } : null;
+  return <TabsPrimitive.Trigger ref={ref} data-slot="tabs-trigger" className={cn("xs-tab", className)} {...props} {...noPanel} />;
+});
 TabsTrigger.displayName = "TabsTrigger";
 
 const TabsContent = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content ref={ref} data-slot="tabs-content" className={cn("xs-tabs-panel", className)} {...props} />
-));
+>(({ className, ...props }, ref) => {
+  const register = React.useContext(PanelRegistryContext)?.register;
+  const { value } = props;
+  React.useEffect(() => register?.(value), [register, value]);
+  return <TabsPrimitive.Content ref={ref} data-slot="tabs-content" className={cn("xs-tabs-panel", className)} {...props} />;
+});
 TabsContent.displayName = "TabsContent";
 
 /** A count after a tab label ("Drafts 3"). Read as part of the tab's name. */

@@ -31,4 +31,36 @@ describe('Tabs (library look)', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Won' }), { button: 0 });
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Won quotes');
   });
+
+  it('points aria-controls only at panels that exist (navigation tabs have none)', () => {
+    render(
+      <Tabs defaultValue="open">
+        <TabsList aria-label="Quotes">
+          <TabsTrigger value="open">Open</TabsTrigger>
+          <TabsTrigger value="won">Won</TabsTrigger>
+          <TabsTrigger value="nav">Elsewhere</TabsTrigger>
+        </TabsList>
+        <TabsContent value="open">Open quotes</TabsContent>
+        <TabsContent value="won">Won quotes</TabsContent>
+      </Tabs>,
+    );
+    const open = screen.getByRole('tab', { name: 'Open' });
+    expect(open).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
+    // an inactive tab with a panel keeps its reference (the panel mounts when it is chosen)
+    expect(screen.getByRole('tab', { name: 'Won' })).toHaveAttribute('aria-controls');
+    expect(screen.getByRole('tab', { name: 'Elsewhere' })).not.toHaveAttribute('aria-controls');
+  });
+
+  it('has no aria-controls at all when the tabs are navigation without panels', () => {
+    render(
+      <Tabs defaultValue="mail">
+        <TabsList aria-label="Notifications">
+          <TabsTrigger value="mail">Mail</TabsTrigger>
+          <TabsTrigger value="calendar">Calendar</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    for (const tab of screen.getAllByRole('tab')) expect(tab).not.toHaveAttribute('aria-controls');
+    expect(screen.getByRole('tab', { name: 'Mail' })).toHaveAttribute('aria-selected', 'true');
+  });
 });
