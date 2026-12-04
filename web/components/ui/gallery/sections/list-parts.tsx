@@ -18,13 +18,13 @@ function TextDemo() {
           <Text size="lg" weight="semibold">3 conversations selected</Text>
         </div>
       </Specimen>
-      <Specimen label="Tones default · muted · subtle · primary · danger · ok · warn">
+      <Specimen label="Tones default · muted · subtle · primary · bad · ok · warn">
         <div style={{ display: "grid", gap: 4 }}>
           <Text tone="default">Rajesh Pillai, Malabar Estates</Text>
           <Text tone="muted">No messages in Archive</Text>
           <Text tone="subtle">Optional</Text>
           <Text tone="primary">Select all 1,204 conversations</Text>
-          <Text tone="danger" weight="medium">Draft</Text>
+          <Text tone="bad" weight="medium">Draft</Text>
           <Text tone="ok">Delivered</Text>
           <Text tone="warn">Waiting for payment of ₹1,42,380</Text>
         </div>

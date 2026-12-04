@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export type TextSize = "xs" | "sm" | "md" | "lg";
-export type TextTone = "default" | "muted" | "subtle" | "primary" | "danger" | "ok" | "warn" | "info" | "inherit";
+export type TextTone = "default" | "muted" | "subtle" | "primary" | "bad" | "ok" | "warn" | "info" | "inherit";
 export type TextWeight = "regular" | "medium" | "semibold" | "bold";
 
 export interface TextProps extends React.HTMLAttributes<HTMLElement> {
