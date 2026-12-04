@@ -1,2 +1,64 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
- * XploreSuite component library: list toolbars, section headers, filter bars, list tabs. See base.css for the conventions. */
+ * XploreSuite component library: list toolbars, section headers, filter bars, list tabs. See base.css for the conventions.
+ *
+ *   <div class="xs-list-bar" [data-tone="head"]>          ListBar: a strip of a list pane over the rows
+ *   <button class="xs-group-toggle" data-size="sm|md" aria-expanded>   GroupToggle: folds a group of rows
+ *   <svg class="xs-ic" data-tint style="--xs-tint: <data colour>">      an icon in a colour that is data
+ *   <button class="xs-btn" data-variant="secondary" data-tone="danger"> a destructive verb among secondaries
+ *   <button class="xs-btn" data-variant="quiet" data-tone="muted">       a quiet way out (Clear selection)
+ */
+
+/* ListBar: a strip above or between list rows (filter chips, category tabs, a section or date group
+   header, column titles). The screen lays it out; the bar draws the row line under it. */
+.xs-list-bar {
+  min-width: 0;
+  border-block-end: 1px solid var(--xs-c-border);
+  color: var(--xs-c-text);
+}
+/* head: the column titles of a list drawn as a table (the mock's table th) */
+.xs-list-bar[data-tone="head"] {
+  background: var(--xs-c-surface2);
+  color: var(--xs-c-muted);
+  font-size: 12px; font-weight: 500; line-height: 1.4;
+}
+
+/* GroupToggle: the button of a group header that folds its rows away (Unread / Everything else, Today) */
+.xs-group-toggle {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 10px; min-width: 0;
+  padding-block: 6px; padding-inline: 8px 12px;
+  border: 0; border-radius: var(--xs-r-badge);
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: var(--xs-fs); font-weight: 500; line-height: 1.3;
+  cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-group-toggle > .xs-ic { width: 16px; height: 16px; color: var(--xs-c-muted); }
+.xs-group-toggle > .xs-group-toggle-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-group-toggle:hover:not(:disabled) { background: var(--xs-c-hover); color: var(--xs-c-text); }
+.xs-group-toggle:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-group-toggle:disabled { opacity: .55; cursor: not-allowed; }
+/* sm: a date group in a dense list, muted until hovered */
+.xs-group-toggle[data-size="sm"] {
+  gap: 8px; padding-block: 4px; padding-inline: 8px 12px;
+  border-radius: var(--xs-r-control);
+  color: var(--xs-c-muted);
+  font-size: calc(var(--xs-fs) - 1px);
+}
+.xs-group-toggle[data-size="sm"] > .xs-ic { color: inherit; }
+@media (pointer: coarse) {
+  .xs-group-toggle::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
+:root[data-large-targets="on"] .xs-group-toggle::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+
+/* An icon in a colour that is data (a plugin's tab colour, a user's label colour), passed as --xs-tint. */
+.xs-ic[data-tint] { color: var(--xs-tint, currentColor); }
+
+/* A destructive verb in a row of secondary buttons: red on hover, like danger-ghost. */
+.xs-btn[data-variant="secondary"][data-tone="danger"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg);
+}
+/* A quiet button in the muted text colour until hovered (a way out under a set of actions). */
+.xs-btn[data-variant="quiet"][data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-btn[data-variant="quiet"][data-tone="muted"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--xs-c-text); }
