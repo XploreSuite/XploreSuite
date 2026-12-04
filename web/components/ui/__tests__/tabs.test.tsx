@@ -63,4 +63,20 @@ describe('Tabs (library look)', () => {
     for (const tab of screen.getAllByRole('tab')) expect(tab).not.toHaveAttribute('aria-controls');
     expect(screen.getByRole('tab', { name: 'Mail' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it("keeps a caller's aria-controls that points at a panel outside TabsContent", () => {
+    render(
+      <>
+        <Tabs defaultValue="primary">
+          <TabsList aria-label="Inbox categories">
+            <TabsTrigger value="primary" aria-controls="message-list">Primary</TabsTrigger>
+            <TabsTrigger value="updates">Updates</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div id="message-list" role="tabpanel">rows</div>
+      </>,
+    );
+    expect(screen.getByRole('tab', { name: 'Primary' })).toHaveAttribute('aria-controls', 'message-list');
+    expect(screen.getByRole('tab', { name: 'Updates' })).not.toHaveAttribute('aria-controls');
+  });
 });

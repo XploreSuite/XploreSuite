@@ -57,4 +57,10 @@ describe('Button', () => {
     const button = screen.getByLabelText('Fab');
     expect(button).toHaveClass('xs-btn', 'absolute', 'bottom-4');
   });
+
+  it('carries tone as data-tone only when set', () => {
+    render(<><Button variant="quiet" tone="muted">Clear selection</Button><Button>Send</Button></>);
+    expect(screen.getByText('Clear selection')).toHaveAttribute('data-tone', 'muted');
+    expect(screen.getByText('Send')).not.toHaveAttribute('data-tone');
+  });
 });
