@@ -12,6 +12,7 @@
 // Nothing here knows of any one host or of any URL: the only things used are the functions the host handed over.
 import {
   EDITOR_CAPABILITIES,
+  applyPageTheme,
   OFFICE_HOST_PROTOCOL,
   type HostDocument,
   type HostFailure,
@@ -283,6 +284,12 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
       }
       void whenHooks().then((h) => h.setName(name));
     },
+    /** XploreSuite: the host page's theme (the cross-origin form; the same-origin host sets it directly). */
+    theme(theme: unknown, mode: unknown): void {
+      const t = typeof theme === 'string' && /^[a-z0-9-]{1,40}$/.test(theme) ? theme : null;
+      const m = mode === 'light' || mode === 'dark' ? mode : null;
+      applyPageTheme(win as unknown as Window, { theme: t, mode: m });
+    },
   };
 
   // Unsaved changes: closing the tab (⌘W and Ctrl+W are the browser's, a page does not get them) or leaving the page asks the browser's own question (K0037).
@@ -421,6 +428,8 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
                       ? Promise.resolve(operations.command(p.id as string))
                       : m.method === 'setName'
                         ? Promise.resolve(operations.setName(p.name as string))
+                        : m.method === 'theme'
+                          ? Promise.resolve(operations.theme(p.theme, p.mode))
                     : m.method === 'destroy'
                       ? Promise.resolve(void (current?.close(), (current = null), (sendError = null), port.close()))
                       : Promise.reject(new Error(`no such operation: ${m.method}`));

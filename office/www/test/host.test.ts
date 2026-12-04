@@ -523,3 +523,60 @@ test('XploreSuite: no editor page, or one that went away: following the theme do
   followPageTheme(host, gone)();
   assert.ok(true, 'no throw');
 });
+
+test('XploreSuite: another origin: the editor page follows the host page theme through the port (theme capability), with the same rules', async () => {
+  setGlobals('https://host.example');
+  const hostListeners: ((event: unknown) => void)[] = [];
+  const g = globalThis as unknown as Record<string, unknown>;
+  g.window = globalThis;
+  g.addEventListener = (_type: string, fn: (event: unknown) => void) => void hostListeners.push(fn);
+  g.removeEventListener = (_type: string, fn: (event: unknown) => void) => void hostListeners.splice(hostListeners.indexOf(fn), 1);
+  const loaderSide = fakeWindow();
+  const iframeWin = {
+    postMessage: (data: unknown, _origin: string, ports: MessagePort[]) =>
+      loaderSide.listeners[0]({ origin: 'https://host.example', source: null, data, ports }),
+  };
+  loaderSide.win.parent = {
+    postMessage: (message, origin) => {
+      assert.equal(origin, 'https://host.example');
+      queueMicrotask(() => hostListeners.slice().forEach((fn) => fn({ origin: 'https://office.example', source: iframeWin, data: message })));
+    },
+  };
+  // The editor's page: its <html> and its events.
+  const editorEl = fakeElement({ 'data-xs-theme': 'calm-indigo', 'data-xs-mode': 'light' });
+  const fired: { type: string; detail: { source: string } }[] = [];
+  class CE { type: string; detail: { source: string }; constructor(t: string, i: { detail: { source: string } }) { this.type = t; this.detail = i.detail; } }
+  Object.assign(loaderSide.win, { document: { documentElement: editorEl }, CustomEvent: CE, dispatchEvent: (e: CE) => void fired.push(e) });
+  // The host's page: its <html> and a MutationObserver.
+  const observers: (() => void)[] = [];
+  class MO { cb: () => void; constructor(cb: () => void) { this.cb = cb; } observe() { observers.push(this.cb); } disconnect() { observers.splice(observers.indexOf(this.cb), 1); } }
+  const hostEl = fakeElement({ 'data-xs-theme': 'bold-navy', 'data-xs-mode': 'dark' });
+  const hostDoc = { documentElement: hostEl, defaultView: { MutationObserver: MO } };
+  const loader = installHostLoader(loaderSide.win, '?host=1&origin=https%3A%2F%2Fhost.example')!;
+  loader.setHooks(hooks([]));
+  const handle = await attachIframe({ contentWindow: iframeWin, ownerDocument: hostDoc } as unknown as HTMLIFrameElement, {
+    officeOrigin: 'https://office.example',
+    host: {},
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
+  assert.equal(editorEl.getAttribute('data-xs-theme'), 'bold-navy');
+  assert.equal(editorEl.getAttribute('data-xs-mode'), 'dark');
+  assert.ok(editorEl.classes.has('dark'));
+  assert.equal(fired.length, 1);
+  assert.equal(fired[0].type, 'xs-themechange');
+  assert.equal(fired[0].detail.source, 'shell');
+  // The host switches theme (Settings) and then to "system" (not resolved: the editor page keeps its own, following the OS).
+  hostEl.setAttribute('data-xs-theme', 'paper-ink');
+  observers[0]();
+  await settle();
+  assert.equal(editorEl.getAttribute('data-xs-theme'), 'paper-ink');
+  assert.equal(fired.length, 2);
+  hostEl.setAttribute('data-xs-mode', 'system');
+  observers[0]();
+  await settle();
+  assert.equal(editorEl.getAttribute('data-xs-mode'), 'dark');
+  assert.equal(fired.length, 2, 'nothing new to apply: nothing announced');
+  handle.destroy();
+  assert.equal(observers.length, 0, 'destroy stops following');
+});
