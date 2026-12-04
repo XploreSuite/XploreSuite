@@ -48,23 +48,33 @@ function Cell({ section, theme, mode, label }: { section: GallerySection; theme:
   );
 }
 
+const DEFAULTS = { theme: "calm-indigo" as XsThemeId, mode: "light" as XsMode, view: "single" as View, only: null as string[] | null };
+
 export function Gallery() {
-  const [state, setState] = React.useState(readParams);
+  // The URL is read after mount (the server render has no URL parameters; reading them during
+  // hydration would make the first client render differ from the server's).
+  const [state, setState] = React.useState(DEFAULTS);
+  const [ready, setReady] = React.useState(false);
   React.useEffect(() => {
+    setState(readParams());
+    setReady(true);
+  }, []);
+  React.useEffect(() => {
+    if (!ready) return;
     const p = new URLSearchParams(window.location.search);
     p.set("theme", state.theme);
     p.set("mode", state.mode);
     if (state.view === "matrix") p.set("view", "matrix");
     else p.delete("view");
     window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
-  }, [state.theme, state.mode, state.view]);
+  }, [ready, state.theme, state.mode, state.view]);
 
   const sections = state.only ? GALLERY_SECTIONS.filter((s) => state.only!.includes(s.id)) : GALLERY_SECTIONS;
   const groups = Array.from(new Set(sections.map((s) => s.group)));
   const variants = sections.reduce((n, s) => n + s.variants, 0);
 
   return (
-    <div className="xs-gal xs-scope" {...themeAttrs(state.theme, state.mode)} data-view={state.view} data-gallery-ready="">
+    <div className="xs-gal xs-scope" {...themeAttrs(state.theme, state.mode)} data-view={state.view} data-gallery-ready={ready ? "" : undefined}>
       <header className="xs-gal-head">
         <h1>XploreSuite components</h1>
         <span className="xs-text-muted" style={{ fontSize: 12 }}>
