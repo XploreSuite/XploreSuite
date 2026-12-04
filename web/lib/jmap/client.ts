@@ -1741,6 +1741,8 @@ export class JMAPClient implements IJMAPClient {
    * it, and the app wakes with a dead token.
    */
   private tokenRenewAt = 0;
+  /** When the access token runs out (epoch ms), as its issuer said; null when that isn't known. */
+  private tokenExpiresAt: number | null = null;
   /** When the server last answered a request without 401 (epoch ms). */
   private authAcceptedAt = 0;
   private onTotpRequired?: () => Promise<string | null>;
@@ -1885,8 +1887,21 @@ export class JMAPClient implements IJMAPClient {
       // moment it arrives, and every request would renew it again.
       const lifetimeMs = expiresIn * 1000;
       this.tokenRenewAt = Date.now() + lifetimeMs - Math.min(JMAPClient.TOKEN_EXPIRY_MARGIN_MS, lifetimeMs / 2);
-    } else if (header !== this.authHeader) this.tokenRenewAt = 0;
+      this.tokenExpiresAt = Date.now() + lifetimeMs;
+    } else if (header !== this.authHeader) {
+      this.tokenRenewAt = 0;
+      this.tokenExpiresAt = null;
+    }
     this.authHeader = header;
+  }
+
+  /**
+   * The access token this client sends and when it runs out (null: not known),
+   * or null for a session that isn't on a bearer token.
+   */
+  getBearerToken(): { accessToken: string; expiresAt: number | null } | null {
+    if (this.authMode !== 'bearer' || !this.authHeader.startsWith('Bearer ')) return null;
+    return { accessToken: this.authHeader.slice('Bearer '.length), expiresAt: this.tokenExpiresAt };
   }
 
   /** Whether the access token has run out, or is about to, and can be renewed. */
@@ -1980,6 +1995,7 @@ export class JMAPClient implements IJMAPClient {
   upgradeToBearer(accessToken: string, onRefresh?: () => Promise<string | null>): void {
     this.authMode = 'bearer';
     this.authHeader = `Bearer ${accessToken}`;
+    this.tokenExpiresAt = null;
     this.onTokenRefresh = onRefresh;
   }
 

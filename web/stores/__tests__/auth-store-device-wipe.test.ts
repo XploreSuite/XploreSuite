@@ -19,6 +19,7 @@ vi.mock('@/lib/jmap/client', () => {
     static fromOfflineSession(serverUrl: string, username: string) { return new JMAPClient(serverUrl, username); }
     async connect() { await clients.connect(this); }
     getAuthHeader() { return 'Basic x'; }
+    getBearerToken() { return null; }
     onConnectionChange() {}
     onRateLimit() {}
     onCredentialsRefused(callback: (ms: number) => void) { this.refused = callback; }

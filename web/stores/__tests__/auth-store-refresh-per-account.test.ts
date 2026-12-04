@@ -205,6 +205,36 @@ describe('auth-store: token refresh is scoped to the account that needs it', () 
     }
   });
 
+  // The admin console calls the server's API with the store's accessToken
+  // (lib/admin-bridge/web-session.ts): a reload, or a switch, must hand it the
+  // token of the login on screen, or the console shows "This sign-in cannot
+  // open the admin console." to a signed-in administrator.
+  it('a reload restores the active login\'s own access token into the store', async () => {
+    bCachedExpired = false;
+    const before = Date.now();
+    await useAuthStore.getState().checkAuth();
+
+    const state = useAuthStore.getState();
+    expect(state.activeAccountId).toBe('A');
+    expect(state.accessToken).toBe('A-cached');
+    expect(state.tokenExpiresAt).toBeGreaterThanOrEqual(before + 3600_000);
+    expect(state.tokenExpiresAt).toBeLessThanOrEqual(Date.now() + 3600_000);
+  });
+
+  it('switching logins hands over the new login\'s access token, not the previous one\'s', async () => {
+    bCachedExpired = false;
+    await useAuthStore.getState().checkAuth();
+    await vi.waitFor(() => {
+      expect(useAuthStore.getState().getClientForAccount('B')).toBeDefined();
+    });
+
+    await useAuthStore.getState().switchAccount('B');
+
+    expect(useAuthStore.getState().activeAccountId).toBe('B');
+    expect(useAuthStore.getState().accessToken).toBe('B-cached');
+    expect(useAuthStore.getState().tokenExpiresAt).toBeGreaterThan(Date.now());
+  });
+
   it('requires sign-in only for the background account whose refresh token is refused', async () => {
     bCachedExpired = false;
     slot1Refused = true;

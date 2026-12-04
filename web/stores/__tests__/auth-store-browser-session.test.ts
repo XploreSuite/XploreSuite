@@ -28,6 +28,7 @@ vi.mock('@/lib/jmap/client', () => {
     getUsername() { return this.username; }
     async getIdentities() { return [{ id: 'a', email: this.username, name: this.username, mayDelete: false }]; }
     getAuthHeader() { return this.password ? 'Basic eA==' : 'Bearer at'; }
+    getBearerToken() { return this.password ? null : { accessToken: 'at', expiresAt: null }; }
     updateBasicAuth(password: string) { this.password = password; }
     onConnectionChange() {}
     onRateLimit() {}

@@ -17,6 +17,7 @@ vi.mock('@/lib/jmap/client', () => {
     getUsername() { return this.username; }
     async getIdentities() { return [{ id: 'i', email: this.username, name: this.username, mayDelete: false }]; }
     getAuthHeader() { return 'Basic eA=='; }
+    getBearerToken() { return null; }
     onConnectionChange() {}
     onRateLimit() {}
     getRateLimitRemainingMs() { return 0; }

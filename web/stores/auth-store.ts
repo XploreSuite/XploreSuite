@@ -295,6 +295,19 @@ function isTransientAuthError(error: unknown): boolean {
   return false;
 }
 
+/**
+ * accessToken / tokenExpiresAt for the login put on screen: the bearer token its
+ * own client sends. The admin console calls the server's API with it
+ * (lib/admin-bridge/web-session.ts), so every path that makes a login the
+ * active one sets these with it: a reload's restore, a switch, the next login
+ * after a sign-out. Only an OAuth login has one to share; any other clears what
+ * the previous login left, so the console never calls as someone else.
+ */
+function bearerStateOf(authMode: AuthState['authMode'], client: IJMAPClient | null | undefined): Pick<AuthState, 'accessToken' | 'tokenExpiresAt'> {
+  const bearer = authMode === 'oauth' && client instanceof JMAPClient ? client.getBearerToken() : null;
+  return { accessToken: bearer?.accessToken ?? null, tokenExpiresAt: bearer?.expiresAt ?? null };
+}
+
 function getClientRateLimitState(client: IJMAPClient | null): Pick<AuthState, 'isRateLimited' | 'rateLimitUntil'> {
   if (!client) {
     return { isRateLimited: false, rateLimitUntil: null };
@@ -2994,6 +3007,7 @@ export const useAuthStore = create<AuthState>()(
               username: nextAccount.username,
               client: nextClient,
               authMode: nextAccount.authMode,
+              ...bearerStateOf(nextAccount.authMode, nextClient),
               rememberMe: nextAccount.rememberMe,
               connectionLost: false,
               error: null,
@@ -3389,6 +3403,7 @@ export const useAuthStore = create<AuthState>()(
           client: targetClient,
           ...getClientRateLimitState(targetClient),
           authMode: targetAccount.authMode,
+          ...bearerStateOf(targetAccount.authMode, targetClient),
           rememberMe: targetAccount.rememberMe,
           connectionLost: false,
           error: null,
@@ -3689,7 +3704,7 @@ export const useAuthStore = create<AuthState>()(
             }
             if (get().activeAccountId !== entry.id) return;
             initializeFeatureStores(real);
-            set({ client: real, ...getClientRateLimitState(real), connectionLost: false, error: null });
+            set({ client: real, ...getClientRateLimitState(real), ...bearerStateOf(entry.authMode, real), connectionLost: false, error: null });
             // The local copy may have had none yet, and the server's are newer.
             void real.getIdentities()
               .then((raw) => {
@@ -3758,6 +3773,7 @@ export const useAuthStore = create<AuthState>()(
               client: targetClient,
               ...getClientRateLimitState(targetClient),
               authMode: targetAccount.authMode,
+              ...bearerStateOf(targetAccount.authMode, targetClient),
               rememberMe: targetAccount.rememberMe,
               connectionLost: false,
               error: null,
@@ -3795,6 +3811,7 @@ export const useAuthStore = create<AuthState>()(
                 identities,
                 primaryIdentity,
                 authMode: acc.authMode,
+                ...bearerStateOf(acc.authMode, client),
                 rememberMe: acc.rememberMe,
                 connectionLost: false,
                 error: null,
