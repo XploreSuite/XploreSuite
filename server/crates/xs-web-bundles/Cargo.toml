@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# XploreSuite: the web and office bundles, embedded in the binary. A leaf crate that only the
+# binary (crates/main) depends on, so a rebuilt bundle recompiles this crate and the binary, not
+# `common` and the ~30 crates built on it.
+[package]
+name = "xs-web-bundles"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[dependencies]

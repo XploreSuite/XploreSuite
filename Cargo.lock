@@ -16869,10 +16869,15 @@ dependencies = [
  "trc",
  "types",
  "utils",
+ "xs-web-bundles",
 ]
 
 [[package]]
 name = "xs-telemetry"
+version = "0.1.0"
+
+[[package]]
+name = "xs-web-bundles"
 version = "0.1.0"
 
 [[package]]

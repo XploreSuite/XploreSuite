@@ -48,6 +48,7 @@ members = [
     "server/crates/crypto",
     "server/crates/fdb",
     "server/crates/xs-telemetry",
+    "server/crates/xs-web-bundles",
     "office/crates/ibis-calc",
     "office/crates/ibis-m-lang",
     "office/crates/ibis-office-base",
@@ -121,6 +122,7 @@ default-members = [
     "server/crates/sieve",
     "server/crates/jmap-tools",
     "server/crates/xs-telemetry",
+    "server/crates/xs-web-bundles",
 ]
 # The GPUI forks are separate packages patched in below, not members.
 exclude = ["office/forks"]
@@ -196,6 +198,17 @@ debug-assertions = false
 overflow-checks = false
 rpath = false
 strip = true
+
+# Fast optimised builds for tests and day-to-day work (./build.sh --fast, tools/build-server.sh
+# --fast; output build/target/fast/): optimised like release, but no LTO across crates, 16 codegen
+# units and incremental compilation, so a rebuild after a web or office bundle change compiles the
+# bundle crate (server/crates/xs-web-bundles) and links in minutes instead of redoing release's
+# whole-program LTO. Not for distribution: release stays as it is.
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
 
 [profile.test]
 opt-level = 0

@@ -49,6 +49,12 @@ fn main() -> std::io::Result<ExitCode> {
 async fn async_main() -> ExitCode {
     let mut reload_signal = ReloadSignal::new();
 
+    // XploreSuite: the embedded web and office bundles (leaf crate, see xploresuite_web.rs)
+    common::manager::xploresuite_web::install_bundles(
+        xs_web_bundles::WEB_ZIP,
+        xs_web_bundles::OFFICE_ZIP,
+    );
+
     // Install AWS-LC-RS as the default Rustls crypto provider
     rustls::crypto::aws_lc_rs::default_provider()
         .install_default()

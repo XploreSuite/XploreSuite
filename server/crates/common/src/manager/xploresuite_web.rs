@@ -10,9 +10,21 @@
 //! registered by hand: on every start each embedded bundle gets its Application object if none
 //! with its `embedded://` URL exists yet (see `defaults.rs`).
 //!
-//! The bundles are copied into `OUT_DIR` by `build.rs` from `build/web/` at the repository root
-//! (override with `XPLORESUITE_WEB_DIR`). A bundle that was not built is embedded as an empty
-//! file: the server then runs without that UI (protocol-only builds, `cargo test`) and logs it.
+//! The bundles live in the leaf crate `xs-web-bundles` (copied from `build/web/` at the repository
+//! root by its `build.rs`), which only the binary depends on, so a rebuilt bundle does not
+//! recompile this crate and everything built on it. The binary hands them over with
+//! [`install_bundles`] before the server starts. A bundle that was not built (or not installed:
+//! `cargo test`) is empty: the server then runs without that UI and logs it.
+
+use std::sync::OnceLock;
+
+static BUNDLES: OnceLock<[&'static [u8]; 2]> = OnceLock::new();
+
+/// Hands the embedded bundles to the server (the binary calls this once, before it starts).
+/// Returns false if bundles were installed already (the first ones stay).
+pub fn install_bundles(web: &'static [u8], office: &'static [u8]) -> bool {
+    BUNDLES.set([web, office]).is_ok()
+}
 
 /// One web bundle compiled into the binary.
 pub struct EmbeddedApp {
@@ -22,8 +34,16 @@ pub struct EmbeddedApp {
     pub description: &'static str,
     /// URL prefixes it is mounted at (first start).
     pub prefixes: &'static [&'static str],
-    /// The zip (Stalwart application bundle format, `stalwart-app.json` at the root).
-    pub zip: &'static [u8],
+    /// Index of its zip in the installed bundles.
+    slot: usize,
+}
+
+impl EmbeddedApp {
+    /// The zip (application bundle format, `xploresuite-app.json` at the root); empty when the
+    /// binary was built without it or no bundles were installed.
+    pub fn zip(&self) -> &'static [u8] {
+        BUNDLES.get().map_or(&[], |bundles| bundles[self.slot])
+    }
 }
 
 /// The web app: mail, calendar, contacts, files, settings, the admin and account console and
@@ -33,7 +53,7 @@ pub static WEB: EmbeddedApp = EmbeddedApp {
     url: EMBEDDED_WEB_URL,
     description: "XploreSuite",
     prefixes: &["/webmail", "/admin", "/account"],
-    zip: include_bytes!(concat!(env!("OUT_DIR"), "/xploresuite-web.zip")),
+    slot: 0,
 };
 
 /// The office editor (WebAssembly engine and its host page).
@@ -41,7 +61,7 @@ pub static OFFICE: EmbeddedApp = EmbeddedApp {
     url: "embedded://xploresuite-office",
     description: "XploreSuite Office",
     prefixes: &["/office"],
-    zip: include_bytes!(concat!(env!("OUT_DIR"), "/xploresuite-office.zip")),
+    slot: 1,
 };
 
 /// Every embedded bundle.
@@ -72,4 +92,21 @@ pub fn embedded(url: &str) -> Option<&'static EmbeddedApp> {
 
 pub fn is_embedded(url: &str) -> bool {
     embedded(url).is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{OFFICE, WEB, install_bundles};
+
+    #[test]
+    fn bundles_are_empty_until_installed_and_installed_once() {
+        static W: &[u8] = b"web";
+        static O: &[u8] = b"office";
+        // no other test in this crate installs bundles
+        assert!(WEB.zip().is_empty() && OFFICE.zip().is_empty());
+        assert!(install_bundles(W, O));
+        assert_eq!((WEB.zip(), OFFICE.zip()), (W, O));
+        assert!(!install_bundles(b"other", b"other"));
+        assert_eq!(WEB.zip(), W);
+    }
 }

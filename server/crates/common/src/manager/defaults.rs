@@ -66,7 +66,7 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
             // exact URL, not effective_url(): an install upgraded from the separate admin bundle
             // keeps that Application on /admin and /account and gains the web app on the
             // prefixes still free
-            if embedded.zip.is_empty()
+            if embedded.zip().is_empty()
                 || existing
                     .iter()
                     .any(|app| app.object.resource_url == embedded.url)

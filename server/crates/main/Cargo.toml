@@ -37,6 +37,7 @@ trc = { path = "../trc" }
 utils = { path = "../utils" }
 registry = { path = "../registry" }
 http_proto = { path = "../http-proto" }
+xs-web-bundles = { path = "../xs-web-bundles" }
 tokio = { version = "1.54", features = ["full"] }
 rustls = { version = "0.23.46", default-features = false, features = ["std", "aws_lc_rs", "tls12"] }
 

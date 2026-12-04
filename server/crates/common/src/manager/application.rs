@@ -46,7 +46,9 @@ const INDEX_PAGE: &str = "index.html";
 const BASE_HREF: &str = "<base href=\"/\"";
 const OAUTH_CLIENT_ID: &str = "<meta name=\"oauth-client-id\" content=\"\"";
 const OAUTH_SCOPES: &str = "<meta name=\"oauth-scopes\" content=\"\"";
-const APP_MANIFEST: &str = "stalwart-app.json";
+const APP_MANIFEST: &str = "xploresuite-app.json";
+/// The manifest name of bundles built before the rename; still accepted (never served).
+const LEGACY_APP_MANIFEST: &str = "stalwart-app.json";
 const MAX_APP_MANIFEST_SIZE: u64 = 4 * 1024;
 
 #[derive(Deserialize)]
@@ -462,7 +464,7 @@ impl WebApplicationManager {
                         client_document = Some(contents);
                         continue;
                     }
-                    if file_name == APP_MANIFEST {
+                    if file_name == APP_MANIFEST || file_name == LEGACY_APP_MANIFEST {
                         continue;
                     }
 
@@ -567,13 +569,13 @@ impl WebApplicationManager {
 
     async fn fetch(&self) -> trc::Result<Vec<u8>> {
         if let Some(app) = xploresuite_web::embedded(&self.url) {
-            if app.zip.is_empty() {
+            if app.zip().is_empty() {
                 return Err(trc::ResourceEvent::Error
                     .caused_by(trc::location!())
                     .ctx(Key::Url, self.url.clone())
                     .details("This binary was built without this XploreSuite web bundle (run ./build.sh)"));
             }
-            return Ok(app.zip.to_vec());
+            return Ok(app.zip().to_vec());
         }
         fetch_resource(
             &self.url,
@@ -704,7 +706,12 @@ fn verify_manifest<R: Read + Seek>(archive: &mut ZipArchive<R>, url: &str) -> tr
             .ctx(Key::Url, url.to_string())
     };
 
-    let file = archive.by_name(APP_MANIFEST).map_err(|err| match err {
+    let name = if archive.index_for_name(APP_MANIFEST).is_some() {
+        APP_MANIFEST
+    } else {
+        LEGACY_APP_MANIFEST
+    };
+    let file = archive.by_name(name).map_err(|err| match err {
         ZipError::FileNotFound => {
             manifest_error().details("Application bundle does not contain a manifest")
         }
