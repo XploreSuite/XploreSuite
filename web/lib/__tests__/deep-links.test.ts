@@ -414,8 +414,11 @@ describe('settings paths', () => {
   });
 
   it('round-trips a section of a tab', () => {
-    expect(buildSettingsPath('organize', 'tags')).toBe('/settings/organize/tags');
-    expect(buildSettingsPath('organize', null)).toBe('/settings/organize');
+    // XploreSuite: Mail's pages sit under /settings/mail/ in the suite's one Settings.
+    expect(buildSettingsPath('organize', 'tags')).toBe('/settings/mail/organize/tags');
+    expect(buildSettingsPath('organize', null)).toBe('/settings/mail/organize');
+    expect(parseSettingsPath(['mail', 'organize', 'tags'])).toBe('organize');
+    expect(parseSettingsSection(['mail', 'organize', 'tags'])).toBe('tags');
     expect(parseSettingsPath(['organize', 'tags'])).toBe('organize');
     expect(parseSettingsSection(['organize', 'tags'])).toBe('tags');
     expect(parseSettingsSection(['organize'])).toBeNull();

@@ -19,6 +19,7 @@
  */
 
 import { routing } from '@/i18n/routing';
+import { readSettingsSegments, settingsSegmentsFor } from '@/lib/settings-routes';
 import { getLocaleFromPath, getPathPrefix, withBasePath } from '@/lib/browser-navigation';
 import {
   UNIFIED_MAILBOX_IDS,
@@ -519,27 +520,28 @@ export function parseFilesPath(
 // Settings
 // ---------------------------------------------------------------------------
 
-/** `/settings/<tab>`, or `/settings/<tab>/<section>` to land on one section of the page. */
+/**
+ * `/settings/<section>`, `/settings/mail/<page>` for Mail's pages, and `/<section>` after it to land
+ * on one section of the page. The addresses are the suite's one Settings (lib/settings-routes.ts).
+ */
 export function buildSettingsPath(tabId: string | null | undefined, section?: string | null): string {
   if (!tabId) return '/settings';
-  const base = `/settings/${encodeSegment(tabId)}`;
-  return section ? `${base}/${encodeSegment(section)}` : base;
+  return `/settings/${settingsSegmentsFor(tabId, section).map(encodeSegment).join('/')}`;
 }
 
 /**
- * The tab id from `/settings/<tab>[/<section>]`. Validation against the real
- * tab registry is the settings page's job - it owns the list and the
- * legacy-id migration.
+ * The page id from `/settings/<section>[/<anchor>]` or `/settings/mail/<page>[/<anchor>]`
+ * (an address slug read back to its id: `language` is `general`). Legacy ids are left as they
+ * are: validation against the real tab registry and the legacy-id migration are the settings
+ * page's job, which owns the list.
  */
 export function parseSettingsPath(segments: string[] = []): string | null {
-  const [tab] = segments;
-  return tab ? decodeSegment(tab) : null;
+  return readSettingsSegments(segments.map(decodeSegment)).tab;
 }
 
-/** The section id from `/settings/<tab>/<section>`, if the link names one. */
+/** The section id from `/settings/<section>/<anchor>` (or `/settings/mail/<page>/<anchor>`), if the link names one. */
 export function parseSettingsSection(segments: string[] = []): string | null {
-  const [, section] = segments;
-  return section ? decodeSegment(section) : null;
+  return readSettingsSegments(segments.map(decodeSegment)).section;
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,8 @@ const OPTIONAL: Partial<Record<SettingsSearchTab, string>> = {
   calendar: "boot-no-calendar:hidden boot-no-settings-calendar:hidden",
   contacts: "boot-no-settings-contacts:hidden",
   files: "boot-no-files:hidden boot-no-settings-files:hidden",
+  // Docs, Sheets & Slides: listed where Files is.
+  office: "boot-no-files:hidden boot-no-settings-office:hidden",
   // Desktop app only, while the files sync runs.
   files_sync: "hidden boot-settings-files-sync:flex",
   addons: "boot-no-settings-addons:hidden",
@@ -95,7 +97,7 @@ function SettingsNav({ embedded }: { embedded: boolean }) {
           {SETTINGS_NAV_GROUPS.map(({ group, tabs }, groupIndex) => (
             <div key={group}>
               {groupIndex > 0 ? <div className="mx-1 my-2 border-t border-border" /> : null}
-              {group === "mail" || group === "apps" ? (
+              {group !== "you" ? (
                 <div className="px-3 pt-2.5 pb-1">
                   {/* An inline span in the real nav: the line box is the parent's. */}
                   <Line bar="h-2" w="3rem" />
@@ -209,7 +211,7 @@ function PhoneList() {
           {SETTINGS_NAV_GROUPS.map(({ group, tabs }, groupIndex) => (
             <div key={group}>
               {groupIndex > 0 ? <div className="mx-5 my-2 border-t border-border" /> : null}
-              {group === "mail" || group === "apps" ? (
+              {group !== "you" ? (
                 <div className="px-5 pt-3 pb-1.5">
                   {/* An inline span in the real nav: the line box is the parent's. */}
                   <Line bar="h-2" w="3rem" />

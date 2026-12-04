@@ -63,7 +63,7 @@ describe('Settings deep links on the phone', () => {
     expect(screen.queryByTestId('settings-tab-appearance')).toBeNull();
     // The entry below is the list; the page sits on top under its own URL.
     expect(push).toHaveBeenCalledTimes(1);
-    expect(window.location.pathname).toBe('/settings/organize');
+    expect(window.location.pathname).toBe('/settings/mail/organize');
 
     act(() => {
       window.history.replaceState(null, '', '/settings');

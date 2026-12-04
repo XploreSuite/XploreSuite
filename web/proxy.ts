@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { localeFromAcceptLanguage } from "./i18n/locale-matcher";
+import { settingsRedirectPath } from "./lib/settings-routes";
 import { isSameOriginRequest } from "./lib/security/same-origin";
 import { getEnabledPluginFrameOrigins } from "./lib/admin/csp-frame-origins";
 import {
@@ -353,6 +354,15 @@ export async function proxy(request: NextRequest) {
       skipped.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
     }
     return skipped;
+  }
+
+  // XploreSuite: the suite's one Settings. An old settings address (a mail-era tab such as
+  // /en/settings/reading, a tab folded into another page, a section that moved) answers with a
+  // permanent redirect to the current one (/en/settings/mail/reading). The static build does the
+  // same in the browser (the settings page writes the canonical address).
+  const settingsRedirect = settingsRedirectPath(pathname, routing.locales as readonly string[]);
+  if (settingsRedirect) {
+    return NextResponse.redirect(new URL(`${request.nextUrl.basePath}${settingsRedirect}${request.nextUrl.search}`, request.url), 308);
   }
 
   const nonce = crypto.randomUUID();

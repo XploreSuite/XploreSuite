@@ -274,9 +274,15 @@ export function applyBootLayout(root: HTMLElement, c: BootLayoutConfig): void {
       var id = c.legacyTabs[raw] || raw;
       return has(c.tabs, id) ? id : null;
     };
-    var linked = migrate(surface === 'settings' ? seg[1] || null : null) || migrate(readSession('settings-deep-link-tab'));
+    // XploreSuite: Mail's pages are /settings/mail/<page>, Language & region is /settings/language
+    // (lib/settings-routes.ts).
+    var sTab: string | null = surface === 'settings' ? seg[1] || null : null;
+    var sSection: string | null = surface === 'settings' ? seg[2] || null : null;
+    if (sTab === 'mail') { sTab = seg[2] || 'message_list'; sSection = seg[3] || null; }
+    else if (sTab === 'language') sTab = 'general';
+    var linked = migrate(sTab) || migrate(readSession('settings-deep-link-tab'));
     // A link to a section that moved opens the page that has it now.
-    if (linked && surface === 'settings' && seg[2] && c.movedSections[linked + '/' + seg[2]]) linked = c.movedSections[linked + '/' + seg[2]];
+    if (linked && surface === 'settings' && sSection && c.movedSections[linked + '/' + sSection]) linked = c.movedSections[linked + '/' + sSection];
     if (linked && surface === 'settings') pane = 'detail';
     mark('settings-tab', linked || migrate(readLocal('settings-active-tab')) || 'appearance');
   } else mark('settings-tab', null);

@@ -1,6 +1,5 @@
 import {
   Accessibility,
-  Settings as SettingsIcon,
   Palette,
   User,
   Shield,
@@ -24,9 +23,12 @@ import {
   Key,
   Monitor,
   Wrench,
+  Languages,
+  FileText,
   type AppIcon,
 } from '@/components/icons';
 import type { SettingsSearchTab } from '@/lib/settings-search';
+import { SETTINGS_NAV, type SettingsNavGroup } from '@/lib/settings-routes';
 
 /**
  * The icon of each settings page in the nav. Shared by the settings page and
@@ -35,7 +37,7 @@ import type { SettingsSearchTab } from '@/lib/settings-search';
  */
 export const SETTINGS_TAB_ICONS: Record<SettingsSearchTab, AppIcon> = {
   account: User,
-  general: SettingsIcon,
+  general: Languages,
   notifications: Bell,
   appearance: Palette,
   accessibility: Accessibility,
@@ -59,19 +61,18 @@ export const SETTINGS_TAB_ICONS: Record<SettingsSearchTab, AppIcon> = {
   desktop: Monitor,
   troubleshooting: Wrench,
   about: Info,
+  office: FileText,
 };
 
-export type SettingsTabGroup = 'top' | 'mail' | 'apps' | 'bottom';
+export type SettingsTabGroup = SettingsNavGroup;
 
 /**
- * The settings nav in order, by group, with every page a server can offer.
- * The settings page leaves out what the account or the admin doesn't have
- * (see the `tabs` list in settings-app.tsx); the skeleton hides those rows
- * from the last session's hints.
+ * The settings nav in order, by group, with every page a server can offer
+ * (lib/settings-routes.ts SETTINGS_NAV, without Mail's heading row). The
+ * settings page leaves out what the account or the admin doesn't have (see
+ * the `tabs` list in settings-app.tsx); the skeleton hides those rows from
+ * the last session's hints.
  */
-export const SETTINGS_NAV_GROUPS: readonly { group: SettingsTabGroup; tabs: readonly SettingsSearchTab[] }[] = [
-  { group: 'top', tabs: ['account', 'security', 'privacy', 'sharing', 'notifications', 'general', 'desktop', 'offline', 'appearance', 'accessibility'] },
-  { group: 'mail', tabs: ['message_list', 'reading', 'composing', 'organize', 'filters', 'vacation', 'recovery'] },
-  { group: 'apps', tabs: ['calendar', 'contacts', 'files', 'files_sync', 'addons'] },
-  { group: 'bottom', tabs: ['backup', 'troubleshooting', 'about'] },
-];
+export const SETTINGS_NAV_GROUPS: readonly { group: SettingsTabGroup; tabs: readonly SettingsSearchTab[] }[] = SETTINGS_NAV.map(
+  ({ group, entries }) => ({ group, tabs: entries.filter((e): e is SettingsSearchTab => e !== 'mail') }),
+);

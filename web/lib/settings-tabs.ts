@@ -9,7 +9,7 @@ export const SETTINGS_TAB_IDS: readonly SettingsSearchTab[] = [
   'message_list', 'reading', 'composing', 'vacation', 'filters', 'organize',
   'security', 'sharing', 'recovery', 'calendar', 'contacts', 'files',
   'files_sync', 'addons', 'offline', 'privacy', 'backup', 'desktop',
-  'troubleshooting', 'about',
+  'troubleshooting', 'about', 'office',
 ];
 
 // Map legacy tab IDs to current ones; runs once on read of localStorage and
@@ -44,6 +44,8 @@ export const LEGACY_TAB_MAP: Record<string, SettingsSearchTab> = {
 export const MOVED_SECTIONS: Record<string, { tab: SettingsSearchTab; section: string }> = {
   // Offline got a page of its own; images, receipts and sender pictures went to Privacy (2026-11).
   'backup/offline': { tab: 'offline', section: 'offline' },
+  // XploreSuite global Settings: motion is part of Appearance (2026-12).
+  'accessibility/motion': { tab: 'appearance', section: 'text' },
   'reading/images': { tab: 'privacy', section: 'images' },
   'composing/receipts': { tab: 'privacy', section: 'receipts' },
   'message_list/senders': { tab: 'privacy', section: 'senders' },
@@ -56,4 +58,8 @@ export const MOVED_SECTIONS: Record<string, { tab: SettingsSearchTab; section: s
   'general/desktop-troubleshooting': { tab: 'troubleshooting', section: 'debug' },
   'backup/fix': { tab: 'troubleshooting', section: 'fix' },
   'backup/debug': { tab: 'troubleshooting', section: 'debug' },
+  // XploreSuite global Settings (2026-12): "General" became "Language & region"; its mail and
+  // calendar links went to Mail > Composing and the getting-started tour to About.
+  'general/links': { tab: 'composing', section: 'links' },
+  'general/tour': { tab: 'about', section: 'tour' },
 };
