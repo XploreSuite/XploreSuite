@@ -436,10 +436,13 @@ sub candidates { # lines of $d that contain a pre-filter word: list of [lineno, 
 sub scan_content { my ($loc, $d) = @_; classify_line($loc, $_->[0], $_->[1]) for candidates($d); }
 sub magic { # container type of content $d named $name: zip gz zst xz bz2 br, x7z, or ""
   my ($d, $name) = @_; my $h = substr($d, 0, 6);
-  return "zip" if $h =~ /\APK\x03\x04/;   return "gz"  if $h =~ /\A\x1f\x8b/;
+  # Brotli has no magic number, so a .br stream can start with the gzip bytes 1f 8b by chance: the name
+  # decides first. The third gzip byte is the method, always 08 (deflate).
+  return "br"  if $name =~ /\.br\z/i;
+  return "zip" if $h =~ /\APK\x03\x04/;   return "gz"  if $h =~ /\A\x1f\x8b\x08/;
   return "zst" if $h =~ /\A\x28\xb5\x2f\xfd/; return "xz" if $h =~ /\A\xfd7zXZ\x00/;
   return "bz2" if $h =~ /\ABZh[1-9]/;     return "x7z" if $h =~ /\A7z\xbc\xaf\x27\x1c/;
-  return "br"  if $name =~ /\.br\z/i;     return "";
+  return "";
 }
 if ($cmd eq "files") {
   my ($carve, $scr) = @args; my ($n, $gone) = (0, 0);
@@ -574,7 +577,8 @@ check_errs() { # die if a scanner reported an internal error
 decomp_cmd() { # decomp_cmd <type>: command that decompresses stdin to stdout
     case "$1" in
         gz) echo "gunzip -c" ;; zst) echo "zstd -dcq" ;; xz) echo "xz -dc" ;; bz2) echo "bzip2 -dc" ;;
-        br) echo "brotli -dc" ;; *) die "no decompressor for $1" ;;
+        br) if command -v brotli >/dev/null; then echo "brotli -dc"; else echo "node $ROOT/tests/lib/unbrotli.cjs"; fi ;;
+        *) die "no decompressor for $1" ;;
     esac
 }
 ZIPS=0; CARVED=0
