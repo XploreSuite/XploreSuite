@@ -30,3 +30,12 @@ macro_rules! brand_url {
         "https://github.com/xploresuite/xploresuite"
     };
 }
+
+/// XploreSuite's version (brand.json "version"): --version, banners, startup events, the
+/// dashboard. Not the upstream crate version (CARGO_PKG_VERSION), which stays for data formats.
+#[macro_export]
+macro_rules! brand_version {
+    () => {
+        "0.1.0"
+    };
+}

@@ -229,6 +229,7 @@
       '<div class="scrim" hidden></div>' +
       '<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="xs-about-title" tabindex="-1" hidden>' +
       '<h2 id="xs-about-title">' + MARK + esc(T.name) + '</h2>' +
+      (T.version ? '<p><small>Version ' + esc(T.version) + '</small></p>' : '') +
       '<p>' + esc(T.name) + ' is free software under the GNU Affero General Public License v3. ' +
       'Source code: <a href="' + esc(T.sourceUrl) + '" target="_blank" rel="noopener">' + esc(T.sourceUrl.replace(/^https:\/\//, '')) + '</a></p>' +
       '<p class="powered">Documents, spreadsheets and presentations: Powered by ibisOffice ' +

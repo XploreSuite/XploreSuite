@@ -12,7 +12,7 @@ build artefacts Stalwart embeds with include_bytes! are regenerated from them + 
   resources/schema/schema_oss.json.gz/.sha256 default names shown in the admin console
                                               (calendar/address book names, alarm sender, SMTP
                                               greeting) in step with the Rust defaults we patched
-  crates/trc/src/brand.rs                   the product name, vendor and URL every server text uses
+  crates/trc/src/brand.rs                   the product name, vendor, URL and version every server text uses
                                               (protocol greetings and IDs, Received headers, PRODID,
                                               User-Agent, DSN/MDN reporting UA, log and console texts),
                                               as macros so they work inside concat!()
@@ -165,6 +165,7 @@ def brand_rs(ctx):
         f"/// Product name (\"{name}\").\n#[macro_export]\nmacro_rules! brand_name {{\n    () => {{\n        \"{name}\"\n    }};\n}}\n\n"
         f"/// Vendor shown in IMAP ID and iCalendar PRODID.\n#[macro_export]\nmacro_rules! brand_vendor {{\n    () => {{\n        \"{name}\"\n    }};\n}}\n\n"
         f"/// Where users get help / the source (IMAP ID support-url, SMTP HELP).\n#[macro_export]\nmacro_rules! brand_url {{\n    () => {{\n        \"{t['sourceUrl']}\"\n    }};\n}}\n"
+        f"\n/// XploreSuite's version (brand.json \"version\"): --version, banners, startup events, the\n/// dashboard. Not the upstream crate version (CARGO_PKG_VERSION), which stays for data formats.\n#[macro_export]\nmacro_rules! brand_version {{\n    () => {{\n        \"{t['version']}\"\n    }};\n}}\n"
     )
 
 

@@ -220,7 +220,7 @@ xs-bar:not(:defined) {{ display: block; position: fixed; inset: 0 0 auto 0; heig
     shell_css = ctx.read(os.path.join(BRAND, "shell", "xs-shell.css"))
     shell_css = re.sub(r"/\*.*?\*/", "", shell_css, flags=re.S)
     shell_css = re.sub(r"\s+", " ", shell_css).strip()
-    public_tokens = {k: t[k] for k in ("name", "titlePattern", "sourceUrl", "products", "apps", "credits", "wordmark")}
+    public_tokens = {k: t[k] for k in ("name", "version", "titlePattern", "sourceUrl", "products", "apps", "credits", "wordmark")}
     public_tokens["accents"] = {k: v for k, v in t["colors"].get("accents", {}).items() if not k.startswith("$")}
     themes_rt = {"default": th.default_id, "modeKey": ctx.themes_mod.MODE_KEY, "themeKey": ctx.themes_mod.THEME_KEY,
                  "themes": {r["id"]: {"name": r["name"], "attrs": r["attrs"]} for r in th.table()}}
