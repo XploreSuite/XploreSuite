@@ -13,7 +13,7 @@
 edition = "2024"
 name = "gpui-pre-wgpu"
 version = "0.3.6"
-build = false
+build = "build.rs"
 publish = true
 autolib = false
 autobins = false

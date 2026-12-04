@@ -56,7 +56,6 @@ INTERNAL_WASM = [
     (r"ibisOffice_svg_logo_for_light|ibisOffice_logo|ibisOffice_icon", "ids/file names inside an embedded (unused in the browser) logo asset"),
     (r"ibisOffice(?= is running| did not| quit| must keep| program)", "desktop single-instance / updater / doc-service messages"),
     (r"ibisOffice Updater", "Windows version resource of the updater (desktop)"),
-    (r"Modified by ibis inc\.", "a source comment inside an embedded GPU shader (WGSL text, never displayed)"),
 ]
 # Per file: the shared XploreSuite bar's "About & licences" dialog (brand/shell/xs-shell.js) credits ibisOffice on purpose.
 PER_FILE_WWW = {
@@ -98,8 +97,12 @@ wasm = os.path.join(ibis, "www/pkg/xs_office_bg.wasm")
 # Source paths (panic locations, file!()) in the shipped module: tools/build-office-wasm.sh builds the release and fast
 # modules with -Zlocation-detail=none and remaps every remaining path to a neutral one (o/m<N>, r, g, t), which is
 # allowed. Paths of the prebuilt standard library (/rustc/<hash>/library/...) name no crate of ours and are allowed too.
-SOURCE_PATH = re.compile(r"[\w.\-/]*(?:crates/|ibis[\w\-]*/src/)[\w.\-/]*|[\w.\-/]+\.rs\b")
-STD_PATH = re.compile(r"^(?:/rustc/[0-9a-f]+/)?library/[a-z_]+/src/|^/rustc/")
+# A source location always has a src/ folder (crate/src/file.rs) or names a crate folder (crates/<name>/); a bare file
+# name, or a relative mention like shell/i18n.rs inside the embedded i18n comments, is text, not a location.
+SOURCE_PATH = re.compile(r"[\w.\-/]*(?:crates/[\w.\-]+/|(?:^|/)src/(?=\w))[\w.\-/]*")
+# The prebuilt standard library's own paths (/rustc/<hash>/library/..., and its dependencies built by Rust's CI under
+# /cargo/registry/<hash>/: dlmalloc, hashbrown, rustc-demangle) name no crate of ours.
+STD_PATH = re.compile(r"^(?:/rustc/[0-9a-f]+/)?library/[a-z_]+/src/|^/rustc/|^/cargo/registry/[0-9a-f]+/")
 if os.path.exists(wasm):
     data = open(wasm, "rb").read()
     paths = set()

@@ -26,18 +26,19 @@ const MAX_INSTANCE_BUFFER_SIZE: u64 = 256 * 1024 * 1024;
 
 const INSTANCE_TEXTURE_TEXEL_SIZE: u64 = 16;
 
+// XploreSuite: the shaders come from OUT_DIR without their comments (build.rs).
 /// Shader variant for backends with storage buffer support: the shared shader
 /// logic plus the storage-buffer instance transport.
 const STORAGE_BUFFER_SHADERS: &str = concat!(
-    include_str!("shaders.wgsl"),
-    include_str!("shaders_storage.wgsl"),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders.wgsl")),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders_storage.wgsl")),
 );
 
 /// Shader variant for WebGL2, which has no storage buffers: the shared shader
 /// logic plus the texture-based instance transport.
 const WEBGL_SHADERS: &str = concat!(
-    include_str!("shaders.wgsl"),
-    include_str!("shaders_webgl.wgsl"),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders.wgsl")),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders_webgl.wgsl")),
 );
 
 /// Subpixel text rendering requires dual-source blending, which WebGL2 lacks, so
@@ -45,9 +46,9 @@ const WEBGL_SHADERS: &str = concat!(
 /// directive must precede all declarations.
 const SUBPIXEL_SHADERS: &str = concat!(
     "enable dual_source_blending;\n",
-    include_str!("shaders.wgsl"),
-    include_str!("shaders_storage.wgsl"),
-    include_str!("shaders_subpixel.wgsl"),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders.wgsl")),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders_storage.wgsl")),
+    include_str!(concat!(env!("OUT_DIR"), "/shaders_subpixel.wgsl")),
 );
 
 fn least_common_multiple(left: u64, right: u64) -> u64 {

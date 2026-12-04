@@ -1,10 +1,10 @@
 {
-  "_note": "Bytes. Office WASM budgets follow the office-web profile + wasm-opt -Oz (tools/build-office-wasm.sh --release); raise a budget only with a reason in the commit message. Owner report 2026-12-04: 97,367,620 bytes served uncompressed.",
-  "office_wasm_raw": 50000000,
-  "office_wasm_br": 11000000,
-  "office_wasm_gz": 15000000,
-  "office_scripts_br": 150000,
-  "office_zip": 104857600,
+  "_note": "Bytes. Office budgets: the first office-web release build (tools/build-office-wasm.sh --release: opt-level s with the hot crates at 3, fat LTO, -Zlocation-detail=none, wasm-opt -Oz) measured 2026-12-05 plus about 5 percent: WASM raw 46,912,342, brotli 12,035,253, gzip (made by the server at unpack, level 6) 17,818,896, office zip 41,875,563 (large files brotli only). Raise a budget only with a reason in the commit message. Owner report 2026-12-04: 97,367,620 bytes served uncompressed.",
+  "office_wasm_raw": 49300000,
+  "office_wasm_br": 12650000,
+  "office_wasm_gz": 18750000,
+  "office_scripts_br": 60000,
+  "office_zip": 44000000,
   "web_scripts_br_total": 12000000,
   "web_script_br_max": 900000,
   "web_zip": 104857600
