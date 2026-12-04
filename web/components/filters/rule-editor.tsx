@@ -718,6 +718,8 @@ export function RuleEditor({
                   aria-label={tEditor("tags")}
                   data-rule-error={actionInvalid("tag")}
                   tabIndex={actionInvalid("tag") ? -1 : undefined}
+                  // The missing pick is said once, in the actions' error under the list.
+                  aria-describedby={actionInvalid("tag") && shown(errors.actions) ? "rule-actions-error" : undefined}
                 >
                   {tagIds.map((id) => {
                     const chosen = checklist.tag.ids.includes(id);
@@ -725,6 +727,7 @@ export function RuleEditor({
                       <Chip
                         key={id}
                         selected={chosen}
+                        invalid={actionInvalid("tag")}
                         onSelectedChange={() => {
                           const ids = chosen ? checklist.tag.ids.filter((x) => x !== id) : [...checklist.tag.ids, id];
                           update({ tag: { on: ids.length > 0, ids } });

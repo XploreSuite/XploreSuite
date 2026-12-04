@@ -89,8 +89,9 @@ export const NoteField = forwardRef<NoteFieldHandle, NoteFieldProps>(function No
   };
 
   return (
+    // The note surface (warn tint) round the field: what goes in here is an internal note, not mail.
     <div
-      className="relative"
+      className="xs-note relative p-1.5"
       data-team-note-field=""
       data-expanded={expanded ? '' : undefined}
     >
