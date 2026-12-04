@@ -2,8 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Archive, Ban, Clock, File, Folder, FolderSearch, Inbox, Search, Send, Trash2, Users, type AppIcon } from "@/components/icons";
+import { Archive, Ban, Clock, File, Folder, FolderSearch, Inbox, Send, Trash2, Users, type AppIcon } from "@/components/icons";
 import { ContextMenuHeader, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from "@/components/ui/context-menu";
+import { OptionGroupLabel, OptionList, OptionRow, OptionSeparator } from "@/components/ui/option-list";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Separator } from "@/components/ui/separator";
+import { Text } from "@/components/ui/text";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import type { Email, Mailbox } from "@/lib/jmap/types";
 import {
@@ -78,6 +83,8 @@ interface MoveFolderListProps {
   testIdPrefix?: string;
   /** Don't keep the pick as a recent folder (a copy, not a move). */
   noRecent?: boolean;
+  /** `dialog`: the name of its list of folders (the dialog's title). */
+  listLabel?: string;
 }
 
 /**
@@ -97,6 +104,7 @@ export function MoveFolderList({
   alwaysFilter = false,
   testIdPrefix = "move-to:",
   noRecent = false,
+  listLabel,
 }: MoveFolderListProps) {
   const t = useTranslations("menuMove");
   const tSidebar = useTranslations("sidebar");
@@ -104,6 +112,8 @@ export function MoveFolderList({
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const panel = variant === "panel";
+  const dialog = variant === "dialog";
+  const listRef = useRef<HTMLDivElement>(null);
   const showFilter = alwaysFilter || moveMenuIsLong(model);
 
   const labelOf = (node: Pick<MoveMenuNode, "role" | "name">) =>
@@ -145,20 +155,33 @@ export function MoveFolderList({
     const rowTitle = title ?? (node.current ? t("current_folder", { folder: label }) : label);
     if (panel) {
       return (
-        <button
+        <PickerRow
           key={key}
-          type="button"
-          role="menuitem"
+          size="touch"
+          icon={<Icon className="xs-ic" />}
           data-mailbox-id={node.id}
           data-testid={`${testIdPrefix}${node.id}`}
           disabled={!node.enabled}
           onClick={() => pick(node.id)}
-          className="w-full px-4 py-2.5 min-h-[44px] text-sm text-start flex items-center gap-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:text-muted-foreground disabled:hover:bg-transparent"
           title={rowTitle}
         >
-          <Icon className="w-5 h-5 flex-shrink-0" />
-          <span className="truncate" dir="auto" data-menu-label="">{label}</span>
-        </button>
+          <bdi>{label}</bdi>
+        </PickerRow>
+      );
+    }
+    if (dialog) {
+      return (
+        <OptionRow
+          key={key}
+          icon={<Icon className="xs-ic" />}
+          data-mailbox-id={node.id}
+          data-testid={`${testIdPrefix}${node.id}`}
+          disabled={!node.enabled}
+          onClick={() => pick(node.id)}
+          title={rowTitle}
+        >
+          <bdi>{label}</bdi>
+        </OptionRow>
       );
     }
     return (
@@ -188,56 +211,30 @@ export function MoveFolderList({
 
   const recent = !filtering && !noRecent ? model.recent : [];
   const nothing = nodes.length === 0 && others.length === 0;
-  const separator = panel ? <div className="h-px bg-border my-1" role="separator" /> : <ContextMenuSeparator />;
+  const separator = panel ? <Separator decorative={false} className="my-1" /> : dialog ? <OptionSeparator /> : <ContextMenuSeparator />;
+  const groupLabel = (text: string, opts: { title?: string; dir?: "auto"; icon?: React.ReactNode } = {}) =>
+    panel ? (
+      <Text as="div" size="xs" weight="medium" tone="muted" truncate className="px-4 pt-3 pb-1 flex items-center gap-1.5" dir={opts.dir} title={opts.title}>
+        {opts.icon}
+        {text}
+      </Text>
+    ) : dialog ? (
+      <OptionGroupLabel dir={opts.dir} title={opts.title}>{text}</OptionGroupLabel>
+    ) : (
+      <ContextMenuHeader>{text}</ContextMenuHeader>
+    );
 
-  return (
-    <div data-move-folder-list="">
-      {showFilter && (
-        <div className={cn("sticky top-0 z-10 bg-background", panel ? "px-4 py-2" : "px-2 pt-1 pb-1")}>
-          {/* The field is the whole box, so the app's focus ring goes round all of it. */}
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                e.preventDefault();
-                e.stopPropagation();
-                const first = firstEnabled(nodes) ?? others.map((a) => firstEnabled(a.nodes)).find(Boolean);
-                if (first) pick(first.id);
-              }}
-              placeholder={t("filter_placeholder")}
-              aria-label={t("filter_placeholder")}
-              className={cn("focus-inset w-full min-w-0 rounded-md border border-border bg-transparent ps-8 pe-2 text-sm", panel ? "h-10" : "h-8")}
-              data-testid="move-filter"
-            />
-          </div>
-        </div>
-      )}
-
+  const body = (
+    <>
       {model.heading && (
         <div data-move-heading="">
-          {panel ? (
-            <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground truncate" dir="auto" title={model.heading}>{model.heading}</div>
-          ) : (
-            <ContextMenuHeader>{model.heading}</ContextMenuHeader>
-          )}
+          {groupLabel(model.heading, { title: model.heading, dir: "auto" })}
         </div>
       )}
 
       {recent.length > 0 && (
         <div data-move-recent="">
-          {panel ? (
-            <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              {t("recent")}
-            </div>
-          ) : (
-            <ContextMenuHeader>{t("recent")}</ContextMenuHeader>
-          )}
+          {groupLabel(t("recent"), { icon: panel ? <Clock className="xs-ic" data-size="xs" aria-hidden="true" /> : undefined })}
           {recent.map((node) => {
             const label = [...node.path, labelOf(node)].join(" / ");
             return row({ ...node, children: [] }, label, `recent-${node.id}`, label);
@@ -249,7 +246,7 @@ export function MoveFolderList({
       {tree(nodes)}
 
       {nothing && (
-        <div className={cn("text-sm text-muted-foreground", panel ? "px-4 py-3" : "px-3 py-2")}>{t("no_match")}</div>
+        <Text as="div" tone="muted" className={panel ? "px-4 py-3" : "px-3 py-2"}>{t("no_match")}</Text>
       )}
 
       {others.length > 0 && (variant === "menu" ? (
@@ -269,11 +266,7 @@ export function MoveFolderList({
       ) : (
         others.map((account) => (
           <div key={account.accountId} data-move-account={account.accountId}>
-            {panel ? (
-              <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground truncate" title={account.name}>{account.name}</div>
-            ) : (
-              <ContextMenuHeader>{account.name}</ContextMenuHeader>
-            )}
+            {groupLabel(account.name, { title: account.name })}
             {tree(account.nodes)}
           </div>
         ))
@@ -283,20 +276,58 @@ export function MoveFolderList({
         <>
           {separator}
           {panel ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={onChooseFolder}
-              className="w-full px-4 py-2.5 min-h-[44px] text-sm text-start flex items-center gap-3 hover:bg-muted"
-              data-testid="move-choose-folder"
-            >
-              <FolderSearch className="w-5 h-5 flex-shrink-0" />
-              <span data-menu-label="">{t("choose_folder")}</span>
-            </button>
+            <PickerRow size="touch" icon={<FolderSearch className="xs-ic" />} onClick={onChooseFolder} data-testid="move-choose-folder">
+              {t("choose_folder")}
+            </PickerRow>
+          ) : dialog ? (
+            <OptionRow icon={<FolderSearch className="xs-ic" />} onClick={onChooseFolder} data-testid="move-choose-folder">
+              {t("choose_folder")}
+            </OptionRow>
           ) : (
             <ContextMenuItem icon={FolderSearch} label={t("choose_folder")} onClick={onChooseFolder} testId="move-choose-folder" />
           )}
         </>
+      )}
+    </>
+  );
+
+  return (
+    <div data-move-folder-list="">
+      {showFilter && (
+        <div className={cn("xs-pick-sticky", panel ? "px-4 py-2" : "px-2 pt-1 pb-1")}>
+          <SearchField
+            ref={inputRef}
+            size={panel ? "md" : "sm"}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(e) => {
+              // Down from the field goes into the list (the dialog's choices).
+              if (e.key === "ArrowDown" && dialog) {
+                const row = listRef.current?.querySelector<HTMLElement>('[role="option"]:not(:disabled)');
+                if (row) {
+                  e.preventDefault();
+                  row.focus();
+                }
+                return;
+              }
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              e.stopPropagation();
+              const first = firstEnabled(nodes) ?? others.map((a) => firstEnabled(a.nodes)).find(Boolean);
+              if (first) pick(first.id);
+            }}
+            placeholder={t("filter_placeholder")}
+            aria-label={t("filter_placeholder")}
+            data-testid="move-filter"
+          />
+        </div>
+      )}
+      {dialog ? (
+        <OptionList ref={listRef} label={listLabel}>
+          {body}
+        </OptionList>
+      ) : (
+        body
       )}
     </div>
   );
