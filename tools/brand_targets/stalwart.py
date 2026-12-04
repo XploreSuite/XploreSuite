@@ -16,7 +16,10 @@ build artefacts Stalwart embeds with include_bytes! are regenerated from them + 
                                               (protocol greetings and IDs, Received headers, PRODID,
                                               User-Agent, DSN/MDN reporting UA, log and console texts),
                                               as macros so they work inside concat!()
-Fonts for these pages are served by the embedded admin app (/admin/xploresuite/fonts/).
+Fonts, mark and favicon for these pages are served by the one embedded web app from its home
+mount (/webmail/branding/xploresuite/: fonts/, mark.svg, favicon.svg; the bundle's
+branding/xploresuite/ folder). The retired separate admin app's /admin/xploresuite/ no longer
+exists: /admin is the web app, which answers unknown paths with its index.html.
 """
 import base64
 import gzip
@@ -28,7 +31,7 @@ import re
 
 H = "server/resources/html-templates"
 S = "server/resources/schema"
-FONT_BASE = "/admin/xploresuite/"
+FONT_BASE = "/webmail/branding/xploresuite/"
 
 
 def gz(data: bytes) -> bytes:
@@ -71,6 +74,12 @@ def brand_css(ctx):
 {body}
 }}
 html.xs-has-bar .theme-toggle {{ display: none; }}  /* the shared bar has the one theme toggle */
+/* upstream draws inputs, buttons, chips and badges as pills and the card from --radius; the
+   theme's radii instead (Crisp Grid square, Friendly Rounded pill, ...) */
+.card {{ border-radius: var(--xs-r-card); }}
+.input {{ border-radius: var(--xs-r-input); }}
+.btn {{ border-radius: var(--xs-r-btn); }}
+.chip, .badge {{ border-radius: var(--xs-r-badge); }}
 .logo-wrap .xs-logo {{ display: inline-flex; align-items: center; gap: .625rem; }}
 .logo-wrap .xs-logo img {{ height: 2.5rem; width: 2.5rem; max-width: none; max-height: none; }}
 .logo-wrap .xs-logo .xs-wm {{ font-size: 1.6rem; color: var(--foreground); }}
@@ -78,7 +87,7 @@ html.xs-has-bar .theme-toggle {{ display: none; }}  /* the shared bar has the on
 
 
 def logo_markup(ctx):
-    # mark from the embedded admin app's copy of the bundle; wordmark as live text (.xs-wm)
+    # mark from the web app's branding folder; wordmark as live text (.xs-wm)
     name = ctx.tokens["name"]
     return (f'<span class="xs-logo" role="img" aria-label="{name}">'
             f'<img src="{FONT_BASE}mark.svg" alt="" aria-hidden="true">'

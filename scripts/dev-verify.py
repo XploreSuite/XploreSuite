@@ -86,10 +86,15 @@ def main():
         check(shell in html, f"{p} loads the shared shell")
         check("XploreSuite" in title and "Stalwart" not in title and "Bulwark" not in title
               and "ibis" not in title.lower(), f"{p} title {title!r}")
-    st2, _, body = req("/admin/xploresuite/xs-tokens.css")
-    check(st2 == 200 and b"--xs-primary" in body, "/admin/xploresuite/xs-tokens.css served (sign-in page assets)")
-    st, h, body = req("/admin/xploresuite/xs-shell.js")
-    check(st == 200, "/admin/xploresuite/xs-shell.js served")
+    # the server's sign-in page takes its fonts, mark and favicon from the web app's branding
+    # folder (tools/brand_targets/stalwart.py FONT_BASE); an unknown path under an app mount is
+    # answered with index.html (200 text/html), so the content type is what proves it is there
+    for p, mime in (("/webmail/branding/xploresuite/mark.svg", "image/svg+xml"),
+                    ("/webmail/branding/xploresuite/favicon.svg", "image/svg+xml"),
+                    # Stalwart's fixed MIME map has no woff2 (octet-stream; browsers load it)
+                    ("/webmail/branding/xploresuite/fonts/inter/inter-latin-wght-normal.woff2", "application/octet-stream")):
+        st, h, _ = req(p)
+        check(st == 200 and mime in (h.get("Content-Type") or ""), f"{p} {st} {h.get('Content-Type')} (sign-in page assets)")
 
     print("== Listeners are loopback-only")
     lan = None
