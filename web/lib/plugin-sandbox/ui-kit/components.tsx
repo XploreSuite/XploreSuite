@@ -18,6 +18,7 @@ import * as React from 'react';
 import { cn } from '@/lib/cn';
 import { Button as AppButton } from '@/components/ui/button';
 import { Input as AppInput } from '@/components/ui/input';
+import { Switch as AppSwitch } from '@/components/ui/switch';
 import { getFileIconByName, getFolderIcon } from '@/components/files/file-icons';
 import { iconForName } from '@/components/icons/named';
 import { Check, ChevronDown, ChevronRight, ChevronUp, Loader2, Puzzle, Search, X } from '@/components/icons';
@@ -70,7 +71,7 @@ export function Loading({ label }: { label?: string }) {
 // ─── Buttons ───────────────────────────────────────────────────
 
 export interface KitButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
-  /** primary = the app's default button, secondary = outline. */
+  /** The app Button's variants (primary, secondary, ghost); destructive is its danger variant. */
   variant?: 'primary' | 'secondary' | 'ghost' | 'destructive';
   size?: 'sm' | 'md' | 'icon';
   icon?: string;
@@ -79,7 +80,7 @@ export interface KitButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButt
   children?: React.ReactNode;
 }
 
-const BUTTON_VARIANT = { primary: 'default', secondary: 'outline', ghost: 'ghost', destructive: 'destructive' } as const;
+const BUTTON_VARIANT = { primary: 'primary', secondary: 'secondary', ghost: 'ghost', destructive: 'danger' } as const;
 
 /** components/ui/button.tsx itself. */
 export const Button = React.forwardRef<HTMLButtonElement, KitButtonProps>(function Button(
@@ -90,11 +91,11 @@ export const Button = React.forwardRef<HTMLButtonElement, KitButtonProps>(functi
     <AppButton
       ref={ref}
       type={type}
-      variant={BUTTON_VARIANT[variant] ?? 'default'}
+      variant={BUTTON_VARIANT[variant] ?? 'primary'}
       size={size}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={cn('bk gap-1.5', size !== 'icon' && size !== 'sm' && 'text-sm', className)}
+      className={cn('bk', className)}
       {...rest}
     >
       {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : icon ? <Icon name={icon} /> : null}
@@ -152,23 +153,22 @@ export interface KitSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSele
   block?: boolean;
 }
 
-/** The settings select (settings-section.tsx). */
+/** The settings select (settings-section.tsx): a native select drawn as the library's field (.xs-select-native). */
 export function Select({ options, children, onChange, disabled, block = false, className, ...rest }: KitSelectProps) {
   return (
-    <select
-      className={cn(
-        'bk px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground focus:outline-hidden transition-colors duration-150',
-        disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-muted-foreground',
-        block && 'w-full',
-        className,
-      )}
-      disabled={disabled}
-      onChange={(e) => onChange?.(e.target.value, e)}
-      {...rest}
-    >
-      {options?.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
-      {children}
-    </select>
+    <span className={cn('bk xs-select-native', block && 'w-full')}>
+      <select
+        className={cn('xs-input', className)}
+        disabled={disabled}
+        dir="auto"
+        onChange={(e) => onChange?.(e.target.value, e)}
+        {...rest}
+      >
+        {options?.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+        {children}
+      </select>
+      <svg className="xs-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </span>
   );
 }
 
@@ -702,51 +702,36 @@ export function Checkbox({ checked, onChange, label, hint, disabled = false, id,
   );
 }
 
-/** ToggleSwitch from settings-section.tsx. */
+/** ToggleSwitch from settings-section.tsx: the library Switch (components/ui/switch.tsx). */
 export function Switch({ checked, onChange, disabled = false, label, id }: { checked: boolean; onChange?: (checked: boolean) => void; disabled?: boolean; label?: string; id?: string }) {
   return (
-    <button
+    <AppSwitch
       id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
+      checked={checked}
+      onCheckedChange={(next) => onChange?.(next)}
       disabled={disabled}
-      onClick={() => onChange?.(!checked)}
-      className={cn(
-        'bk relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-hidden',
-        checked ? 'bg-primary' : 'bg-muted ring-1 ring-inset ring-muted-foreground',
-        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
-      )}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full transition-transform duration-150',
-          checked ? 'bg-background ltr:translate-x-6 rtl:-translate-x-6' : 'bg-muted-foreground ltr:translate-x-1 rtl:-translate-x-1',
-        )}
-      />
-    </button>
+      aria-label={label}
+      className="bk"
+    />
   );
 }
 
-/** RadioGroup from settings-section.tsx: a row of segments. */
+/** RadioGroup from settings-section.tsx: a row of library buttons, the chosen one primary. */
 export function Segmented({ value, options, onChange, label }: { value: string; options: { value: string; label: string }[]; onChange?: (value: string) => void; label?: string }) {
   return (
-    <div className="bk flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+    <div className="bk xs-btn-group" role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button
+        <AppButton
           key={o.value}
           type="button"
+          size="sm"
+          variant={o.value === value ? 'primary' : 'secondary'}
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange?.(o.value)}
-          className={cn(
-            'px-3 py-1.5 text-xs rounded-md transition-colors duration-150 focus-visible:outline-hidden',
-            o.value === value ? 'bg-primary text-primary-foreground font-medium' : 'bg-muted hover:bg-accent text-foreground',
-          )}
         >
           {o.label}
-        </button>
+        </AppButton>
       ))}
     </div>
   );
@@ -908,12 +893,14 @@ export function Section({ title, description, children }: { title?: React.ReactN
 /** SettingItem: label and description on the left, the control on the right. */
 export function SettingRow({ label, description, children, htmlFor }: { label: React.ReactNode; description?: React.ReactNode; htmlFor?: string } & Children) {
   return (
-    <div className="bk flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-3 border-b border-border last:border-0">
-      <div className="flex-1 min-w-0 sm:pe-4">
-        <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">{label}</label>
-        {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
+    <div className="bk xs-set-row">
+      <div className="xs-set-row-text">
+        <div className="xs-set-row-label">
+          <label htmlFor={htmlFor} className="xs-label">{label}</label>
+        </div>
+        {description && <p className="xs-hint">{description}</p>}
       </div>
-      <div className="flex-shrink-0">{children}</div>
+      <div className="xs-set-row-control">{children}</div>
     </div>
   );
 }
@@ -1269,19 +1256,19 @@ export function ProgressBar({ value, label }: { value: number | null; label?: st
   );
 }
 
-/** The Files app's empty state: icon in a circle, title, text, buttons. */
+/** The app's empty state (components/ui/empty-state.tsx): icon in a soft tile, title, text, buttons. */
 export function EmptyState({ icon, title, description, actions, compact = false }: { icon?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; compact?: boolean }) {
   return (
-    <div className={cn('bk flex items-center justify-center', compact ? 'p-6' : 'min-h-[18rem] p-8')}>
-      <div className="flex flex-col items-center text-center max-w-sm">
+    <div data-slot="empty-state" data-compact={compact ? '' : undefined} className="bk xs-empty">
+      <div className="xs-empty-inner">
         {icon && (
-          <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
-            <Icon name={icon} className="w-7 h-7 text-muted-foreground" />
+          <div className="xs-empty-icon">
+            <Icon name={icon} />
           </div>
         )}
-        <h3 className="text-base font-medium text-foreground">{title}</h3>
-        {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
-        {actions && <div className="flex gap-2 flex-wrap justify-center mt-5">{actions}</div>}
+        <h3 className="xs-empty-title">{title}</h3>
+        {description && <p className="xs-empty-desc">{description}</p>}
+        {actions && <div className="xs-empty-actions">{actions}</div>}
       </div>
     </div>
   );

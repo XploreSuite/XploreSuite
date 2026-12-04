@@ -48,13 +48,18 @@ describe('host-theme', () => {
     });
 
     it('carries every theme token the kit Button and Input are styled with', () => {
-      // The plugin kit renders the app's own Button and Input inside the frame, so each
-      // --xs-* token they read has to reach the frame or the control loses its colours.
+      // The plugin kit renders the app's own Button, Input, Switch, Select and empty state inside
+      // the frame with the library stylesheets app/(sandbox)/plugin-kit.css imports, so each --xs-*
+      // token they read (and do not set themselves) has to reach the frame or the control loses
+      // its colours and shape.
       const root = path.resolve(__dirname, '../..');
-      const sources = ['components/ui/button.tsx', 'components/ui/input.tsx', 'components/ui/control-styles.ts']
-        .map((f) => readFileSync(path.join(root, f), 'utf8'))
-        .join('\n');
-      const used = [...new Set(sources.match(/--xs-[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [])];
+      const kitCss = readFileSync(path.join(root, 'app/(sandbox)/plugin-kit.css'), 'utf8');
+      const imported = [...kitCss.matchAll(/@import "\.\.\/\.\.\/([^"]+\.css)"/g)].map((m) => m[1]);
+      expect(imported).toContain('components/ui/styles/actions.css');
+      const sources = imported.map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
+      const set = new Set([...sources.matchAll(/(--xs-[a-z0-9]+(?:-[a-z0-9]+)*)\s*:/g)].map((m) => m[1]));
+      const used = [...new Set([...sources.matchAll(/var\((--xs-[a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[1]))]
+        .filter((token) => !set.has(token));
       expect(used).toContain('--xs-c-primary');
       for (const token of used) document.documentElement.style.setProperty(token, '1px');
       const snapshot = snapshotHostTheme();

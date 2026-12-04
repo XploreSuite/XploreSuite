@@ -11,6 +11,13 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "../theme-inline.css";
+/* The component library's look for the app components the kit renders (Button, Input, Switch,
+   native Select, ButtonGroup, EmptyState) and the settings row: plain CSS on xs- classes, every value
+   a token the host hands the frame (lib/plugin-sandbox/host-theme.ts). */
+@import "../../components/ui/styles/actions.css";
+@import "../../components/ui/styles/inputs.css";
+@import "../../components/ui/styles/data.css";
+@import "../../components/settings/settings.css";
 
 @source "../../lib/plugin-sandbox/ui-kit";
 @source "../../components/ui/button.tsx";

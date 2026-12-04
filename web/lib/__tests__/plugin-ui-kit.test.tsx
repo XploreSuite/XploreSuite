@@ -35,7 +35,7 @@ describe('plugin UI kit components', () => {
   it('renders the app\'s own Button and Input', () => {
     render(<>
       <kit.Button variant="secondary" size="sm">Cancel</kit.Button>
-      <AppButton variant="outline" size="sm" className="gap-1.5">Cancel app</AppButton>
+      <AppButton variant="secondary" size="sm">Cancel app</AppButton>
       <kit.Input placeholder="kit" />
       <AppInput placeholder="app" />
     </>);
@@ -49,31 +49,37 @@ describe('plugin UI kit components', () => {
       <kit.Button variant="ghost">Ghost</kit.Button>
       <kit.Button variant="destructive">Delete</kit.Button>
     </>);
-    // The app's Button names its variant on the element and draws it with theme tokens.
-    expect(screen.getByText('Primary')).toHaveAttribute('data-variant', 'default');
-    expect(screen.getByText('Primary').className).toContain('bg-(--xs-c-primary)');
+    // The app's Button names its variant on the element; the library stylesheet (.xs-btn) draws it.
+    expect(screen.getByText('Primary')).toHaveAttribute('data-variant', 'primary');
+    expect(screen.getByText('Primary')).toHaveClass('xs-btn');
     expect(screen.getByText('Ghost')).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByText('Ghost').className).toContain('hover:bg-(--xs-c-hover)');
-    expect(screen.getByText('Delete')).toHaveAttribute('data-variant', 'destructive');
-    expect(screen.getByText('Delete').className).toContain('bg-(--xs-c-bad-fg)');
+    expect(screen.getByText('Ghost')).toHaveClass('xs-btn');
+    expect(screen.getByText('Delete')).toHaveAttribute('data-variant', 'danger');
+    expect(screen.getByText('Delete')).toHaveClass('xs-btn');
   });
 
   it('copies its classes from the app components it stands for', () => {
     // Each kit component that can't reuse an app component copies one; the
     // copy must still be there, word for word.
     const copies: [string, string][] = [
-      ['components/settings/settings-section.tsx', 'px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground focus:outline-hidden'],
-      ['components/settings/settings-section.tsx', 'inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150'],
-      ['components/settings/settings-section.tsx', 'bg-muted ring-1 ring-inset ring-muted-foreground'],
-      ['components/settings/settings-section.tsx', 'inline-block h-4 w-4 transform rounded-full transition-transform duration-150'],
-      ['components/settings/settings-section.tsx', 'bg-muted-foreground ltr:translate-x-1 rtl:-translate-x-1'],
-      ['components/settings/settings-section.tsx', 'flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-3 border-b border-border last:border-0'],
-      ['components/settings/settings-section.tsx', 'px-3 py-1.5 text-xs rounded-md transition-colors duration-150'],
+      // Settings rows and their select, choices and switch are library classes now (settings.css,
+      // styles/inputs.css, styles/actions.css; plugin-kit.css loads those stylesheets).
+      ['components/settings/settings-section.tsx', 'xs-select-native'],
+      ['components/settings/settings-section.tsx', 'xs-set-row'],
+      ['components/settings/settings-section.tsx', 'xs-set-row-text'],
+      ['components/settings/settings-section.tsx', 'xs-set-row-label'],
+      ['components/settings/settings-section.tsx', 'xs-set-row-control'],
+      ['components/settings/settings-section.tsx', 'xs-hint'],
       ['components/files/file-views.tsx', 'w-4 h-4 rounded border flex items-center justify-center shrink-0'],
       ['components/files/file-views.tsx', 'bg-primary border-primary text-primary-foreground'],
       ['components/files/file-views.tsx', 'border-muted-foreground/50 bg-background'],
       ['components/calendar/ical-import-modal.tsx', 'flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors'],
-      ['components/ui/empty-state.tsx', 'w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4'],
+      ['components/ui/empty-state.tsx', 'xs-empty'],
+      ['components/ui/empty-state.tsx', 'xs-empty-inner'],
+      ['components/ui/empty-state.tsx', 'xs-empty-icon'],
+      ['components/ui/empty-state.tsx', 'xs-empty-title'],
+      ['components/ui/empty-state.tsx', 'xs-empty-desc'],
+      ['components/ui/empty-state.tsx', 'xs-empty-actions'],
       ['components/files/file-views.tsx', 'border-b border-border/60'],
       ['components/files/files-header.tsx', 'px-1.5 py-1 rounded-md transition-colors truncate max-w-[16rem]'],
       ['components/email/email-viewer.tsx', 'w-10 h-10 rounded-full'],
@@ -271,8 +277,8 @@ describe('plugin dialog footer', () => {
     const footer = document.querySelector('[data-plugin-dialog-buttons]')!;
     const buttons = Array.from(footer.querySelectorAll('button'));
     expect(buttons.map((b) => b.textContent)).toEqual(['Cancel', 'Send']);
-    expect(buttons[0]).toHaveAttribute('data-variant', 'outline');
-    expect(buttons[0].className).toContain('border-(--xs-c-ctrl)');
+    expect(buttons[0]).toHaveAttribute('data-variant', 'secondary');
+    expect(buttons[0]).toHaveClass('xs-btn');
     expect(buttons[1]).toBeDisabled();
     expect(buttons[1].querySelector('svg')).not.toBeNull();
     expect(buttons[0].querySelector('svg')).toBeNull();
@@ -482,10 +488,13 @@ describe('plugin-kit.css', () => {
     expect(out).not.toMatch(/(^|\n)\s*html,\s*:host\s*\{/);
     // Only the kit's sources are scanned: an app-only class stays out.
     expect(out).not.toContain('.email-content-wrapper');
-    expect(out.length).toBeLessThan(80_000);
+    // ~32 KB of kit utilities plus ~84 KB of the library stylesheets the kit's app components are
+    // drawn with (actions, inputs, data, settings: plugin-kit.css); the frame caches it by hash.
+    expect(out.length).toBeLessThan(140_000);
     // Kit components whose root is the button itself (SidebarRow, RowAction)
     // get the reset too, not only buttons inside a kit element.
-    const reset = out.split('}').find((rule) => /font:\s*inherit/.test(rule)) ?? '';
+    // (The library stylesheets have their own font: inherit rules, on xs- classes.)
+    const reset = out.split('}').find((rule) => /font:\s*inherit/.test(rule) && /\.bk\b/.test(rule)) ?? '';
     expect(reset).toMatch(/button\.bk/);
     expect(reset).toMatch(/\.bk button/);
   }, 60_000);
