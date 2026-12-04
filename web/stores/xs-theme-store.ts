@@ -11,9 +11,10 @@
 // the format of lib/settings-metadata-sync (shard member `{v, at}`, the newest stamp wins).
 // It runs whenever the active account's server offers private metadata, also in the Lite
 // build where the general settings sync (/api/settings and with it
-// stores/settings-metadata-sync) is off. The light/dark mode (`theme`, the name the mobile
-// app shares) is synced here too while that general sync is off; while it is on, it owns
-// `theme` and this module leaves it alone.
+// stores/settings-metadata-sync) is off. The light/dark preference (`theme`, the name the
+// mobile app shares) is synced here too, always (stores/settings-metadata-sync leaves it
+// alone): this browser's side of it, value and stamp, is lib/xploresuite/color-mode, the one
+// place the preference is kept.
 import { create } from "zustand";
 import { applyTheme, getThemeId, isThemeId, subscribeTheme } from "@/components/ui/theme/theme-runtime";
 import { XS_DEFAULT_THEME, type XsThemeId } from "@/components/ui/theme/themes.generated";
@@ -24,23 +25,22 @@ import {
   nextStamp, planSettingsSync, readRemoteSettings, settingsWrites, type LocalSetting,
 } from "@/lib/settings-metadata-sync";
 import {
+  adoptColorMode, adoptColorModeStamp, ensureColorModeMigrated, noteColorModeStampSeen, readColorMode, subscribeColorMode,
+} from "@/lib/xploresuite/color-mode";
+import {
   fetchOrgAppearance, NO_ORG_APPEARANCE, readCachedOrgAppearance, writeCachedOrgAppearance, type OrgAppearance,
 } from "@/lib/xploresuite/org-appearance";
 import { useAuthStore } from "./auth-store";
 import { usePolicyStore } from "./policy-store";
-import { settingsSyncTarget } from "./settings-store";
-import { useThemeStore } from "./theme-store";
 
 export const THEME_SETTING = "xsTheme";
 export const MODE_SETTING = "theme";
-/** localStorage: this browser's side of the synced settings: value, stamp, picked by the user. */
+/** localStorage: this browser's side of the synced theme choice: value, stamp, picked by the user. */
 export const XS_THEME_SYNC_KEY = "xs-theme-sync";
 
 const CHANGE_DELAY_MS = 2000;
 const SERVER_CHANGE_GAP_MS = 30_000;
 const RETRY_MS = 10 * 60_000;
-
-type Mode = "light" | "dark" | "system";
 
 interface Held {
   value: string | null;
@@ -48,7 +48,7 @@ interface Held {
   chosen: boolean;
 }
 
-type HeldMap = Partial<Record<typeof THEME_SETTING | typeof MODE_SETTING, Held>>;
+type HeldMap = Partial<Record<typeof THEME_SETTING, Held>>;
 
 export type XsThemeSyncStatus = "off" | "syncing" | "synced" | "unsupported" | "unreachable";
 export type OrgAppearanceStatus = "unknown" | "ok" | "unsupported" | "error";
@@ -75,11 +75,10 @@ function readHeld(): HeldMap {
   try {
     const raw = JSON.parse(window.localStorage.getItem(XS_THEME_SYNC_KEY) ?? "{}");
     const out: HeldMap = {};
-    for (const name of [THEME_SETTING, MODE_SETTING] as const) {
-      const h = raw?.[name];
-      if (h && typeof h === "object" && typeof h.at === "number" && Number.isFinite(h.at) && h.at >= 0) {
-        out[name] = { value: typeof h.value === "string" ? h.value : null, at: h.at, chosen: h.chosen === true };
-      }
+    // (Its `theme` member, the mode before lib/xploresuite/color-mode, is read and removed there.)
+    const h = raw?.[THEME_SETTING];
+    if (h && typeof h === "object" && typeof h.at === "number" && Number.isFinite(h.at) && h.at >= 0) {
+      out[THEME_SETTING] = { value: typeof h.value === "string" ? h.value : null, at: h.at, chosen: h.chosen === true };
     }
     return out;
   } catch {
@@ -88,6 +87,8 @@ function readHeld(): HeldMap {
 }
 
 function writeHeld(held: HeldMap): void {
+  // The key's old mode member is read by the migration before this write drops it.
+  ensureColorModeMigrated();
   try {
     window.localStorage.setItem(XS_THEME_SYNC_KEY, JSON.stringify(held));
   } catch {
@@ -210,9 +211,6 @@ function currentTarget(): Target | null {
   }
 }
 
-/** The mode is synced here only while the general settings sync is off. */
-const syncsMode = () => settingsSyncTarget() === null;
-
 function localSettings(): LocalSetting[] {
   const held = readHeld();
   const state = useXsThemeStore.getState();
@@ -231,20 +229,17 @@ function localSettings(): LocalSetting[] {
       accept: (v) => (isThemeId(v) ? v : undefined),
     },
   ];
-  if (syncsMode()) {
-    const mode = held[MODE_SETTING];
-    const ts = useThemeStore.getState();
-    out.push({
-      name: MODE_SETTING,
-      value: ts.theme,
-      defaultValue: "system",
-      at: mode?.at ?? 0,
-      reset: !ts.themeChosen,
-      chosen: ts.themeChosen,
-      locked: usePolicyStore.getState().getColorModePolicy().locked,
-      accept: (v) => (v === "light" || v === "dark" || v === "system" ? v : undefined),
-    });
-  }
+  const mode = readColorMode();
+  out.push({
+    name: MODE_SETTING,
+    value: mode.pref,
+    defaultValue: "system",
+    at: mode.at,
+    reset: !mode.chosen,
+    chosen: mode.chosen,
+    locked: usePolicyStore.getState().getColorModePolicy().locked,
+    accept: (v) => (v === "light" || v === "dark" || v === "system" ? v : undefined),
+  });
   return out;
 }
 
@@ -321,21 +316,20 @@ async function round(): Promise<void> {
       store.setState({ userThemeId: user, themeId: effectiveTheme(user, store.getState().org) });
       show(store.getState().themeId);
     } else if (name === MODE_SETTING) {
-      held[MODE_SETTING] = { value, at, chosen: !reset };
-      lastMode = reset ? "system" : (value as Mode);
-      applyingMode++;
-      try {
-        useThemeStore.getState().setTheme(lastMode, { chosen: !reset });
-      } finally {
-        applyingMode--;
-      }
+      // The account's copy is newer than this browser's pick (planSettingsSync compared the stamps).
+      adoptColorMode(reset ? null : (value as "light" | "dark" | "system"), at);
     }
   }
   for (const [name, at] of Object.entries(plan.stamps)) {
+    if (name === MODE_SETTING) {
+      if (!(name in plan.take) && !plan.reset.includes(name)) adoptColorModeStamp(at);
+      continue;
+    }
     const h = held[name as keyof HeldMap];
     if (h) h.at = at;
-    else if (name === THEME_SETTING || name === MODE_SETTING) held[name] = { value: null, at, chosen: false };
+    else if (name === THEME_SETTING) held[name] = { value: null, at, chosen: false };
   }
+  if (plan.seen[MODE_SETTING]) noteColorModeStampSeen(plan.seen[MODE_SETTING]);
   writeHeld(held);
 
   const writes = settingsWrites(plan.push, remote.shards);
@@ -360,8 +354,7 @@ async function round(): Promise<void> {
 // ---- start ------------------------------------------------------------------------------
 
 let started = false;
-let applyingMode = 0;
-let lastMode: Mode | null = null;
+let stopModeListener: (() => void) | null = null;
 
 /** Applies the effective theme and starts listening and syncing. Called once in the browser. */
 export function startXsThemeSync(): void {
@@ -395,16 +388,10 @@ export function startXsThemeSync(): void {
     store.chooseTheme(state.themeId);
   });
 
-  // The mode: a change the user made here gets a stamp (only while this module syncs it).
-  lastMode = useThemeStore.getState().theme;
-  useThemeStore.subscribe((state) => {
-    if (applyingMode > 0 || state.theme === lastMode) return;
-    lastMode = state.theme;
-    if (!state.themeChosen || !syncsMode()) return;
-    const held = readHeld();
-    held[MODE_SETTING] = { value: state.theme, at: nextStamp(held[MODE_SETTING]?.at, Date.now()), chosen: true };
-    writeHeld(held);
-    requestXsThemeSync(CHANGE_DELAY_MS);
+  // The mode: a pick here (Settings, the shared bar, the command palette; stamped by
+  // lib/xploresuite/color-mode) goes to the account 2 s later.
+  stopModeListener = subscribeColorMode((_mode, source) => {
+    if (source === "pick") requestXsThemeSync(CHANGE_DELAY_MS);
   });
 
   useAuthStore.subscribe((state, prev) => {
@@ -446,9 +433,9 @@ export function resetXsThemeStoreForTests(): void {
   retriedPatch = false;
   ownStates.clear();
   started = false;
+  stopModeListener?.();
+  stopModeListener = null;
   applying = 0;
-  applyingMode = 0;
-  lastMode = null;
   useXsThemeStore.setState({
     themeId: XS_DEFAULT_THEME, userThemeId: null, org: NO_ORG_APPEARANCE, orgStatus: "unknown", syncStatus: "off", locked: false,
   });

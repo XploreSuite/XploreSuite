@@ -17,6 +17,16 @@ import { fetchServerPluginList } from '@/lib/server-plugin-list';
 import { themeHooks } from '@/lib/plugin-hooks';
 import { syncThemeColorMeta } from '@/lib/theme-color-meta';
 import { IS_LITE, IS_LITE_STALWART, LITE_THEMES_PATH, withLiteBuildId } from '@/lib/lite';
+import {
+  chooseColorMode,
+  ensureColorModeMigrated,
+  readColorMode,
+  resolveColorMode,
+  setDefaultColorMode,
+  startColorMode,
+  subscribeColorMode,
+  type ColorMode,
+} from '@/lib/xploresuite/color-mode';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -42,6 +52,12 @@ function policyColorMode(theme: Theme, chosen: boolean): Theme {
 }
 
 interface ThemeState {
+  /**
+   * XploreSuite: the light/dark preference is kept in one place for the whole
+   * product, lib/xploresuite/color-mode ('xs-theme' + its stamp). `theme`,
+   * `themeChosen` and `resolvedTheme` mirror it here for the upstream code and
+   * are not persisted with this store.
+   */
   theme: Theme;
   /**
    * The user picked `theme` themselves (#1280). Until they do, the theme
@@ -60,7 +76,10 @@ interface ThemeState {
    */
   themeChoiceMade: boolean;
 
-  /** `chosen: false` sets a mode the user did not pick (a synced one they never chose). */
+  /**
+   * The user picks a mode (stamped, synced to their other devices). `chosen: false` sets a mode
+   * nobody picked (a default), keeping the stamp.
+   */
   setTheme: (theme: Theme, opts?: { chosen?: boolean }) => void;
   toggleTheme: () => void;
   initializeTheme: () => void;
@@ -87,61 +106,46 @@ interface ThemeState {
   syncSignInTheme: () => Promise<void>;
 }
 
-type PersistedThemeState = Pick<ThemeState, 'theme' | 'themeChosen' | 'activeThemeId' | 'themeChoiceMade' | 'installedThemes'>;
+type PersistedThemeState = Pick<ThemeState, 'activeThemeId' | 'themeChoiceMade' | 'installedThemes'>;
 
-const getSystemTheme = (): 'light' | 'dark' => {
-  if (typeof window === 'undefined') return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-};
+// The old copies of the mode ('theme-storage' among them) are read before this store's
+// persisted state is, which drops the mode from it.
+ensureColorModeMigrated();
 
-const applyTheme = (theme: 'light' | 'dark') => {
-  if (typeof document === 'undefined') return;
+/**
+ * The mode to show for the stored preference: the theme policy's mode wins
+ * where it applies (#1280), and is then stored as a default nobody picked, so
+ * the pre-paint script and the shared bar show it too.
+ */
+function effectiveColorMode(mode: ColorMode): ColorMode {
+  const pref = policyColorMode(mode.pref, mode.chosen);
+  return pref === mode.pref ? mode : setDefaultColorMode(pref);
+}
 
-  const root = document.documentElement;
-  if (theme === 'dark') {
-    root.classList.remove('light');
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-    root.classList.add('light');
-  }
+function colorModeState(mode: ColorMode): Pick<ThemeState, 'theme' | 'themeChosen' | 'resolvedTheme'> {
+  return { theme: mode.pref, themeChosen: mode.chosen, resolvedTheme: resolveColorMode(mode) };
+}
 
-  // Also update color-scheme for native elements (scrollbars, form controls)
-  root.style.colorScheme = theme;
-
-  // Keep the PWA title bar in step with the mode switch (#671).
-  syncThemeColorMeta();
-
-  localStorage.setItem('theme-applied', theme);
-};
-
-let mediaQueryCleanup: (() => void) | null = null;
+let colorModeStarted = false;
 let themeSyncPromise: Promise<void> | null = null;
 let signInThemePromise: Promise<void> | null = null;
 
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: 'system',
-      themeChosen: false,
-      resolvedTheme: 'light',
+      ...colorModeState(readColorMode()),
       hydrated: false,
       installedThemes: [...BUILTIN_THEMES],
       activeThemeId: null,
       themeChoiceMade: false,
 
       setTheme: (requested, opts) => {
-        const themeChosen = opts?.chosen ?? true;
-        const theme = policyColorMode(requested, themeChosen);
-        const resolvedTheme = theme === 'system' ? getSystemTheme() : theme;
-        applyTheme(resolvedTheme);
-        set({ theme, resolvedTheme, themeChosen });
-        // Re-apply active custom theme for new mode
-        const { activeThemeId, installedThemes } = get();
-        if (activeThemeId) {
-          const t = installedThemes.find(t => t.id === activeThemeId);
-          if (t) applyCustomThemeCSS(t, resolvedTheme);
-        }
+        const { mode, locked } = usePolicyStore.getState().getColorModePolicy();
+        // A mode the policy locks is not the user's to pick.
+        if (opts?.chosen === false || (locked && mode)) setDefaultColorMode(policyColorMode(requested, false));
+        else chooseColorMode(requested);
+        // subscribeColorMode (below) has put it in this store; the policy's mode for one nobody picked.
+        effectiveColorMode(readColorMode());
       },
 
       toggleTheme: () => {
@@ -153,8 +157,7 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       applyColorModePolicy: () => {
-        const { theme, themeChosen } = get();
-        if (policyColorMode(theme, themeChosen) !== theme) get().setTheme(theme, { chosen: themeChosen });
+        effectiveColorMode(readColorMode());
       },
 
       applyThemePolicyDefault: () => {
@@ -184,10 +187,11 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       initializeTheme: () => {
-        const { theme, activeThemeId, installedThemes, themeChoiceMade } = get();
-        const resolvedTheme = theme === 'system' ? getSystemTheme() : theme;
-        applyTheme(resolvedTheme);
-        set({ resolvedTheme, hydrated: true });
+        // Listens for the bar's toggle, other tabs and the OS mode (lib/xploresuite/color-mode).
+        startColorMode();
+        set({ ...colorModeState(effectiveColorMode(readColorMode())), hydrated: true });
+        syncThemeColorMeta();
+        const { activeThemeId, installedThemes, themeChoiceMade, resolvedTheme } = get();
 
         // Determine effective theme: forced theme > user choice > policy default > none
         const forcedThemeId = getForcedThemeId(installedThemes);
@@ -234,30 +238,8 @@ export const useThemeStore = create<ThemeState>()(
           }
         }
 
-        // Clean up previous listener if any
-        if (mediaQueryCleanup) {
-          mediaQueryCleanup();
-          mediaQueryCleanup = null;
-        }
-
-        if (typeof window !== 'undefined') {
-          const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-          const handleChange = () => {
-            const { theme, activeThemeId, installedThemes } = get();
-            if (theme === 'system') {
-              const newResolvedTheme = getSystemTheme();
-              applyTheme(newResolvedTheme);
-              set({ resolvedTheme: newResolvedTheme });
-              if (activeThemeId) {
-                const t = installedThemes.find(t => t.id === activeThemeId);
-                if (t) applyCustomThemeCSS(t, newResolvedTheme);
-              }
-            }
-          };
-
-          mediaQuery.addEventListener('change', handleChange);
-          mediaQueryCleanup = () => mediaQuery.removeEventListener('change', handleChange);
-        }
+        // The OS switching light/dark under 'system' reaches this store through
+        // subscribeColorMode (below), which re-applies the custom theme's variant.
       },
 
       installTheme: async (file: File) => {
@@ -466,10 +448,8 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'theme-storage',
-      version: 2,
+      version: 3,
       partialize: (state): PersistedThemeState => ({
-        theme: state.theme,
-        themeChosen: state.themeChosen,
         activeThemeId: state.activeThemeId,
         themeChoiceMade: state.themeChoiceMade,
         // Store theme metadata but NOT full CSS / skin (those go in IndexedDB)
@@ -484,11 +464,22 @@ export const useThemeStore = create<ThemeState>()(
       // other than the built-in default is taken as chosen.
       // v2: themeChoiceMade (#689). Earlier builds did not record it, so a
       // theme other than Default is taken as chosen.
+      // v3 (XploreSuite): the mode moved to lib/xploresuite/color-mode, which
+      // read it from here once (ensureColorModeMigrated, above).
       migrate: (persisted, version) => {
-        const state = persisted as PersistedThemeState;
-        if (version < 1) state.themeChosen = state.theme !== 'system';
+        const state = persisted as PersistedThemeState & { theme?: unknown; themeChosen?: unknown };
         if (version < 2) state.themeChoiceMade = !!state.activeThemeId;
+        delete state.theme;
+        delete state.themeChosen;
         return state;
+      },
+      // A copy an older build wrote (another tab) never brings the mode back.
+      merge: (persisted, current) => {
+        const rest = { ...(persisted as Record<string, unknown> | null) };
+        delete rest.theme;
+        delete rest.themeChosen;
+        delete rest.resolvedTheme;
+        return { ...current, ...rest } as ThemeState;
       },
       onRehydrateStorage: () => {
         return (state) => {
@@ -512,10 +503,6 @@ export const useThemeStore = create<ThemeState>()(
               state.activeThemeId = null;
             }
 
-            // Re-apply theme immediately after rehydration
-            const resolvedTheme = state.theme === 'system' ? getSystemTheme() : state.theme;
-            applyTheme(resolvedTheme);
-            state.resolvedTheme = resolvedTheme;
             state.hydrated = true;
           }
         };
@@ -523,6 +510,27 @@ export const useThemeStore = create<ThemeState>()(
     }
   )
 );
+
+// The mode follows lib/xploresuite/color-mode: a pick here, on the shared bar,
+// in another tab, the account's copy, the OS mode under 'system'.
+if (typeof window !== 'undefined' && !colorModeStarted) {
+  colorModeStarted = true;
+  subscribeColorMode((mode) => {
+    // A mode nobody picked (a reset from another device, a settings file) gives way to the
+    // policy's default.
+    const next = colorModeState(effectiveColorMode(mode));
+    const state = useThemeStore.getState();
+    if (state.theme === next.theme && state.themeChosen === next.themeChosen && state.resolvedTheme === next.resolvedTheme) return;
+    const modeFlipped = state.resolvedTheme !== next.resolvedTheme;
+    useThemeStore.setState(next);
+    // Keep the PWA title bar in step with the mode switch (#671).
+    syncThemeColorMeta();
+    if (modeFlipped && state.activeThemeId) {
+      const t = state.installedThemes.find(it => it.id === state.activeThemeId);
+      if (t) applyCustomThemeCSS(t, next.resolvedTheme);
+    }
+  });
+}
 
 /**
  * Apply a custom theme's CSS, filtering to the appropriate variant.

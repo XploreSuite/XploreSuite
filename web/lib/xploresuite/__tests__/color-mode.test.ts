@@ -133,6 +133,11 @@ describe('migrateColorMode (the five old copies)', () => {
       .toEqual({ pref: 'light', at: UNKNOWN_AGE, chosen: true, seen: 0 });
   });
 
+  it('a value written before the app ever ran here (the sign-in page\'s bar) is a pick made now', () => {
+    expect(migrateColorMode('light', {}, NOW)).toEqual({ pref: 'light', at: NOW, chosen: true, seen: 0 });
+    expect(migrateColorMode('system', {}, NOW)).toEqual({ pref: 'system', at: NOW, chosen: true, seen: 0 });
+  });
+
   it('only the upstream store: its mode, a pick of unknown age (fills a gap in the account only)', () => {
     expect(migrateColorMode(null, { themeStorage: { theme: 'dark', themeChosen: true } })).toEqual({ pref: 'dark', at: UNKNOWN_AGE, chosen: true, seen: 0 });
     expect(migrateColorMode(null, { themeStorage: { theme: 'system', themeChosen: false } })).toEqual(DEFAULT_COLOR_MODE);
@@ -254,7 +259,29 @@ describe('listening', () => {
     localStorage.setItem(MODE_STAMP_KEY, stamp);
     window.dispatchEvent(new StorageEvent('storage', { key: MODE_STAMP_KEY, newValue: stamp }));
     expect(readColorMode()).toEqual({ pref: 'light', at: T + 7, chosen: true, seen: 0 });
-    expect(seen).toEqual([['light', 'external']]);
+    // a pick made in this browser: the account sync sends it on (harmless when that tab did)
+    expect(seen).toEqual([['light', 'pick']]);
+    stop();
+  });
+
+  it('the shared bar\'s own stamped pick (xs-shell.js) is a pick, stamp kept', () => {
+    chooseColorMode('dark', { now: T });
+    startColorMode();
+    const { seen, stop } = record();
+    localStorage.setItem(MODE_KEY, 'light');
+    localStorage.setItem(MODE_STAMP_KEY, JSON.stringify({ v: 'light', at: T + 3, chosen: true }));
+    window.dispatchEvent(new CustomEvent('xs-themechange', { detail: { preference: 'light', source: 'shell' } }));
+    expect(readColorMode()).toEqual({ pref: 'light', at: T + 3, chosen: true, seen: 0 });
+    expect(seen).toEqual([['light', 'pick']]);
+    stop();
+  });
+
+  it('a change that is not a pick (the OS mode, a theme switch) is not sent as one', () => {
+    chooseColorMode('system', { now: T });
+    startColorMode();
+    const { seen, stop } = record();
+    setOsDark(true);
+    expect(seen).toEqual([['system', 'external']]);
     stop();
   });
 

@@ -1619,10 +1619,15 @@ export function buildStalwartEntry({ locales, shells, defaultLocale = "en", buil
   var rewriteFlightForMount = ${rewriteFlightForMount.toString()};
   var installStalwartFetchShim = ${installStalwartFetchShim.toString()};
 
+  // XploreSuite: light/dark from the product's one preference ('xs-theme': system | light | dark,
+  // lib/xploresuite/color-mode), as xs-theme-boot.js reads it, so this entry page shows the same mode.
   try {
-    var theme = JSON.parse(localStorage.getItem("theme-storage") || "null");
-    var chosen = theme && theme.state && theme.state.theme;
-    if (chosen === "dark" || chosen === "light") document.documentElement.className = chosen;
+    var mode = localStorage.getItem("xs-theme");
+    if (mode !== "light" && mode !== "dark") mode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.classList.remove("light", "dark");
+    document.documentElement.classList.add(mode);
+    document.documentElement.setAttribute("data-xs-mode", mode);
+    document.documentElement.style.colorScheme = mode;
   } catch (e) {}
 
   // The server sends no X-Frame-Options or frame-ancestors for an Application:

@@ -7,6 +7,7 @@ import { useThemeStore } from '../theme-store';
 import { useSettingsStore } from '../settings-store';
 import { usePolicyStore } from '../policy-store';
 import { DEFAULT_POLICY, DEFAULT_THEME_POLICY, type ThemePolicy } from '@/lib/admin/types';
+import { __resetColorModeForTests, ensureColorModeMigrated } from '@/lib/xploresuite/color-mode';
 
 // #1280: themePolicy could enforce a theme, but not light, dark or system.
 
@@ -105,8 +106,13 @@ describe('theme settings stored before #1280', () => {
     ['system', false],
   ])('takes a stored %s mode as chosen: %s', async (stored, chosen) => {
     localStorage.setItem('theme-storage', JSON.stringify({ state: { theme: stored, activeThemeId: null, installedThemes: [] }, version: 0 }));
+    // XploreSuite: the mode moved to lib/xploresuite/color-mode, which reads it from here once.
+    __resetColorModeForTests();
+    ensureColorModeMigrated();
     await useThemeStore.persist.rehydrate();
+    theme().initializeTheme();
     expect(theme().theme).toBe(stored);
     expect(theme().themeChosen).toBe(chosen);
+    expect(JSON.parse(localStorage.getItem('theme-storage')!).state.theme).toBeUndefined();
   });
 });

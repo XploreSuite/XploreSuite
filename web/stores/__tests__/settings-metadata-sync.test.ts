@@ -246,11 +246,15 @@ describe('settings in the account metadata', () => {
     expect(shard('showPreview').showPreview).toEqual({ v: true, at: 1000 });
   });
 
-  it('syncs the colour mode through the theme store', async () => {
-    entries[shardKey(shardOf('theme'))] = { theme: { v: 'dark', at: Date.now() + 60_000 } };
+  // XploreSuite: stores/xs-theme-store syncs the colour mode, from the one place it is kept
+  // (lib/xploresuite/color-mode); a second writer of the same member here would race it.
+  it('leaves the colour mode to the XploreSuite theme sync, both ways', async () => {
+    const at = Date.now() + 60_000;
+    entries[shardKey(shardOf('theme'))] = { theme: { v: 'dark', at } };
+    m.theme.useThemeStore.getState().setTheme('light');
     await signIn();
-    expect(m.theme.useThemeStore.getState().theme).toBe('dark');
-    expect(m.theme.useThemeStore.getState().themeChosen).toBe(true);
+    expect(m.theme.useThemeStore.getState().theme).toBe('light');
+    expect(shard('theme').theme).toEqual({ v: 'dark', at });
   });
 
   it('writes lists to an entry of their own', async () => {

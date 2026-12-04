@@ -39,12 +39,20 @@ describe('state across windows', () => {
     stop = startWindowSync();
   }
 
-  it('follows a theme change without a reload, down to the page', async () => {
+  it('follows a light/dark change without a reload, down to the page', async () => {
     asPopout();
-    writeFromAnotherWindow('theme-storage', { theme: 'dark' });
+    useThemeStore.getState().initializeTheme();
+    // Another window picks dark: the one preference and its stamp (lib/xploresuite/color-mode).
+    const stamp = JSON.stringify({ v: 'dark', at: Date.now(), chosen: true });
+    localStorage.setItem('xs-theme', 'dark');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'xs-theme', newValue: 'dark' }));
+    localStorage.setItem('xs-theme-stamp', stamp);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'xs-theme-stamp', newValue: stamp }));
     await settle();
     expect(useThemeStore.getState().theme).toBe('dark');
+    expect(useThemeStore.getState().resolvedTheme).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('xs-theme-stamp')!)).toMatchObject({ v: 'dark', chosen: true });
   });
 
   it('follows a theme pack change too, which rehydrating alone does not put on the page', async () => {

@@ -16,6 +16,10 @@
  * here, when the account's mailboxes change on the server (at most every
  * 30 s: new mail changes them too), when the page is shown again or back
  * online, and ten minutes after one that failed.
+ *
+ * XploreSuite: the light/dark preference (`theme`) is not synced here:
+ * stores/xs-theme-store syncs it, in the same format, whether or not this
+ * sync is on, from the one place it is kept (lib/xploresuite/color-mode).
  */
 
 import { create } from 'zustand';
@@ -34,7 +38,9 @@ import {
   acceptMetadataSettingValue, adoptSettingStamps, builtInSettingDefault, CROSS_ACCOUNT_VIEW_KEYS,
   noteSeenSettingStamps, readLocalSettingStamps, registerMetadataSyncHooks, settingsSyncTarget, useSettingsStore,
 } from './settings-store';
-import { useThemeStore } from './theme-store';
+
+/** Synced by stores/xs-theme-store instead (see the header). */
+const SYNCED_ELSEWHERE = new Set(['theme']);
 
 const CHANGE_DELAY_MS = 2000;
 /**
@@ -69,8 +75,7 @@ export const useSettingsMetadataSyncStore = create<SettingsMetadataSyncState>((s
     set({ replaced: null });
     // Changes made now: they get a stamp and go to the account and the other devices.
     for (const [name, value] of Object.entries(replaced)) {
-      if (name === 'theme') useThemeStore.getState().setTheme(value as 'light' | 'dark' | 'system');
-      else useSettingsStore.getState().updateSetting(name as never, value as never);
+      useSettingsStore.getState().updateSetting(name as never, value as never);
     }
   },
   dismissReplaced: () => set({ replaced: null }),
@@ -114,18 +119,15 @@ function accept(name: string, value: unknown): unknown {
 /** This browser's side of every setting the app shares. */
 function localSettings(): LocalSetting[] {
   const state = useSettingsStore.getState() as unknown as Record<string, unknown> & { explicitSettings: string[] };
-  const theme = useThemeStore.getState();
   const stamps = readLocalSettingStamps();
   const explicit = new Set(state.explicitSettings);
   const policy = usePolicyStore.getState();
   // With several logins here, the views spanning them stay as this browser has them.
   const severalAccounts = useAccountStore.getState().accounts.length > 1;
-  return METADATA_SETTING_NAMES.map((name) => {
+  return METADATA_SETTING_NAMES.filter((name) => !SYNCED_ELSEWHERE.has(name)).map((name) => {
     const defaultValue = builtInSettingDefault(name);
-    const value = name === 'theme' ? theme.theme : state[name];
-    const chosen = name === 'theme'
-      ? theme.themeChosen
-      : explicit.has(name) || (hasOwnEntry(defaultValue) && !sameJson(value, defaultValue));
+    const value = state[name];
+    const chosen = explicit.has(name) || (hasOwnEntry(defaultValue) && !sameJson(value, defaultValue));
     return {
       name,
       value,

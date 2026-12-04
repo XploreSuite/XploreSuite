@@ -25,7 +25,8 @@ export function startWindowSync(): () => void {
   const onStorage = (event: StorageEvent) => {
     switch (event.key) {
       case 'theme-storage':
-        // Rehydrating sets the state; this puts it on the page.
+        // The custom theme (the light/dark preference is not in it: lib/xploresuite/color-mode
+        // follows other windows by itself). Rehydrating sets the state; this puts it on the page.
         void Promise.resolve(useThemeStore.persist.rehydrate()).then(() => useThemeStore.getState().initializeTheme());
         break;
       case 'locale-storage':

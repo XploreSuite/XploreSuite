@@ -104,9 +104,15 @@ export interface LegacyColorMode {
  * - The upstream store's change stamp counts when its mode is the value shown.
  * - Without either, a light or dark value is a pick of unknown age (lib/settings-metadata-sync
  *   UNKNOWN_AGE: it only fills a gap in the account), 'system' the default.
+ * - None of the app's copies at all (the app never ran in this browser) but a value: a page that
+ *   does not stamp wrote it, the server's sign-in page whose bar was clicked a moment ago before
+ *   its copy of the bar stamped picks: a pick made `now`.
  */
-export function migrateColorMode(value: string | null, legacy: LegacyColorMode): ColorMode {
+export function migrateColorMode(value: string | null, legacy: LegacyColorMode, now = Date.now()): ColorMode {
   const ts = legacy.themeStorage && typeof legacy.themeStorage === "object" ? legacy.themeStorage : null;
+  if (!ts && !legacy.held && legacy.settingsStamp === undefined && isModePreference(value)) {
+    return { pref: value, at: now, chosen: true, seen: 0 };
+  }
   const tsTheme = isModePreference(ts?.theme) ? ts.theme : null;
   const pref: XsModePreference = isModePreference(value) ? value : (tsTheme ?? "system");
 
@@ -261,7 +267,7 @@ function load(persist: boolean, now = Date.now()): { mode: ColorMode; foreign: b
   const reconciled = reconcileColorMode(value, stamp, now);
   if (!reconciled) {
     if (!storage()) return { mode: memory ?? DEFAULT_COLOR_MODE, foreign: false };
-    const mode = migrateColorMode(value, readLegacy());
+    const mode = migrateColorMode(value, readLegacy(), now);
     if (persist) {
       setItem(MODE_STAMP_KEY, formatModeStamp(mode));
       if (value !== mode.pref) setItem(MODE_KEY, mode.pref);
@@ -338,6 +344,7 @@ function write(mode: ColorMode, source: ColorModeSource): ColorMode {
     applying--;
   }
   memory = stored ? null : mode;
+  lastSeenAt = Math.max(lastSeenAt, mode.at);
   notify(mode, source);
   return mode;
 }
@@ -379,6 +386,7 @@ export function adoptColorModeStamp(at: number): ColorMode {
   const mode = { ...before, at, seen: before.seen > at ? before.seen : 0 };
   setItem(MODE_STAMP_KEY, formatModeStamp(mode));
   if (memory) memory = mode;
+  lastSeenAt = Math.max(lastSeenAt, at);
   return mode;
 }
 
@@ -401,11 +409,20 @@ function currentMode(): ColorMode {
 let applying = 0;
 let stop: (() => void) | null = null;
 
-/** Re-reads storage: stamps a change made without a stamp, then tells the listeners. */
+let lastSeenAt = -1;
+
+/**
+ * Re-reads storage: stamps a change made without a stamp, then tells the listeners. A newer
+ * stamp than the last one seen here is a pick made in this browser (the shared bar stamps its
+ * own; another tab), which the account sync sends on.
+ */
 function refresh(): void {
   if (applying > 0) return;
   const { mode, foreign } = load(true);
-  notify(memory ?? mode, foreign ? "pick" : "external");
+  const current = memory ?? mode;
+  const newer = lastSeenAt >= 0 && current.chosen && current.at > lastSeenAt;
+  lastSeenAt = Math.max(lastSeenAt, current.at);
+  notify(current, foreign || newer ? "pick" : "external");
 }
 
 /**
@@ -416,6 +433,7 @@ function refresh(): void {
 export function startColorMode(): () => void {
   if (stop || typeof window === "undefined") return stop ?? (() => {});
   ensureColorModeMigrated();
+  lastSeenAt = Math.max(lastSeenAt, readColorMode().at);
   const unsubscribe = subscribeTheme(() => refresh());
   const onStorage = (e: StorageEvent) => {
     if (e.key === MODE_STAMP_KEY) refresh();
@@ -439,4 +457,5 @@ export function __resetColorModeForTests(): void {
   migrated = false;
   applying = 0;
   lastNotified = "";
+  lastSeenAt = -1;
 }

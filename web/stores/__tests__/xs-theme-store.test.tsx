@@ -47,6 +47,7 @@ const fetchMock = vi.fn();
 const m = await import('../xs-theme-store');
 const { XsThemePicker } = await import('@/components/settings/xs-theme-picker');
 const { __resetThemeRuntimeForTests } = await import('@/components/ui/theme/theme-runtime');
+const colorMode = await import('@/lib/xploresuite/color-mode');
 const { useThemeStore } = await import('../theme-store');
 
 const shardOfTheme = shardKey(shardOf('xsTheme'));
@@ -71,6 +72,7 @@ beforeEach(() => {
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   org(undefined, 404);
   __resetThemeRuntimeForTests();
+  colorMode.__resetColorModeForTests();
   m.resetXsThemeStoreForTests();
   html().removeAttribute('data-xs-theme');
   useThemeStore.setState({ theme: 'system', themeChosen: false });
@@ -81,6 +83,7 @@ afterEach(() => {
 });
 
 async function start() {
+  colorMode.startColorMode();
   m.startXsThemeSync();
   await act(async () => {
     await vi.runOnlyPendingTimersAsync();
@@ -149,13 +152,133 @@ describe('choosing a theme', () => {
     expect(m.useXsThemeStore.getState().syncStatus).toBe('synced');
   });
 
-  it('syncs the light/dark mode while the general settings sync is off', async () => {
+  it('syncs the light/dark mode', async () => {
     await start();
-    act(() => useThemeStore.getState().setTheme('dark', { chosen: true }));
+    act(() => void colorMode.chooseColorMode('dark'));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2100);
     });
     expect((entries[shardKey(shardOf('theme'))] as Record<string, { v?: string }>).theme.v).toBe('dark');
+  });
+});
+
+// The reported bug: light picked, the app went back to dark. The account held "dark" from
+// earlier; the bar's "follow system" was not counted as a pick, so the next round took the
+// account's older "dark" again.
+describe('the light/dark mode and the account', () => {
+  const T = Date.parse('2026-12-03T09:00:00Z');
+  const modeShard = () => shardKey(shardOf('theme'));
+  function remoteMode(value: string | null, at: number) {
+    entries[modeShard()] = { ...(entries[modeShard()] as object), theme: value === null ? { at } : { v: value, at } };
+  }
+  const remoteModeMember = () => (entries[modeShard()] as Record<string, { v?: string; at: number }>).theme;
+  const settle = () => act(async () => {
+    await vi.advanceTimersByTimeAsync(2100);
+  });
+
+  it('a browser that never picked takes the account\'s mode', async () => {
+    remoteMode('dark', T);
+    await start();
+    expect(colorMode.readColorMode()).toMatchObject({ pref: 'dark', at: T, chosen: true });
+    expect(localStorage.getItem('xs-theme')).toBe('dark');
+    expect(html().classList.contains('dark')).toBe(true);
+    expect(client.updateBulwarkMetadata).not.toHaveBeenCalled();
+  });
+
+  it.each(['light', 'system'] as const)('a pick of %s made after the account\'s copy stays, and goes to the account', async (pick) => {
+    remoteMode('dark', T);
+    await start();
+    act(() => void colorMode.chooseColorMode(pick));
+    await settle();
+    expect(remoteModeMember()).toEqual({ v: pick, at: Date.parse('2026-12-03T10:00:00Z') });
+    // Later rounds (new mail, the page shown again) keep it.
+    await act(async () => {
+      await m.runXsThemeRoundForTests();
+    });
+    expect(colorMode.readColorMode().pref).toBe(pick);
+    expect(localStorage.getItem('xs-theme')).toBe(pick);
+    expect(html().classList.contains('dark')).toBe(false);
+  });
+
+  it('the shared bar\'s toggle (which does not stamp) counts as a pick, "follow system" included', async () => {
+    remoteMode('dark', T);
+    await start();
+    // xs-shell.js: writes 'xs-theme' and fires its event, nothing else.
+    act(() => {
+      localStorage.setItem('xs-theme', 'system');
+      window.dispatchEvent(new CustomEvent('xs-themechange', { detail: { preference: 'system', source: 'shell' } }));
+    });
+    expect(colorMode.readColorMode()).toMatchObject({ pref: 'system', chosen: true });
+    await settle();
+    expect(remoteModeMember().v).toBe('system');
+    await act(async () => {
+      await m.runXsThemeRoundForTests();
+    });
+    expect(localStorage.getItem('xs-theme')).toBe('system');
+  });
+
+  it('an older copy in the account never replaces a newer pick here', async () => {
+    localStorage.setItem('xs-theme', 'light');
+    localStorage.setItem('xs-theme-stamp', JSON.stringify({ v: 'light', at: T + 60_000, chosen: true }));
+    remoteMode('dark', T);
+    await start();
+    expect(localStorage.getItem('xs-theme')).toBe('light');
+    expect(remoteModeMember()).toEqual({ v: 'light', at: T + 60_000 });
+  });
+
+  it('a newer pick on another device wins over an older one here', async () => {
+    localStorage.setItem('xs-theme', 'light');
+    localStorage.setItem('xs-theme-stamp', JSON.stringify({ v: 'light', at: T, chosen: true }));
+    remoteMode('dark', T + 60_000);
+    await start();
+    expect(colorMode.readColorMode()).toMatchObject({ pref: 'dark', at: T + 60_000 });
+    expect(html().classList.contains('dark')).toBe(true);
+  });
+
+  it('another device putting it back to the default ("system", nobody\'s pick) applies here', async () => {
+    localStorage.setItem('xs-theme', 'dark');
+    localStorage.setItem('xs-theme-stamp', JSON.stringify({ v: 'dark', at: T, chosen: true }));
+    remoteMode(null, T + 60_000);
+    await start();
+    expect(colorMode.readColorMode()).toMatchObject({ pref: 'system', at: T + 60_000, chosen: false });
+  });
+
+  it('the reported browser: five copies of "dark" become one, and a pick of light wins from then on', async () => {
+    // localStorage as found in the report (fresh browser, signed in as a user the e2e runs set to dark).
+    localStorage.setItem('theme-storage', JSON.stringify({ state: { theme: 'dark', themeChosen: true, activeThemeId: null, themeChoiceMade: false, installedThemes: [] }, version: 2 }));
+    localStorage.setItem('xs-theme', 'dark');
+    localStorage.setItem('theme-applied', 'dark');
+    localStorage.setItem(m.XS_THEME_SYNC_KEY, JSON.stringify({ theme: { value: 'dark', at: T, chosen: true }, xsTheme: { value: null, at: 1, chosen: false } }));
+    localStorage.setItem('settings-sync-stamps', JSON.stringify({ stamps: { theme: T + 5, themeChosen: T + 5, fontSize: 7 }, dirty: { theme: T + 5, themeChosen: T + 5 } }));
+    remoteMode('dark', T);
+    await start();
+    expect(colorMode.readColorMode()).toMatchObject({ pref: 'dark', at: T + 5, chosen: true });
+    expect(localStorage.getItem('theme-applied')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(m.XS_THEME_SYNC_KEY)!)).toEqual({ xsTheme: { value: null, at: 1, chosen: false } });
+    expect(JSON.parse(localStorage.getItem('settings-sync-stamps')!)).toEqual({ stamps: { fontSize: 7 }, dirty: {} });
+
+    act(() => void colorMode.chooseColorMode('light'));
+    await settle();
+    await act(async () => {
+      await m.runXsThemeRoundForTests();
+    });
+    expect(localStorage.getItem('xs-theme')).toBe('light');
+    expect(remoteModeMember().v).toBe('light');
+    expect(JSON.parse(localStorage.getItem(m.XS_THEME_SYNC_KEY)!).theme).toBeUndefined();
+  });
+
+  it('a mode the organisation locks is not synced, and a later pick is stamped after the account\'s', async () => {
+    remoteMode('dark', T + 10 * 3600_000); // ahead of this browser's clock
+    const policy = (await import('../policy-store')).usePolicyStore;
+    policy.setState({ getColorModePolicy: () => ({ mode: 'light', locked: true }) } as never);
+    try {
+      await start();
+      expect(colorMode.readColorMode().seen).toBe(T + 10 * 3600_000);
+    } finally {
+      policy.setState({ getColorModePolicy: () => ({ mode: null, locked: false }) } as never);
+    }
+    act(() => void colorMode.chooseColorMode('light'));
+    expect(colorMode.readColorMode().at).toBe(T + 10 * 3600_000 + 1);
   });
 });
 

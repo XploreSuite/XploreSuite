@@ -20,7 +20,9 @@ import { purgeStoreFiles } from '@/lib/store/client/purge';
  * (lib/offline/device-wipe.ts).
  *
  * Kept on purpose: device preferences (`settings-storage`, `theme-storage`,
- * `locale-storage`, the Files view settings) and `template-storage`. With
+ * `locale-storage`, the Files view settings, XploreSuite's light/dark
+ * preference `xs-theme` with its stamp `xs-theme-stamp` and theme `xs-style`)
+ * and `template-storage`. With
  * settings sync off they exist only here, so deleting them would destroy
  * the user's own work rather than a cache. With sync on, the settings store
  * resets settings and templates itself (forgetSyncedSettings). Also
