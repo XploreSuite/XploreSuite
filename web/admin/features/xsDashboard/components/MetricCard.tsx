@@ -27,9 +27,10 @@ interface MetricCardProps {
   range: RangeId;
   /** Context value ("of 16 GB"), already formatted. */
   of?: string;
+  className?: string;
 }
 
-export function MetricCard({ def, label, summary, range, of }: MetricCardProps) {
+export function MetricCard({ def, label, summary, range, of, className }: MetricCardProps) {
   const { t } = useTranslation(XS_NS);
   const current = summary?.current ?? null;
   const change = computeChange(current, summary?.previous);
@@ -59,7 +60,7 @@ export function MetricCard({ def, label, summary, range, of }: MetricCardProps) 
   const Icon = change.kind === 'up' ? ArrowUp : change.kind === 'down' ? ArrowDown : Minus;
 
   return (
-    <div className="tile flex min-w-0 flex-col gap-1 p-4">
+    <div className={cn('tile flex min-w-0 flex-col gap-1 p-4', className)}>
       <h3 className="truncate text-[13px] font-medium text-muted-foreground" title={label}>
         {label}
       </h3>

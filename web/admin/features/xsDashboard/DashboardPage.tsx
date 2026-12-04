@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from '@admin/lib/router';
 import { useTranslation } from '@admin/i18n';
 import { Pause, Play, RefreshCw } from '@/components/icons';
@@ -27,6 +27,7 @@ import {
   seriesToRows,
 } from './metrics';
 import { formatMetricValue } from './format';
+import { useCardGrid } from './cardGrid';
 import { useReducedMotion } from './useReducedMotion';
 import { chartTitle, metricLabelFor, rangeLabel, sectionTitle } from './xsLabels';
 import { MetricCard } from './components/MetricCard';
@@ -128,13 +129,15 @@ function Section({
   const { t } = useTranslation(XS_NS);
   const headingId = useId();
   const server = info.metrics;
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const cardGrid = useCardGrid(cardsRef, section.cards.length);
   return (
     <section aria-labelledby={headingId} className="space-y-3">
       <h2 id={headingId} className="section-title px-1">
         {sectionTitle(t, section.id)}
       </h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
-        {section.cards.map((card) => {
+      <div ref={cardsRef} className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3" style={cardGrid.style}>
+        {section.cards.map((card, index) => {
           const def = resolveMetric(card.metric, server);
           const ofDef = card.of ? resolveMetric(card.of, server) : null;
           const ofValue = ofDef ? (data.summary[ofDef.id]?.current ?? null) : null;
@@ -146,6 +149,7 @@ function Section({
               summary={data.summary[card.metric]}
               range={range}
               of={ofDef && ofValue !== null ? formatMetricValue(ofValue, ofDef.unit) : undefined}
+              className={cardGrid.lastSpans && index === section.cards.length - 1 ? 'col-span-full' : undefined}
             />
           );
         })}
