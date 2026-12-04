@@ -2,7 +2,12 @@
 
 import { type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, GripHorizontal, List, Loader2, Rows3 } from "@/components/icons";
+import { ChevronDown, ChevronRight, GripHorizontal, List, Rows3 } from "@/components/icons";
+import { IconButton } from "@/components/ui/icon-button";
+import { ResultRow, ResultTitle, ResultsBar, ResultsBlock, ResultsTitle, ScoreBars } from "@/components/ui/results-block";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { SearchSnippetText } from "@/components/email/search-snippet-text";
 import { ResizeHandle } from "@/components/layout/resize-handle";
 import { cn, formatDate } from "@/lib/utils";
@@ -125,21 +130,6 @@ function snippetText(snippet: string): string {
   return parseSearchSnippet(snippet).map((segment) => segment.text).join("");
 }
 
-/** An entry's score as five bars, as many filled as it is out of 1. */
-function ScoreBars({ score, label }: { score: number; label: string }) {
-  const filled = Math.round(score * 5);
-  return (
-    <span role="img" aria-label={label} className="inline-flex shrink-0 items-end gap-px">
-      {[1, 2, 3, 4, 5].map((bar) => (
-        <span
-          key={bar}
-          className={cn("h-2.5 w-[3px] rounded-[1px]", bar <= filled ? "bg-foreground/70" : "bg-muted-foreground/30")}
-        />
-      ))}
-    </span>
-  );
-}
-
 /** The block's height and its list's, in px, kept while the block shows. */
 function useBox(ref: RefObject<HTMLDivElement | null>, shown: boolean): { height: number; list: number } {
   const [box, setBox] = useState({ height: 0, list: 0 });
@@ -249,12 +239,12 @@ export function PluginSearchResults({ surface, onOpenEmail }: PluginSearchResult
 
   return (
     <>
-      <div
+      <ResultsBlock
         ref={blockRef}
         data-plugin-surface={surface}
         // With the whole height the block takes what its entries need and
         // shrinks to what the list has; the messages keep the rest, if any.
-        className={cn("overflow-y-auto bg-muted/30", pluginsWhole ? "min-h-0 shrink" : "flex-shrink-0")}
+        className={cn("overflow-y-auto", pluginsWhole ? "min-h-0 shrink" : "flex-shrink-0")}
         // Waiting, the block is as high as its share, whatever it holds yet;
         // with its answers the share is the most it takes. Never a height of
         // its own beside the share: the edge could then only be dragged below it.
@@ -268,44 +258,40 @@ export function PluginSearchResults({ surface, onOpenEmail }: PluginSearchResult
             <section key={group.id} aria-label={group.heading}>
               <div className="flex items-center">
                 {many && whole !== "messages" && (
-                  <button
-                    type="button"
-                    onClick={() => toggle(group.id)}
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    aria-label={tFold(open ? 'collapse' : 'expand', { name: group.heading })}
-                    className="ms-1.5 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  </button>
+                  <span className="ms-1.5">
+                    <IconButton
+                      tone="muted"
+                      size="icon-sm"
+                      onClick={() => toggle(group.id)}
+                      aria-expanded={open}
+                      aria-controls={listId}
+                      label={tFold(open ? 'collapse' : 'expand', { name: group.heading })}
+                      title=""
+                    >
+                      {open ? <ChevronDown className="xs-ic" data-size="sm" /> : <ChevronRight className="xs-ic" data-size="sm" data-flip-rtl="" />}
+                    </IconButton>
+                  </span>
                 )}
-                <button
-                  type="button"
+                <ResultsTitle
+                  className={cn("flex-1 pe-3", many && whole !== "messages" ? "ps-1" : "ps-3")}
                   onClick={() => give("plugins")}
                   aria-pressed={pluginsWhole}
-                  className={cn(
-                    "flex min-w-0 flex-1 items-center gap-1.5 py-1.5 pe-3 text-xs font-semibold text-muted-foreground hover:text-foreground",
-                    many && whole !== "messages" ? "ps-1" : "ps-3",
-                    pluginsWhole && "text-foreground",
-                  )}
+                  count={group.results.length}
                 >
-                  <span className="truncate">{group.heading}</span>
-                  <span className="font-normal">({group.results.length})</span>
-                </button>
+                  {group.heading}
+                </ResultsTitle>
                 {index === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCompact((was) => { writeCompact(!was); return !was; })}
-                    aria-pressed={compact}
-                    aria-label={t('compact_plugin_results')}
-                    title={t('compact_plugin_results')}
-                    className={cn(
-                      "me-1.5 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground",
-                      compact && "text-foreground",
-                    )}
-                  >
-                    {compact ? <List className="h-3.5 w-3.5" /> : <Rows3 className="h-3.5 w-3.5" />}
-                  </button>
+                  <span className="me-1.5">
+                    <IconButton
+                      tone="muted"
+                      size="icon-sm"
+                      onClick={() => setCompact((was) => { writeCompact(!was); return !was; })}
+                      pressed={compact}
+                      label={t('compact_plugin_results')}
+                    >
+                      {compact ? <List className="xs-ic" data-size="xs" /> : <Rows3 className="xs-ic" data-size="xs" />}
+                    </IconButton>
+                  </span>
                 )}
               </div>
               {open && (
@@ -317,37 +303,31 @@ export function PluginSearchResults({ surface, onOpenEmail }: PluginSearchResult
                     );
                     const date = compact && r.date ? formatDate(r.date) : "";
                     const snippet = r.snippet && (
-                      <span className="line-clamp-2 text-xs text-muted-foreground">
+                      <Text size="xs" tone="muted" className="line-clamp-2">
                         <SearchSnippetText snippet={r.snippet} />
-                      </span>
+                      </Text>
                     );
                     return (
                       <li key={r.key}>
-                        <button
-                          type="button"
+                        <ResultRow
                           onClick={() => click(r)}
-                          aria-current={current ? "true" : undefined}
-                          title={compact && r.snippet ? snippetText(r.snippet) : undefined}
-                          className={cn(
-                            "flex w-full flex-col items-start text-start",
-                            compact ? "px-3 py-1" : "gap-0.5 px-3 py-1.5",
-                            "hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
-                            current && "bg-accent",
-                          )}
+                          compact={compact}
+                          current={current}
+                          tooltip={compact && r.snippet ? snippetText(r.snippet) : undefined}
                         >
                           {compact ? (
-                            <span className="flex w-full min-w-0 items-center gap-2 text-sm">
+                            <span className="flex w-full min-w-0 items-center gap-2">
                               {bars}
-                              <span className="min-w-0 flex-1 truncate font-medium text-foreground">{r.title}</span>
-                              {r.from && <span className="max-w-[35%] shrink-0 truncate text-xs text-muted-foreground">{r.from}</span>}
-                              {date && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{date}</span>}
+                              <ResultTitle className="min-w-0 flex-1 truncate">{r.title}</ResultTitle>
+                              {r.from && <Text size="xs" tone="muted" truncate className="max-w-[35%] shrink-0">{r.from}</Text>}
+                              {date && <Text size="xs" tone="muted" numeric className="shrink-0">{date}</Text>}
                             </span>
                           ) : (
-                            <span className="w-full truncate text-sm font-medium text-foreground">{r.title}</span>
+                            <ResultTitle className="w-full truncate">{r.title}</ResultTitle>
                           )}
                           {/* A compact row shows its snippet only while its message is open. */}
                           {(!compact || current) && snippet}
-                        </button>
+                        </ResultRow>
                       </li>
                     );
                   })}
@@ -358,41 +338,33 @@ export function PluginSearchResults({ surface, onOpenEmail }: PluginSearchResult
         })}
         {waiting && (
           <section aria-label={t('more_results_searching')} aria-busy="true">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span className="truncate">{t('more_results_searching')}</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5">
+              <Spinner size="sm" />
+              <Text size="xs" tone="muted" truncate>{t('more_results_searching')}</Text>
             </div>
             {whole !== "messages" && [0, 1, 2].map((row) => (
               <div key={row} className="flex flex-col gap-1.5 px-3 py-2" aria-hidden="true">
-                <div className="h-3 w-3/5 animate-pulse rounded bg-muted" />
-                <div className="h-2.5 w-4/5 animate-pulse rounded bg-muted" />
+                <Skeleton style={{ width: "60%" }} />
+                <Skeleton style={{ width: "80%" }} />
               </div>
             ))}
           </section>
         )}
-      </div>
+      </ResultsBlock>
       {/*
         The messages' heading, and the block's lower edge. The heading is a
         button of its own; the rest of the row is the handle: drag it, or use
         the arrow keys; a double click gives the default share back.
       */}
-      <div className="flex flex-shrink-0 items-stretch border-y border-border bg-muted/30">
-        <button
-          type="button"
-          onClick={() => give("messages")}
-          aria-pressed={whole === "messages"}
-          className={cn(
-            "px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground",
-            whole === "messages" && "text-foreground",
-          )}
-        >
+      <ResultsBar className="flex flex-shrink-0 items-stretch">
+        <ResultsTitle onClick={() => give("messages")} aria-pressed={whole === "messages"}>
           {t('listbox_label')}
-        </button>
+        </ResultsTitle>
         <ResizeHandle
           orientation="horizontal"
           testId="plugin-search-results-resize"
           // The row's free part, with a grip, in place of a line.
-          className="my-0 flex h-auto flex-1 items-center justify-end bg-transparent px-3 text-muted-foreground"
+          className="my-0 flex h-auto flex-1 items-center justify-end bg-transparent px-3"
           label={t('resize_plugin_results')}
           // With the whole height or down to its headings the block is outside its limits.
           value={Math.max(MIN_HEIGHT, Math.min(most, box.height))}
@@ -436,9 +408,9 @@ export function PluginSearchResults({ surface, onOpenEmail }: PluginSearchResult
           onResizeEnd={() => writeShare(shareRef.current)}
           onDoubleClick={() => { shareRef.current = null; setShare(null); writeShare(null); setWhole(null); }}
         >
-          <GripHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <GripHorizontal className="xs-ic" data-size="xs" aria-hidden="true" />
         </ResizeHandle>
-      </div>
+      </ResultsBar>
     </>
   );
 }
