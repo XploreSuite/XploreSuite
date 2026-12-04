@@ -11,3 +11,6 @@ publish = false
 build = "build.rs"
 
 [dependencies]
+
+[lints]
+workspace = true
