@@ -7,20 +7,30 @@ import { ParticipantStatusBadge, RsvpButtons } from '../rsvp-buttons';
 // uses the darker status shades; a chosen answer gets dark text.
 
 describe('participation status colours', () => {
+  // XploreSuite: text-success / text-warning are the theme's readable status text shades
+  // (--xs-c-ok-fg / --xs-c-warn-fg); the light fills are the *-soft tokens.
   it('writes answers in readable status shades, not the light fills', () => {
     render(<RsvpButtons status={null} onRespond={vi.fn()} />);
     const maybe = screen.getByRole('button', { name: 'participants.maybe' });
-    expect(maybe.className).toContain('text-amber-600');
-    expect(maybe.className).not.toMatch(/\btext-warning\b/);
-    expect(screen.getByRole('button', { name: 'participants.accept' }).className).toContain('text-green-700');
+    expect(maybe.className).toMatch(/(^|\s)text-warning(\s|$)/);
+    expect(maybe.className).not.toContain('-soft');
+    expect(screen.getByRole('button', { name: 'participants.accept' }).className).toMatch(/(^|\s)text-success(\s|$)/);
   });
 
-  it('puts dark text on the chosen yellow answer', () => {
+  it('puts the fill\'s own foreground on the chosen answer', () => {
     render(<RsvpButtons status="tentative" onRespond={vi.fn()} />);
     const maybe = screen.getByRole('button', { name: 'participants.maybe' });
     expect(maybe).toHaveAttribute('aria-pressed', 'true');
-    expect(maybe.className).toContain('text-neutral-950');
-    expect(maybe.className).not.toContain('text-warning-foreground');
+    expect(maybe.className).toMatch(/(^|\s)bg-warning(\s|$)/);
+    expect(maybe.className).toContain('text-warning-foreground');
+    expect(maybe.className).not.toMatch(/(^|\s)text-foreground(\s|$)/);
+  });
+
+  it('puts the fill\'s own foreground on the chosen accept', () => {
+    render(<RsvpButtons status="accepted" onRespond={vi.fn()} />);
+    const accept = screen.getByRole('button', { name: 'participants.accept' });
+    expect(accept.className).toMatch(/(^|\s)bg-success(\s|$)/);
+    expect(accept.className).toContain('text-success-foreground');
   });
 
   it('labels the buttons with what they do, not the state', () => {
@@ -31,6 +41,6 @@ describe('participation status colours', () => {
   it('colours a participant\'s answer the same way', () => {
     render(<ParticipantStatusBadge status="accepted" />);
     // In plain words (pim-19): ux_pim_event.status_accepted.
-    expect(screen.getByText('status_accepted').className).toContain('text-green-700');
+    expect(screen.getByText('status_accepted').className).toMatch(/(^|\s)text-success(\s|$)/);
   });
 });

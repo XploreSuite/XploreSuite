@@ -50,11 +50,12 @@ export function ParticipantStatusBadge({ status, className }: { status: Status; 
   );
 }
 
-// The chosen answer is filled; dark text keeps it readable on the light
-// green and yellow fills.
+// The chosen answer is filled. XploreSuite: success and warning are the theme's strong
+// status shades (dark in light mode, light in dark mode), so the text on the fill is the
+// fill's own foreground token, as for declined; the page's text colour would not be readable.
 const CHOSEN: Record<string, string> = {
-  accepted: "bg-success hover:bg-success/90 text-foreground border-transparent",
-  tentative: "bg-warning hover:bg-warning/90 text-foreground border-transparent",
+  accepted: "bg-success hover:bg-success/90 text-success-foreground border-transparent",
+  tentative: "bg-warning hover:bg-warning/90 text-warning-foreground border-transparent",
   declined: "bg-destructive hover:bg-destructive/90 text-destructive-foreground border-transparent",
 };
 
