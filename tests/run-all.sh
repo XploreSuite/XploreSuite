@@ -34,6 +34,8 @@
 #   office-brand   tests/ibis-branding-check.sh: no ibisOffice name/logo outside the editor's About in the
 #                  built wasm, www JS and the UI text tables; saved .docx/.xlsx/.pptx name XploreSuite
 #                  (a native `cargo test -p ibis-formats --lib xploresuite_`)
+#   size-budget    tests/size-budget.py: the shipped bundles against tests/size-budgets.json (office
+#                  WASM raw/brotli/gzip, the office page's module graph, the web app's scripts, zips)
 #   office-host    office/www/test: the editor's TypeScript host, compiled with
 #                  tsconfig.test.json, run with `node --test` (headless, no browser)
 #   web-unit       the web app's one vitest suite (`npm run test:unit` in web/; jsdom, headless)
@@ -45,6 +47,13 @@
 #                  API, Web Push (VAPID + RFC 8291 decrypted at a 127.0.0.1 mock push service)
 #   office-live    tests/e2e/office-browser.cjs: office documents in Files in headless Chromium (WebGPU)
 #                  against the running dev instance A on localhost:8080; SKIP when it is not up
+#   office-colours tests/e2e/office-colours.cjs: Docs/Sheets/Slides x 5 themes x light/dark, switched at
+#                  run time; top bar, document header, menu bar, toolbar, status bar, desk are their
+#                  theme token (+-2 per channel); own instance on 127.0.0.1:18492-18501
+#   office-perf    tests/e2e/office-timing.cjs: New -> Document/Spreadsheet/Presentation -> editable
+#                  in headless Chromium with 170 ms simulated latency, against its own throwaway
+#                  instance (bin/xploresuite or $XS_TEST_BIN) on 127.0.0.1:18482-18491; cold < 5 s,
+#                  warm < 2 s; prints a timing table (row, JMAP, editor, loaded, editable, requests, bytes)
 #
 # Environment:
 #   XS_BUILD                  build/output root (default <repo>/build); logs go to
@@ -75,7 +84,7 @@ export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, 
 export NO_COLOR=1
 unset FORCE_COLOR
 
-ALL="licence xs-unit port-tool egress design-tokens ui-library brand rust office-brand office-host web-unit web-e2e protocol-e2e office-live"
+ALL="licence xs-unit port-tool egress design-tokens ui-library brand rust office-brand size-budget office-host web-unit web-e2e protocol-e2e office-live office-perf office-colours"
 ONLY=""; SKIP=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -295,6 +304,16 @@ run_office_brand() {
     [ $rc -eq 0 ] && record office-brand PASS "$p" "$f" "$s" "" || record office-brand FAIL "$p" "$f" "$s" "see $log"
 }
 
+# ------------------------------------------------------------------------------ size-budget
+run_size_budget() {
+    local log="$LOGS/size-budget.log"
+    python3 -I "$ROOT/tests/size-budget.py" "$XS_BUILD/web" >"$log" 2>&1; local rc=$?
+    local over; over="$(grep -c '^  OVER' "$log")"
+    if [ $rc -eq 2 ]; then record size-budget SKIP 0 0 1 "$(tail -1 "$log")"
+    elif [ $rc -eq 0 ]; then record size-budget PASS "$(grep -c '^  ok' "$log")" 0 0 ""
+    else record size-budget FAIL "$(grep -c '^  ok' "$log")" "${over:-1}" 0 "see $log"; fi
+}
+
 # ------------------------------------------------------------------------------ office-host
 run_office_host() {
     local log="$LOGS/office-host.log" ibis="$ROOT/office" out="$XS_BUILD/office-host-test/$TS"
@@ -417,6 +436,33 @@ run_office_live() {
     else record office-live FAIL "$p" "${f:-1}" 0 "see $log"; fi
 }
 
+# ------------------------------------------------------------------------------ office-perf
+# Time from "New" to an editable document (cold and warm, docx/xlsx/pptx) at 170 ms latency, against
+# a throwaway instance of the server binary (results and the instance's data in
+# $XS_BUILD/office-timing/<timestamp>/).
+run_office_perf() {
+    local log="$LOGS/office-perf.log" rc p f
+    local node=/opt/homebrew/bin/node; [ -x "$node" ] || node="$(command -v node)"
+    XS_OFFICE_TIMING_DIR="${XS_OFFICE_TIMING_DIR:-$XS_BUILD/office-timing/$TS}" XS_TEST_BIN="${XS_TEST_BIN:-$ROOT/bin/xploresuite}" \
+        "$node" "$ROOT/tests/e2e/office-timing.cjs" >"$log" 2>&1; rc=$?
+    p="$(grep -c '^PASS ' "$log")"; f="$(grep -c '^FAIL ' "$log")"
+    if [ $rc -eq 2 ]; then record office-perf SKIP 0 0 1 "$(grep -m1 '^SKIP' "$log")"
+    elif [ $rc -eq 0 ]; then record office-perf PASS "$p" "$f" 0 ""
+    else record office-perf FAIL "$p" "${f:-1}" 0 "see $log"; fi
+}
+
+# ---------------------------------------------------------------------------- office-colours
+run_office_colours() {
+    local log="$LOGS/office-colours.log" rc p f
+    local node=/opt/homebrew/bin/node; [ -x "$node" ] || node="$(command -v node)"
+    XS_OFFICE_COLOURS_DIR="${XS_OFFICE_COLOURS_DIR:-$XS_BUILD/office-colours/$TS}" XS_TEST_BIN="${XS_TEST_BIN:-$ROOT/bin/xploresuite}" \
+        "$node" "$ROOT/tests/e2e/office-colours.cjs" >"$log" 2>&1; rc=$?
+    p="$(grep -c '^PASS ' "$log")"; f="$(grep -c '^FAIL ' "$log")"
+    if [ $rc -eq 2 ]; then record office-colours SKIP 0 0 1 "$(grep -m1 '^SKIP' "$log")"
+    elif [ $rc -eq 0 ]; then record office-colours PASS "$p" "$f" 0 ""
+    else record office-colours FAIL "$p" "${f:-1}" 0 "see $log"; fi
+}
+
 # ------------------------------------------------------------------------------------- main
 echo "run-all: $(date -u +%FT%TZ) logs in $LOGS"
 for s in $ALL; do
@@ -432,11 +478,14 @@ for s in $ALL; do
         brand) run_brand ;;
         rust) run_rust ;;
         office-brand) run_office_brand ;;
+        size-budget) run_size_budget ;;
         office-host) run_office_host ;;
         web-unit) run_web_unit ;;
         web-e2e) run_web_e2e ;;
         protocol-e2e) run_protocol_e2e ;;
         office-live) run_office_live ;;
+        office-perf) run_office_perf ;;
+        office-colours) run_office_colours ;;
     esac
 done
 
