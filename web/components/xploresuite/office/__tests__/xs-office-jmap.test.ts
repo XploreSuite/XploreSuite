@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
+import { FILE_CREATE_KEY_PAUSE_MS, isFileCreateKeyPaused, resetFileCreateKeyPauseForTest } from '@/lib/jmap/bulwark-metadata';
 import { CREATE_KEY_NAMESPACE, OfficeFileError, createOfficeFile, creationIdOf, renameOfficeFile, resetCreateKeysForTest, settleTargetKey, targetKey, toBase64 } from '../xs-office-jmap';
 
 type Call = [string, Record<string, unknown>, string];
@@ -239,7 +240,7 @@ function keepingServer(opts: { drop?: number[]; fail?: number[]; queryError?: bo
 }
 
 describe('createOfficeFile: a creation key per click (idempotent retry)', () => {
-  beforeEach(() => resetCreateKeysForTest());
+  beforeEach(() => { resetCreateKeysForTest(); resetFileCreateKeyPauseForTest(); });
   const KEY = '0b9c2f4e-6a1d-4c3b-9e8f-1a2b3c4d5e6f';
 
   it('stores the key in the new node\'s private metadata and uses it as the creation id', async () => {
@@ -381,6 +382,50 @@ describe('createOfficeFile: a creation key per click (idempotent retry)', () => 
     expect(targetKey('t', () => 'k2')).toBe('k1');
     settleTargetKey('t', new OfficeFileError('noPermission', 'no'));
     expect(targetKey('t', () => 'k3')).toBe('k3');
+  });
+
+  it.each([
+    ['a serverFail method error', 'method'],
+    ['an HTTP 500', 'http'],
+  ])('a server that breaks on the key (%s): exactly one unkeyed create, and later clicks in the pause go unkeyed', async (_what, how) => {
+    const server = keepingServer();
+    const keyed = (calls: Call[]) => calls.some((c) => c[0] === 'FileNode/set' && Object.values((c[1].create ?? {}) as Record<string, Record<string, unknown>>).some((p) => 'privateMetadata' in p));
+    const { client, requests } = fakeClient({
+      metadata: { private: true },
+      replies: (calls, n) => {
+        if (keyed(calls)) {
+          if (how === 'http') throw new Error('Request failed: 500 - internal error');
+          return [['Blob/upload', { created: { b: { id: 'B' } } }, 'u'], ['error', { type: 'serverFail' }, 'c'], ['error', { type: 'serverFail' }, 'g']];
+        }
+        return server.replies(calls, n);
+      },
+    });
+    const a = await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(server.nodes).toHaveLength(1);
+    expect(a.id).toBe(server.nodes[0].id);
+    expect(requests).toHaveLength(2);
+    expect(keyed(requests[0].calls)).toBe(true);
+    expect(keyed(requests[1].calls)).toBe(false);
+    expect(isFileCreateKeyPaused('A')).toBe(true);
+    // a later click in the pause: no key, one request
+    await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: '7d3e1c2b-0000-4000-8000-000000000003' });
+    expect(requests).toHaveLength(3);
+    expect(keyed(requests[2].calls)).toBe(false);
+    expect(requests[2].using).not.toContain('urn:ietf:params:jmap:metadata');
+    // after the pause the key is back
+    expect(isFileCreateKeyPaused('A', Date.now() + FILE_CREATE_KEY_PAUSE_MS + 1)).toBe(false);
+  });
+
+  it('a network error keeps the key and does not pause', async () => {
+    const server = keepingServer({ fail: [1] });
+    const { client, requests } = fakeClient({ metadata: { private: true }, replies: server.replies });
+    await expect(createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY })).rejects.toMatchObject({ reason: 'network' });
+    expect(isFileCreateKeyPaused('A')).toBe(false);
+    expect(requests).toHaveLength(1);
+    await createOfficeFile(client, 'P1', 'Untitled document.docx', DOCX, new ArrayBuffer(4), { key: KEY });
+    expect(requests[1].calls[0][0]).toBe('FileNode/query');
+    const set = requests[2].calls.find((c) => c[0] === 'FileNode/set')!;
+    expect((set[1].create as Record<string, Record<string, unknown>>)[creationIdOf(KEY)].privateMetadata).toEqual({ [CREATE_KEY_NAMESPACE]: { key: KEY } });
   });
 
   it('shared metadata when the server keeps no private metadata', async () => {

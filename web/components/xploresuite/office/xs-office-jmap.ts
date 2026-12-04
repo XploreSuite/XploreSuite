@@ -20,7 +20,8 @@ import type { FileNodeRights } from "@/lib/jmap/types";
 import { findTrashFolder, trashSubtreeIds } from "@/lib/files-trash";
 import { acceptedFileName } from "@/lib/file-name-rules";
 import {
-  FILE_CREATE_KEY_NAMESPACE, fileCreateKeyFilter, fileCreateKeyProperties, fileCreateKeyScope, fileCreateKeyUsing, isFileCreateKeyRefusal,
+  FILE_CREATE_KEY_NAMESPACE, fileCreateKeyFilter, fileCreateKeyProperties, fileCreateKeyScope, fileCreateKeyUsing, isFileCreateKeyPaused, isFileCreateKeyRefusal,
+  pauseFileCreateKey,
   type FileCreateKeyScope,
 } from "@/lib/jmap/bulwark-metadata";
 
@@ -336,12 +337,20 @@ function refusal(err: { type?: string; description?: string } | undefined, what:
 
 class InlineUnsupported extends Error {}
 class KeyRefused extends Error {}
+/** A request with a creation key failed on the server (not the network): a server that breaks on metadata. */
+class KeyServerFail extends Error {}
+
+/** An HTTP 5xx answer of the server itself (a gateway's 502/503/504 is "no connection"). */
+function isServerFailure(e: unknown): boolean {
+  return e instanceof Error && e.name !== "GatewayError" && /^Request failed: 5\d\d\b/.test(e.message);
+}
 
 /** Vendor metadata namespace of a new file's creation key (the metadata adapter writes it). */
 export const CREATE_KEY_NAMESPACE = FILE_CREATE_KEY_NAMESPACE;
 
 /** Where the creation key goes in `accountId` (the metadata adapter decides; null: nowhere). */
 export function createKeyScope(client: IJMAPClient, accountId: string): FileCreateKeyScope | null {
+  if (isFileCreateKeyPaused(accountId)) return null;
   const c = client as unknown as ClientCapabilities;
   const caps = (id: string) => ({ [fileCreateKeyUsing()]: c.getAccountCapability?.(fileCreateKeyUsing(), id) });
   return fileCreateKeyScope(caps(accountId)) ?? fileCreateKeyScope(caps(ownAccountId(client)));
@@ -408,11 +417,17 @@ async function createNode(
     if (key) Object.assign(props, fileCreateKeyProperties(key.scope, key.value));
     const cid = creationIdOf(key?.value);
     const using = [...USING, ...(data !== null ? [BLOB_CAPABILITY] : []), ...(key ? [fileCreateKeyUsing()] : [])];
-    const res = await requester(client).request([
-      ...(data !== null ? [["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"] as [string, Record<string, unknown>, string]] : []),
-      ["FileNode/set", { accountId, onExists: "rename", create: { [cid]: props } }, "c"],
-      ["FileNode/get", { accountId, ids: [`#${cid}`], properties: NODE_PROPERTIES }, "g"],
-    ], using, { networkOnly: true });
+    let res: Awaited<ReturnType<Requester["request"]>>;
+    try {
+      res = await requester(client).request([
+        ...(data !== null ? [["Blob/upload", { accountId, create: { b: { data: [{ "data:asBase64": data }], type: essence } } }, "u"] as [string, Record<string, unknown>, string]] : []),
+        ["FileNode/set", { accountId, onExists: "rename", create: { [cid]: props } }, "c"],
+        ["FileNode/get", { accountId, ids: [`#${cid}`], properties: NODE_PROPERTIES }, "g"],
+      ], using, { networkOnly: true });
+    } catch (e) {
+      if (key && isServerFailure(e)) throw new KeyServerFail();
+      throw e;
+    }
     const byId = new Map((res.methodResponses ?? []).map((r) => [r[2], r] as const));
     if (data !== null) {
       const up = byId.get("u");
@@ -426,6 +441,7 @@ async function createNode(
     }
     const made = byId.get("c");
     if (!made) throw new OfficeFileError("other", "The server gave no answer to the new file.");
+    if (made[0] === "error" && key) throw new KeyServerFail();
     if (made[0] === "error") throw classify(new Error(String(made[1]?.description ?? made[1]?.type ?? "FileNode/set failed")));
     const createdId = (made[1].created as Record<string, { id?: string }> | undefined)?.[cid]?.id;
     if (!createdId) {
@@ -532,7 +548,12 @@ export async function createOfficeFile(
       try {
         return await createNode(client, parent.accountId, parent.id, name, type, source, key);
       } catch (e) {
-        if (!(e instanceof KeyRefused)) throw e;
+        if (e instanceof KeyServerFail) {
+          // Metadata advertised but broken on this server: no key for a while; this create once more without.
+          pauseFileCreateKey(parent.accountId);
+        } else if (!(e instanceof KeyRefused)) {
+          throw e;
+        }
         return await createNode(client, parent.accountId, parent.id, name, type, source);
       }
     };

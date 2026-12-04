@@ -168,3 +168,28 @@ export function isFileCreateKeyRefusal(error: { description?: string; properties
   const property = scope === 'private' ? 'privateMetadata' : 'metadata';
   return (error.properties ?? []).some((p) => p === property || p.startsWith(`${property}/`)) || /metadata/i.test(error.description ?? '');
 }
+
+/** How long a server that broke on a creation key gets none (the same pause as the client's metadata). */
+export const FILE_CREATE_KEY_PAUSE_MS = 10 * 60_000;
+const fileCreateKeyPausedAt = new Map<string, number>();
+
+/**
+ * A request with a creation key failed on the server (a method error, an HTTP 5xx): a server
+ * that advertises metadata but breaks on it. The account's files get no key for a while.
+ */
+export function pauseFileCreateKey(accountId: string, now = Date.now()): void {
+  fileCreateKeyPausedAt.set(accountId, now);
+}
+
+export function isFileCreateKeyPaused(accountId: string, now = Date.now()): boolean {
+  const at = fileCreateKeyPausedAt.get(accountId);
+  if (at === undefined) return false;
+  if (now - at < FILE_CREATE_KEY_PAUSE_MS) return true;
+  fileCreateKeyPausedAt.delete(accountId);
+  return false;
+}
+
+/** Tests: no pauses. */
+export function resetFileCreateKeyPauseForTest(): void {
+  fileCreateKeyPausedAt.clear();
+}
