@@ -66,6 +66,10 @@ TS="$(date +%Y%m%d-%H%M%S)"
 LOGS="$XS_BUILD/test-logs/$TS"
 mkdir -p "$LOGS" "$XS_BUILD/tmp"
 export TMPDIR="$XS_BUILD/tmp/"            # keep tool temp files (vitest cache, etc.) out of /tmp
+# plain logs: the sections parse summary lines (vitest's "Tests  n passed" etc.), which colour
+# codes would break (vitest colours its output even when it goes to a file)
+export NO_COLOR=1
+unset FORCE_COLOR
 
 ALL="licence xs-unit port-tool egress design-tokens brand rust office-brand office-host web-unit web-e2e protocol-e2e office-live"
 ONLY=""; SKIP=""
