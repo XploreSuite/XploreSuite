@@ -204,6 +204,15 @@ export function placeDefault(iframe: HTMLIFrameElement): void {
   iframe.style.height = `calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`;
 }
 
+/** The editor frame's start and readiness, for the timing test and the performance panel (xs-office:frame-*). */
+function poolMark(what: "frame-start" | "frame-ready"): void {
+  try {
+    performance.mark(`xs-office:${what}`);
+  } catch {
+    /* no performance API */
+  }
+}
+
 function startFrame(options: Record<string, unknown>, optionsKey: string, extraQuery = "", testId = "xs-office-frame"): Entry {
   serial += 1;
   const iframe = document.createElement("iframe");
@@ -218,6 +227,8 @@ function startFrame(options: Record<string, unknown>, optionsKey: string, extraQ
   iframe.style.background = "transparent";
   placeDefault(iframe);
   setHidden(iframe);
+  const timed = testId === "xs-office-frame";
+  if (timed) poolMark("frame-start");
 
   let loads = 0;
   let resolveReady!: (h: XsOfficeHandle) => void;
@@ -251,6 +262,7 @@ function startFrame(options: Record<string, unknown>, optionsKey: string, extraQ
   const maybeReady = () => {
     if (readyEvent && entry.handle && entry.state === "booting") {
       entry.state = "ready";
+      if (timed) poolMark("frame-ready");
       resolveReady(entry.handle);
     }
   };
