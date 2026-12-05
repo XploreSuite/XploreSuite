@@ -68,3 +68,23 @@ describe('every rail item carries its name', () => {
     expect(container.querySelector('[data-xs-rail-root]')?.classList.contains('items-center')).toBe(false);
   });
 });
+
+describe('one rail, one item width', () => {
+  it('insets the footer group (Settings, the bell, the tools) as the apps\' column and fills it, as the apps do', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(process.cwd(), 'app/xs-layout.css'), 'utf8');
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      expect(at, selector).toBeGreaterThan(-1);
+      return css.slice(at + selector.length + 2, css.indexOf('}', at));
+    };
+    const root = ':root[data-xs-theme] [data-xs-rail-root][data-collapsed]';
+    const padding = (body: string) => body.match(/(?:^|;|\s)padding:\s*([^;]+);/)?.[1].trim();
+    expect(padding(rule(`${root} > div:last-child`))).toBe(padding(rule(`${root} > nav`)));
+    expect(rule(`${root} > div:last-child > .xs-app`)).toMatch(/width:\s*100%/);
+    // The apps fill their column too (styles/shell.css .xs-app width: 100%).
+    const shell = readFileSync(join(process.cwd(), 'components/ui/styles/shell.css'), 'utf8');
+    expect(shell.slice(shell.indexOf('.xs-app {'), shell.indexOf('}', shell.indexOf('.xs-app {')))).toMatch(/width:\s*100%/);
+  });
+});

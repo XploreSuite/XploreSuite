@@ -27,7 +27,13 @@
   gap: 4px;
   padding: var(--xs-rail-pad);
 }
-:root[data-xs-theme] [data-xs-rail-root][data-collapsed] > div:last-child > .xs-app { width: calc(100% - 8px); }
+/* the footer group (Settings, the bell, the tools) is inset as the apps' column is, so one rail has one
+ * item width; its own bottom padding stays */
+:root[data-xs-theme] [data-xs-rail-root][data-collapsed] > div:last-child {
+  padding: var(--xs-rail-pad);
+  padding-block: 0 12px;
+}
+:root[data-xs-theme] [data-xs-rail-root][data-collapsed] > div:last-child > .xs-app { width: 100%; }
 
 /* the expanded rail (wide sidebar): every theme puts the name beside the icon */
 :root[data-xs-theme] [data-xs-rail-root]:not([data-collapsed]) .xs-app {
