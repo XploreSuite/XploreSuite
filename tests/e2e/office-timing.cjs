@@ -317,6 +317,15 @@ async function createOnce(page, net, ext, mode) {
         frameAdded: (window.__xsFramesAdded || []).map((t) => Math.round(t - click)),
         frameStart: performance.getEntriesByName('xs-office:frame-start').map((m) => Math.round(m.startTime - click)),
         frameReady: performance.getEntriesByName('xs-office:frame-ready').map((m) => Math.round(m.startTime - click)),
+        sizes: (window.__xsFrameSizes || []).map(([t, w, h, f]) => `${Math.round(t - click)}ms #${f} ${w}x${h}`),
+        // A frame's size changing after the click (its first size, and 0x0 while attaching, aside): the editor re-lays out.
+        resizes: (window.__xsFrameSizes || []).filter(([t, w, h, f], i, all) => {
+          if (t < click || (w === 0 && h === 0)) return false;
+          const before = all.slice(0, i).filter((x) => x[3] === f && !(x[1] === 0 && x[2] === 0)).pop();
+          return !!before && (before[1] !== w || before[2] !== h);
+        }).map(([t, w, h, f]) => `${Math.round(t - click)}ms #${f} ${w}x${h}`),
+        replaced: performance.getEntriesByName('xs-office:frame-replaced').map((m) => `${Math.round(m.startTime - click)}ms ${JSON.stringify(m.detail)}`),
+        slot: (() => { const r = document.querySelector('[data-testid=xs-office-slot]')?.getBoundingClientRect(); return r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : null; })(),
       },
       preFrames: (window.__xsPreLoaf || [])
         .filter((f) => f.start + f.duration > click - 4000 && f.start < click + (performance.getEntriesByName('xs-office:row').pop()?.startTime ?? now) - click)
@@ -485,9 +494,17 @@ async function saveAndBack(page) {
       // When an editor frame joins the page (the prewarm included), from the first load on.
       await ctx.addInitScript(() => {
         window.__xsFramesAdded = [];
+        // Every size the editor frame takes (CSS px), with when: a change at show re-lays the document out.
+        window.__xsFrameSizes = [];
+        const sizes = new ResizeObserver((list) => {
+          for (const e of list) window.__xsFrameSizes.push([performance.now(), Math.round(e.contentRect.width), Math.round(e.contentRect.height), e.target.dataset.xsFrame]);
+        });
         new MutationObserver((list) => {
           for (const m of list) for (const n of m.addedNodes) {
-            if (n.nodeName === 'IFRAME' && n.getAttribute('data-testid') === 'xs-office-frame') window.__xsFramesAdded.push(performance.now());
+            if (n.nodeName === 'IFRAME' && n.getAttribute('data-testid') === 'xs-office-frame') {
+              window.__xsFramesAdded.push(performance.now());
+              sizes.observe(n);
+            }
           }
         }).observe(document, { childList: true, subtree: true });
       });
@@ -553,7 +570,7 @@ async function saveAndBack(page) {
   for (const r of rows.filter((x) => !x.error)) {
     console.log(`  ${r.ext} ${r.mode}: loaded mark ${ms(r.loaded)} ms, ${Object.entries(r.steps || {}).map(([k, v]) => `${k} ${v} ms`).join(', ')}`);
     console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, reached the editor at ${r.key ? `${r.key.at} ms (queued ${r.key.queuedMs} ms, on ${r.key.target})` : 'never seen'}, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests`);
-    if (r.prewarm) console.log(`      prewarm (ms from the click): frame added ${JSON.stringify(r.prewarm.frameAdded)}, started ${JSON.stringify(r.prewarm.frameStart)}, ready ${JSON.stringify(r.prewarm.frameReady)}`);
+    if (r.prewarm) console.log(`      prewarm (ms from the click): frame added ${JSON.stringify(r.prewarm.frameAdded)}, started ${JSON.stringify(r.prewarm.frameStart)}, ready ${JSON.stringify(r.prewarm.frameReady)}; frame sizes ${r.prewarm.sizes.join(', ')}; slot ${r.prewarm.slot}; resized after the click: ${r.prewarm.resizes.join(', ') || 'none'}; replaced: ${r.prewarm.replaced.join(', ') || 'none'}`);
     for (const f of r.preFrames || []) console.log(`      frame before the row at ${f.at} ms: ${f.ms} ms (blocking ${f.blocking}) ${f.scripts.join(' | ')}`);
     for (const q of r.createRequests.slice(0, 10)) console.log(`      create ${q}`);
     for (const q of r.lateRequests.slice(0, 15)) console.log(`      request ${q}`);
@@ -562,6 +579,11 @@ async function saveAndBack(page) {
   if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
   if (paperA4) console.log(`paper: ${paperA4.what} ${paperA4.ok ? 'PASS' : 'FAIL'}`);
   if (gaps) console.log(`name gap (px, want 0-4): ${Object.entries(gaps.out).map(([k, g]) => `${k} ${g}`).join(', ')} ${gaps.ok ? 'PASS' : 'FAIL'}`);
+  // The warm editor is shown at the size it waited at: no resize between the click and editable, and
+  // the warm editor of the cold run is the one shown (not replaced at the click).
+  const resized = rows.filter((r) => r.prewarm && (r.prewarm.resizes.length || r.prewarm.replaced.some((x) => Number.parseInt(x, 10) >= 0)));
+  console.log(`resize at show: ${resized.length ? resized.map((r) => `${r.ext} ${r.mode} (${[...r.prewarm.resizes, ...r.prewarm.replaced.map((x) => `replaced ${x}`)].join(', ')})`).join('; ') : 'none'} ${resized.length ? 'FAIL' : 'PASS'}`);
+  if (resized.length) failures.push(`resize at show: ${resized.map((r) => `${r.ext} ${r.mode}`).join(', ')}`);
   for (const f of failures) console.log(`FAIL ${f}`);
   for (const r of rows.filter((x) => x.ok)) console.log(`PASS ${r.ext} ${r.mode} ${r.editable} ms`);
   console.log(`office-timing: ${rows.filter((r) => r.ok).length} passed, ${failures.length} failed; results in ${OUT}`);

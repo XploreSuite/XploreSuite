@@ -221,7 +221,50 @@ describe('the warm editor', () => {
     expect(s.left).toBe('0px');
     expect(s.width).toBe('100%');
     expect(s.top).toBe(`calc(var(--xs-bar-h, 0px) + ${XS_OFFICE_HEADER_H})`);
-    expect(s.height).toBe(`calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`);
+    expect(s.height).toBe(`calc(100% - var(--xs-bar-h, 0px) - (${XS_OFFICE_HEADER_H}))`);
+    // As the browser computes it (a 900 px window, a 52 px bar, 36 px buttons): exactly the slot under
+    // the 48 px header, top 100, 800 tall. The unbracketed sum made it 824 (the editor re-laid out at show).
+    const px = (css: string) => {
+      const vars: Record<string, number> = { '--xs-bar-h': 52, '--xs-ui-btn-h': 36 };
+      const expr = css.replace(/^calc/, '').replace(/var\((--[\w-]+),\s*[^)]*\)/g, (_, n: string) => String(vars[n]))
+        .replace(/100%/g, '900').replace(/px/g, '');
+      expect(expr).toMatch(/^[\d\s+\-()]+$/);
+      return Function(`return ${expr}`)() as number;
+    };
+    expect(px(s.top)).toBe(100);
+    expect(px(s.height)).toBe(800);
+  });
+
+  it('warms again when the options changed since it was warmed (in idle time, not on the click), and marks the replacement', async () => {
+    discardEditor();
+    performance.clearMarks();
+    const nav = { connection: { effectiveType: '4g' }, deviceMemory: 8 } as unknown as Navigator;
+    prewarmEditor(buildEditorOptions({ userName: '', downloadsOff: false }), nav);
+    await started();
+    prewarmEditor(options, nav);
+    await started();
+    expect(attached).toHaveLength(2);
+    const replaced = performance.getEntriesByName('xs-office:frame-replaced') as PerformanceMark[];
+    expect(replaced).toHaveLength(1);
+    expect(replaced[0].detail).toEqual(['user']);
+    // The click finds it warm with the same options: no third editor.
+    const lease = await acquireEditor(options, callbacks());
+    expect(attached).toHaveLength(2);
+    lease.release();
+  });
+
+  it('never replaces an editor that shows a document, or one a document is waiting for', async () => {
+    discardEditor();
+    const nav = { connection: { effectiveType: '4g' }, deviceMemory: 8 } as unknown as Navigator;
+    const other = buildEditorOptions({ userName: 'Someone else', downloadsOff: false });
+    const p = acquireEditor(options, callbacks());
+    expect(prewarmEditor(other, nav)).toBe(true);
+    await started();
+    const lease = await p;
+    expect(prewarmEditor(other, nav)).toBe(true);
+    expect(attached).toHaveLength(1);
+    expect(lease.active).toBe(true);
+    lease.release();
   });
 
   it('marks when the editor frame starts and when it is ready (xs-office:frame-start / frame-ready), once each', async () => {
