@@ -5,8 +5,8 @@
 // embedded office editor and admin, our web app, and a small business's demo data. Run on the build
 // server, never on the Mac.
 //
-//   node scripts/readme-screenshots.mjs --dir=/home/xs/xs-readme/instance --out=/home/xs/xs-readme/shots \
-//        [--binary=/home/xs/xploresuite/bin/xploresuite] [--port=18480] [--bundle=<web bundle zip>] \
+//   node scripts/readme-screenshots.mjs --dir=build/readme/instance --out=build/readme/shots \
+//        [--binary=<path to the xploresuite binary>] [--port=18480] [--bundle=<web bundle zip>] \
 //        [--only=mail,calendar,...] [--keep-running] [--debug]
 //
 // --dir: a throwaway instance of its own (data, config, logs, credentials.json, all below --dir).
@@ -30,12 +30,13 @@
 // Output (--out): mail.png, mail-dark.png, calendar.png, files.png, docs.png, sheets.png,
 // slides.png, admin.png, themes.png, palette-quantised by sharp (libimagequant) to stay small; the
 // unprocessed captures are kept in <out>/raw/. 1440x900 CSS px at device scale 2, IST, en-US.
-// Every run puts itself in the server's test slot (/home/xs/bin/xs-run test).
+// Every run puts itself in the server's test slot ($XS_RUN test; default ~/bin/xs-run when it exists).
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
+import { homedir } from "node:os";
 import { existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,7 +46,7 @@ import { collectZipEntries, emulateStalwartRequest, readZipFiles } from "./lite/
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Into the server's test slot first (xs-run waits for a free one); the inner run is marked.
-const XS_RUN = process.env.XS_RUN || "/home/xs/bin/xs-run";
+const XS_RUN = process.env.XS_RUN || join(homedir(), "bin/xs-run");
 if (!process.env.XS_README_SHOTS_IN_SLOT && existsSync(XS_RUN)) {
   const inner = spawn(XS_RUN, ["test", process.execPath, ...process.argv.slice(1)], {
     stdio: "inherit", detached: true, env: { ...process.env, XS_README_SHOTS_IN_SLOT: "1" },
@@ -69,7 +70,7 @@ const log = (msg) => console.log(`readme-screenshots: ${msg}`);
 if (!args.dir) fail("--dir=<instance dir> is needed (see the header)");
 const DIR = resolve(args.dir);
 const OUT = resolve(args.out || join(DIR, "..", "shots"));
-const BINARY = resolve(args.binary || "/home/xs/xploresuite/bin/xploresuite");
+const BINARY = resolve(args.binary || process.env.XS_BINARY || "../server/target/release/xploresuite");
 const PORT = Number(args.port || 18480);
 const BUNDLE = args.bundle ? resolve(args.bundle) : null;
 const ONLY = args.only ? new Set(args.only.split(",")) : null;
