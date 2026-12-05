@@ -12,6 +12,7 @@ import { gateLinkClick } from "@/lib/plugin-hook-result";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { RailItemButton } from "@/components/ui/rail-parts";
 import {
   selectUnreadCount,
   useNotificationCenterStore,
@@ -253,6 +254,47 @@ export function NotificationBell({ placement, className }: { placement: "side" |
 
   const label = unread > 0 ? `${t("title")} (${t("unread_count", { count: unread })})` : t("title");
 
+  const panel = open && createPortal(
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label={t("title")}
+      tabIndex={-1}
+      onKeyDown={onPanelKeyDown}
+      style={style}
+      className="z-50 w-[22rem] max-w-[calc(100vw-1rem)] max-h-[min(32rem,80vh)] flex flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg"
+    >
+      <NotificationPanel onClose={close} className="flex-1 min-h-0" />
+    </div>,
+    document.body,
+  );
+
+  // On the app rail the bell is a rail item like the apps beside it (styles/shell.css .xs-app): the
+  // rail's colours and hover, and its name under the icon in the themes that label the rail.
+  if (placement === "side") {
+    return (
+      <>
+        <RailItemButton
+          ref={buttonRef}
+          onClick={() => setOpen((v) => !v)}
+          className={className}
+          title={t("title")}
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          data-notification-bell=""
+        >
+          <span className="xs-app-ic">
+            <Bell className="xs-ic" />
+            {unread > 0 && <span className="xs-app-badge" aria-hidden="true">{formatBadgeCount(unread)}</span>}
+          </span>
+          <span className="xs-app-lbl" aria-hidden="true">{t("title")}</span>
+        </RailItemButton>
+        {panel}
+      </>
+    );
+  }
+
   return (
     <>
       <button
@@ -270,12 +312,12 @@ export function NotificationBell({ placement, className }: { placement: "side" |
         aria-expanded={open}
         data-notification-bell=""
       >
-        <Bell className={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />
+        <Bell className="w-5 h-5" />
         {unread > 0 && (
           <span
             className={cn(
               "absolute flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[0.625rem] font-bold",
-              placement === "side" ? "-top-0.5 -end-0.5" : "top-1.5 end-1.5",
+              "top-1.5 end-1.5",
             )}
             aria-hidden="true"
           >
@@ -283,20 +325,7 @@ export function NotificationBell({ placement, className }: { placement: "side" |
           </span>
         )}
       </button>
-      {open && createPortal(
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-label={t("title")}
-          tabIndex={-1}
-          onKeyDown={onPanelKeyDown}
-          style={style}
-          className="z-50 w-[22rem] max-w-[calc(100vw-1rem)] max-h-[min(32rem,80vh)] flex flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg"
-        >
-          <NotificationPanel onClose={close} className="flex-1 min-h-0" />
-        </div>,
-        document.body,
-      )}
+      {panel}
     </>
   );
 }

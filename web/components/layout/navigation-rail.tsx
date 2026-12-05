@@ -551,8 +551,9 @@ export function NavigationRail({
       className={cn(
         // On a short window (a phone on its side) the whole rail scrolls: the
         // pinned group at the bottom left the apps room for two icons.
+        // The apps' column spans the rail (xs-layout.css pads it): an item's fill and hover take the
+        // rail's width less its inset, as the theme's rail does (Bold Navy's labelled pills).
         "flex flex-col h-full scroll-hidden [@media(max-height:32rem)]:overflow-y-auto",
-        collapsed ? "items-center" : "",
         className
       )}
     >
@@ -742,16 +743,16 @@ export function NavigationRail({
         <NotificationBell placement="side" />
 
         {showAccessibilityButton && (
-          <IconButton
-            size="icon-lg"
-            surface="rail"
+          <RailItemButton
             onClick={openAccessibilityPanel}
             data-testid="rail-accessibility"
-            label={t("accessibility")}
+            aria-label={t("accessibility")}
+            title={t("accessibility")}
             aria-keyshortcuts="Alt+Shift+A"
           >
-            <Accessibility className="xs-ic" />
-          </IconButton>
+            <span className="xs-app-ic"><Accessibility className="xs-ic" /></span>
+            <span className="xs-app-lbl" aria-hidden="true">{t("accessibility")}</span>
+          </RailItemButton>
         )}
 
         <Link
@@ -774,27 +775,27 @@ export function NavigationRail({
         <div aria-hidden="true" className="xs-rail-sep w-8" />
 
         {onShowShortcuts && (
-          <IconButton
-            size="icon-lg"
-            surface="rail"
+          <RailItemButton
             onClick={onShowShortcuts}
             data-tour="nav-shortcuts"
-            label={t("keyboard_shortcuts")}
+            aria-label={t("keyboard_shortcuts")}
+            title={t("keyboard_shortcuts")}
           >
-            <Keyboard className="xs-ic" />
-          </IconButton>
+            <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
+            <span className="xs-app-lbl" aria-hidden="true">{t("keyboard_shortcuts")}</span>
+          </RailItemButton>
         )}
         {!onShowShortcuts && (
           <>
-            <IconButton
-              size="icon-lg"
-              surface="rail"
+            <RailItemButton
               onClick={() => setShowShortcutsModal(true)}
               data-tour="nav-shortcuts"
-              label={t("keyboard_shortcuts")}
+              aria-label={t("keyboard_shortcuts")}
+              title={t("keyboard_shortcuts")}
             >
-              <Keyboard className="xs-ic" />
-            </IconButton>
+              <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
+              <span className="xs-app-lbl" aria-hidden="true">{t("keyboard_shortcuts")}</span>
+            </RailItemButton>
             <LazyKeyboardShortcutsModal
               isOpen={showShortcutsModal}
               onClose={() => setShowShortcutsModal(false)}

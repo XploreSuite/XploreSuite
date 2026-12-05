@@ -138,7 +138,9 @@
     visibility 0s linear var(--xs-dur-slow);
 }
 .xs-rail[data-fill] { height: 100%; }
-.xs-rail-sep { flex: none; height: 1px; margin: 4px 8px; background: var(--xs-c-rail-border); }
+/* the rail's text colour, faint: the rail's border colour in most themes, and still a line where the
+ * rail has no edge of its own (Bold Navy light: border = background) */
+.xs-rail-sep { flex: none; height: 1px; margin: 4px 8px; background: color-mix(in srgb, var(--xs-c-rail-fg) 18%, transparent); }
 .xs-rail-end { margin-block-start: auto; display: flex; flex-direction: column; gap: 4px; }
 
 .xs-app {
