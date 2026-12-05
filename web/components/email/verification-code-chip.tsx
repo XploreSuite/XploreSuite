@@ -56,8 +56,9 @@ export function VerificationCodeChip({ code, variant = "default", className }: V
       // In a list row the row itself opens the message; the chip must not do both.
       onClick={(e) => { e.stopPropagation(); void copy(); }}
       onDoubleClick={(e) => e.stopPropagation()}
-      title={t("copy", { code })}
-      aria-label={t("copy", { code })}
+      // The name reads the code once (the visible value), then what a click does: "482913, Copy code".
+      title={t("copy")}
+      actionLabel={t("copy")}
       data-testid="verification-code-chip"
       className={className}
     />

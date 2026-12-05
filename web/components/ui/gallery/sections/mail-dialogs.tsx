@@ -57,8 +57,8 @@ function ReaderChipsDemo() {
       </Specimen>
       <Specimen label="Verification code (CopyChip): at rest · copied">
         <div style={row}>
-          <CopyChip value="482913" aria-label="Copy code 482913" />
-          <CopyChip value="482913" copied aria-label="Copy code 482913" />
+          <CopyChip value="482913" actionLabel="Copy code" />
+          <CopyChip value="482913" copied actionLabel="Copy code" />
         </div>
       </Specimen>
       <Specimen label="Internal note (a team mailbox)">

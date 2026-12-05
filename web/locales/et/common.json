@@ -859,7 +859,7 @@
     },
     "send_now": "Saada kohe",
     "verification_code": {
-      "copy": "Kopeeri kood {code}",
+      "copy": "Kopeeri kood",
       "copied": "Kood kopeeritud",
       "copy_failed": "Koodi kopeerimine ebaõnnestus"
     },

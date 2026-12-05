@@ -859,7 +859,7 @@
     },
     "send_now": "Odoslať teraz",
     "verification_code": {
-      "copy": "Kopírovať kód {code}",
+      "copy": "Kopírovať kód",
       "copied": "Kód skopírovaný",
       "copy_failed": "Kód sa nepodarilo skopírovať"
     },

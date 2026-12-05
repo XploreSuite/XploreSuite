@@ -859,7 +859,7 @@
     },
     "send_now": "Trimite acum",
     "verification_code": {
-      "copy": "Copiază codul {code}",
+      "copy": "Copiază codul",
       "copied": "Cod copiat",
       "copy_failed": "Codul nu a putut fi copiat"
     },

@@ -859,7 +859,7 @@
     },
     "send_now": "Wyślij teraz",
     "verification_code": {
-      "copy": "Kopiuj kod {code}",
+      "copy": "Kopiuj kod",
       "copied": "Skopiowano kod",
       "copy_failed": "Nie udało się skopiować kodu"
     },

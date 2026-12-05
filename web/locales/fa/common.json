@@ -859,7 +859,7 @@
     },
     "send_now": "ارسال فوری",
     "verification_code": {
-      "copy": "کپی کد {code}",
+      "copy": "کپی کد",
       "copied": "کد کپی شد",
       "copy_failed": "کپی کد ممکن نشد"
     },

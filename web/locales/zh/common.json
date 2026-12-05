@@ -859,7 +859,7 @@
     },
     "send_now": "立即发送",
     "verification_code": {
-      "copy": "复制验证码 {code}",
+      "copy": "复制验证码",
       "copied": "验证码已复制",
       "copy_failed": "无法复制验证码"
     },

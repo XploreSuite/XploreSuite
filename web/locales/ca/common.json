@@ -859,7 +859,7 @@
     },
     "send_now": "Envia ara",
     "verification_code": {
-      "copy": "Copia el codi {code}",
+      "copy": "Copia el codi",
       "copied": "Codi copiat",
       "copy_failed": "No s'ha pogut copiar el codi"
     },

@@ -803,7 +803,7 @@
     },
     "send_now": "שלח עכשיו",
     "verification_code": {
-      "copy": "העתקת הקוד {code}",
+      "copy": "העתקת הקוד",
       "copied": "הקוד הועתק",
       "copy_failed": "לא ניתן להעתיק את הקוד"
     },

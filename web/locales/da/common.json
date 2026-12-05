@@ -859,7 +859,7 @@
     },
     "send_now": "Send nu",
     "verification_code": {
-      "copy": "Kopiér kode {code}",
+      "copy": "Kopiér kode",
       "copied": "Kode kopieret",
       "copy_failed": "Koden kunne ikke kopieres"
     },

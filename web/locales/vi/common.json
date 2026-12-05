@@ -859,7 +859,7 @@
     },
     "send_now": "Gửi ngay",
     "verification_code": {
-      "copy": "Sao chép mã {code}",
+      "copy": "Sao chép mã",
       "copied": "Đã sao chép mã",
       "copy_failed": "Không sao chép được mã"
     },
