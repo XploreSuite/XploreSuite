@@ -163,16 +163,11 @@ export function barAccountButton(page: Page): Locator {
   return page.locator('[data-testid="xs-top-bar"] .xs-top-av');
 }
 
-/**
- * Opens the bar's account menu and returns it. Tries again while the page is still settling: a
- * non-modal menu closes when the page moves the focus (the mail list taking it once it has loaded).
- */
+/** Opens the bar's account menu and returns it. */
 export async function openBarAccountMenu(page: Page): Promise<Locator> {
   const menu = page.getByRole("menu", { name: "Account" });
-  await expect(async () => {
-    if (!(await menu.isVisible())) await barAccountButton(page).click();
-    await expect(menu).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000, intervals: [250, 500, 1_000] });
+  await barAccountButton(page).click();
+  await expect(menu).toBeVisible();
   return menu;
 }
 

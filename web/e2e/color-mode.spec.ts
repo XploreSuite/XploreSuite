@@ -87,6 +87,7 @@ async function pickOnBar(page: Page, pref: Pref): Promise<void> {
     const menu = await openBarAccountMenu(page);
     await menu.getByRole("menuitemradio", { name: new RegExp(`^${pref}$`, "i") }).click();
     await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
   }
   expect(await barPref(page)).toBe(pref);
 }
