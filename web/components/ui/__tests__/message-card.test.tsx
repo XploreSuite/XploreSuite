@@ -124,27 +124,49 @@ describe("MessageAttachment", () => {
 describe("CopyChip", () => {
   it("is a named button with the value in monospace, and shows a tick once copied", () => {
     const onClick = vi.fn();
-    const { rerender } = render(<CopyChip value="QX7K2M" label="Booking reference" aria-label="Copy booking reference QX7K2M" onClick={onClick} />);
-    const b = screen.getByRole("button", { name: "Copy booking reference QX7K2M" });
+    const { rerender } = render(<CopyChip value="QX7K2M" label="Booking reference" actionLabel="Copy booking reference" onClick={onClick} />);
+    const b = screen.getByRole("button", { name: "Booking reference QX7K2M, Copy booking reference" });
     expect(b).toHaveAttribute("type", "button");
     expect(screen.getByText("QX7K2M")).toHaveClass("xs-copy-value");
     expect(screen.getByText("QX7K2M")).toHaveAttribute("dir", "ltr");
     expect(b).not.toHaveAttribute("data-copied");
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalledTimes(1);
-    rerender(<CopyChip value="QX7K2M" aria-label="Copy" copied size="md" />);
-    const after = screen.getByRole("button", { name: "Copy" });
+    rerender(<CopyChip value="QX7K2M" actionLabel="Copy" copied size="md" />);
+    const after = screen.getByRole("button", { name: "QX7K2M, Copy" });
     expect(after).toHaveAttribute("data-copied");
     expect(after).toHaveAttribute("data-size", "md");
   });
 
+  // WCAG 2.5.3 Label in Name (axe label-content-name-mismatch): the visible text starts the name
+  it("starts its name with the visible label and value, as two words", () => {
+    render(<CopyChip value="QX7K2M" label="Reference" actionLabel="Copy booking reference" />);
+    const b = screen.getByRole("button");
+    expect(b).not.toHaveAttribute("aria-label");
+    expect(b).toHaveAccessibleName("Reference QX7K2M, Copy booking reference");
+    // the action is for screen readers only; the chip shows label and value
+    expect(screen.getByText(", Copy booking reference")).toHaveClass("xs-sr");
+  });
+
+  it("reads an aria-label as the action after the visible text, never in its place", () => {
+    render(<CopyChip value="482913" aria-label="Copy code" />);
+    const b = screen.getByRole("button");
+    expect(b).not.toHaveAttribute("aria-label");
+    expect(b).toHaveAccessibleName("482913, Copy code");
+  });
+
+  it("is named by its visible text alone when no action is given", () => {
+    render(<CopyChip value="KST-1187" />);
+    expect(screen.getByRole("button")).toHaveAccessibleName("KST-1187");
+  });
+
   it("says 'copied' in a live region when given a copied label (not by the tick alone)", () => {
-    const { rerender } = render(<CopyChip value="QX7K2M" aria-label="Copy QX7K2M" copiedLabel="Booking reference copied" />);
+    const { rerender } = render(<CopyChip value="QX7K2M" actionLabel="Copy" copiedLabel="Booking reference copied" />);
     expect(screen.getByRole("status")).toHaveTextContent("");
-    rerender(<CopyChip value="QX7K2M" aria-label="Copy QX7K2M" copiedLabel="Booking reference copied" copied />);
+    rerender(<CopyChip value="QX7K2M" actionLabel="Copy" copiedLabel="Booking reference copied" copied />);
     expect(screen.getByRole("status")).toHaveTextContent("Booking reference copied");
     // the button's own name does not change
-    expect(screen.getByRole("button", { name: "Copy QX7K2M" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "QX7K2M, Copy" })).toBeInTheDocument();
   });
 });
 

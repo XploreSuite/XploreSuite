@@ -190,7 +190,7 @@ function SmartCardsDemo() {
               </Button>
             }
           >
-            <SmartCardMeta icon={<ShoppingBag {...ic} />}>Order <CopyChip value="KST-1187" aria-label="Copy order number KST-1187" /></SmartCardMeta>
+            <SmartCardMeta icon={<ShoppingBag {...ic} />}>Order <CopyChip value="KST-1187" actionLabel="Copy order number" /></SmartCardMeta>
             <SmartCardMeta icon={<Package {...ic} />}><SmartCardValue>Green cardamom 8 mm, Black pepper 550 GL</SmartCardValue> and 1 more</SmartCardMeta>
             <SmartCardMeta icon={<Clock {...ic} />}>Expected by Fri, 6 Dec</SmartCardMeta>
           </SmartCard>
@@ -206,7 +206,7 @@ function SmartCardsDemo() {
             eyebrow="Flight · IndiGo"
             title="Kochi → Bengaluru"
             pills={<StatusPill tone="bad">Cancelled</StatusPill>}
-            actions={<CopyChip size="md" label="Reference" value="QX7K2M" aria-label="Copy booking reference QX7K2M" copied copiedLabel="Booking reference copied" />}
+            actions={<CopyChip size="md" label="Reference" value="QX7K2M" actionLabel="Copy booking reference" copied copiedLabel="Booking reference copied" />}
           >
             <SmartCardMeta icon={<Clock {...ic} />}>
               <SmartCardValue struck>Sat, 7 Dec, 06:10</SmartCardValue> · COK

@@ -94,9 +94,13 @@ describe('StructuredMailCards', () => {
 
   it('copies the booking reference', async () => {
     show([card('flight-two-passengers-two-legs')]);
-    fireEvent.click(screen.getByRole('button', { name: 'copy_reference{"value":"QX7K2M"}' }));
+    fireEvent.click(screen.getByRole('button', { name: /^reference QX7K2M, copy_reference/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('QX7K2M'));
     expect(toastSuccess).toHaveBeenCalledWith('copied_reference');
+    // the value starts the name once; the tooltip keeps the full sentence
+    const chip = screen.getByRole('button', { name: /^reference QX7K2M, copy_reference/ });
+    expect(chip).toHaveAccessibleName('reference QX7K2M, copy_reference{"value":""}');
+    expect(chip).toHaveAttribute('title', 'copy_reference{"value":"QX7K2M"}');
   });
 
   it('shows the check-in link with its host and opens it like a body link', async () => {
@@ -220,9 +224,9 @@ describe('StructuredMailCards', () => {
     expect(within(region).getByRole('link', { name: /link_track/ })).toHaveTextContent('link_track· dhl.de');
     expect(within(region).getByRole('link', { name: /link_view_order/ })).toHaveTextContent('outdoor-shop.example.com');
 
-    fireEvent.click(within(region).getByRole('button', { name: 'copy_tracking_number{"value":"00340434161234567890"}' }));
+    fireEvent.click(within(region).getByRole('button', { name: /^00340434161234567890, copy_tracking_number/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('00340434161234567890'));
-    fireEvent.click(within(region).getByRole('button', { name: 'copy_order_number{"value":"SO-449120"}' }));
+    fireEvent.click(within(region).getByRole('button', { name: /^SO-449120, copy_order_number/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('SO-449120'));
   });
 
