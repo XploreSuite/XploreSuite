@@ -33,7 +33,7 @@
 //
 //   one screen:     node scripts/ui-real-shots.mjs --screen=mail-list --theme=calm-indigo --mode=light \
 //                        --out=shots/real/mail-list-ci-l.png [--width=1440 --height=900] \
-//                        [--clip=<css selector> | --clip=pane] [--pad=0] [--scale=1]
+//                        [--clip=<css selector> | --clip=pane] [--pad=0] [--scale=1] [--trace=<zip>]
 //   any page:       node scripts/ui-real-shots.mjs --url=/settings/appearance --wait="[data-testid=xs-theme-picker]" ...
 //   mock vs real:   node scripts/ui-real-shots.mjs pair-real --screen=mail-list --theme=calm-indigo --mode=dark \
 //                        --mock-selector=.list --clip=pane --out=shots/real/pair-list-ci-d.png
@@ -396,7 +396,15 @@ async function pickTheme(page, id) {
 }
 
 async function settle(page, ready) {
-  await page.waitForSelector(ready, { timeout: 180000 });
+  try {
+    await page.waitForSelector(ready, { timeout: 180000 });
+  } catch (e) {
+    // what the page showed instead: its address, a screen and the start of its text
+    const text = await page.evaluate(() => document.body?.innerText.replace(/\s+/g, " ").slice(0, 600)).catch(() => "?");
+    console.error(`settle: no ${ready} at ${page.url()}; page text: ${text}`);
+    if (args.out) await page.screenshot({ path: resolve(args.out).replace(/\.png$/, "") + ".settle-failed.png" }).catch(() => {});
+    throw e;
+  }
   await page.evaluate(() => document.fonts.ready);
   // no loading skeleton left, then a quiet moment for transitions
   await page.waitForFunction(() => !document.querySelector('[data-testid="email-list-skeleton"],[data-testid="email-list-loading"],[data-testid="folders-loading"]'), null, { timeout: 60000 }).catch(() => {});
@@ -451,6 +459,14 @@ async function realShot(out) {
       timezoneId: "Asia/Kolkata", // times as the owner reads them (and as the e2e suite runs)
       locale: "en-US",
     });
+    // --trace=<zip>: a Playwright trace of the run (screens, DOM, network), and the page's console
+    // errors and failed requests listed with the problems, to find out why a screen did not settle
+    if (args.trace) {
+      await ctx.tracing.start({ screenshots: true, snapshots: true, sources: false });
+      ctx.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
+      ctx.on("requestfailed", (r) => problems.push(`request failed: ${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`));
+      ctx.on("response", (r) => { if (r.status() >= 400) problems.push(`response ${r.status()}: ${r.request().method()} ${r.url()}`); });
+    }
     if (SERVER === "e2e") await ctx.clock.install({ time: SEED_NOW });
     if (SERVER === "a") await serveBundleOnA(ctx);
     await ctx.addInitScript(([t, m]) => {
@@ -506,6 +522,7 @@ async function realShot(out) {
         await putModeBack(page);
       } catch (e) { problems.push(`mode not put back to system: ${e.message.split("\n")[0]}`); }
     }
+    if (args.trace && page) await page.context().tracing.stop({ path: resolve(args.trace) }).catch((e) => problems.push(`trace not saved: ${e.message}`));
     await browser.close();
     stopEmulator();
     for (const p of problems) console.error(`PROBLEM ${p}`);
