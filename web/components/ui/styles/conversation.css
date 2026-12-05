@@ -132,6 +132,10 @@
 .xs-smart-meta { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .xs-smart-meta > .xs-ic { width: 14px; height: 14px; margin-top: 2px; }
 .xs-smart-meta-text { min-width: 0; overflow-wrap: anywhere; }
+/* a row holding a copy chip (taller than a text line): icon, label and chip on one centre line */
+.xs-smart-meta:has(.xs-copy) { align-items: center; }
+.xs-smart-meta:has(.xs-copy) > .xs-ic { margin-top: 0; }
+.xs-smart-meta:has(.xs-copy) > .xs-smart-meta-text { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .xs-smart-value { color: var(--xs-c-text); }
 .xs-smart-value[data-struck] { text-decoration: line-through; color: var(--xs-c-muted); }
 .xs-smart-value[data-strong] { font-weight: 600; }
