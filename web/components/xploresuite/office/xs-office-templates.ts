@@ -23,6 +23,16 @@ export function userRegion(language: string | undefined = typeof navigator === "
   }
 }
 
+/**
+ * The region whose paper a new Document uses: the user's own choice in Settings (Language & Region,
+ * date order Month/Day/Year = US, Day/Month/Year = GB) first, then the browser's language.
+ */
+export function paperRegion(dateLocale?: string, language?: string): string | null {
+  if (dateLocale === "en-US") return "US";
+  if (dateLocale === "en-GB") return "GB";
+  return userRegion(language);
+}
+
 export function usesLetterPaper(region: string | null = userRegion()): boolean {
   return !!region && LETTER_REGIONS.has(region.toUpperCase());
 }
@@ -64,9 +74,9 @@ export async function blankTemplate(ext: OfficeExt, fetcher: typeof fetch = fetc
 }
 
 /** Fetch the three blanks in the background (idle time, a hover on New). Never throws. */
-export function prefetchBlankTemplates(fetcher: typeof fetch = fetch): void {
+export function prefetchBlankTemplates(fetcher: typeof fetch = fetch, letter = usesLetterPaper()): void {
   for (const ext of ["docx", "xlsx", "pptx"] as OfficeExt[]) {
-    void blankTemplate(ext, fetcher).catch(() => undefined);
+    void blankTemplate(ext, fetcher, letter).catch(() => undefined);
   }
 }
 

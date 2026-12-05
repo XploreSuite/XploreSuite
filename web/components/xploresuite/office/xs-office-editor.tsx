@@ -26,6 +26,7 @@ import { registerComposeFlush } from "@/lib/compose-flush-registry";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNodeRights } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import { redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import {
   KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, checkOfficeName, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, nextRequestId, useXsOfficeStore, xsShell,
@@ -39,7 +40,7 @@ import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-d
 import {
   acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type IbisEvent, type Lease, type SessionHost,
 } from "./xs-office-frame-pool";
-import { blankTemplate } from "./xs-office-templates";
+import { blankTemplate, paperRegion, usesLetterPaper } from "./xs-office-templates";
 import { XsOfficeHeader, type SaveState } from "./xs-office-header";
 
 const READ_ONLY_SHARED = "This file is shared with you read-only. You can download a copy.";
@@ -399,7 +400,8 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
           // Made even when the page closed meanwhile (the click asked for a file, and Files lists
           // it); one create per click, however often this effect runs.
           const { made, blank } = await createOnce(requestId, async () => {
-            let bytes = await blankTemplate(target.ext);
+            // Letter or A4 from the user's region (Settings first, then the browser).
+            let bytes = await blankTemplate(target.ext, fetch, usesLetterPaper(paperRegion(useSettingsStore.getState().dateLocale)));
             // An office bundle without blank templates: the engine makes the empty document.
             bytes ??= await blankFromEngine(target.ext as OfficeExt, editorOptions);
             // The click's key goes with the file; a second try of the same click looks for it first.
