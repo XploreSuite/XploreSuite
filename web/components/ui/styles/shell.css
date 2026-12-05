@@ -82,6 +82,9 @@
 .xs-top-search-slot .xs-tbar-search > .xs-input:focus-visible { border-color: var(--xs-c-focus-top); }
 .xs-top-search-slot .xs-tbar-search > .xs-input::placeholder,
 .xs-top-search-slot .xs-tbar-search-ic { color: var(--xs-c-search-fg); opacity: 1; }
+.xs-top-search-slot > * { flex: 1 1 auto; min-width: 0; }
+.xs-top-search-slot .xs-kbd { border-color: var(--xs-c-search-fg); background: transparent; color: var(--xs-c-search-fg); }
+.xs-top-search-slot .xs-tbar-search-act { color: var(--xs-c-search-fg); }
 .xs-top-search-btn { display: none; margin-inline-start: auto; }
 .xs-top-spacer { flex: 1 1 auto; }
 
