@@ -26,6 +26,29 @@ XploreSuite gives a business its own mail, calendar, contacts, files, documents,
 presentations on a server it runs itself. One install serves one business: people sign in with
 their own domain email address, and an administrator manages everything from a web console.
 
+## Screenshots
+
+<img src="docs/screenshots/mail.png" alt="XploreSuite Mail" width="100%">
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/calendar.png" alt="Calendar" width="100%"><br><sub>Calendar</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/files.png" alt="Files" width="100%"><br><sub>Files with sharing</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/docs.png" alt="Docs" width="100%"><br><sub>Docs: Word documents</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/sheets.png" alt="Sheets" width="100%"><br><sub>Sheets: Excel spreadsheets</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/slides.png" alt="Slides" width="100%"><br><sub>Slides: PowerPoint presentations</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/admin.png" alt="Admin console" width="100%"><br><sub>Admin console</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/themes.png" alt="Five themes" width="100%"><br><sub>Five themes, light and dark</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/mail-dark.png" alt="Mail in dark mode" width="100%"><br><sub>Mail in dark mode</sub></td>
+  </tr>
+</table>
+
 ## Status
 
 - Pre-release. There are no release downloads, install packages or container images yet; the only
