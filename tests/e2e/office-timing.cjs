@@ -23,10 +23,14 @@
 // warm < 2 s (click -> editable). Exit 0 only if every run is under its target; 2 = SKIP.
 // The build server has no GPU: the editor draws with SwiftShader (software WebGL2), which is in
 // the numbers. Nothing here deletes files; all traffic goes to 127.0.0.1.
+// Paper: the docx run's browser is en-US, so its new Document must be US Letter (w:pgSz 12240x15840
+// twips, from /office/templates/blank-letter.docx, which the bundle must serve); checked on the
+// bytes the create uploads.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '../..');
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -199,6 +203,51 @@ async function createOnce(page, net, ext, mode) {
   return { ext, mode, ...t, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
 }
 
+/** One file out of a zip (central directory; stored or deflated), or null. */
+function zipEntry(buf, name) {
+  let e = buf.length - 22;
+  while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) return null;
+  let p = buf.readUInt32LE(e + 16);
+  for (let i = buf.readUInt16LE(e + 10); i > 0; i--) {
+    const method = buf.readUInt16LE(p + 10), size = buf.readUInt32LE(p + 20);
+    const nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    if (buf.toString('utf8', p + 46, p + 46 + nl) === name) {
+      const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28);
+      const data = buf.subarray(start, start + size);
+      return method === 8 ? zlib.inflateRawSync(data) : data;
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return null;
+}
+
+/** The page size (twips) of a .docx: its body's w:pgSz. */
+function docxPageSize(bytes) {
+  const xml = zipEntry(bytes, 'word/document.xml')?.toString('utf8') || '';
+  const tag = xml.match(/<w:pgSz\b[^>]*>/)?.[0] || '';
+  const w = Number(tag.match(/w:w="(\d+)"/)?.[1]), h = Number(tag.match(/w:h="(\d+)"/)?.[1]);
+  return tag ? { w, h } : null;
+}
+
+/** The files a page uploads inline (JMAP Blob/upload data:asBase64), as Buffers, in order. */
+function watchUploads(page) {
+  const files = [];
+  page.on('request', (req) => {
+    const body = req.method() === 'POST' ? req.postData() : null;
+    if (!body || !body.includes('Blob/upload')) return;
+    try {
+      for (const [name, args] of JSON.parse(body).methodCalls || []) {
+        if (name !== 'Blob/upload') continue;
+        for (const c of Object.values(args.create || {})) {
+          for (const d of c.data || []) if (d['data:asBase64']) files.push(Buffer.from(d['data:asBase64'], 'base64'));
+        }
+      }
+    } catch { /* not JSON */ }
+  });
+  return files;
+}
+
 /** Save and go back to Files, so the warm editor is kept (no unsaved changes in it). */
 async function saveAndBack(page) {
   await page.keyboard.press(`${MOD}+s`);
@@ -215,12 +264,26 @@ async function saveAndBack(page) {
   const browser = await chromium.launch({ headless: !process.argv.includes('--headed'), args: gpuArgs });
   const rows = [];
   const failures = [];
+  let paper = null;
+  /** The bundle serves blank-letter.docx, and the Document the en-US user just made is Letter. */
+  async function checkLetter(page, base, uploaded) {
+    const res = await page.request.get(`${base}/office/templates/blank-letter.docx`).catch(() => null);
+    const body = res?.ok() ? await res.body() : Buffer.alloc(0);
+    const served = body.length > 200 && body[0] === 0x50 && body[1] === 0x4b;
+    const size = uploaded ? docxPageSize(uploaded) : null;
+    const ok = served && !!size && size.w === 12240 && size.h === 15840;
+    const what = `template ${served ? 'served' : `NOT served (HTTP ${res ? res.status() : 'error'})`}, new Document ${size ? `${size.w}x${size.h}` : uploaded ? 'without w:pgSz' : 'not uploaded inline'}`;
+    if (!ok) failures.push(`docx paper (en-US): ${what}, want 12240x15840 (Letter)`);
+    return { ok, what };
+  }
   try {
     for (const ext of ['docx', 'xlsx', 'pptx']) {
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      // docx: a US browser (paper check below); the others keep the default.
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(ext === 'docx' ? { locale: 'en-US' } : {}) });
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
+      const uploads = watchUploads(page);
       try {
         await signIn(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
         const cdp = await ctx.newCDPSession(page);
@@ -230,8 +293,10 @@ async function saveAndBack(page) {
         await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
         for (const mode of ['cold', 'warm']) {
           try {
+            const before = uploads.length;
             const r = await createOnce(page, net, ext, mode);
             rows.push(r);
+            if (ext === 'docx' && mode === 'cold') paper = await checkLetter(page, inst.base, uploads[before]);
             await page.screenshot({ path: path.join(OUT, `${ext}-${mode}.png`) });
             if (!r.ok) failures.push(`${ext} ${mode}: ${r.editable} ms (target < ${TARGET[mode]} ms)`);
             await saveAndBack(page);
@@ -260,7 +325,8 @@ async function saveAndBack(page) {
     if (r.error) { console.log(`${r.ext}  ${r.mode.padEnd(4)}  ERROR ${r.error}`); continue; }
     console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
   }
-  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper }, null, 2));
+  if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
   for (const f of failures) console.log(`FAIL ${f}`);
   for (const r of rows.filter((x) => x.ok)) console.log(`PASS ${r.ext} ${r.mode} ${r.editable} ms`);
   console.log(`office-timing: ${rows.filter((r) => r.ok).length} passed, ${failures.length} failed; results in ${OUT}`);
