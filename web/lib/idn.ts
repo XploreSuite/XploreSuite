@@ -25,11 +25,25 @@ const NON_ASCII = /[^\p{ASCII}]/u;
 export function toAsciiDomain(domain: string): string | null {
   const trimmed = domain.trim();
   if (!trimmed || NON_HOST_CHARS.test(trimmed)) return null;
+  const ascii = parseHost(trimmed);
+  // Some URL parsers (Node 26.14's) pass an `xn--` label through without
+  // checking that it is valid punycode, so check every one here.
+  return ascii && ascii.split('.').every(isValidAceLabel) ? ascii : null;
+}
+
+function parseHost(host: string): string | null {
   try {
-    return new URL(`http://${trimmed}`).hostname || null;
+    return new URL(`http://${host}`).hostname || null;
   } catch {
     return null;
   }
+}
+
+/** True for a label that is not `xn--`, or decodes to Unicode that encodes back to it exactly. */
+function isValidAceLabel(label: string): boolean {
+  if (!label.startsWith('xn--')) return true;
+  const unicode = decodePunycode(label.slice(4));
+  return unicode !== null && NON_ASCII.test(unicode) && parseHost(unicode) === label;
 }
 
 /**
