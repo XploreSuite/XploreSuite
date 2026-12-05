@@ -58,18 +58,17 @@ enterprise-licensed code was removed before it was brought in; the details are i
     <td width="50%" align="center"><img src="docs/screenshots/files.png" alt="Files" width="100%"><br><sub>Files with sharing</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/docs.png" alt="Docs" width="100%"><br><sub>Docs: Word documents</sub></td>
     <td width="50%" align="center"><img src="docs/screenshots/sheets.png" alt="Sheets" width="100%"><br><sub>Sheets: Excel spreadsheets</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/slides.png" alt="Slides" width="100%"><br><sub>Slides: PowerPoint presentations</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/slides.png" alt="Slides" width="100%"><br><sub>Slides: PowerPoint presentations</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/mail-dark.png" alt="Mail in dark mode" width="100%"><br><sub>Mail in dark mode</sub></td>
     <td width="50%" align="center"><img src="docs/screenshots/admin.png" alt="Admin console" width="100%"><br><sub>Admin console</sub></td>
   </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/themes.png" alt="Five themes" width="100%"><br><sub>Five themes, light and dark</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/mail-dark.png" alt="Mail in dark mode" width="100%"><br><sub>Mail in dark mode</sub></td>
-  </tr>
 </table>
+
+<img src="docs/screenshots/themes.png" alt="The five themes" width="100%">
+<p align="center"><sub>Five themes, each with light and dark</sub></p>
 
 ## Status
 
