@@ -63,7 +63,15 @@ for (const viewport of [
 
     test("typing in the bar and pressing Enter shows the results", async ({ page }) => {
       await expect(rows(page).first(), "the seeded inbox lists mail").toBeVisible({ timeout: 30_000 });
+      // The emulator lists the whole folder for any text term, so check the bar's query reached the
+      // server: a JMAP Email/query whose filter carries the term.
+      const query = page.waitForRequest(
+        (req) => req.method() === "POST" && /\/jmap\b/.test(new URL(req.url()).pathname)
+          && (req.postData() ?? "").includes('"Email/query"') && (req.postData() ?? "").includes(TERM),
+        { timeout: 30_000 },
+      );
       await searchFromBar(page, TERM);
+      await query;
       await expect(resultCount(page)).not.toHaveText(/no results found/i);
       await expect(rows(page).first()).toBeVisible();
       await expect(barField(page)).toHaveValue(TERM);
