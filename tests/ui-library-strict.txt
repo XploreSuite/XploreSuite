@@ -4,3 +4,4 @@
 # cannot slide back. One area id per line:
 #   mail calendar contacts files office settings dashboard admin auth setup layout shared
 # Target end state: every area listed, 0 offenders everywhere.
+mail
