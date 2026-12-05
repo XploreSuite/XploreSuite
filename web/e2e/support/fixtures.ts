@@ -23,7 +23,7 @@ export interface MockLog {
   issuedRefreshTokens: string[];
 }
 
-/** Mailbox metadata of the Inbox, by namespace ("org.bulwarkmail.settings.shard.3"). */
+/** Mailbox metadata of the Inbox, by namespace ("org.xploresuite.settings.shard.3"). */
 export interface MockMetadata {
   metadata: Record<string, unknown>;
   privateMetadata: Record<string, unknown>;

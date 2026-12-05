@@ -9,7 +9,7 @@
  *   later): each member adds themselves the first time they open the team
  *   mailbox, and whoever assigns adds the assignee and themselves. Read from
  *   the team-inbox plugin's entry and from core's (core wins per id),
- *   written only under core's: `org.bulwarkmail.team`, as
+ *   written only under core's: `org.xploresuite.team`, as
  *   `{ v: 1, people: { "<id>": { n: name, e: email } } }`, under 3,584 bytes,
  *   oldest dropped first, a changed person moved to the end. 0.16 keeps no
  *   metadata, so there is no list there;
@@ -32,13 +32,13 @@ import { isAssigneeId, recentAssignees } from './keywords';
 import type { NoteEntry } from './note-format';
 import type { TeamRef } from './team';
 
-/** Core's entry: org.bulwarkmail.team (lib/jmap/bulwark-metadata.ts namespaceFor). */
+/** Core's entry: org.xploresuite.team (lib/jmap/bulwark-metadata.ts namespaceFor). */
 export const TEAM_NAMES_KEY = 'team';
 /**
- * The team-inbox plugin's entry, org.bulwarkmail.plugin.team-inbox: the host
+ * The team-inbox plugin's entry, org.xploresuite.plugin.team-inbox: the host
  * keeps plugin data under `plugin.<id>` (lib/plugin-sandbox/host-api-account.ts
  * pluginDataKey), and getBulwarkMetadata hands entries back without the
- * org.bulwarkmail. prefix.
+ * org.xploresuite. prefix.
  */
 export const PLUGIN_NAMES_KEY = 'plugin.team-inbox';
 /** The list stays under this many bytes of JSON, as the plugin's did. */

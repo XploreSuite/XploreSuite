@@ -17,7 +17,7 @@ const USER = 'alice@example.org';
 const SERVER = 'https://mail.example.org';
 const ACCOUNT = 'a1';
 
-/** The account's private Bulwark entries, by key without the `org.bulwarkmail.` prefix. */
+/** The account's private Bulwark entries, by key without the `org.xploresuite.` prefix. */
 let entries: Record<string, unknown>;
 let mailboxState = 0;
 let supportsPrivate = true;

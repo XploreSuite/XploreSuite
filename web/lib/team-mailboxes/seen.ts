@@ -3,7 +3,7 @@
  * means "a note arrived since you last opened this conversation". Per user,
  * so not a keyword on the shared message.
  *
- * Kept in the user's own Inbox private metadata (`org.bulwarkmail.team.seen`,
+ * Kept in the user's own Inbox private metadata (`org.xploresuite.team.seen`,
  * lib/jmap/bulwark-metadata.ts) where the server has it, so it follows the
  * user across devices; in local storage otherwise (Stalwart 0.16). The own
  * Inbox's private budget is 16 KB and settings sync plans up to 12 KB of it,

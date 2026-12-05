@@ -84,8 +84,8 @@ const tpl = (id: string, name: string, updatedAt = '2026-10-01T00:00:00.000Z', e
   id, name, subject: '', body: `${name} body`, isHTML: false, category: '', isFavorite: false,
   createdAt: '2026-10-01T00:00:00.000Z', updatedAt, ...extra,
 });
-const ns = (id: string) => `org.bulwarkmail.template.${id}`;
-const MARKER = 'org.bulwarkmail.templates';
+const ns = (id: string) => `org.xploresuite.template.${id}`;
+const MARKER = 'org.xploresuite.templates';
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 let client: JMAPClient;
@@ -203,7 +203,7 @@ describe('the browser\'s own list', () => {
   });
 
   it('keeps a template over 8 KB and one the server has no room for in this browser, with why', async () => {
-    server = { 'org.bulwarkmail.other': { fill: 'y'.repeat(SHARED_MAX - 4000) } };
+    server = { 'org.xploresuite.other': { fill: 'y'.repeat(SHARED_MAX - 4000) } };
     browser = list([tpl('aaaa-big', 'Big', undefined, { body: 'x'.repeat(9000) }), tpl('aaaa-mid', 'Mid', undefined, { body: 'z'.repeat(5000) }), tpl('aaaa-ok', 'Small')]);
     await sync();
     expect(partition().localOnly).toEqual({ 'aaaa-big': 'too-large', 'aaaa-mid': 'no-room' });

@@ -1,7 +1,7 @@
 /**
  * Shared tags of a group account: the tag names and colors every member of
  * a shared mailbox sees, kept in the metadata of the group's Inbox
- * (namespace `org.bulwarkmail.tags`, lib/jmap/bulwark-metadata.ts).
+ * (namespace `org.xploresuite.tags`, lib/jmap/bulwark-metadata.ts).
  *
  * Keywords in a group account are the same for every member
  * (local-data/org-features-facts.md §1), so `$label:urgent` on a team
@@ -10,7 +10,7 @@
  * everyone.
  *
  * Stored as a map by tag id, `{ "tags": { "<id>": { "label", "color", ... } } }`,
- * so a change patches one tag (`metadata/org.bulwarkmail.tags/tags/<id>`)
+ * so a change patches one tag (`metadata/org.xploresuite.tags/tags/<id>`)
  * and two members adding different tags at the same time both keep theirs.
  * Fields this version doesn't know are kept. Earlier shapes (`{ "list": [...] }`
  * or a bare array) are read, and converted once by the first save.
@@ -28,7 +28,7 @@ import { findUnrecognizedKeywords } from './keyword-discovery';
 import { MAX_KEYWORD_ID_LENGTH } from './keyword-nesting';
 import { MAX_METADATA_ENTRY_BYTES, MetadataTooLargeError, metadataValueBytes } from './jmap/bulwark-metadata';
 
-/** The metadata key (namespace `org.bulwarkmail.tags`). */
+/** The metadata key (namespace `org.xploresuite.tags`). */
 export const SHARED_TAGS_KEY = 'tags';
 
 /** Longest name a shared tag keeps, as in the personal tag editor. */

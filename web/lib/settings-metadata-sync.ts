@@ -7,10 +7,10 @@
  *
  * Where a setting lives, under its webmail name:
  * - a plain value (boolean, number, string, null) is a member of one of
- *   eight shard entries, `org.bulwarkmail.settings.shard.<0-7>`, picked by a
+ *   eight shard entries, `org.xploresuite.settings.shard.<0-7>`, picked by a
  *   hash of the name: `{ "<name>": { "v": <value>, "at": <ms> } }`;
  * - a list or a map has an entry of its own,
- *   `org.bulwarkmail.settings.value.<name-in-kebab-case>`:
+ *   `org.xploresuite.settings.value.<name-in-kebab-case>`:
  *   `{ "k": "<name>", "v": <value>, "at": <ms> }`.
  * `at` is when the setting last changed, on the clock of the device that
  * changed it. Without `v` the setting was put back to its default at `at`.
@@ -118,7 +118,7 @@ function readSetting(raw: unknown): RemoteSetting | null {
 
 /**
  * The settings among an Inbox's Bulwark entries (keys without the
- * `org.bulwarkmail.` prefix). A setting found twice is taken from the newer
+ * `org.xploresuite.` prefix). A setting found twice is taken from the newer
  * of the two. Anything that doesn't read as a setting is left alone.
  */
 export function readRemoteSettings(entries: Record<string, unknown> | null | undefined): RemoteSettings {

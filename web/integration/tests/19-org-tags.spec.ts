@@ -23,8 +23,8 @@ import {
  * group messages still show, and the app stays online.
  *
  * Cleanup: the test message (and with it its tags) is destroyed, the
- * `org.bulwarkmail.tags` metadata entry is set back to null, the policy is
- * put back. Other `org.bulwarkmail.*` entries (templates) are never touched.
+ * `org.xploresuite.tags` metadata entry is set back to null, the policy is
+ * put back. Other `org.xploresuite.*` entries (templates) are never touched.
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -79,11 +79,11 @@ const META_USING = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail', 'u
 
 async function sharedTagsOnServer(): Promise<unknown> {
   const res = await jmap([['Mailbox/get', { accountId: api!.team, ids: [api!.inbox], properties: ['metadata'] }, 'g']], META_USING);
-  return res[0][1].list[0].metadata?.['org.bulwarkmail.tags'] ?? null;
+  return res[0][1].list[0].metadata?.['org.xploresuite.tags'] ?? null;
 }
 
 async function clearSharedTags(): Promise<void> {
-  await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.bulwarkmail.tags': null } } }, 's']], META_USING);
+  await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.xploresuite.tags': null } } }, 's']], META_USING);
 }
 
 async function messageKeywords(): Promise<Record<string, boolean>> {
@@ -213,11 +213,11 @@ test.describe('on a server with metadata', () => {
 
     // Another member's edit arrives without a reload (push: the Inbox's
     // Mailbox state changes with its metadata).
-    await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.bulwarkmail.tags/tags/urgent': { label: 'Very urgent', color: 'orange' } } } }, 's']], META_USING);
+    await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.xploresuite.tags/tags/urgent': { label: 'Very urgent', color: 'orange' } } } }, 's']], META_USING);
     const renamed = emailItem(bob, SUBJECT).first().getByTitle('Very urgent');
     await expect(renamed).toBeVisible({ timeout: 30000 });
     await expect(renamed).toHaveClass(/bg-orange-500\/10/);
-    await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.bulwarkmail.tags/tags/urgent': { label: 'Urgent', color: 'red' } } } }, 's']], META_USING);
+    await jmap([['Mailbox/set', { accountId: api!.team, update: { [api!.inbox]: { 'metadata/org.xploresuite.tags/tags/urgent': { label: 'Urgent', color: 'red' } } } }, 's']], META_USING);
     await expect(emailItem(bob, SUBJECT).first().getByTitle('Urgent')).toBeVisible({ timeout: 30000 });
     await bob.context().close();
   });

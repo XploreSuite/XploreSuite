@@ -79,8 +79,8 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   metadata = {
-    bi: { 'org.bulwarkmail.template.t1': tpl('t1', 'Team reply') },
-    bk: { 'org.bulwarkmail.template.c1': tpl('c1', 'Carol’s own') },
+    bi: { 'org.xploresuite.template.t1': tpl('t1', 'Team reply') },
+    bk: { 'org.xploresuite.template.c1': tpl('c1', 'Carol’s own') },
   };
   maySetMetadata = true;
   refuse = false;
@@ -120,7 +120,7 @@ describe('team templates', () => {
       identityId: 'alice-identity', isFavorite: true, defaultRecipients: { to: ['a@x.test'], cc: ['c@x.test'], bcc: ['boss@x.test'] },
     }), null);
     expect(result).toBe('ok');
-    const saved = metadata.bi['org.bulwarkmail.template.t2'] as EmailTemplate;
+    const saved = metadata.bi['org.xploresuite.template.t2'] as EmailTemplate;
     expect(saved.name).toBe('Offer');
     expect(saved.identityId).toBeUndefined();
     expect(saved.isFavorite).toBe(false);
@@ -128,7 +128,7 @@ describe('team templates', () => {
     expect(useAccountTemplatesStore.getState().teams['alice@mail'][0].templates.map((t) => t.id).sort()).toEqual(['t1', 't2']);
 
     expect(await deleteTeamTemplate('alice@mail', 'bi', 't1', tpl('t1', 'Team reply').updatedAt)).toBe('ok');
-    expect(metadata.bi['org.bulwarkmail.template.t1']).toBeUndefined();
+    expect(metadata.bi['org.xploresuite.template.t1']).toBeUndefined();
     expect(useAccountTemplatesStore.getState().teams['alice@mail'][0].templates.map((t) => t.id)).toEqual(['t2']);
   });
 
@@ -137,17 +137,17 @@ describe('team templates', () => {
     expect(await saveTeamTemplate('alice@mail', 'bi', tpl('t3', 'Huge', { body: 'x'.repeat(9000) }), null)).toBe('too-large');
     refuse = true;
     expect(await saveTeamTemplate('alice@mail', 'bi', tpl('t4', 'Small'), null)).toBe('forbidden');
-    expect(metadata.bi['org.bulwarkmail.template.t4']).toBeUndefined();
+    expect(metadata.bi['org.xploresuite.template.t4']).toBeUndefined();
   });
 
   it('refuses a change to a template someone else changed since, and shows their version', async () => {
     await loadTeamTemplates('alice@mail', client);
     const base = tpl('t1', 'Team reply').updatedAt;
     // Bob saves first.
-    metadata.bi['org.bulwarkmail.template.t1'] = tpl('t1', 'Version of Bob', { updatedAt: '2026-10-20T00:00:00.000Z' });
+    metadata.bi['org.xploresuite.template.t1'] = tpl('t1', 'Version of Bob', { updatedAt: '2026-10-20T00:00:00.000Z' });
     const result = await saveTeamTemplate('alice@mail', 'bi', tpl('t1', 'Version of Alice', { updatedAt: '2026-10-21T00:00:00.000Z' }), base);
     expect(result).toBe('conflict');
-    expect((metadata.bi['org.bulwarkmail.template.t1'] as EmailTemplate).name).toBe('Version of Bob');
+    expect((metadata.bi['org.xploresuite.template.t1'] as EmailTemplate).name).toBe('Version of Bob');
     expect(useAccountTemplatesStore.getState().teams['alice@mail'][0].templates[0].name).toBe('Version of Bob');
     expect(await deleteTeamTemplate('alice@mail', 'bi', 't1', base)).toBe('conflict');
     // A new template whose id someone took meanwhile is refused too.

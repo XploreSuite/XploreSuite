@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JMAPClient } from '../jmap/client';
-import { MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, bulwarkEntries, isValidMetadataKey } from '../jmap/bulwark-metadata';
+import { MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, bulwarkEntries, isValidMetadataKey, legacyMetadataMove } from '../jmap/bulwark-metadata';
 import recorded from './fixtures/stalwart-1.0.0-template-metadata.json';
 
 // Bulwark keeps shared tags and templates in the Inbox metadata of an
@@ -64,7 +64,7 @@ const inboxAnswer = (metadata: unknown, property = 'metadata') => json({
 
 describe('getBulwarkMetadata', () => {
   it('reads Bulwark\'s namespaces of the Inbox in a request of its own', async () => {
-    answer = () => inboxAnswer({ 'org.bulwarkmail.tags': [{ id: 'urgent' }], 'org.bulwarkmail.template.a': { name: 'A' }, 'other.example': 1 });
+    answer = () => inboxAnswer({ 'org.xploresuite.tags': [{ id: 'urgent' }], 'org.xploresuite.template.a': { name: 'A' }, 'other.example': 1 });
     expect(await client.getBulwarkMetadata('team')).toEqual({ tags: [{ id: 'urgent' }], 'template.a': { name: 'A' } });
     expect(requests).toHaveLength(1);
     expect(requests[0].using).toContain('urn:ietf:params:jmap:metadata');
@@ -76,6 +76,42 @@ describe('getBulwarkMetadata', () => {
     answer = () => inboxAnswer({ 'org.bulwarkmail.templates': { x: 1 } }, 'privateMetadata');
     expect(await client.getBulwarkMetadata('me', { private: true })).toEqual({ templates: { x: 1 } });
     expect(requests[0].methodCalls[1][1].properties).toEqual(['id', 'privateMetadata']);
+  });
+
+  it('reads entries written under the old namespace and moves them to the new one, once', async () => {
+    const OLD = 'org.bulwarkmail';
+    answer = (body) => body.methodCalls[0][0] === 'Mailbox/set'
+      ? json({ methodResponses: [['Mailbox/set', { updated: { 'inbox-1': null }, newState: 's2' }, '0']] })
+      : inboxAnswer({
+        [`${OLD}.settings.shard.3`]: { theme: { v: 'dark', at: 1 } },
+        [`${OLD}.tags`]: { tags: { old: {} } },
+        'org.xploresuite.tags': { tags: { urgent: {} } },
+      }, 'privateMetadata');
+    // The new name wins over the old one; an entry only under the old name is used.
+    expect(await client.getBulwarkMetadata('me', { private: true })).toEqual({
+      'settings.shard.3': { theme: { v: 'dark', at: 1 } },
+      tags: { tags: { urgent: {} } },
+    });
+    const sets = requests.filter((r) => r.methodCalls[0][0] === 'Mailbox/set');
+    expect(sets).toHaveLength(1);
+    expect(sets[0].methodCalls[0][1]).toEqual({
+      accountId: 'me',
+      update: { 'inbox-1': {
+        'privateMetadata/org.xploresuite.settings.shard.3': { theme: { v: 'dark', at: 1 } },
+        [`privateMetadata/${OLD}.settings.shard.3`]: null,
+      } },
+    });
+    // Once per session: the next read moves nothing again.
+    await client.getBulwarkMetadata('me', { private: true });
+    expect(requests.filter((r) => r.methodCalls[0][0] === 'Mailbox/set')).toHaveLength(1);
+  });
+
+  it('still answers the old entries when moving them is refused', async () => {
+    answer = (body) => body.methodCalls[0][0] === 'Mailbox/set'
+      ? json({ methodResponses: [['Mailbox/set', { notUpdated: { 'inbox-1': { type: 'forbidden', description: 'Not allowed to modify metadata.' } } }, '0']] })
+      : inboxAnswer({ 'org.bulwarkmail.tags': { tags: { urgent: {} } } });
+    expect(await client.getBulwarkMetadata('team')).toEqual({ tags: { tags: { urgent: {} } } });
+    expect(client.supportsBulwarkMetadata('team')).toBe(true);
   });
 
   it('asks nothing of an account without the capability', async () => {
@@ -106,7 +142,7 @@ describe('setBulwarkMetadata', () => {
     const set = requests.find((r) => r.methodCalls[0][0] === 'Mailbox/set')!;
     expect(set.methodCalls[0][1]).toEqual({
       accountId: 'team',
-      update: { 'inbox-1': { 'metadata/org.bulwarkmail.tags': [{ id: 'urgent', color: '#f00' }] } },
+      update: { 'inbox-1': { 'metadata/org.xploresuite.tags': [{ id: 'urgent', color: '#f00' }] } },
     });
   });
 
@@ -158,5 +194,19 @@ describe('helpers', () => {
   it('ignores other vendors and non-objects', () => {
     expect(bulwarkEntries(null)).toEqual({});
     expect(bulwarkEntries({ 'org.bulwarkmail': 1, 'org.bulwarkmailx.a': 2, 'org.bulwarkmail.a': 3 })).toEqual({ a: 3 });
+    expect(bulwarkEntries({ 'org.xploresuite': 1, 'org.xploresuitex.a': 2, 'org.xploresuite.a': 3 })).toEqual({ a: 3 });
+  });
+
+  it('takes an entry under the new namespace over the same key under the old one', () => {
+    expect(bulwarkEntries({ 'org.bulwarkmail.a': 'old', 'org.xploresuite.a': 'new', 'org.bulwarkmail.b': 'only old' }))
+      .toEqual({ a: 'new', b: 'only old' });
+  });
+
+  it('moves only the entries the new namespace lacks, in the metadata asked for', () => {
+    expect(legacyMetadataMove({ 'org.xploresuite.a': 1 })).toBeNull();
+    expect(legacyMetadataMove({ 'org.bulwarkmail.a': 'old', 'org.xploresuite.a': 'new', 'org.bulwarkmail.b': 2, 'org.bulwarkmail.Bad': 3 }))
+      .toEqual({ 'metadata/org.xploresuite.b': 2, 'metadata/org.bulwarkmail.b': null });
+    expect(legacyMetadataMove({ 'org.bulwarkmail.b': 2 }, { private: true }))
+      .toEqual({ 'privateMetadata/org.xploresuite.b': 2, 'privateMetadata/org.bulwarkmail.b': null });
   });
 });

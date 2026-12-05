@@ -4,22 +4,27 @@
  * account, personal templates in the user's own account.
  *
  * What Stalwart v1.0.0 does (local-data/org-features-facts.md):
- * - vendor namespaces need a dot ("org.bulwarkmail" works, "bulwark" is
+ * - vendor namespaces need a dot ("org.xploresuite" works, "xploresuite" is
  *   refused); each namespace holds at most 8 KB, one mailbox at most 64 KB
  *   of shared and 16 KB of private metadata;
  * - `metadata/<namespace>` patches one namespace and leaves the others;
  * - every member of a group account sees its shared metadata; private
  *   metadata is per user.
  *
- * So every item gets a namespace of its own, `org.bulwarkmail.<key>`. 0.16
+ * So every item gets a namespace of its own, `org.xploresuite.<key>`. 0.16
  * has no metadata, and a pre-release 1.0 build advertises it but drops the
  * connection on Mailbox/get with `metadata`; the calls go in a request of
  * their own and any failure means "not supported" for that account.
+ *
+ * Entries written before the rename are under the old namespace
+ * (LEGACY_METADATA_NAMESPACE): they are read where the new name has no entry
+ * of the same key, and moved to the new name (legacyMetadataMove).
  */
 
 import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+import { LEGACY_METADATA_NAMESPACE } from "@/lib/legacy-data-names";
 export const METADATA_CAPABILITY = 'urn:ietf:params:jmap:metadata';
-export const BULWARK_NAMESPACE = 'org.bulwarkmail';
+export const BULWARK_NAMESPACE = 'org.xploresuite';
 /** Largest value Stalwart's default config takes in one namespace. */
 export const MAX_METADATA_ENTRY_BYTES = 8192;
 
@@ -109,15 +114,43 @@ export function metadataChangePath(change: BulwarkMetadataChange, options?: { pr
   return change.member === undefined ? entry : `${entry}/${escapeMetadataPathSegment(change.member)}`;
 }
 
-/** Bulwark's entries of a `metadata` or `privateMetadata` object, by key. */
-export function bulwarkEntries(metadata: unknown): Record<string, unknown> {
+/** The entries of a `metadata` or `privateMetadata` object under the namespace `base`, by key. */
+function entriesUnder(metadata: unknown, base: string): Record<string, unknown> {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return {};
-  const prefix = `${BULWARK_NAMESPACE}.`;
+  const prefix = `${base}.`;
   const out: Record<string, unknown> = {};
   for (const [namespace, value] of Object.entries(metadata as Record<string, unknown>)) {
     if (namespace.startsWith(prefix)) out[namespace.slice(prefix.length)] = value;
   }
   return out;
+}
+
+/**
+ * Our entries of a `metadata` or `privateMetadata` object, by key: those under
+ * the namespace, and those written before the rename under the old one where
+ * the new name has no entry of that key.
+ */
+export function bulwarkEntries(metadata: unknown): Record<string, unknown> {
+  return { ...entriesUnder(metadata, LEGACY_METADATA_NAMESPACE), ...entriesUnder(metadata, BULWARK_NAMESPACE) };
+}
+
+/**
+ * The Mailbox/set patch (paths in `metadata` or `privateMetadata`) that moves
+ * the entries found only under the old namespace to the new one: each is
+ * written under the new name and removed under the old in the same update,
+ * so the mailbox's size doesn't grow (16 KB of private metadata in all) and
+ * the next read finds it under the new name. Null when there is nothing to move.
+ */
+export function legacyMetadataMove(metadata: unknown, options?: { private?: boolean }): Record<string, unknown> | null {
+  const current = entriesUnder(metadata, BULWARK_NAMESPACE);
+  const property = options?.private ? 'privateMetadata' : 'metadata';
+  const update: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(entriesUnder(metadata, LEGACY_METADATA_NAMESPACE))) {
+    if (key in current || !isValidMetadataKey(key)) continue;
+    update[`${property}/${namespaceFor(key)}`] = value;
+    update[`${property}/${LEGACY_METADATA_NAMESPACE}.${key}`] = null;
+  }
+  return Object.keys(update).length > 0 ? update : null;
 }
 
 /** The size Stalwart counts for a value: its JSON in UTF-8. */

@@ -2,7 +2,7 @@ import { recordJmapCall, reportJmapFailure } from "@/lib/error-reporting/client"
 import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { onConnectionsReset } from '@/lib/desktop/connections-reset';
 import { desktopJmapBase, desktopJmapOrigin, isDesktopProxiedServer, withDesktopBlobType } from '@/lib/desktop/jmap-route';
-import { advertisesMailboxMetadata, advertisesPrivateMailboxMetadata, type BulwarkMetadataChange, bulwarkEntries, metadataChangePath,escapeMetadataPathSegment, MAX_METADATA_ENTRY_BYTES, METADATA_CAPABILITY, MetadataPatchError, MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, metadataValueBytes, namespaceFor } from "./bulwark-metadata";
+import { advertisesMailboxMetadata, advertisesPrivateMailboxMetadata, type BulwarkMetadataChange, bulwarkEntries, legacyMetadataMove, metadataChangePath,escapeMetadataPathSegment, MAX_METADATA_ENTRY_BYTES, METADATA_CAPABILITY, MetadataPatchError, MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, metadataValueBytes, namespaceFor } from "./bulwark-metadata";
 import { IncompleteDeleteError } from "./delete-error";
 import { downloadAllowed, saveBlobAs, type DownloadKind } from "@/lib/download-guard";
 import { ArchiveEmailsError } from "./archive-error";
@@ -8607,6 +8607,7 @@ export class JMAPClient implements IJMAPClient {
       if (!inbox || !(property in inbox)) throw new MetadataUnsupportedError("No Inbox metadata in the answer");
       this.metadataInboxIds.set(id, inbox.id as string);
       this.metadataUnsupported.delete(id);
+      await this.moveLegacyMetadata(id, inbox[property], options);
       return bulwarkEntries(inbox[property]);
     } catch (error) {
       debug.warn('jmap', `Metadata unavailable for account ${id}:`, error);
@@ -8616,6 +8617,26 @@ export class JMAPClient implements IJMAPClient {
   }
 
   private metadataInboxIds = new Map<string, string>();
+  /** `<accountId>/<property>` whose entries under the old namespace this session already tried to move. */
+  private legacyMetadataMoves = new Set<string>();
+
+  /**
+   * Moves the Inbox entries found only under the namespace used before the
+   * rename to the new one (legacyMetadataMove), once per account and kind of
+   * metadata in a session. The values are used either way: a failure (a
+   * member without the right to change shared metadata) is only logged.
+   */
+  private async moveLegacyMetadata(id: string, metadata: unknown, options?: { private?: boolean }): Promise<void> {
+    const update = legacyMetadataMove(metadata, options);
+    const done = `${id}/${options?.private ? "private" : "shared"}`;
+    if (!update || this.legacyMetadataMoves.has(done)) return;
+    this.legacyMetadataMoves.add(done);
+    try {
+      await this.updateInboxMetadata(id, update, options);
+    } catch (error) {
+      debug.warn('jmap', `Moving metadata of account ${id} to the new namespace failed:`, error);
+    }
+  }
 
   /**
    * Writes one Bulwark metadata entry of the account's Inbox (null removes

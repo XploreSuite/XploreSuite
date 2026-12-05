@@ -221,7 +221,7 @@ export const MAX_PLUGIN_DATA_BYTES = 4096;
 export const PLUGIN_DATA_READS_PER_MINUTE = 30;
 export const PLUGIN_DATA_WRITES_PER_MINUTE = 20;
 
-/** The metadata key a plugin's data lives under: org.bulwarkmail.plugin.<id>. */
+/** The metadata key a plugin's data lives under: org.xploresuite.plugin.<id>. */
 export function pluginDataKey(pluginId: string): string | null {
   const key = `plugin.${pluginId.toLowerCase()}`;
   return isValidMetadataKey(key) ? key : null;

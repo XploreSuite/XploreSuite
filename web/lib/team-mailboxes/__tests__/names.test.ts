@@ -32,7 +32,7 @@ const scope = await import('@/lib/directory-scope');
 const ref: TeamRef = { key: 'login|g', loginId: 'login', accountId: 'g', groupAddress: 'tm-team@example.org' };
 const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
 
-/** A group Inbox's shared metadata, as getBulwarkMetadata hands it back (keys without org.bulwarkmail.). */
+/** A group Inbox's shared metadata, as getBulwarkMetadata hands it back (keys without org.xploresuite.). */
 function metadataClient(entries: Record<string, unknown> | null, extra: Partial<Record<keyof IJMAPClient, unknown>> = {}) {
   const store = entries ? { ...entries } : null;
   const writes: Array<{ accountId: string | undefined; key: string; value: unknown }> = [];

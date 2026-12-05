@@ -351,7 +351,7 @@ export class DemoJMAPClient implements IJMAPClient {
   // ── Bulwark data in Inbox metadata (urn:ietf:params:jmap:metadata) ──
   // Only the Support group keeps any (fixtures/shared-metadata.ts): its
   // shared tags and the team inbox plugin's names. Keys are without the
-  // `org.bulwarkmail.` namespace, as JMAPClient hands them out.
+  // `org.xploresuite.` namespace, as JMAPClient hands them out.
 
   supportsBulwarkMetadata(accountId?: string): boolean {
     return !!accountId && Object.prototype.hasOwnProperty.call(this.metadata, accountId);

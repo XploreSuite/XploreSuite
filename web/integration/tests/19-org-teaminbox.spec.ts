@@ -127,7 +127,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const METADATA = 'urn:ietf:params:jmap:metadata';
-const NAMES_ENTRY = 'org.bulwarkmail.plugin.team-inbox';
+const NAMES_ENTRY = 'org.xploresuite.plugin.team-inbox';
 
 /** The plugin's names in the team Inbox's shared metadata (only v1.0.0 keeps them). */
 async function sharedNames(): Promise<Record<string, unknown> | null> {

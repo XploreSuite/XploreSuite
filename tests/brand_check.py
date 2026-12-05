@@ -86,7 +86,8 @@ ALLOW = [
     # -- Protocol and storage identifiers kept for compatibility with data already on servers.
     (r"(?i)X-Bulwark-[A-Za-z-]+", "internal header names (HTTP sends them lower-case too): drafts (X-Bulwark-Label), team notes, internal HTTP; "
                               "never sent to recipients (labels go out as SIO-Label)"),
-    (r"org\.bulwarkmail(?:\.[\w-]+)*", "JMAP metadata namespace / desktop bundle id stored on servers"),
+    (r"org\.bulwarkmail\.(?:desktop|mobile)\b[\w.-]*", "desktop-app bundle id (policy profiles) and the mobile app's redirect URI "
+                                                      "scheme, registered by the separate apps (not ours to rename)"),
     (r"https://bulwarkmail\.com/ns/jmap/[\w/-]+", "JMAP keyword namespace URI stored on messages"),
     (r"bulwarkmail://", "mobile-app pairing URL scheme inside a QR code"),
     (r"Software\\\\+Policies\\\\+Bulwark\\\\+Desktop", "Windows registry path of desktop-app policies"),

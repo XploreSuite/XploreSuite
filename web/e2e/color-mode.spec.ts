@@ -18,7 +18,7 @@ import { XS_E2E_ORIGIN } from "./support/env";
 type Pref = "system" | "light" | "dark";
 const DOMAINS = "/admin/en/Management/x:Domain";
 const APPEARANCE = "/webmail/en/settings/appearance";
-const NAMESPACE = "org.bulwarkmail.";
+const NAMESPACE = "org.xploresuite.";
 
 /** The shard of a plain setting (lib/settings-metadata-sync shardOf: FNV-1a of the name, mod 8). */
 function shardOf(name: string): number {

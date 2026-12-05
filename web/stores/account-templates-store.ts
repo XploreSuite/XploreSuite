@@ -25,7 +25,7 @@ export interface PersonalPartition extends PersonalCopy {
   localOnly: Record<string, LocalOnlyReason>;
   /** Tombstones the server's marker entry held after the last round. Others are still to be sent. */
   serverDeleted: Record<string, string>;
-  /** The marker entry (`org.bulwarkmail.templates`) is on the server: the settings blob may drop its copy. */
+  /** The marker entry (`org.xploresuite.templates`) is on the server: the settings blob may drop its copy. */
   markerOnServer: boolean;
   /** Versions of the browser's own templates already merged in, so each is taken once. */
   fromBrowser: Record<string, string>;

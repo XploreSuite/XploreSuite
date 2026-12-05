@@ -60,7 +60,7 @@ async function templateEntries(email: string, accountName = email): Promise<Reco
     ['Mailbox/get', { accountId, '#ids': { resultOf: 'q', name: 'Mailbox/query', path: '/ids' }, properties: ['id', 'metadata'] }, 'g'],
   ], [CORE, MAIL, META]);
   const metadata = (r.methodResponses[1][1].list[0]?.metadata ?? {}) as Record<string, Record<string, unknown>>;
-  return Object.fromEntries(Object.entries(metadata).filter(([key]) => key === 'org.bulwarkmail.templates' || key.startsWith('org.bulwarkmail.template.')));
+  return Object.fromEntries(Object.entries(metadata).filter(([key]) => key === 'org.xploresuite.templates' || key.startsWith('org.xploresuite.template.')));
 }
 
 /** Removes Bulwark's template entries (never the shared tags or anything else) from an Inbox. */
@@ -352,7 +352,7 @@ test.describe('with metadata (v1.0.0)', () => {
     await shot(second, 'templates-picker-migrated');
     await second.context().close();
     // The marker with the tombstones is there once the lists are in.
-    expect(Object.keys(await templateEntries(ORG.alice))).toContain('org.bulwarkmail.templates');
+    expect(Object.keys(await templateEntries(ORG.alice))).toContain('org.xploresuite.templates');
   });
 
   test('a locked team template is read-only for the group', async ({ browser }) => {

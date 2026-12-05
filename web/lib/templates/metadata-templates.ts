@@ -1,13 +1,13 @@
 /**
  * Templates kept in an account's Inbox metadata (Stalwart v1.0.0 and
- * later): one namespace per template, `org.bulwarkmail.template.<id>`,
+ * later): one namespace per template, `org.xploresuite.template.<id>`,
  * because Stalwart takes at most 8 KB per namespace and 64 KB of shared
  * metadata per mailbox (local-data/org-features-facts.md §2). Personal
  * templates go in the shared metadata of the user's own Inbox (the private
  * part holds only 16 KB), team templates in the group account's Inbox.
  *
  * Deletions of personal templates are recorded as tombstones in the marker
- * entry `org.bulwarkmail.templates` ({ version, deleted: { id: deletedAt } }),
+ * entry `org.xploresuite.templates` ({ version, deleted: { id: deletedAt } }),
  * and only tombstones delete: an entry that is simply missing (a request
  * that failed half way, another client) is uploaded again, never taken as
  * a deletion.

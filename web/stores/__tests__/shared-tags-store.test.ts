@@ -336,8 +336,8 @@ describe('with the JMAP client', () => {
     throw new Error(`unexpected ${method}`);
   };
 
-  it('reads org.bulwarkmail.tags of the group Inbox and patches one tag, its id escaped', async () => {
-    const { client, requests } = await connected((body) => answers(body, { metadata: { 'org.bulwarkmail.tags': { tags: { urgent: URGENT } }, 'org.bulwarkmail.template.x': {} } }));
+  it('reads org.xploresuite.tags of the group Inbox and patches one tag, its id escaped', async () => {
+    const { client, requests } = await connected((body) => answers(body, { metadata: { 'org.xploresuite.tags': { tags: { urgent: URGENT } }, 'org.xploresuite.template.x': {} } }));
     await loadSharedTags(KEY, 'team', client);
     expect(entry()).toMatchObject({ status: 'ready', tags: [{ id: 'urgent', ...URGENT }] });
     // Tags nobody named are looked for in the group account, not the own one.
@@ -348,7 +348,24 @@ describe('with the JMAP client', () => {
     const set = requests.find((r) => r.methodCalls[0][0] === 'Mailbox/set')!;
     expect(set.methodCalls[0][1]).toEqual({
       accountId: 'team',
-      update: { a: { 'metadata/org.bulwarkmail.tags/tags/work~1clients': { label: 'Clients', color: 'blue' } } },
+      update: { a: { 'metadata/org.xploresuite.tags/tags/work~1clients': { label: 'Clients', color: 'blue' } } },
+    });
+  });
+
+  it('reads tags kept under the old namespace, moves them, and patches them under the new one', async () => {
+    const { client, requests } = await connected((body) => answers(body, { metadata: { 'org.bulwarkmail.tags': { tags: { urgent: URGENT } } } }));
+    await loadSharedTags(KEY, 'team', client);
+    expect(entry()).toMatchObject({ status: 'ready', tags: [{ id: 'urgent', ...URGENT }] });
+    const sets = () => requests.filter((r) => r.methodCalls[0][0] === 'Mailbox/set').map((r) => r.methodCalls[0][1]);
+    expect(sets()).toEqual([{
+      accountId: 'team',
+      update: { a: { 'metadata/org.xploresuite.tags': { tags: { urgent: URGENT } }, 'metadata/org.bulwarkmail.tags': null } },
+    }]);
+
+    await saveSharedTags(KEY, 'team', client, [{ id: 'urgent', value: { label: 'Very urgent', color: 'red' } }]);
+    expect(sets().at(-1)).toEqual({
+      accountId: 'team',
+      update: { a: { 'metadata/org.xploresuite.tags/tags/urgent': { label: 'Very urgent', color: 'red' } } },
     });
   });
 

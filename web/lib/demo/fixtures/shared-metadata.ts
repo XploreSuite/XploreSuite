@@ -1,7 +1,7 @@
 /**
  * What the Support group keeps in its Inbox's shared metadata (JMAP
  * metadata, Stalwart 1.0; lib/jmap/bulwark-metadata.ts), by key without the
- * `org.bulwarkmail.` namespace:
+ * `org.xploresuite.` namespace:
  * - `tags`: the team's tag names and colours (lib/shared-tags.ts), which
  *   every member sees on the Support mail;
  * - `plugin.team-inbox`: the names behind the principal ids in the team
