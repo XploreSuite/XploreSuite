@@ -17,6 +17,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AlertTriangle, Download, Loader2, LogIn, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -362,6 +363,8 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
       if (event.type === "dirty") {
         engineDirtyRef.current = event.dirty;
         dirtyRef.current = event.dirty;
+        // The editor took the first change (a typed character): the timing test's "editable", apart from React's commit.
+        if (event.dirty) mark("dirty");
         if (event.dirty) setSave((s) => (s.kind === "offline" || s.kind === "error" || s.kind === "conflict" ? s : { kind: "dirty" }));
       } else if (event.type === "chrome") {
         setChrome(event.state);
@@ -390,7 +393,10 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
       if (cancelled) return false;
       engineDirtyRef.current = false;
       if (slotRef.current) lease.show(slotRef.current);
-      setPhase({ kind: "ready" });
+      // The header turns ready in the same moment the document shows. Left to the scheduler, the commit
+      // waited behind the editor's first frames (0.5 to 1.4 s cold under software GL), so a document
+      // that already took keys showed "not ready" controls.
+      flushSync(() => setPhase({ kind: "ready" }));
       mark("loaded");
       lease.focus();
       return true;
