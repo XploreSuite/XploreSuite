@@ -2,9 +2,11 @@
  * The names of the XploreSuite server's own protocol extensions: its JMAP
  * capability and its OAuth scopes. The server was renamed from upstream's
  * `urn:<old>:*` to `urn:xploresuite:*`; it advertises and issues the new names
- * and accepts the old ones as aliases for one release. The web app asks for
- * the new names and accepts either in a session or discovery document, so it
- * works with a server from before the rename too.
+ * and accepts the old ones as aliases for one release (server side only). The
+ * web app asks for the new names and accepts either in a session or discovery
+ * document, so it works with a server from before the rename and with upstream
+ * Stalwart servers, which always advertise the old names. The web-side
+ * acceptance of the old names is permanent.
  *
  * The old names are spelled backwards and turned round at run time, as
  * lib/legacy-names.ts does (read its header): the minifier folds a literal or
@@ -16,7 +18,8 @@ const turn = (s: string): string => s.split('').reverse().join('');
 /** The server's own JMAP capability (account administration, `x:*` methods). */
 export const XS_JMAP_CAPABILITY = 'urn:xploresuite:jmap';
 
-// alias: remove after XploreSuite 0.2.0
+// Permanent: upstream Stalwart servers always advertise this name (keep after the
+// server-side alias is removed in XploreSuite 0.2.0).
 /** The same capability's name before the rename. */
 export const LEGACY_XS_JMAP_CAPABILITY = turn('pamj:trawlats:nru');
 
@@ -74,7 +77,8 @@ export function xsJmapUsing(capability: string | null = XS_JMAP_CAPABILITY): str
 /** The prefix of the server's own OAuth scopes (`full`, `security`, `settings`). */
 export const XS_SCOPE_PREFIX = 'urn:xploresuite:oauth:scope:';
 
-// alias: remove after XploreSuite 0.2.0
+// Permanent: upstream Stalwart servers always list their scopes under this prefix
+// (keep after the server-side alias is removed in XploreSuite 0.2.0).
 /** The prefix the same scopes had before the rename. */
 export const LEGACY_XS_SCOPE_PREFIX = turn(':epocs:htuao:trawlats:nru');
 

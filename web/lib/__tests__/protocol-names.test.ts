@@ -17,7 +17,8 @@ import { getManagementCapability } from '@/lib/stalwart/management-capability';
 import { STALWART_SCOPE_FULL, stalwartScopesIn, withProviderDataScopes, withStalwartScopes } from '@/lib/oauth/scopes';
 import { oauthSetupSuccessMessage } from '@/lib/admin/oauth-setup-message';
 
-// The names a server from before the rename uses (written out here: tests are not shipped).
+// The names a server from before the rename and upstream Stalwart use; accepted permanently on
+// the web side (written out here: tests are not shipped).
 const OLD_CAPABILITY = 'urn:stalwart:jmap';
 const OLD_FULL = 'urn:stalwart:oauth:scope:full';
 const NEW_FULL = 'urn:xploresuite:oauth:scope:full';
