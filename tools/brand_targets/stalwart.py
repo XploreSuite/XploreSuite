@@ -6,7 +6,8 @@ Upstream sources stay untouched: resources/html-templates/{login.html, ui.css, u
 build artefacts Stalwart embeds with include_bytes! are regenerated from them + the brand:
   resources/html-templates/login.html.min.gz  title "Sign in · XploreSuite", shell (brand-only bar)
   resources/html-templates/ui.css.min.gz      upstream ui.css + XploreSuite tokens/theme/fonts
-  resources/html-templates/ui.js.min.gz       upstream ui.js with the XploreSuite logo + shell
+  resources/html-templates/ui.js.min.gz       upstream ui.js with the XploreSuite logo + shell, and its
+                                              theme key in localStorage renamed (stalwart-ui -> xploresuite-ui)
   resources/html-templates/ui.hash            12-hex content hash (cache-busting asset names)
   resources/html-templates/calendar-rsvp.html.min.gz  only its /ui-<hash> asset links updated
   resources/schema/schema_oss.json.gz/.sha256 default names shown in the admin console
@@ -100,6 +101,11 @@ def ui_js(ctx):
     if not m:
         raise SystemExit("stalwart brand: LOGO block not found in ui.js (upstream changed; update tools/brand_targets/stalwart.py)")
     js = js[:m.start()] + "    var LOGO = " + json.dumps(logo_markup(ctx)) + "; // XploreSuite brand\n" + js[m.end():]
+    # upstream's own localStorage key for the page theme: nothing of ours writes it, so only the name changes
+    key = "    var KEY = 'stalwart-ui';\n"
+    if js.count(key) != 1:
+        raise SystemExit("stalwart brand: KEY line not found once in ui.js (upstream changed; update tools/brand_targets/stalwart.py)")
+    js = js.replace(key, "    var KEY = 'xploresuite-ui';\n")
     shell = ctx.read(os.path.join(ctx.dist, "xs-shell.js"))
     # the theme boot first (data-xs-theme / data-xs-mode from the user's choice), then upstream, then the shell
     return ctx.th.boot_js() + "\n" + js + "\n" + shell
