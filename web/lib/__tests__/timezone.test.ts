@@ -193,9 +193,9 @@ describe('mail timestamp formatting honours the override', () => {
     // Browser zone (UTC): same day -> time only.
     expect(formatDate(received)).toBe('14:00');
 
-    // Tokyo: yesterday -> short weekday + time, in Tokyo wall-clock.
+    // Tokyo: yesterday -> "Yesterday" + time, in Tokyo wall-clock.
     useSettingsStore.setState({ timeZone: 'Asia/Tokyo' });
-    expect(formatDate(received)).toBe('Wed 23:00');
+    expect(formatDate(received)).toBe('Yesterday 23:00');
   });
 
   it('formatDate full and formatDateTime render the override wall-clock', () => {

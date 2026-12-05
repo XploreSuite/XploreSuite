@@ -83,7 +83,8 @@ function openTagFlyout(entryLeft: number, direction = 'ltr'): HTMLElement {
     return rect(0, 0, 0, 0);
   });
   fireEvent.click(screen.getByTestId('ctx-tag'));
-  return screen.getByRole('menu', { name: 'tag' });
+  // The flyout is the submenu's level: with the tag filter in it, a group around the menu of rows.
+  return screen.getByRole('menu', { name: 'tag' }).closest<HTMLElement>('[data-menu-level]')!;
 }
 
 describe('reader More menu flyouts (#1261)', () => {

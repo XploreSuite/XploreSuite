@@ -697,8 +697,19 @@ ContextMenu.displayName = "ContextMenu";
 export function ContextMenuItems({ label, className, children }: { label?: string; className?: string; children: React.ReactNode }) {
   const register = useContext(FieldHostContext);
   useLayoutEffect(() => (register ? register() : undefined), [register]);
-  return (
-    <div role="menu" aria-label={label} aria-orientation="vertical" data-menu-items="" className={className}>
+  // Inside a menu that is not one of ours (a sheet drawn as a menu, the phone's More panel) the
+  // rows are already that menu's: a group of them, unnamed, not a second menu of the same name.
+  const ref = useRef<HTMLDivElement>(null);
+  const [inForeignMenu, setInForeignMenu] = useState(false);
+  useLayoutEffect(() => {
+    setInForeignMenu(!register && !!ref.current?.parentElement?.closest('[role="menu"]'));
+  }, [register]);
+  return inForeignMenu ? (
+    <div ref={ref} role="group" data-menu-items="" className={className}>
+      {children}
+    </div>
+  ) : (
+    <div ref={ref} role="menu" aria-label={label} aria-orientation="vertical" data-menu-items="" className={className}>
       {children}
     </div>
   );

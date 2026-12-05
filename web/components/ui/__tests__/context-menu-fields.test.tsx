@@ -161,3 +161,30 @@ describe('ContextMenu holding a field', () => {
     expect(document.activeElement).toBe(screen.getByTestId('tag-sub'));
   });
 });
+
+describe('ContextMenuItems in a menu that is not a ContextMenu', () => {
+  it('is an unnamed group of that menu, not a second menu of the same name (the phone More panel)', () => {
+    render(
+      <div role="menu" aria-label="Tag">
+        <ContextMenuItems label="Tag">
+          <button type="button" role="menuitem">Work</button>
+        </ContextMenuItems>
+      </div>,
+    );
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    const group = screen.getByRole('group');
+    expect(group).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('menu', { name: 'Tag' })).toContainElement(screen.getByRole('menuitem', { name: 'Work' }));
+  });
+
+  it('is the menu in a sheet that is not a menu', () => {
+    render(
+      <div>
+        <ContextMenuItems label="Tag">
+          <button type="button" role="menuitem">Work</button>
+        </ContextMenuItems>
+      </div>,
+    );
+    expect(screen.getByRole('menu', { name: 'Tag' })).toContainElement(screen.getByRole('menuitem', { name: 'Work' }));
+  });
+});

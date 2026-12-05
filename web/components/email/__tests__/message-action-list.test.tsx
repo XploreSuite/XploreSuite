@@ -171,7 +171,11 @@ describe("the reader toolbar's Move and Tag menus", () => {
     expect(screen.queryByRole('menu', { name: 'move_to' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'set_tag' }));
-    expect(screen.getByRole('menu', { name: 'tag' }).parentElement).toBe(document.body);
+    // The tag picker's level holds its filter field, so the level is a group around the menu of
+    // its rows (ContextMenuItems); the level is what sits in the portal.
+    const tagLevel = screen.getByRole('menu', { name: 'tag' }).closest<HTMLElement>('[data-menu-level]');
+    expect(tagLevel).toHaveAttribute('role', 'group');
+    expect(tagLevel!.parentElement).toBe(document.body);
   });
 });
 
