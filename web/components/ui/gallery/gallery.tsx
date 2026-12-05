@@ -42,7 +42,7 @@ function Cell({ section, theme, mode, label }: { section: GallerySection; theme:
           <span>{mode}</span>
         </div>
       ) : null}
-      <div className="xs-scope" {...themeAttrs(theme, mode)}>
+      <div className={`xs-scope ${mode}`} {...themeAttrs(theme, mode)}>
         <Demo />
       </div>
     </div>
@@ -75,7 +75,7 @@ export function Gallery() {
   const variants = sections.reduce((n, s) => n + s.variants, 0);
 
   return (
-    <div className="xs-gal xs-scope" {...themeAttrs(state.theme, state.mode)} data-view={state.view} data-gallery-ready={ready ? "" : undefined}>
+    <div className={`xs-gal xs-scope ${state.mode}`} {...themeAttrs(state.theme, state.mode)} data-view={state.view} data-gallery-ready={ready ? "" : undefined}>
       <header className="xs-gal-head">
         <h1>XploreSuite components</h1>
         <Text size="xs" tone="muted">

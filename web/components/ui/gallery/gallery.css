@@ -4,6 +4,16 @@
  * top of the body) is not part of it and would sit over the sections in screenshots and the baselines. */
 body:has(.xs-gal) > xs-bar { display: none; }
 html:has(.xs-gal) { --xs-bar-h: 0px; }
+/* A scope re-themes like <html> does in the app: the mode is also a class (so Tailwind's dark: variant
+ * fires) and the legacy --color-* bridge (app/xploresuite.css, resolved once at :root) is re-resolved
+ * against the scope's own tokens, so demos using dark: classes or --color-* (tag palette) follow the scope. */
+.xs-scope {
+  --color-background: var(--xs-c-surface); --color-foreground: var(--xs-c-text); --color-border: var(--xs-c-border);
+  --color-muted: var(--xs-c-surface2); --color-muted-foreground: var(--xs-c-muted);
+  --color-card: var(--xs-c-surface); --color-card-foreground: var(--xs-c-text);
+  --color-popover: var(--xs-c-surface); --color-popover-foreground: var(--xs-c-text);
+  --color-primary: var(--xs-c-primary); --color-primary-foreground: var(--xs-c-on-primary);
+}
 .xs-gal { min-height: 100dvh; background: var(--xs-c-bg); color: var(--xs-c-text); font-family: var(--xs-font-ui); }
 .xs-gal-head {
   position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
