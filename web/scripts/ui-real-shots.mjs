@@ -46,6 +46,9 @@
 //                   --org-policy=demo (the external-sender label/warning and a Confidential
 //                   classification label in the deployment's policy file); --list-settings=default
 //                   (the app's default list settings instead of the mock's)
+//   flows:          --flow=external-send in place of --screen (with --org-policy=demo): compose to an
+//                   outside address, Send, and the confirm it raises; pair it with the mock's dialog:
+//                   --mock-selector=.dlg --mock-open=dialog --clip=pane (FLOWS below)
 //
 // Screens: mail-list, mail-reader, mail-conversation, mail-compose, mail-sidebar (SCREENS below; a new
 // screen is one entry: path, the selector that says it has settled, its pane, optional steps).
@@ -179,6 +182,34 @@ const SCREENS = {
   },
   // later, one line each, e.g.:
   // "calendar-week": { path: "/calendar", ready: "<selector>", pane: "<selector>" },
+};
+
+// --flow=<name>: a screen that only exists after a user action, in place of --screen (same fields).
+const EXTERNAL_CONFIRM = '[data-external-recipient-confirm] [role="alertdialog"]';
+const FLOWS = {
+  // compose to an outside address and press Send: the confirm before sending outside the
+  // organisation (components/email/external-recipient-confirm.tsx). Needs --org-policy=demo, which
+  // turns the warning on and makes spicetraders.example external.
+  "external-send": {
+    path: "/mail", ready: ROW, pane: EXTERNAL_CONFIRM,
+    note: "flow external-send (--flow=external-send): compose to vikram.shah@spicetraders.example, subject and body typed, Send pressed; the confirm it raises",
+    steps: async (page) => {
+      if (!ORG_POLICY) fail("--flow=external-send needs --org-policy=demo (it turns the recipient warning on)");
+      const composer = '[data-testid="email-composer"]';
+      await page.keyboard.press("c");
+      await page.waitForSelector(composer, { timeout: 30000 });
+      const to = page.locator(`${composer} [data-testid="composer-to"] input`).first();
+      await to.click();
+      await to.pressSequentially("vikram.shah@spicetraders.example", { delay: 20 });
+      await to.press("Enter");
+      await page.locator(`${composer} [data-testid="composer-subject"]`).first().fill("Pepper order for December");
+      await page.locator(`${composer} .ProseMirror`).first().click();
+      await page.keyboard.type("Please confirm 200 kg at the quoted rate.", { delay: 10 });
+      await page.locator(`${composer} [data-testid="composer-send"]:visible`).first().click();
+      await page.waitForSelector(EXTERNAL_CONFIRM, { timeout: 60000 });
+      await page.mouse.move(2, 2);
+    },
+  },
 };
 
 /** Opens the list row whose text has `text` (else the first row) in the reading pane. */
@@ -387,6 +418,10 @@ async function shoot(page, out) {
 
 function screenDef() {
   if (args.url) return { path: args.url, ready: args.wait || "body", pane: args.clip };
+  if (args.flow) {
+    if (!FLOWS[args.flow]) fail(`unknown flow ${args.flow}; flows: ${Object.keys(FLOWS).join(", ")}`);
+    return FLOWS[args.flow];
+  }
   const s = SCREENS[args.screen];
   if (!s) fail(`unknown screen ${args.screen}; screens: ${Object.keys(SCREENS).join(", ")} (or --url=<path> --wait=<selector>)`);
   return s;
@@ -512,7 +547,7 @@ async function pairReal() {
   const mockFile = args["mock-file"] || process.env.XS_UI_MOCK_FILE || join(here, "..", "..", "brand", "style-options", "index.html");
   const sel = args["mock-selector"];
   execFileSync(node, [shots, "mock", `--file=${mockFile}`, `--theme=${THEMES.indexOf(theme) + 1}`, `--mode=${mode}`,
-    ...(sel ? [`--selector=${sel}`] : []), `--pad=${args["mock-pad"] || 0}`, "--scale=1", `--out=${mock}`], { stdio: "inherit" });
+    ...(sel ? [`--selector=${sel}`] : []), ...(args["mock-open"] ? [`--open=${args["mock-open"]}`] : []), `--pad=${args["mock-pad"] || 0}`, "--scale=1", `--out=${mock}`], { stdio: "inherit" });
   const label = args.label || caption(sel);
   await sideBySide(mock, real, label, out);
   console.log(out);
@@ -520,7 +555,7 @@ async function pairReal() {
 
 // What a reviewer needs to know about a pair: screen, theme, mode, viewport, code, settings, gaps.
 function caption(sel) {
-  const lines = [`${args.screen || args.url} · ${THEME_NAMES[theme]} ${mode} · viewport ${args.width || 1440}x${args.height || 900} · mock ${sel || "whole page"}`];
+  const lines = [`${args.flow ? `flow ${args.flow}` : args.screen || args.url} ·${THEME_NAMES[theme]} ${mode} · viewport ${args.width || 1440}x${args.height || 900} · mock ${sel || "whole page"}`];
   let code = args.commit ? `commit ${args.commit}` : "";
   if (!code && BUNDLE) {
     try {
@@ -534,7 +569,7 @@ function caption(sel) {
     ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}, onboarding done`
     : "app settings: defaults")
     + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : ""));
-  const note = !args.url && SCREENS[args.screen]?.note;
+  const note = !args.url && (args.flow ? FLOWS[args.flow]?.note : SCREENS[args.screen]?.note);
   if (note) lines.push(note);
   return lines.join("\n");
 }
