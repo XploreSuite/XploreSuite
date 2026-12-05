@@ -31,6 +31,11 @@ pub fn phase(since: Duration) -> (bool, bool) {
     }
 }
 pub fn visible(activity: impl Into<String>, window: &mut Window, cx: &mut App) -> bool {
+    // In a window that is not active (another window, or on the web another frame or tab, has the keys) the caret is hidden and
+    // asks for no frames; the window is drawn again when it becomes active.
+    if !window.is_window_active() {
+        return false;
+    }
     let activity = activity.into();
     let state = window.use_keyed_state("editing-caret-clock", cx, |_, _| {
         RefCell::new(Blink {
