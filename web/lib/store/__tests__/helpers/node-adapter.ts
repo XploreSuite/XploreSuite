@@ -30,8 +30,9 @@ function adapterFor(db: DatabaseSync): StorageAdapter {
     run: (sql, params = []) => {
       // Read the counters as BigInt, then narrow them, as the wasm adapter does with
       // sqlite3_last_insert_rowid. Without this, newer node:sqlite throws "Value is too large"
-      // on any statement once FTS5 has written one of its internal rowids (above 2^53) into the
-      // connection's last insert rowid, e.g. a DELETE from an FTS5 table.
+      // on any statement once FTS5 has left one of its internal rowids (above 2^53) as the
+      // connection's last insert rowid: a DELETE from our contentless_delete FTS5 tables writes
+      // a tombstone page to %_data at rowid (segid + 2^16) << 37, e.g. 9009535716950016.
       const stmt = statement(sql);
       stmt.setReadBigInts(true);
       try {
