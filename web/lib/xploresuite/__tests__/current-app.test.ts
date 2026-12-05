@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normSuitePath, suiteAppForPath, type SuiteApp } from "../current-app";
+import { appRelativePath, normSuitePath, suiteAppForPath, type SuiteApp } from "../current-app";
 
 // The shell's app list (brand/brand.json "apps").
 const APPS: SuiteApp[] = [
@@ -53,4 +53,18 @@ describe("suiteAppForPath", () => {
   it("does not take a longer name for a prefix (/webmail/calendarx is mail)", () => {
     expect(id("/webmail/calendarx")).toBe("mail");
   });
+});
+
+describe("appRelativePath", () => {
+  it.each([
+    ["/webmail/en/settings", "/settings"],
+    ["/webmail/settings", "/settings"],
+    ["/settings", "/settings"],
+    ["/webmail/", "/"],
+    ["/webmail", "/"],
+    ["/webmail/de/calendar/week", "/calendar/week"],
+    ["/admin/en/domains", "/admin/domains"],
+    ["/account/en", "/account"],
+    ["/webmail/en/setup", "/admin"],
+  ])("%s -> %s", (from, to) => expect(appRelativePath(from)).toBe(to));
 });

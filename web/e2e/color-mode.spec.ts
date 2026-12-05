@@ -12,7 +12,7 @@
 // Every test puts the account back to "system" afterwards (and the emulated server is reset
 // before each test), so no run leaves an account in dark mode.
 import type { Browser, Page } from "@playwright/test";
-import { test, expect, signIn, expectMailReady, barThemeSwitch, barAccountButton, consoleToolbar, type Mock } from "./support/fixtures";
+import { test, expect, signIn, expectMailReady, barThemeSwitch, openBarAccountMenu, consoleToolbar, type Mock } from "./support/fixtures";
 import { XS_E2E_ORIGIN } from "./support/env";
 
 type Pref = "system" | "light" | "dark";
@@ -69,8 +69,8 @@ async function barShown(page: Page): Promise<"light" | "dark"> {
 
 /** The preference the bar's account menu has checked (System, Light or Dark). */
 async function barPref(page: Page): Promise<Pref> {
-  await barAccountButton(page).click();
-  const checked = page.getByRole("menuitemradio", { checked: true });
+  const menu = await openBarAccountMenu(page);
+  const checked = menu.getByRole("menuitemradio", { checked: true });
   await expect(checked).toBeVisible();
   const name = ((await checked.textContent()) ?? "").trim().toLowerCase();
   await page.keyboard.press("Escape");
@@ -84,8 +84,8 @@ async function pickOnBar(page: Page, pref: Pref): Promise<void> {
   if (pref !== "system" && (await barShown(page)) !== pref) {
     await barThemeSwitch(page).click();
   } else {
-    await barAccountButton(page).click();
-    await page.getByRole("menuitemradio", { name: new RegExp(`^${pref}$`, "i") }).click();
+    const menu = await openBarAccountMenu(page);
+    await menu.getByRole("menuitemradio", { name: new RegExp(`^${pref}$`, "i") }).click();
     await page.keyboard.press("Escape");
   }
   expect(await barPref(page)).toBe(pref);

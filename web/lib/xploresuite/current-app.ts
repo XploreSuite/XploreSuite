@@ -21,6 +21,15 @@ export function normSuitePath(path: string): string {
     .replace(/^(?:\/webmail)?\/setup(?=\/|$)/, "/admin");
 }
 
+/**
+ * The path inside the web app: the shell's normalising, then the webmail mount dropped
+ * (/webmail/en/settings -> /settings). Lets a path with the mount and one without agree: a Lite page
+ * is prerendered without its mount, and hydrates while the mount prefix is still unknown.
+ */
+export function appRelativePath(path: string): string {
+  return normSuitePath(path).replace(/^\/webmail(?=\/|$)/, "") || "/";
+}
+
 /** The app `pathname` (the browser's full path, mount included) belongs to, or null. */
 export function suiteAppForPath<A extends SuiteApp>(apps: readonly A[], pathname: string): A | null {
   const path = normSuitePath(pathname);

@@ -26,7 +26,7 @@
 // its own Application), so it is not reachable here.
 import type { Locator, Page } from "@playwright/test";
 import { XS_STORAGE_KEYS, XS_THEMES, type XsMode } from "../components/ui/theme/themes.generated";
-import { test, expect, signIn, expectMailReady, consoleToolbar, sharedBar, barAccountButton } from "./support/fixtures";
+import { test, expect, signIn, expectMailReady, consoleToolbar, sharedBar, openBarAccountMenu } from "./support/fixtures";
 
 const DOMAINS = "/admin/en/Management/x:Domain";
 const MODES: XsMode[] = ["light", "dark"];
@@ -190,8 +190,7 @@ for (const theme of XS_THEMES) {
       await page.keyboard.press("Escape");
       await expect(palette).toBeHidden();
 
-      await barAccountButton(page).click();
-      await page.getByRole("menuitem", { name: "About & licences" }).click();
+      await (await openBarAccountMenu(page)).getByRole("menuitem", { name: "About & licences" }).click();
       const about = page.getByTestId("xs-top-about");
       await expect(about).toBeVisible();
       await settle(about);

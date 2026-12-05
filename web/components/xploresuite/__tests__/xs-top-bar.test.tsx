@@ -121,7 +121,8 @@ describe("XsTopBar", () => {
     expect(sect(container)).toBe("Files");
   });
 
-  it("signed out: brand, section and the mode toggle only", () => {
+  it("signed out on the sign-in page: brand, section and the mode toggle only", () => {
+    nav.pathname = "/login";
     render(<XsTopBar />);
     expect(screen.getByRole("link", { name: "XploreSuite home" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Switch to (light|dark) mode/ })).toBeTruthy();
@@ -197,6 +198,21 @@ describe("XsTopBar", () => {
     render(<XsTopBar />);
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(ui.state.toggleSidebarCollapsed).toHaveBeenCalledTimes(1);
+  });
+
+  it("the menu button on mail is there before the session is restored, so the logo never moves", () => {
+    const { container, rerender } = render(<XsTopBar />);
+    const menu = screen.getByRole("button", { name: "Collapse sidebar" });
+    signIn();
+    rerender(<XsTopBar />);
+    expect(screen.getByRole("button", { name: "Account: Ada Lovelace" })).toBeTruthy();
+    expect(container.querySelector(".xs-top-brand")?.previousElementSibling).toBe(menu);
+  });
+
+  it("names the app the same while a Lite page hydrates without its mount prefix (/webmail/settings)", () => {
+    nav.pathname = "/webmail/settings";
+    const { container } = render(<XsTopBar />);
+    expect(sect(container)).toBe("Settings");
   });
 
   it("no menu button on an app without a collapsible sidebar", () => {

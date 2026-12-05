@@ -27,7 +27,7 @@ import { useUIStore } from "@/stores/ui-store";
 import { getAppLockPhase, subscribeAppLockPhase } from "@/lib/app-lock/controller";
 import { isAppLockedNow } from "@/lib/app-lock/state";
 import { chooseColorMode, readColorMode, subscribeColorMode } from "@/lib/xploresuite/color-mode";
-import { suiteAppForPath } from "@/lib/xploresuite/current-app";
+import { appRelativePath, suiteAppForPath } from "@/lib/xploresuite/current-app";
 import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
 import { XsAbout } from "./xs-about";
 
@@ -42,8 +42,8 @@ function subscribeDesk(cb: () => void): () => void {
 }
 const isDesk = () => window.matchMedia?.(DESK_QUERY).matches ?? true;
 
-/** The apps whose screens collapse their navigation through ui-store's sidebarCollapsed. */
-const COLLAPSIBLE_APPS = new Set(["mail", "calendar"]);
+/** The screens that collapse their navigation through ui-store's sidebarCollapsed: mail and calendar. */
+const COLLAPSIBLE_PATH = /^\/(?:$|mail(?:\/|$)|calendar(?:\/|$))/;
 
 export function XsTopBar() {
   const t = useTranslations();
@@ -80,7 +80,9 @@ export function XsTopBar() {
     settings: t("sidebar.settings"),
   };
   const apps: AppSwitcherApp[] = DEFAULT_SWITCHER_APPS.map((a) => ({ ...a, label: appLabel[a.id] ?? a.label }));
-  const current = suiteAppForPath(apps, pathname);
+  // the same on the server and while hydrating (a Lite page is prerendered without its mount)
+  const appPath = appRelativePath(pathname);
+  const current = suiteAppForPath(apps, appPath);
 
   // the shell's section override (office: "Docs" ...), cleared with ""
   const [override, setOverride] = React.useState("");
@@ -123,7 +125,9 @@ export function XsTopBar() {
 
   const name = identity?.name || username || "";
   const email = identity?.email || (username?.includes("@") ? username : undefined);
-  const collapsible = isAuthenticated && desk && !!current && COLLAPSIBLE_APPS.has(current.id);
+  // by the path, not the session: the button is there from the first paint and the logo after it
+  // doesn't move when the session is restored (signed out, mail's paths lead to sign-in)
+  const collapsible = desk && !locked && COLLAPSIBLE_PATH.test(appPath);
 
   return (
     <>

@@ -72,7 +72,9 @@ test.describe("one product shell", () => {
       await expect(sharedBar(page), `one shared bar on ${path}`).toHaveCount(1);
       await expect(barThemeSwitch(page)).toHaveCount(1);
       // No other light/dark switch anywhere on the page (the console's own toggle is gone).
-      await expect(page.getByRole("button", { name: /theme|dark mode|light mode/i }), `theme switches on ${path}`).toHaveCount(1);
+      // (Settings' own nav has a "Theme" section button, so there only the light/dark switches count.)
+      const switches = isSettings ? /dark mode|light mode/i : /theme|dark mode|light mode/i;
+      await expect(page.getByRole("button", { name: switches }), `theme switches on ${path}`).toHaveCount(1);
 
       // The console's controls are a row below the bar, not a second fixed header over it.
       if (!isMail && !isSettings) {
