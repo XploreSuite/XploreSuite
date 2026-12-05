@@ -12,6 +12,13 @@ import type { WopiStatus } from "@/hooks/use-wopi-status";
 /** Where the office app is served (set by tools/build-web.sh); empty: no editor. */
 export const XS_OFFICE_URL = process.env.NEXT_PUBLIC_XS_OFFICE_URL || "";
 
+/**
+ * The document header's height (its min-height, border included: xs-office-header.tsx), as a CSS
+ * expression. The editor's region starts this far below the XploreSuite bar; the warm editor waits
+ * there at that size, so showing it moves nothing and the editor lays out once.
+ */
+export const XS_OFFICE_HEADER_H = "var(--xs-ui-btn-h, 36px) + 12px";
+
 export function isXsOfficeEnabled(): boolean {
   return XS_OFFICE_URL !== "";
 }

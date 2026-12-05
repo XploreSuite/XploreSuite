@@ -17,7 +17,7 @@
  *   is discarded; the next acquire starts a fresh one.
  */
 
-import { XS_OFFICE_URL, type OfficeExt } from "./xs-office";
+import { XS_OFFICE_HEADER_H, XS_OFFICE_URL, type OfficeExt } from "./xs-office";
 import type { OfficeFailureReason } from "./xs-office-jmap";
 
 // ---- the editor's host interface (office/www/office-host.d.ts + build/office-perf/CONTRACT.md), the part used here ----
@@ -192,12 +192,16 @@ function setShown(iframe: HTMLIFrameElement): void {
   iframe.dataset.shown = "1";
 }
 
-/** The region under the XploreSuite bar: where the editor will be, so it lays out at the right size while warming. */
-function placeDefault(iframe: HTMLIFrameElement): void {
+/**
+ * The editor's region (under the XploreSuite bar and the document header, the full width): the warm
+ * editor lays out there at the size it will be shown at. A different size made the first show resize
+ * the editor, which laid the new document out again (about 0.9 s of one frame, cold, software GL).
+ */
+export function placeDefault(iframe: HTMLIFrameElement): void {
   iframe.style.left = "0px";
-  iframe.style.top = "var(--xs-bar-h, 0px)";
-  iframe.style.width = "100vw";
-  iframe.style.height = "calc(100vh - var(--xs-bar-h, 0px))";
+  iframe.style.top = `calc(var(--xs-bar-h, 0px) + ${XS_OFFICE_HEADER_H})`;
+  iframe.style.width = "100%";
+  iframe.style.height = `calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`;
 }
 
 function startFrame(options: Record<string, unknown>, optionsKey: string, extraQuery = "", testId = "xs-office-frame"): Entry {

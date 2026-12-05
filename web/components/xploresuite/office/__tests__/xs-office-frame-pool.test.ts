@@ -4,6 +4,7 @@ import {
   acquireEditor, buildEditorOptions, canPrewarm, discardEditor, editorFrameState, prewarmEditor, setHostModuleLoaderForTest,
   type EditorCallbacks, type XsOfficeEvent, type XsOfficeHandle,
 } from '../xs-office-frame-pool';
+import { XS_OFFICE_HEADER_H } from '../xs-office';
 
 interface Attached {
   iframe: HTMLIFrameElement;
@@ -209,6 +210,18 @@ describe('the warm editor', () => {
     expect(prewarmEditor(options, nav)).toBe(true);
     await flush(); await flush();
     expect(attached).toHaveLength(1);
+  });
+
+  it("warms where the editor will be shown (under the bar and the document header, full width), so showing it does not resize it", async () => {
+    discardEditor();
+    const nav = { connection: { effectiveType: '4g' }, deviceMemory: 8 } as unknown as Navigator;
+    prewarmEditor(options, nav);
+    await flush(); await flush();
+    const s = attached[attached.length - 1].iframe.style;
+    expect(s.left).toBe('0px');
+    expect(s.width).toBe('100%');
+    expect(s.top).toBe(`calc(var(--xs-bar-h, 0px) + ${XS_OFFICE_HEADER_H})`);
+    expect(s.height).toBe(`calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`);
   });
 });
 

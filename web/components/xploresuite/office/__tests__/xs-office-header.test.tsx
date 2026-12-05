@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { XsOfficeHeader, iconFor, type XsOfficeHeaderProps } from '../xs-office-header';
-import { checkOfficeName } from '../xs-office';
+import { XS_OFFICE_HEADER_H, checkOfficeName } from '../xs-office';
 import type { ChromeState } from '../xs-office-frame-pool';
 
 const slides: ChromeState = {
@@ -99,6 +99,12 @@ describe('the document header', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.blur(input);
     await waitFor(() => expect(p.onRename).toHaveBeenCalledWith('Board review.pptx'));
+  });
+
+  it("is as tall as the warm editor's place assumes (XS_OFFICE_HEADER_H, border included)", () => {
+    setup();
+    const cls = screen.getByTestId('xs-office-header').className;
+    expect(cls).toContain(`min-h-[calc(${XS_OFFICE_HEADER_H.replace(/\s+/g, '')})]`);
   });
 
   it('sizes the name field by its text (an invisible copy in the same cell), the extension right after it', () => {
