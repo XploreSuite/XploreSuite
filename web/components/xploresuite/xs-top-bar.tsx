@@ -22,7 +22,7 @@ import { TopBar, type TopBarLabels } from "@/components/ui/top-bar";
 import { DEFAULT_SWITCHER_APPS } from "@/components/ui/app-switcher";
 import type { AppSwitcherApp } from "@/components/ui/app-switcher";
 import { Dialog } from "@/components/ui/dialog";
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
 import { getAppLockPhase, subscribeAppLockPhase } from "@/lib/app-lock/controller";
@@ -32,6 +32,7 @@ import { appRelativePath, suiteAppForPath } from "@/lib/xploresuite/current-app"
 import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
 import { translateSuiteApps, useAvailableSuiteApps } from "@/lib/xploresuite/suite-apps";
 import { XsAbout } from "./xs-about";
+import { SuiteLink } from "./suite-link";
 
 /** Phone below this (the app's desk breakpoint, globals.css --breakpoint-desk). */
 const DESK_QUERY = "(min-width: 37.5rem)";
@@ -128,7 +129,8 @@ export function XsTopBar() {
         data-xs-suite-bar=""
         section={override || current?.label || ""}
         labels={labels}
-        linkAs={Link as never}
+        // the grid, Settings and the logo: full loads into the home mount from /admin and /account
+        linkAs={SuiteLink}
         modePreference={modePreference}
         onModeChange={(p) => {
           chooseColorMode(p);

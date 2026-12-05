@@ -24,7 +24,7 @@ function lookup(path: string): string {
   return v;
 }
 
-vi.mock("next-intl", () => ({ useTranslations: (ns?: string) => (key: string) => lookup(ns ? `${ns}.${key}` : key) }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: (ns?: string) => (key: string) => lookup(ns ? `${ns}.${key}` : key) }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => nav.pathname,
   Link: React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(function L(p, ref) {
