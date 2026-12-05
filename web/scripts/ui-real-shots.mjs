@@ -555,7 +555,7 @@ async function pairReal() {
 
 // What a reviewer needs to know about a pair: screen, theme, mode, viewport, code, settings, gaps.
 function caption(sel) {
-  const lines = [`${args.flow ? `flow ${args.flow}` : args.screen || args.url} ·${THEME_NAMES[theme]} ${mode} · viewport ${args.width || 1440}x${args.height || 900} · mock ${sel || "whole page"}`];
+  const lines = [`${args.flow ? `flow ${args.flow}` : args.screen || args.url} · ${THEME_NAMES[theme]} ${mode} · viewport ${args.width || 1440}x${args.height || 900} · mock ${sel || "whole page"}`];
   let code = args.commit ? `commit ${args.commit}` : "";
   if (!code && BUNDLE) {
     try {
