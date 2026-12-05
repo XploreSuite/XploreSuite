@@ -99,14 +99,20 @@ export function newDocumentIsLetter(): boolean {
   return resolvePaperSize(useSettingsStore.getState().paperSize, useLocaleStore.getState().locale) === "letter";
 }
 
-/** The editor's options of this page (who works, what the device policy allows): the warm editor is started with them. */
+/**
+ * The editor's options of this page (who works, what the device policy allows): the warm editor is started
+ * with them, and a document's editor asking with other options replaces it (a cold engine start). Nothing
+ * that arrives late may be in them: the shared bar's source link (tokens.sourceUrl) was, read once when
+ * Files opened (no bar yet) and again at New (bar there), so every first New replaced the warm editor. The
+ * editor has that link built in from the same brand.json (xploresuite::SOURCE_URL), so it is not passed.
+ */
 export function useXsOfficeEditorOptions(): Record<string, unknown> {
   const downloadsOff = useStrictestDevices().noDownloads;
   const userName = useAccountStore((s) => {
     const a = s.accounts.find((x) => x.id === s.activeAccountId);
     return a?.label || a?.username || "";
   });
-  return useMemo(() => buildEditorOptions({ userName, downloadsOff, sourceUrl: xsShell()?.tokens?.sourceUrl }), [userName, downloadsOff]);
+  return useMemo(() => buildEditorOptions({ userName, downloadsOff }), [userName, downloadsOff]);
 }
 
 export interface XsOfficeShareProps {

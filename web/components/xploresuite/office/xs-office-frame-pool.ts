@@ -72,15 +72,15 @@ interface HostModule {
 export interface EditorOptionsInput {
   userName?: string;
   downloadsOff: boolean;
-  sourceUrl?: string;
 }
 
 /** The editor's options (the same for every document of the page; a change starts a new editor). */
-export function buildEditorOptions({ userName, downloadsOff, sourceUrl }: EditorOptionsInput): Record<string, unknown> {
+export function buildEditorOptions({ userName, downloadsOff }: EditorOptionsInput): Record<string, unknown> {
   return {
     locale: "en",
     user: userName ? { name: userName } : undefined,
-    sourceUrl,
+    // No sourceUrl: the editor has the source offer built in from the same brand.json, and the shared bar's
+    // copy arrives after the page (it changed the options between the warm editor and the first New).
     // The header of the page has the name, the save state, undo/redo, the views, share and download:
     // the editor draws no title row of its own (CONTRACT ui.titleRow) and no download button.
     ui: { startWindow: false, closeButton: false, downloadButton: false, titleRow: false, fontSetupPrompt: false },
