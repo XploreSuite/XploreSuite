@@ -302,7 +302,7 @@ XploreSuite links third-party Rust crates and npm packages under permissive and
 weak-copyleft licences compatible with AGPL-3.0. THIRD_PARTY_LICENSES lists every
 one (name, version, licence, source) with the licence texts and copyright notices:
   Rust crates, office: 1098
-  Rust crates, server: 739
+  Rust crates, server: 742
   npm production packages, office/package-lock.json: 0
   npm production packages, web/package-lock.json: 443
 
