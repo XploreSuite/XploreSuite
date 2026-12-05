@@ -22,6 +22,7 @@ Writes these files into web (new files, except the locale catalogs, rewritten in
 build copy (safety net for strings an upstream port brought in before apply-brand ran, and for an
 operator rebrand of brand.json).
 """
+import hashlib
 import json
 import os
 import re
@@ -238,6 +239,42 @@ def _lockup(ctx, mode):
     return os.path.join(ctx.dist, f"lockup-{mode}.svg")
 
 
+MASKABLE_PNGS = tuple(f"icon-maskable-{mode}-{size}x{size}.png" for mode in ("light", "dark") for size in (192, 512))
+# The whole mark inside the maskable safe zone (a centred circle, 80% of the icon wide): a square of
+# side 0.8/sqrt(2) = 0.566 fits in that circle.
+MASKABLE_FRAC = 0.56
+
+
+def _maskables(ctx, public):
+    """Render MASKABLE_PNGS into public/: the mark at MASKABLE_FRAC on the default theme's light / dark
+    `bg`. Rendered only when the mark, the colours or this spec change (stamp in xploresuite/overlay-src/),
+    so --check stays byte-stable; in --check mode a changed spec is reported stale."""
+    theme = ctx.th.default
+    bgs = {mode: ctx.th.colors(theme, mode)["bg"] for mode in ("light", "dark")}
+    with open(ctx.asset("mark"), "rb") as f:
+        mark_hash = hashlib.sha256(f.read()).hexdigest()
+    spec = json.dumps({"mark": mark_hash, "bg": bgs, "frac": MASKABLE_FRAC, "v": 1}, sort_keys=True)
+    stamp = os.path.join(os.path.dirname(public), "xploresuite", "overlay-src", ".maskable-stamp")
+    have = open(stamp).read().strip() if os.path.exists(stamp) else ""
+    missing = [n for n in MASKABLE_PNGS if not os.path.exists(os.path.join(public, n))]
+    if have == spec and not missing:
+        return
+    if ctx.check:
+        ctx.stale.append(os.path.relpath(stamp, ctx.root))
+        return
+    for mode in ("light", "dark"):
+        for size in (192, 512):
+            inner = round(size * MASKABLE_FRAC)
+            mark_png = os.path.join(ctx.root, "build", "brand-maskable", f"mark-{inner}.png")
+            os.makedirs(os.path.dirname(mark_png), exist_ok=True)
+            _render(ctx.asset("mark"), mark_png, inner, inner)
+            subprocess.run(["magick", "-size", f"{size}x{size}", f"xc:{bgs[mode]}", mark_png,
+                            "-gravity", "center", "-composite", "-alpha", "off",
+                            "-define", "png:exclude-chunks=date,time",
+                            os.path.join(public, f"icon-maskable-{mode}-{size}x{size}.png")], check=True)
+    ctx.write(stamp, spec + "\n")
+
+
 def _render(svg_path, png_path, width, height=None):
     args = ["rsvg-convert", "-w", str(width)]
     if height:
@@ -324,12 +361,13 @@ def apply(ctx):
     #    default points at public/branding/xploresuite/ (app/api/config, app/api/og-image, lib/lite-config).
     ov = os.path.join(root, "xploresuite", "overlay", "public")
     for name, src in (("icon-192x192.png", "icon-192.png"), ("icon-512x512.png", "icon-512.png"),
-                      ("icon-maskable-light-192x192.png", "icon-maskable-192.png"),
-                      ("icon-maskable-light-512x512.png", "icon-maskable-512.png"),
-                      ("icon-maskable-dark-192x192.png", "icon-maskable-192.png"),
-                      ("icon-maskable-dark-512x512.png", "icon-maskable-512.png"),
                       ("apple-touch-icon.png", "apple-touch-icon.png")):
         ctx.copy(os.path.join(dist, src), os.path.join(ov, name))
+    # The maskable icons: light and dark slots each on the default theme's own background,
+    # rendered into public/ (the committed source copy) and copied to their own overlay slots.
+    _maskables(ctx, os.path.join(root, "public"))
+    for name in MASKABLE_PNGS:
+        ctx.copy(os.path.join(root, "public", name), os.path.join(ov, name))
     # PNG lockups for the link-preview image (app/api/og-image), rendered from the lockups (only when
     # the lockup changed; xploresuite/overlay-src/ keeps the SVG each PNG was rendered from).
     for png_name in LOCKUP_PNGS:
