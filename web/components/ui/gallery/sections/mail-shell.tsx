@@ -146,8 +146,8 @@ function RailFooterDemo() {
           <RailQuota label="Storage nearly full" percent={86} level="warn" expanded />
           <RailQuota label="Storage full" percent={100} level="bad" />
           <div className="xs-rail-sep w-8" aria-hidden="true" />
-          <RailAccount current aria-label="Anjali Nair"><AvatarFace size="sm" initials="AN" /></RailAccount>
-          <RailAccount aria-label="Accounts desk"><AvatarFace size="sm" initials="AD" /></RailAccount>
+          <RailAccount current name="Anjali Nair" initials="AN"><AvatarFace size="sm" initials="AN" /></RailAccount>
+          <RailAccount name="Accounts desk" initials="AD"><AvatarFace size="sm" initials="AD" /></RailAccount>
           <RailAccount add aria-label="Add account"><Plus className="xs-ic" data-size="xs" /></RailAccount>
           <IconButton size="icon" surface="rail" label="Sign out"><LogOut className="xs-ic" data-size="sm" /></IconButton>
         </div>
@@ -175,14 +175,14 @@ function TabBarDemo() {
       <div className="xs-rail-tabscroll" style={{ flex: "1 1 auto" }}>
         {apps.map(([id, label, n], i) => (
           <a key={id} href="#tabbar" className="xs-app" data-app={id} aria-current={i === 0 ? "page" : undefined} aria-label={n ? `${label}, ${n} unread` : label}>
+            <span className="xs-app-lbl" aria-hidden="true">{label}</span>{" "}
             <span className="xs-app-ic"><AppIcon app={id} size="lg" />{n ? <span className="xs-app-badge" aria-hidden="true">{n}</span> : null}</span>
-            <span className="xs-app-lbl" aria-hidden="true">{label}</span>
           </a>
         ))}
       </div>
       <a href="#tabbar" className="xs-app flex-none" data-app="settings" style={{ flexBasis: 52 }}>
-        <span className="xs-app-ic"><AppIcon app="settings" size="lg" /></span>
         <span className="xs-app-lbl">Settings</span>
+        <span className="xs-app-ic"><AppIcon app="settings" size="lg" /></span>
       </a>
     </nav>
   );

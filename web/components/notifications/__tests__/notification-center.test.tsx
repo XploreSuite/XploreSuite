@@ -36,12 +36,12 @@ beforeEach(() => {
 });
 afterEach(() => toastHooks.onNotificationClick.removePlugin('rss'));
 
-const bell = () => screen.getByRole('button', { name: /^title/ });
+const bell = () => screen.getByRole('button', { name: /^(title|rail_alerts)/ });
 
 describe('notification bell', () => {
   it('sits in the navigation rail without a count when nothing is unread', () => {
     render(<NavigationRail collapsed />);
-    expect(bell()).toHaveAccessibleName('title');
+    expect(bell()).toHaveAccessibleName('rail_alerts');
     // A rail item: its name under the icon (shown where the theme labels the rail), no count badge.
     expect(bell().querySelector('.xs-app-badge')).toBeNull();
     expect(bell()).toHaveTextContent(/^rail_alerts$/);
@@ -54,7 +54,7 @@ describe('notification bell', () => {
     });
     render(<NavigationRail collapsed />);
 
-    expect(bell()).toHaveAccessibleName('title (unread_count(2))');
+    expect(bell()).toHaveAccessibleName('rail_alerts, unread_count(2)');
     expect(bell()).toHaveTextContent('2');
     fireEvent.click(bell());
 
@@ -122,7 +122,7 @@ describe('notification bell', () => {
     fireEvent.click(bell());
 
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'mark_all_read' })); });
-    expect(bell()).toHaveAccessibleName('title');
+    expect(bell()).toHaveAccessibleName('rail_alerts');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'clear' })); });

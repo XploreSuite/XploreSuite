@@ -254,6 +254,7 @@ export function NotificationBell({ placement, className }: { placement: "side" |
   }, [open, position]);
 
   const label = unread > 0 ? `${t("title")} (${t("unread_count", { count: unread })})` : t("title");
+  const railLabel = unread > 0 ? `${tRail("rail_alerts")}, ${t("unread_count", { count: formatBadgeCount(unread) })}` : tRail("rail_alerts");
 
   const panel = open && createPortal(
     <div
@@ -280,17 +281,21 @@ export function NotificationBell({ placement, className }: { placement: "side" |
           onClick={() => setOpen((v) => !v)}
           className={className}
           title={t("title")}
-          aria-label={label}
+          aria-label={railLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           data-notification-bell=""
         >
+          {/* The short name the rail shows (the full one is the tooltip), before the icon in the source
+              (styles/shell.css shows it under the icon) so the visible text reads "Alerts 3" and starts
+              the accessible name "Alerts, 3 unread" (WCAG 2.5.3, label in name; axe joins text nodes as
+              they are, so the space between the two keeps "Alerts" and "3" apart). */}
+          <span className="xs-app-lbl" aria-hidden="true">{tRail("rail_alerts")}</span>
+          {" "}
           <span className="xs-app-ic">
             <Bell className="xs-ic" />
             {unread > 0 && <span className="xs-app-badge" aria-hidden="true">{formatBadgeCount(unread)}</span>}
           </span>
-          {/* The rail's short name (the full one is the tooltip and the accessible name). */}
-          <span className="xs-app-lbl" aria-hidden="true">{tRail("rail_alerts")}</span>
         </RailItemButton>
         {panel}
       </>

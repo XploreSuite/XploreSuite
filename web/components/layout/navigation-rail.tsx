@@ -30,7 +30,7 @@ import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { LazyKeyboardShortcutsModal } from "@/components/lazy-keyboard-shortcuts-modal";
 import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, avatarInitials } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { PopoverPanel } from "@/components/ui/popover";
@@ -428,6 +428,8 @@ export function NavigationRail({
               aria-current={isActive ? "page" : undefined}
               aria-label={itemName(item)}
             >
+              <span className="xs-app-lbl" aria-hidden="true">{t(item.labelKey)}</span>
+              {" "}
               <span className="xs-app-ic">
                 <AppIcon app={item.id as AppId} size="lg" />
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
@@ -438,7 +440,6 @@ export function NavigationRail({
                   </span>
                 ))}
               </span>
-              <span className="xs-app-lbl" aria-hidden="true">{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -458,8 +459,9 @@ export function NavigationRail({
               className="xs-app"
               aria-current={isActive ? "page" : undefined}
             >
-              <span className="xs-app-ic"><PageIcon className="xs-ic" data-size="lg" aria-hidden /></span>
               <span className="xs-app-lbl">{page.title}</span>
+              {" "}
+              <span className="xs-app-ic"><PageIcon className="xs-ic" data-size="lg" aria-hidden /></span>
             </Link>
           );
         })}
@@ -482,6 +484,8 @@ export function NavigationRail({
               current={isActive}
               aria-label={appName(app)}
             >
+              <span className="xs-app-lbl">{app.name}</span>
+              {" "}
               <span className="xs-app-ic">
                 <SidebarAppIcon app={app} className="xs-ic" />
                 {(() => {
@@ -496,7 +500,6 @@ export function NavigationRail({
                   );
                 })()}
               </span>
-              <span className="xs-app-lbl">{app.name}</span>
             </RailItemButton>
           );
         })}
@@ -509,13 +512,14 @@ export function NavigationRail({
             data-app="admin"
             aria-current={adminActive ? "page" : undefined}
           >
+            <span className="xs-app-lbl">{t("admin") || "Admin"}</span>
+            {" "}
             <span className="xs-app-ic">
               <AppIcon app="admin" size="lg" />
               {hasUpdate && (
                 <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />
               )}
             </span>
-            <span className="xs-app-lbl">{t("admin") || "Admin"}</span>
             {updateLabel && <span className="sr-only">{`, ${updateLabel}`}</span>}
           </a>
         )}
@@ -532,8 +536,9 @@ export function NavigationRail({
           data-app="settings"
           aria-current={isSettingsActive ? "page" : undefined}
         >
-          <span className="xs-app-ic"><AppIcon app="settings" size="lg" /></span>
           <span className="xs-app-lbl">{t("settings")}</span>
+          {" "}
+          <span className="xs-app-ic"><AppIcon app="settings" size="lg" /></span>
         </Link>
       </nav>
     );
@@ -603,8 +608,9 @@ export function NavigationRail({
             aria-label={tGlobalSearch("title")}
             title={collapsed ? tGlobalSearch("title") : undefined}
           >
-            <span className="xs-app-ic"><Search className="xs-ic" aria-hidden /></span>
             <span className="xs-app-lbl" aria-hidden="true">{tGlobalSearch("title")}</span>
+            {" "}
+            <span className="xs-app-ic"><Search className="xs-ic" aria-hidden /></span>
           </RailItemButton>
         )}
         {visibleItems.map((item) => {
@@ -627,6 +633,8 @@ export function NavigationRail({
               aria-label={itemName(item)}
               title={collapsed ? t(item.labelKey) : undefined}
             >
+              <span data-xs-rail-label="" aria-hidden="true" className="xs-app-lbl">{t(item.labelKey)}</span>
+              {" "}
               <span className="xs-app-ic">
                 <AppIcon app={item.id as AppId} />
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
@@ -637,7 +645,6 @@ export function NavigationRail({
                   </span>
                 ))}
               </span>
-              <span data-xs-rail-label="" aria-hidden="true" className="xs-app-lbl">{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -658,8 +665,9 @@ export function NavigationRail({
               aria-label={collapsed ? page.title : undefined}
               title={collapsed ? `${page.title} (${page.pluginName})` : page.pluginName}
             >
-              <span className="xs-app-ic"><PageIcon className="xs-ic" aria-hidden /></span>
               <span className="xs-app-lbl" aria-hidden={collapsed ? true : undefined}>{page.title}</span>
+              {" "}
+              <span className="xs-app-ic"><PageIcon className="xs-ic" aria-hidden /></span>
             </Link>
           );
         })}
@@ -686,6 +694,8 @@ export function NavigationRail({
               title={collapsed ? app.name : undefined}
               aria-label={appName(app)}
             >
+              <span className="xs-app-lbl" aria-hidden="true">{app.name}</span>
+              {" "}
               <span className="xs-app-ic">
                 <SidebarAppIcon app={app} className="xs-ic" />
                 {(() => {
@@ -700,7 +710,6 @@ export function NavigationRail({
                   );
                 })()}
               </span>
-              <span className="xs-app-lbl" aria-hidden="true">{app.name}</span>
             </RailItemButton>
           );
         })}
@@ -712,8 +721,9 @@ export function NavigationRail({
             aria-label={t("add_app")}
             title={collapsed ? t("add_app") : undefined}
           >
-            <span className="xs-app-ic"><Plus className="xs-ic" aria-hidden /></span>
             <span className="xs-app-lbl" aria-hidden="true">{t("add_app")}</span>
+            {" "}
+            <span className="xs-app-ic"><Plus className="xs-ic" aria-hidden /></span>
           </RailItemButton>
         )}
       </nav>
@@ -732,11 +742,12 @@ export function NavigationRail({
             aria-label={updateLabel ? `${t("admin") || "Admin"}, ${updateLabel}` : (t("admin") || "Admin")}
             aria-current={adminActive ? "page" : undefined}
           >
+            <span className="xs-app-lbl" aria-hidden="true">{t("admin") || "Admin"}</span>
+            {" "}
             <span className="xs-app-ic">
               <AppIcon app="admin" />
               {hasUpdate && <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />}
             </span>
-            <span className="xs-app-lbl" aria-hidden="true">{t("admin") || "Admin"}</span>
           </a>
         )}
 
@@ -750,8 +761,9 @@ export function NavigationRail({
             title={t("accessibility")}
             aria-keyshortcuts="Alt+Shift+A"
           >
-            <span className="xs-app-ic"><Accessibility className="xs-ic" /></span>
             <span className="xs-app-lbl" aria-hidden="true">{t("accessibility")}</span>
+            {" "}
+            <span className="xs-app-ic"><Accessibility className="xs-ic" /></span>
           </RailItemButton>
         )}
 
@@ -768,8 +780,9 @@ export function NavigationRail({
           aria-label={t("settings")}
           aria-current={isSettingsActive ? "page" : undefined}
         >
-          <span className="xs-app-ic"><AppIcon app="settings" /></span>
           <span className="xs-app-lbl" aria-hidden="true">{t("settings")}</span>
+          {" "}
+          <span className="xs-app-ic"><AppIcon app="settings" /></span>
         </Link>
 
         <div aria-hidden="true" className="xs-rail-sep w-8" />
@@ -781,8 +794,9 @@ export function NavigationRail({
             aria-label={t("keyboard_shortcuts")}
             title={t("keyboard_shortcuts")}
           >
-            <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
             <span className="xs-app-lbl" aria-hidden="true">{t("rail_shortcuts")}</span>
+            {" "}
+            <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
           </RailItemButton>
         )}
         {!onShowShortcuts && (
@@ -793,8 +807,9 @@ export function NavigationRail({
               aria-label={t("keyboard_shortcuts")}
               title={t("keyboard_shortcuts")}
             >
-              <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
               <span className="xs-app-lbl" aria-hidden="true">{t("rail_shortcuts")}</span>
+              {" "}
+              <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
             </RailItemButton>
             <LazyKeyboardShortcutsModal
               isOpen={showShortcutsModal}
@@ -825,6 +840,8 @@ export function NavigationRail({
                   }}
                   current={isActive}
                   title={`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`}
+                  name={toUnicodeEmail(account.displayName || account.label)}
+                  initials={avatarInitials(accountAvatarName(account, accounts), account.email || account.username)}
                 >
                   <Avatar
                     name={accountAvatarName(account, accounts)}

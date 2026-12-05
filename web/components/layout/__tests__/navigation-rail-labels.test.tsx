@@ -51,8 +51,9 @@ describe('every rail item carries its name', () => {
     expect(label(bell)).toBe('rail_alerts');
     expect(label(access)).toBe('accessibility');
     expect(label(keys)).toBe('rail_shortcuts');
-    // Their names for assistive tech stay on the button.
-    expect(bell?.getAttribute('aria-label')).toBe('title');
+    // Their names for assistive tech start with the text they show; the tooltip has the full name.
+    expect(bell?.getAttribute('aria-label')).toBe('rail_alerts');
+    expect(bell?.getAttribute('title')).toBe('title');
     expect(keys?.getAttribute('aria-label')).toBe('keyboard_shortcuts');
   });
 
@@ -66,6 +67,28 @@ describe('every rail item carries its name', () => {
   it('spans the rail: the column does not centre (shrink) its items', () => {
     const { container } = render(<NavigationRail orientation="vertical" collapsed />);
     expect(container.querySelector('[data-xs-rail-root]')?.classList.contains('items-center')).toBe(false);
+  });
+});
+
+describe('label in name (WCAG 2.5.3)', () => {
+  it('puts every rail item\'s label first in the source, so the visible text starts with it ("Mail 3")', () => {
+    for (const collapsed of [true, false]) {
+      const { container, unmount } = render(<NavigationRail orientation="vertical" collapsed={collapsed} />);
+      for (const item of container.querySelectorAll('[data-xs-rail-root] .xs-app')) {
+        expect(item.firstElementChild?.classList.contains('xs-app-lbl'), item.outerHTML.slice(0, 120)).toBe(true);
+      }
+      unmount();
+    }
+    const { container } = render(<NavigationRail orientation="horizontal" />);
+    const tabs = [...container.querySelectorAll('[data-mobile-navigation] .xs-app')];
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const item of tabs) expect(item.firstElementChild?.classList.contains('xs-app-lbl'), item.outerHTML.slice(0, 120)).toBe(true);
+  });
+
+  it('names the bell by the short name it shows', () => {
+    const { container } = render(<NavigationRail orientation="vertical" collapsed />);
+    const bell = container.querySelector('[data-notification-bell]')!;
+    expect(bell.getAttribute('aria-label')!.startsWith(label(bell)!)).toBe(true);
   });
 });
 

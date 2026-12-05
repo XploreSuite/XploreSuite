@@ -39,7 +39,8 @@ export interface RailQuotaProps extends Omit<React.ButtonHTMLAttributes<HTMLButt
   percent: number;
   /** ok under the warning level, warn near it, bad when full. */
   level: "ok" | "warn" | "bad";
-  /** The button's name ("Storage"). */
+  /** What the button is ("Storage", "Storage nearly full"): read before the percentage shown, which
+   *  completes its name ("Storage 82%"). */
   label: string;
   /** The details card is open. */
   expanded?: boolean;
@@ -50,10 +51,13 @@ export const RailQuota = React.forwardRef<HTMLButtonElement, RailQuotaProps>(fun
   { percent, level, label, expanded, className, type = "button", ...rest },
   ref,
 ) {
+  const shown = `${Math.round(percent)}%`;
   return (
-    <button ref={ref} type={type} className={cn("xs-rail-quota", className)} aria-label={label} aria-expanded={expanded} {...rest}>
+    // Its name is the label and then the number shown, "Storage 82%": a name of the label alone left the
+    // visible "82%" out of it (WCAG 2.5.3, label in name; axe label-content-name-mismatch).
+    <button ref={ref} type={type} className={cn("xs-rail-quota", className)} aria-label={`${label} ${shown}`} aria-expanded={expanded} {...rest}>
       <CircularProgress value={percent} label={label} size={28} tone={level} aria-hidden="true" />
-      <span className="xs-rail-quota-pct" aria-hidden="true">{Math.round(percent)}%</span>
+      <span className="xs-rail-quota-pct" aria-hidden="true">{shown}</span>
     </button>
   );
 });
@@ -63,11 +67,16 @@ export interface RailAccountProps extends React.ButtonHTMLAttributes<HTMLButtonE
   current?: boolean;
   /** The "add an account" button: a dashed circle around a plus. */
   add?: boolean;
+  /** The account's name: the button's name. */
+  name?: string;
+  /** The initials its avatar shows, when it shows them: added to the name ("Anjali Nair, AN"; not in brackets, which label-in-name checks drop) so the
+   *  visible text is part of it (WCAG 2.5.3, label in name: "click AN" works for voice control). */
+  initials?: string;
 }
 
 /** One account on the rail: its avatar in a round button (or the dashed Add account circle). */
 export const RailAccount = React.forwardRef<HTMLButtonElement, RailAccountProps>(function RailAccount(
-  { current, add, className, type = "button", children, ...rest },
+  { current, add, name, initials, className, type = "button", children, ...rest },
   ref,
 ) {
   return (
@@ -75,6 +84,7 @@ export const RailAccount = React.forwardRef<HTMLButtonElement, RailAccountProps>
       ref={ref}
       type={type}
       className={cn("xs-rail-acct", className)}
+      aria-label={name ? (initials ? `${name}, ${initials}` : name) : undefined}
       aria-current={current ? "true" : undefined}
       data-add={add ? "" : undefined}
       {...rest}

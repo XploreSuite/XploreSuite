@@ -183,13 +183,15 @@
   position: relative; display: grid; place-items: center; flex: none;
   width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--xs-c-rail-fg);
-  cursor: pointer; opacity: .7;
+  cursor: pointer;
   transition: opacity var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard), background-color var(--xs-dur-fast) var(--xs-ease-standard);
 }
-.xs-rail-acct:hover { opacity: 1; }
-.xs-rail-acct[aria-current] { opacity: 1; box-shadow: 0 0 0 2px var(--xs-c-rail-bg), 0 0 0 4px var(--xs-c-primary); }
+/* Other accounts at full strength (dimmed, their initials fell under 4.5:1); the one in use has the ring
+ * and the check mark. */
+.xs-rail-acct:hover { background: var(--xs-c-rail-hover); }
+.xs-rail-acct[aria-current] { box-shadow: 0 0 0 2px var(--xs-c-rail-bg), 0 0 0 4px var(--xs-c-primary); }
 .xs-rail-acct:focus-visible { outline: 2px solid var(--xs-c-rail-focus); outline-offset: 4px; }
-.xs-rail-acct[data-add] { opacity: 1; border: 1px dashed var(--xs-c-muted); color: var(--xs-c-muted); }
+.xs-rail-acct[data-add] { border: 1px dashed var(--xs-c-muted); color: var(--xs-c-muted); }
 .xs-rail-acct[data-add]:hover { border-color: var(--xs-c-rail-fg); color: var(--xs-c-rail-fg); background: var(--xs-c-rail-hover); }
 .xs-rail-acct-check {
   position: absolute; inset-block-end: -2px; inset-inline-end: -2px;
@@ -216,7 +218,9 @@
   background: transparent; color: var(--xs-c-muted);
 }
 .xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app:hover { color: var(--xs-c-text); background: transparent; }
-.xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app[aria-current] { color: var(--xs-c-primary); background: transparent; }
+/* the open tab in the link colour, text on the surface at 4.5:1 or more in every theme (the primary is a
+ * fill colour: 2.2:1 on white in Friendly Rounded and Bold Navy light); the bar under it stays primary */
+.xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app[aria-current] { color: var(--xs-c-link); background: transparent; }
 .xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app[aria-current] .xs-app-ic { background: transparent; color: currentColor; transform: none; }
 .xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app::before { inset-block: auto 4px; inset-inline: calc(50% - 8px); width: 16px; height: 2px; background: var(--xs-c-primary); }
 .xs-rail[data-orientation="horizontal"][data-tabbar] .xs-app[aria-current]::before { opacity: 1; }

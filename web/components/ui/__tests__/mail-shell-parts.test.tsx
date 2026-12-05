@@ -15,6 +15,76 @@ import {
 } from "../sidebar-nav";
 import { RailAccount, RailItemButton, RailQuota } from "../rail-parts";
 
+describe("RailQuota's name (WCAG 2.5.3 label in name)", () => {
+  it.each([
+    ["Storage", 38, "ok"],
+    ["Storage nearly full", 86.2, "warn"],
+    ["Storage full", 100, "bad"],
+  ] as const)("%s: the name holds the percentage shown, after the label", (label, percent, level) => {
+    render(<RailQuota label={label} percent={percent} level={level} />);
+    const shown = `${Math.round(percent)}%`;
+    const b = screen.getByRole("button", { name: `${label} ${shown}` });
+    // Everything the button shows (the percentage) is in its name.
+    expect(b.textContent?.trim()).toBe(shown);
+    expect(b.getAttribute("aria-label")).toContain(b.textContent!.trim());
+  });
+});
+
+describe("RailAccount's name and look (WCAG 2.5.3, 1.4.3)", () => {
+  it("names the button by the account and the initials it shows", () => {
+    render(<RailAccount name="Accounts desk" initials="AD"><span>AD</span></RailAccount>);
+    const b = screen.getByRole("button", { name: "Accounts desk, AD" });
+    // The visible initials are a word of the name, outside brackets (label-in-name checks drop those).
+    expect(b.getAttribute("aria-label")!.replace(/\([^)]*\)/g, "").split(/[\s,]+/)).toContain(b.textContent!.trim());
+  });
+
+  it("is named by the account alone when no initials show (a photo)", () => {
+    render(<RailAccount name="Anjali Nair"><img alt="" src="data:," /></RailAccount>);
+    expect(screen.getByRole("button", { name: "Anjali Nair" })).toBeInTheDocument();
+  });
+
+  it("does not dim the other accounts (their initials keep 4.5:1)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "components/ui/styles/mail-shell.css"), "utf8");
+    const rules = css.match(/\.xs-rail-acct[^{]*\{[^}]*\}/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule, rule).not.toMatch(/opacity:\s*\.?\d/);
+  });
+});
+
+describe("phone tab bar contrast (WCAG 1.4.3)", () => {
+  it("draws the open tab in a token that reads at 4.5:1 on the bar's surface in all 10 theme and mode pairs", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "components/ui/styles/mail-shell.css"), "utf8");
+    const rule = css.match(/\.xs-rail\[data-orientation="horizontal"\]\[data-tabbar\] \.xs-app\[aria-current\] \{([^}]*)\}/);
+    const token = rule?.[1].match(/(?:^|;|\s)color:\s*var\((--xs-c-[a-z-]+)\)/)?.[1];
+    expect(token).toBe("--xs-c-link");
+    const bar = css.match(/\.xs-rail\[data-orientation="horizontal"\]\[data-tabbar\] \{([^}]*)\}/)?.[1] ?? "";
+    expect(bar).toMatch(/background:\s*var\(--xs-c-surface\)/);
+
+    const tokens = readFileSync(join(process.cwd(), "components/ui/styles/tokens.generated.css"), "utf8");
+    const lum = (hex: string) => {
+      const h = hex.replace("#", "");
+      const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const pairs: string[] = [];
+    for (const [, sel, body] of tokens.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const fg = body.match(new RegExp(`${token}:\\s*(#[0-9a-fA-F]{3,6});`))?.[1];
+      const bg = body.match(/--xs-c-surface:\s*(#[0-9a-fA-F]{3,6});/)?.[1];
+      if (!fg || !bg) continue;
+      pairs.push(sel.trim());
+      expect(ratio(fg, bg), `${sel.trim()}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(pairs.length).toBe(10);
+  });
+});
+
 describe("SidebarNav composed mode", () => {
   it("renders children in the named landmark and marks folded / labels", () => {
     const { rerender } = render(
@@ -123,7 +193,7 @@ describe("rail parts", () => {
   it("RailQuota names the button, hides the ring and shows the rounded percentage", () => {
     const onClick = vi.fn();
     render(<RailQuota label="Storage" percent={62.4} level="warn" expanded onClick={onClick} />);
-    const b = screen.getByRole("button", { name: "Storage" });
+    const b = screen.getByRole("button", { name: "Storage 62%" });
     expect(b).toHaveAttribute("aria-expanded", "true");
     expect(b).toHaveTextContent("62%");
     expect(b.querySelector(".xs-progress-ring")).toHaveAttribute("data-tone", "warn");

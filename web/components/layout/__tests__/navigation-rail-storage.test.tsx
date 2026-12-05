@@ -26,7 +26,7 @@ beforeEach(() => {
 describe('storage popover', () => {
   it('closes on Escape and gives the focus back to the ring', () => {
     render(<NavigationRail collapsed quota={{ used: 50, total: 100 } as never} />);
-    const ring = screen.getByRole('button', { name: 'storage' });
+    const ring = screen.getByRole('button', { name: 'storage 50%' });
     fireEvent.click(ring);
     expect(ring).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('storage_total')).toBeInTheDocument();
