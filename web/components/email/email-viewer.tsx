@@ -926,7 +926,8 @@ function MvConversationCard({ email, onOpen, timeFormat, compact, shortDates }: 
       data-mv-conversation-card=""
       data-plugin-list-avoid=""
       data-email-id={email.id}
-      className={cn("items-start py-3", compact ? "gap-3 px-4" : "gap-4 px-6")}
+      data-density={compact ? "compact" : undefined}
+      className={cn("items-start", compact ? "gap-3" : "gap-4")}
     >
       <Avatar name={sender?.name} email={sender?.email} size="md" className="w-10 h-10 flex-shrink-0" senderWarning={senderWarning} brandDomain={brandDomain} />
       <span className="flex-1 min-w-0">
@@ -5543,7 +5544,7 @@ export function EmailViewer({
       {/* Email Content Area. Mountain View reads the conversation on one plain
           sheet, so the reply buttons under the message sit on the page colour
           rather than on a tinted strip. */}
-      <div data-reader-scroll="" data-ground={mvViewer || mvMobileViewer ? undefined : "sunken"} className={cn("xs-reader-scroll flex-1 overflow-auto overscroll-contain", isMobile && !mvMobileViewer && "pb-[calc(3.25rem+env(safe-area-inset-bottom)/2)] sm:pb-0", readingCard && "px-4")}>
+      <div data-reader-scroll="" data-ground={readingCard && !mvViewer && !mvMobileViewer ? "sunken" : undefined} className={cn("xs-reader-scroll flex-1 overflow-auto overscroll-contain", isMobile && !mvMobileViewer && "pb-[calc(3.25rem+env(safe-area-inset-bottom)/2)] sm:pb-0", readingCard && "px-4")}>
       {/* The card takes its surface, border, corners and shadow from the
           theme. Inside it the page colour is the card colour, so the
           message's sections and the element hosting the mail body are

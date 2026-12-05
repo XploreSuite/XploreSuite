@@ -390,7 +390,8 @@ describe('message card', () => {
     expect(card(container)).toBeNull();
     const pane = container.querySelector<HTMLElement>('[data-reader-scroll]')!;
     expect(pane.className).toBe('xs-reader-scroll flex-1 overflow-auto overscroll-contain');
-    expect(pane).toHaveAttribute('data-ground', 'sunken');
+    // Full width, the pane is the surface itself, as the mock's .read (the sunken ground is for the card).
+    expect(pane).not.toHaveAttribute('data-ground');
     const wrapper = pane.firstElementChild as HTMLElement;
     expect(wrapper.className).toBe('min-h-full flex flex-col');
     expect(wrapper.getAttribute('style')).toBeNull();

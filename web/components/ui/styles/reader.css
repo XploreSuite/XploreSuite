@@ -13,7 +13,7 @@
  *   <div class="xs-reader-notices"> <div class="xs-reader-notice" data-tone="info|warn|bad|ok">
  *   <nav class="xs-reader-dock"> <button class="xs-reader-dock-btn" [data-tone="primary"]>
  *   <MenuPanel class="xs-menu xs-reader-more" data-open="true|false" [data-animate]>
- *   <button class="xs-reader-avatar-btn">  <button class="xs-reader-fold">  <svg class="xs-reader-star" [data-on]>
+ *   <button class="xs-reader-avatar-btn">  <button class="xs-reader-fold" [data-density="compact"]>  <svg class="xs-reader-star" [data-on]>
  *   <div class="xs-att"> <button class="xs-att-open"> <span class="xs-att-thumb">   <button class="xs-att" data-more>
  *   <span class="xs-att-chip [xs-att-chip-pill]"> <span class="xs-att-chip-badge">   <svg class="xs-ftype-pdf"> */
 
@@ -96,6 +96,9 @@
 /* the star: muted when off, the warning colour filled when on */
 .xs-reader-star { color: var(--xs-c-muted); fill: none; transition: color var(--xs-dur-fast) var(--xs-ease-standard); }
 .xs-reader-star[data-on] { color: var(--xs-c-warn-fg); fill: currentColor; }
+/* a star button says "on" with the filled star, not the toggle's selection fill (the mock's star has no tile) */
+.xs-icon-btn[aria-pressed="true"]:has(> .xs-reader-star) { background: transparent; }
+.xs-icon-btn[aria-pressed="true"]:has(> .xs-reader-star):hover { background: var(--xs-c-hover); }
 
 /* a toolbar button's label: under the icon in small type on a phone, the button's size from 640px */
 .xs-reader-tb-label { font-size: calc(var(--xs-fs) - 3px); line-height: 1.2; }
@@ -103,10 +106,12 @@
 
 /* a folded message of a conversation: the whole row opens it */
 .xs-reader-fold {
-  display: flex; width: 100%; padding: 0; margin: 0; border: 0; border-top: 1px solid var(--xs-c-border);
+  display: flex; width: 100%; margin: 0; border: 0; border-top: 1px solid var(--xs-c-border);
   background: var(--xs-c-surface); color: var(--xs-c-text); font: inherit; text-align: start; cursor: pointer;
   transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
 }
+.xs-reader-fold { padding-block: var(--xs-space-3); padding-inline: var(--xs-space-5); }
+.xs-reader-fold[data-density="compact"] { padding-inline: var(--xs-space-4); }
 .xs-reader-fold:hover { background: var(--xs-c-hover); }
 .xs-reader-fold:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
 
