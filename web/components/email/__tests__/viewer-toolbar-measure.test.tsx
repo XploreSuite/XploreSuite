@@ -141,6 +141,9 @@ describe('toolbar overflow measuring', () => {
     // and something did give way into it
     const toolbar = more.closest('[class*="@container/reader-toolbar"]') as HTMLElement;
     const items = Array.from(toolbar.querySelectorAll<HTMLElement>('[data-overflow-item]'));
-    expect(items.some((item) => item.style.display === 'none')).toBe(true);
+    const gone = items.filter((item) => item.style.display === 'none');
+    expect(gone.length).toBeGreaterThan(0);
+    // Important, or a breakpoint show utility on the item (sm:inline-flex) keeps it in the row.
+    for (const item of gone) expect(item.style.getPropertyPriority('display')).toBe('important');
   });
 });

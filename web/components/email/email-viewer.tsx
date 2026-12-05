@@ -262,6 +262,13 @@ const TOOLBAR_PRIORITY_ACTIONS: Record<string, MessageActionKey> = {
 const REQUIRED_TOOLBAR_PRIORITIES = [5, 3, 2, 4, 1] as const;
 /** Set on the toolbar while it shows icons without their labels. */
 const TOOLBAR_COMPACT_ATTRIBUTE = 'data-toolbar-compact';
+
+// Moves a toolbar item into the More menu, or back. Important: a breakpoint show utility on the
+// item (sm:inline-flex) beats a plain inline display, and the item stayed in the row, pushing ⋮ out.
+function setOverflowHidden(item: HTMLElement, hidden: boolean) {
+  if (hidden) item.style.setProperty('display', 'none', 'important');
+  else item.style.removeProperty('display');
+}
 /** Which labels the reader toolbar has dropped: none, all but the main four, or all. */
 type ToolbarCompact = false | 'secondary' | 'all';
 const NO_ACTION_KEYS: ReadonlySet<MessageActionKey> = new Set();
@@ -2414,12 +2421,12 @@ export function EmailViewer({
       if (known) {
         if (known.compact) el.setAttribute(TOOLBAR_COMPACT_ATTRIBUTE, known.compact);
         else el.removeAttribute(TOOLBAR_COMPACT_ATTRIBUTE);
-        for (const item of items) item.style.display = known.hidden.has(Number(item.dataset.overflowPriority)) ? 'none' : '';
+        for (const item of items) setOverflowHidden(item, known.hidden.has(Number(item.dataset.overflowPriority)));
         applyHidden(known.hidden);
         return;
       }
       // Show all items, with their labels, to measure their natural widths
-      items.forEach(item => { item.style.display = ''; });
+      items.forEach(item => setOverflowHidden(item, false));
       el.removeAttribute(TOOLBAR_COMPACT_ATTRIBUTE);
       const leftGroup = el.firstElementChild as HTMLElement;
       const rightGroup = el.lastElementChild as HTMLElement;
@@ -2476,7 +2483,7 @@ export function EmailViewer({
         }
         if (overflow > 0) {
           for (const i of plan.hide) {
-            ordered[i].style.display = 'none';
+            setOverflowHidden(ordered[i], true);
             hidden.add(Number(ordered[i].dataset.overflowPriority));
           }
         }
