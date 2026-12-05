@@ -495,10 +495,11 @@ const SUBMISSION_USING = [
 
 /**
  * The capability of Keyword/get: a server's own list of an account's keywords,
- * with counts. A server from before the rename advertises it under
+ * with counts. Named like the server's other extensions (`urn:xploresuite:*`).
+ * A server from before the rename advertises it under
  * LEGACY_KEYWORDS_CAPABILITY, which is used the same way (keywordsCapability).
  */
-export const KEYWORDS_CAPABILITY = 'https://xploresuite.org/ns/jmap/keywords';
+export const KEYWORDS_CAPABILITY = 'urn:xploresuite:jmap:keywords';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type JMAPResponseResult = Record<string, any>;

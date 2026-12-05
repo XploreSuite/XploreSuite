@@ -261,7 +261,7 @@ describe('JMAPClient.discoverKeywords', () => {
   });
 
   it('uses Keyword/get on a server that offers it under the name from before the rename', async () => {
-    expect(KEYWORDS_CAPABILITY).toBe('https://xploresuite.org/ns/jmap/keywords');
+    expect(KEYWORDS_CAPABILITY).toBe('urn:xploresuite:jmap:keywords');
     const OLD = 'https://bulwarkmail.com/ns/jmap/keywords';
     const session = makeSession();
     fetchSpy.mockResolvedValueOnce(jsonResponse({
