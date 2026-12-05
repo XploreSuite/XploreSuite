@@ -18,17 +18,23 @@ class DisplayCss(unittest.TestCase):
 
     def test_only_hidden_unprefixed_and_every_breakpoint_variant(self):
         css = gen.build()
-        self.assertIn('[class*="xs-"].hidden { display: none !important; }', css)
-        self.assertNotIn('[class*="xs-"].flex {', css)
+        self.assertIn('[class*="xs-"][class~="hidden"] { display: none !important; }', css)
+        self.assertNotIn('[class~="flex"]', css)
         for bp in ("desk", "sm", "md", "lg", "xl", "2xl"):
-            self.assertIn(f"md\\:hidden".replace("md", bp), css)
-            self.assertIn(f"max-{bp}\\:flex", css)
+            self.assertIn(f'[class~="{bp}:hidden"]', css)
+            self.assertIn(f'[class~="max-{bp}:flex"]', css)
 
-    def test_no_class_selector_starts_with_a_digit(self):
-        # ".2xl\:hidden" is not valid CSS (Next's CSS parser rejects the whole stylesheet); it must be "\32 xl\:hidden"
-        import re
-        self.assertEqual([l for l in gen.build().splitlines() if re.search(r"\]\.\d", l)], [])
-        self.assertIn('.\\32 xl\\:hidden', gen.build())
+    def test_position_utilities_win_unprefixed_and_per_breakpoint(self):
+        css = gen.build()
+        self.assertIn('[class*="xs-"][class~="absolute"] { position: absolute !important; }', css)
+        self.assertIn('[class~="md:sticky"]', css)
+
+    def test_no_escaped_class_selectors(self):
+        # ".2xl\\:hidden" is invalid CSS (a class can't start with a digit) and made Next reject xs-ui.css;
+        # escapes are fragile, so the generator matches attribute words only
+        css = gen.build()
+        self.assertNotIn("\\", css)
+        self.assertNotRegex(css, r"\]\.[\w-]")
 
 
 if __name__ == "__main__":

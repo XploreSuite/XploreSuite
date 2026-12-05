@@ -114,6 +114,14 @@ test("display utilities: a screen can show and hide a library element per breakp
         maxDeskHidden: make("xs-icon-btn max-desk:hidden"),
         plainFlexKept: make("xs-btn flex"),
         hidden: make("xs-btn hidden"),
+        absolute: (() => {
+          const b = document.createElement("button");
+          b.className = "xs-btn absolute";
+          document.body.appendChild(b);
+          const p = getComputedStyle(b).position;
+          b.remove();
+          return p;
+        })(),
       };
     });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -123,6 +131,7 @@ test("display utilities: a screen can show and hide a library element per breakp
   expect(wide.hiddenMdFlex).toBe("inline-flex");
   expect(wide.maxDeskHidden).not.toBe("none");
   expect(wide.hidden).toBe("none");
+  expect(wide.absolute).toBe("absolute");
   await page.setViewportSize({ width: 390, height: 800 });
   const narrow = await probe();
   expect(narrow.mdHidden).not.toBe("none");
