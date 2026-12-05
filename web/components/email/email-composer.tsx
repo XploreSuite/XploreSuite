@@ -109,6 +109,7 @@ import { useProMultiAccountIdentities, stripCrossAccountIdentityPrefix } from "@
 import { useAccountStore } from "@/stores/account-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useThemeStore } from "@/stores/theme-store";
+import { useXsThemeStore } from "@/stores/xs-theme-store";
 import { ComposerPanelButton, ComposerPanelHead, ComposerPanelToggle, ComposerPluginSidebar, isPanelOpen, useComposerSidebars } from "./composer-plugin-sidebars";
 import { dragKindFromTypes } from "@/components/pro/pro-shell-drop";
 import { useIsPaneScoped } from "@/hooks/use-pane-context";
@@ -732,6 +733,9 @@ export function EmailComposer({
   const emailAlwaysLightMode = useSettingsStore((state) => state.emailAlwaysLightMode);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const lightPaper = emailAlwaysLightMode && resolvedTheme === 'dark';
+  // The paper is a light scope of the current theme (every --xs-c-* its light value); the
+  // formatting toolbar on it keeps the app's dark scope.
+  const xsThemeId = useXsThemeStore((state) => state.themeId);
   const plainTextModeDefault = useSettingsStore((state) => state.plainTextMode);
   // Per-message format (#1022). Seeded from the "plain text only" setting -
   // or the format a re-opened / stashed draft was written in - and switchable
@@ -6247,7 +6251,14 @@ export function EmailComposer({
       </div>
 
       {/* The writing area: text, signature and quote read as one page, with the focus shown on it (app/accessibility.css). */}
-      <div className={cn("flex-1", pinFields && "min-h-0 overflow-auto")} onMouseDown={focusBodyFromEmptySpace} data-composer-writing="" data-light-paper={lightPaper ? "" : undefined}>
+      <div
+        className={cn("flex-1", pinFields && "min-h-0 overflow-auto", lightPaper && "xs-scope")}
+        onMouseDown={focusBodyFromEmptySpace}
+        data-composer-writing=""
+        data-light-paper={lightPaper ? "" : undefined}
+        data-xs-theme={lightPaper ? xsThemeId : undefined}
+        data-xs-mode={lightPaper ? "light" : undefined}
+      >
         {wantsPluginDraft && (
           <PluginSlot name="composer-above-body" className="w-full" extraProps={pluginDraftProps} />
         )}
@@ -6310,6 +6321,7 @@ export function EmailComposer({
               ariaDescribedBy={`${fieldIdBase}-body-error`}
               defaultTextStyle={composeStyle}
               collapseToolbarOnMobile={phoneLayout && !showFormattingOnMobile}
+              toolbarScope={lightPaper ? { theme: xsThemeId, mode: "dark" } : undefined}
               toolbarPlacement={mvWindow ? (mvShowFormatting ? 'bottom' : 'hidden') : dockCompact && !showDockFormatting ? 'hidden' : 'top'}
               onEditorReady={handleEditorReady}
               mentionCandidates={recipientMentionsEnabled ? mentionCandidates : undefined}

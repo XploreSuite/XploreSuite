@@ -197,6 +197,11 @@ interface RichTextEditorProps {
    */
   collapseToolbarOnMobile?: boolean;
   /**
+   * The app's own theme scope for the toolbar, when the editor sits in a scope of another mode
+   * (the composer's light paper in a dark theme): the toolbar keeps the app's colours.
+   */
+  toolbarScope?: { theme: string; mode: "light" | "dark" };
+  /**
    * Where the formatting toolbar sits: above the text (the default), pinned
    * to the bottom of the editor as Gmail's compose window has it, or folded
    * away entirely.
@@ -375,6 +380,7 @@ export function RichTextEditor({
   mentionAddsTo = 'to',
   onMentionAdd,
   collapseToolbarOnMobile = false,
+  toolbarScope,
   toolbarPlacement = 'top',
   toolbar = 'full',
   ariaLabel,
@@ -1043,7 +1049,10 @@ export function RichTextEditor({
           utility never wins over a library component's own display). */}
       <div
         data-editor-toolbar-wrap=""
+        data-xs-theme={toolbarScope?.theme}
+        data-xs-mode={toolbarScope?.mode}
         className={cn(
+          toolbarScope && "xs-scope",
           "sticky z-20",
           toolbarPlacement === 'bottom' ? "order-last bottom-0 mx-2 mb-1" : "top-0",
           toolbarPlacement === 'hidden' && "hidden",

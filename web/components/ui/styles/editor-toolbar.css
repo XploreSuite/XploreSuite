@@ -77,3 +77,7 @@
 
 /* The editor (toolbar + writing area): a body that failed validation (aria-invalid on the text too) */
 .xs-editor[data-invalid] { outline: 2px solid var(--xs-c-bad-fg); outline-offset: -2px; border-radius: var(--xs-r-control); }
+
+/* A toolbar wrapper re-scoped to the app's theme (the composer's light paper in a dark theme):
+   the scope gives the toolbar the app's colours, not a ground of its own around it. */
+.xs-scope[data-editor-toolbar-wrap] { background: transparent; }
