@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+    <dict>
+        <key>Label</key>
+        <string>org.xploresuite.server</string>
+        <key>ServiceDescription</key>
+        <string>XploreSuite server</string>
+        <key>ProgramArguments</key>
+        <array>
+            <string>/usr/local/bin/xploresuite-server</string>
+            <string>--config=/var/lib/xploresuite/config.json</string>
+        </array>
+        <!-- The xploresuite user and group own /var/lib/xploresuite (data/, log/, tmp/). -->
+        <key>UserName</key>
+        <string>xploresuite</string>
+        <key>GroupName</key>
+        <string>xploresuite</string>
+        <key>WorkingDirectory</key>
+        <string>/var/lib/xploresuite</string>
+        <key>EnvironmentVariables</key>
+        <dict>
+            <key>TMPDIR</key>
+            <string>/var/lib/xploresuite/tmp</string>
+        </dict>
+        <key>RunAtLoad</key>
+        <true/>
+        <key>KeepAlive</key>
+        <true/>
+    </dict>
+</plist>
