@@ -311,12 +311,8 @@ pub fn page_element(document: &Arc<FlowDocument>, index: usize, frame: EmuRect, 
                         Item::Stroke { x, y, x2, y2, w, color } => {
                             let color = &dark_color(*color, dark);
                             let color = &fade(*color, faint);
-                            let mut path = PathBuilder::stroke(px((w * k).max(1.0 / window.scale_factor())));
-                            path.move_to(point(o.x + px(x * k), o.y + px(y * k)));
-                            path.line_to(point(o.x + px(x2 * k), o.y + px(y2 * k)));
-                            if let Ok(path) = path.build() {
-                                window.paint_path(path, *color);
-                            }
+                            let width = px((w * k).max(1.0 / window.scale_factor()));
+                            paint_line(window, point(o.x + px(x * k), o.y + px(y * k)), point(o.x + px(x2 * k), o.y + px(y2 * k)), width, *color);
                         }
                         Item::Picture { .. } | Item::Art { .. } | Item::Shape { .. } | Item::Line { .. } | Item::Shading { .. } | Item::CommentBubble { .. } => {}
                     }
@@ -332,6 +328,40 @@ pub fn page_element(document: &Arc<FlowDocument>, index: usize, frame: EmuRect, 
     .children(front_pictures)
 }
 
+/// A straight line `width` wide from `from` to `to`. A level or upright one (rules, borders, the text boundary marks: nearly all)
+/// is a filled rectangle; a slanted one a path. Paths go through the renderer's path pass (a multisampled layer the size of the
+/// window, cleared and resolved for each batch of paths), which on a software GPU costs about a second a frame: a page with no
+/// slanted line needs none.
+fn paint_line(window: &mut Window, from: Point<Pixels>, to: Point<Pixels>, width: Pixels, color: Hsla) {
+    match line_rect(from, to, width) {
+        Some(bounds) => window.paint_quad(fill(bounds, color)),
+        None => {
+            let mut path = PathBuilder::stroke(width);
+            path.move_to(from);
+            path.line_to(to);
+            if let Ok(path) = path.build() {
+                window.paint_path(path, color);
+            }
+        }
+    }
+}
+
+/// The rectangle a level or upright line covers (as a stroke with flat ends: `width` across, centred on the line, no longer than
+/// it); `None` for a slanted one.
+fn line_rect(from: Point<Pixels>, to: Point<Pixels>, width: Pixels) -> Option<Bounds<Pixels>> {
+    let half = width / 2.0;
+    let span = |a: Pixels, b: Pixels| if a <= b { (a, b) } else { (b, a) };
+    if from.y == to.y {
+        let (x0, x1) = span(from.x, to.x);
+        Some(Bounds::from_corners(point(x0, from.y - half), point(x1, from.y + half)))
+    } else if from.x == to.x {
+        let (y0, y1) = span(from.y, to.y);
+        Some(Bounds::from_corners(point(from.x - half, y0), point(from.x + half, y1)))
+    } else {
+        None
+    }
+}
+
 /// How long the arms of a text boundary mark are (points).
 const BOUNDARY_ARM: f32 = 9.0;
 
@@ -341,13 +371,8 @@ const BOUNDARY_ARM: f32 = 9.0;
 fn paint_text_boundaries(window: &mut Window, o: Point<Pixels>, k: f32, area: [f32; 4], paper_width: f32, dark: bool, hf_mode: bool) {
     let [left, top, right, bottom] = area;
     let thin = px(1.0 / window.scale_factor());
-    let mut stroke = |window: &mut Window, (x1, y1): (f32, f32), (x2, y2): (f32, f32), color: Hsla| {
-        let mut path = PathBuilder::stroke(thin);
-        path.move_to(point(o.x + px(x1 * k), o.y + px(y1 * k)));
-        path.line_to(point(o.x + px(x2 * k), o.y + px(y2 * k)));
-        if let Ok(path) = path.build() {
-            window.paint_path(path, color);
-        }
+    let stroke = |window: &mut Window, (x1, y1): (f32, f32), (x2, y2): (f32, f32), color: Hsla| {
+        paint_line(window, point(o.x + px(x1 * k), o.y + px(y1 * k)), point(o.x + px(x2 * k), o.y + px(y2 * k)), thin, color);
     };
     let grey: Hsla = if dark { rgb(0x8c8c8c).into() } else { rgb(0xa6a6a6).into() };
     for (x, y, dx, dy) in [(left, top, -1.0, -1.0), (right, top, 1.0, -1.0), (left, bottom, -1.0, 1.0), (right, bottom, 1.0, 1.0)] {
@@ -537,5 +562,22 @@ mod dark_tests {
         assert!(super::on_light_fill(&[(10.0, 10.0, 50.0, 12.0)], 12.0, 20.0, 10.0));
         assert!(!super::on_light_fill(&[(10.0, 10.0, 50.0, 12.0)], 12.0, 60.0, 10.0));
         assert!(!super::on_light_fill(&[], 12.0, 20.0, 10.0));
+    }
+}
+
+#[cfg(test)]
+mod line_tests {
+    use super::line_rect;
+    use gpui_kit::{Bounds, point, px};
+
+    /// Level and upright lines are rectangles `width` across centred on them (either way round); slanted ones are left to paths.
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
+    fn level_and_upright_lines_are_rectangles() {
+        let level = Bounds::from_corners(point(px(10.0), px(19.5)), point(px(110.0), px(20.5)));
+        assert_eq!(line_rect(point(px(10.0), px(20.0)), point(px(110.0), px(20.0)), px(1.0)), Some(level));
+        assert_eq!(line_rect(point(px(110.0), px(20.0)), point(px(10.0), px(20.0)), px(1.0)), Some(level));
+        let upright = Bounds::from_corners(point(px(4.0), px(0.0)), point(px(6.0), px(9.0)));
+        assert_eq!(line_rect(point(px(5.0), px(9.0)), point(px(5.0), px(0.0)), px(2.0)), Some(upright));
+        assert_eq!(line_rect(point(px(0.0), px(0.0)), point(px(10.0), px(10.0)), px(1.0)), None);
     }
 }
