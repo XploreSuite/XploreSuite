@@ -17,7 +17,11 @@ vi.mock('@/lib/admin/session', () => ({
 vi.mock('@/lib/admin/audit', () => ({ auditLog: async () => {} }));
 vi.mock('@/lib/admin/csp-frame-origins', () => ({ invalidateFrameOriginsCache: () => {} }));
 vi.mock('@/lib/admin/config-manager', () => ({
-  configManager: { ensureLoaded: async () => {}, get: () => undefined },
+  // The build names no directory any more, so the admin's own one must be set or every install is refused (403).
+  configManager: {
+    ensureLoaded: async () => {},
+    get: (key: string) => (key === 'extensionDirectoryUrl' ? 'https://extensions.example.org' : undefined),
+  },
 }));
 const installed: Record<string, { version: string } | null> = {};
 vi.mock('@/lib/admin/plugin-registry', () => ({
