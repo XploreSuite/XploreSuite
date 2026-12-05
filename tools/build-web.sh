@@ -35,15 +35,136 @@ export NEXT_TELEMETRY_DISABLED=1
 
 mkdir -p "$SRC" "$OUT" "$LOGS"
 
+# Stale-file guards. rsync never removes anything, so a file deleted from git but still on disk (in
+# web/, or in the reused build copy $SRC) would otherwise be built and shipped.
+#   Source tree (after apply-brand, before any node work), in a git work tree: files in web/ or brand/
+#   that are not tracked at HEAD (ignored ones included; BUILD_OUTPUTS and WEB_LOCAL below are
+#   allowed) stop the build under XS_RELEASE=1; uncommitted changes to tracked files there stop it
+#   under XS_RELEASE=1 unless XS_ALLOW_DIRTY=1. Without XS_RELEASE=1 both are listed as warnings
+#   (dev copies made by sync.sh carry uncommitted work and leftovers on purpose). Not a git work tree: a `git archive` export with
+#   .xs-export-commit (the full commit hash) at its root is accepted; anything else is a warning, or
+#   an error under XS_RELEASE=1.
+#   Build copy (after the sync and the overlay, before node_modules and the build): files in $SRC
+#   that came neither from web/ (minus the Lite excludes) nor from the overlay are moved aside to
+#   build/brand-stale/webmail-src-<timestamp>/ with their paths kept.
+# Paths relative to web/ and $SRC. BUILD_OUTPUTS: what this build writes in $SRC (and a build in web/
+# writes there), never taken from web/ or rewritten by the build. WEB_LOCAL: what dev runs and tests
+# leave in web/ that never reaches the bundle: test output, the Lite image, the local store's engine
+# (pruned by the Lite excludes), runtime data (RUNTIME_DATA, kept out of $SRC by the sync).
+BUILD_OUTPUTS="node_modules .next out sourcemaps bulwark-lite-stalwart.zip next-env.d.ts public/pst-worker.js"
+RUNTIME_DATA="/data /local-data /repos"
+WEB_LOCAL="build lite-image coverage e2e/test-results e2e/playwright-report public/store-worker.js
+public/sqlite3mc data local-data repos"
+EXPORT_COMMIT=
+# path_filter GENERATED-LIST [RSYNC-EXCLUDES-FILE] < paths: drops the paths that are, or are under,
+# a listed path (and *.tsbuildinfo, __pycache__ folders and .DS_Store); prints the rest.
+path_filter() {
+  awk -v gen="$(printf '%s' "$1" | tr '\n' ' ')" -v exfile="${2:-}" '
+    BEGIN {
+      n = split(gen, g, / +/); for (i = 1; i <= n; i++) if (g[i] != "") G[g[i]] = 1
+      if (exfile != "") while ((getline l < exfile) > 0) {
+        sub(/^\//, "", l); gsub(/\\/, "", l); if (l != "") X[l] = 1
+      }
+    }
+    {
+      p = $0; sub(/\/$/, "", p); m = split(p, c, "/"); pre = ""; drop = 0
+      for (i = 1; i <= m; i++) {
+        pre = (i == 1) ? c[i] : pre "/" c[i]
+        if ((pre in G) || (pre in X) || c[i] == "__pycache__") { drop = 1; break }
+      }
+      if (c[m] ~ /\.tsbuildinfo$/ || c[m] == ".DS_Store") drop = 1
+      if (!drop) print
+    }'
+}
+
+source_guard() {
+  TOP=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)
+  if [ -n "$TOP" ] && [ "$(cd "$TOP" && pwd -P)" = "$(cd "$ROOT" && pwd -P)" ]; then
+    # --directory: a wholly untracked folder is one entry (web/lib/desktop/), node_modules too
+    UNTRACKED=$(git -C "$ROOT" ls-files --others --directory -- web \
+      | sed 's|^web/||' | path_filter "$BUILD_OUTPUTS $WEB_LOCAL" | sed 's|^|web/|')
+    UNTRACKED_BRAND=$(git -C "$ROOT" ls-files --others --directory -- brand | path_filter "")
+    UNTRACKED=$(printf '%s\n%s\n' "$UNTRACKED" "$UNTRACKED_BRAND" | sed '/^$/d')
+    if [ -n "$UNTRACKED" ]; then
+      N=$(printf '%s\n' "$UNTRACKED" | wc -l | tr -d ' ')
+      if [ "${XS_RELEASE:-0}" = 1 ]; then
+        echo "ERROR: XS_RELEASE=1 and $N path(s) in web/ or brand/ are not tracked at HEAD:" >&2
+        printf '%s\n' "$UNTRACKED" | sed 's/^/  /' >&2
+        echo "They would be copied into the build. Move them out of the tree (or commit them) and run again." >&2
+        exit 1
+      fi
+      echo "== source guard: WARNING: $N path(s) in web/ or brand/ are not tracked at HEAD and may be built (an error under XS_RELEASE=1):"
+      printf '%s\n' "$UNTRACKED" | sed 's/^/  /'
+    fi
+    DIRTY=$(git -C "$ROOT" status --porcelain --untracked-files=no -- web brand)
+    if [ -n "$DIRTY" ]; then
+      N=$(printf '%s\n' "$DIRTY" | wc -l | tr -d ' ')
+      if [ "${XS_RELEASE:-0}" = 1 ] && [ "${XS_ALLOW_DIRTY:-0}" != 1 ]; then
+        echo "ERROR: XS_RELEASE=1 and $N tracked file(s) in web/ or brand/ differ from HEAD:" >&2
+        printf '%s\n' "$DIRTY" | sed 's/^/  /' >&2
+        echo "Commit them, or set XS_ALLOW_DIRTY=1 for a build that is not a release." >&2
+        exit 1
+      fi
+      echo "== source guard: WARNING: $N tracked file(s) in web/ or brand/ differ from HEAD (built as they are on disk)"
+      printf '%s\n' "$DIRTY" | head -20 | sed 's/^/  /'
+    else
+      echo "== source guard: web/ and brand/ match HEAD $(git -C "$ROOT" rev-parse --short HEAD)"
+    fi
+  elif [ -f "$ROOT/.xs-export-commit" ]; then
+    EXPORT_COMMIT=$(tr -d ' \t\r\n' <"$ROOT/.xs-export-commit")
+    if ! printf '%s\n' "$EXPORT_COMMIT" | grep -Eqx '[0-9a-f]{40}|[0-9a-f]{64}'; then
+      echo "ERROR: $ROOT/.xs-export-commit does not hold a full commit hash" >&2; exit 1
+    fi
+    echo "== source guard: not a git work tree; export of commit $EXPORT_COMMIT (.xs-export-commit)"
+  elif [ "${XS_RELEASE:-0}" = 1 ]; then
+    echo "ERROR: XS_RELEASE=1 but $ROOT is neither a git work tree nor an export with .xs-export-commit" >&2
+    exit 1
+  else
+    echo "== source guard: WARNING: $ROOT is not a git work tree and has no .xs-export-commit; files on disk are not checked"
+  fi
+}
+
+# list_files DIR: every file and symlink under DIR, relative, without the build-output folders.
+list_files() {
+  (cd "$1" && find . \( -path ./node_modules -o -path ./.next -o -path ./out -o -path ./sourcemaps \) -prune \
+    -o ! -type d -print) | sed 's|^\./||'
+}
+
+staging_guard() {
+  # The excludes are literal paths (prepare.mjs prints paths, not patterns); with a wildcard in
+  # them, prefix matching would no longer agree with rsync, so stop rather than guess.
+  if grep -q '[*?]' "$EXCLUDES"; then
+    echo "ERROR: $EXCLUDES has wildcard patterns; the staging guard matches literal paths only" >&2; exit 1
+  fi
+  G="$LOGS/webmail-src-guard"
+  list_files "$VENDOR" | path_filter "$BUILD_OUTPUTS" "$EXCLUDES" >"$G-vendor.txt"
+  list_files "$VENDOR/xploresuite/overlay" >"$G-overlay.txt"
+  list_files "$SRC" | path_filter "$BUILD_OUTPUTS" >"$G-src.txt"
+  awk 'FILENAME != ARGV[3] { keep[$0] = 1; next } !($0 in keep)' \
+    "$G-vendor.txt" "$G-overlay.txt" "$G-src.txt" >"$G-stale.txt"
+  N=$(wc -l <"$G-stale.txt" | tr -d ' ')
+  if [ "$N" -gt 0 ]; then
+    while IFS= read -r f; do
+      [ ! -e "$STALE/$f" ] && [ ! -L "$STALE/$f" ] || { echo "ERROR: $STALE/$f exists; not overwriting it" >&2; exit 1; }
+      mkdir -p "$(dirname "$STALE/$f")"
+      mv "$SRC/$f" "$STALE/$f"
+    done <"$G-stale.txt"
+    echo "== staging guard: moved $N file(s) not in web/ or the overlay from $SRC to $STALE (list: $G-stale.txt)"
+  else
+    echo "== staging guard: $SRC holds only files from web/ and the overlay"
+  fi
+}
+
 echo "== apply-brand bulwark webui"
 python3 -I "$ROOT/tools/apply-brand.py" bulwark webui
+source_guard
 
 echo "== sync web -> $SRC"
 EXCLUDES="$LOGS/webmail-brand-exclude.txt"
 # Anchored rsync patterns; [ and ] are wildcard classes to rsync, so escape them.
 "$NODE_BIN/node" "$VENDOR/scripts/lite/prepare.mjs" --dry-run \
   | sed -n 's/^  - //p' | sed -e 's/\[/\\[/g' -e 's/\]/\\]/g' -e 's|^|/|' >"$EXCLUDES"
-printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src >>"$EXCLUDES"
+printf '%s\n' /node_modules /.next /out /bulwark-lite-stalwart.zip /sourcemaps /xploresuite/overlay-src $RUNTIME_DATA >>"$EXCLUDES"
 rsync -a --exclude-from="$EXCLUDES" "$VENDOR/" "$SRC/"
 # The generated bundle is mirrored exactly: files it no longer has (and stale copies in an
 # earlier export) are moved aside to build/brand-stale/, never deleted. (macOS openrsync
@@ -62,6 +183,7 @@ done
 echo "== XploreSuite overlay and product name"
 rsync -a "$VENDOR/xploresuite/overlay/" "$SRC/"
 python3 -I "$ROOT/tools/brand_targets/bulwark.py" rename "$SRC"
+staging_guard
 
 # node_modules: a copy-on-write clone of web/node_modules (no extra disk until files change), made
 # for the lock it was cloned with (stamp .xs-package-lock.json). A build copy made for another lock
@@ -87,6 +209,8 @@ fi
 
 echo "== build (log: build/logs/webmail-brand-build.log)"
 COMMIT=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)
+# an export has no .git: its commit (abbreviated as rev-parse --short does on the build server)
+[ -z "$EXPORT_COMMIT" ] || COMMIT=$(printf '%.10s' "$EXPORT_COMMIT")
 (
   cd "$SRC"
   LITE_TARGET=stalwart \
