@@ -1,0 +1,132 @@
+# Office host contract additions (office-perf + single header job, 2026-12-04)
+
+Source of truth for the office engine side (office/www/*.ts, office/crates/*) and the web side
+(web/components/xploresuite/office/*). Both ship in the same release (the web app imports
+/office/office-host.js), so OFFICE_HOST_PROTOCOL stays 1; the new pieces are advertised as
+capabilities 'command' and 'setName' in the postMessage hello and are no-ops when absent.
+
+## Options (host -> editor), IbisOfficeOptions.ui
+- `titleRow?: boolean` default true. false: the editor draws NO title row (start view or document,
+  any width, any mode). XploreSuite passes false.
+- `downloadButton: false` (XploreSuite): no download button in the editor; the host header has it.
+- The small app logo at the left end of the menu bar is removed in every mode (not our mark).
+
+## Event (editor -> host): chrome state
+`{ type: 'chrome'; state: ChromeState }` sent once after `loaded` and then whenever the state
+changes (compare with the last sent; at most once per frame). Never sent before a document is loaded.
+
+```ts
+export interface ChromeControl {
+  /** Stable id; the host maps it to its own icon. */
+  id: 'undo' | 'redo' | 'slideshow' | 'closeMaster' | 'closeMode' | 'draw' | 'comments' | 'sidebar' | `pane:${string}`;
+  /** The editor's own label/tooltip text, already in the UI language (e.g. "Slide Show", "Show comments"). */
+  label: string;
+  /** Material symbol name the editor uses (fallback icon hint for unknown ids). */
+  icon: string;
+  enabled: boolean;
+  /** Toggles: whether it is on (comments shown, sidebar shown, pane shown). Absent for actions. */
+  on?: boolean;
+  /** A split button's menu (slide show: from the beginning / from the current slide ...). */
+  menu?: { id: string; label: string; enabled: boolean }[];
+}
+export interface ChromeState {
+  kind: 'docx' | 'xlsx' | 'pptx';
+  /** Left group, in order: undo, redo, then slideshow|closeMaster for presentations. */
+  primary: ChromeControl[];
+  /** Right group, in order: draw, comments, the format's own panes (pane:*), sidebar. */
+  secondary: ChromeControl[];
+}
+```
+
+### Ids as implemented (office engine, 2026-12-05)
+- primary: `undo`, `redo`, then the mode control: `slideshow` (presentations; split button with `menu`),
+  `closeMaster` (presentations while editing the slide master), `closeMode` (documents while editing a
+  header/footer: "Close Header and Footer"; sheets in design mode: "Exit Design Mode"). Only one at a time.
+- `slideshow` menu ids: `slideshow:fromStart`, `slideshow:fromCurrent`, `slideshow:presenter`,
+  `slideshow:custom:<i>` (the custom shows, label "Custom Slide Show › <name>"), `slideshow:rehearse`,
+  `slideshow:settings`. Separators are not sent.
+- secondary: `draw` (on = ink panel open), `comments` (on = shown), the format's panes
+  (`pane:navigation` Docs outline, `pane:notes` Slides notes, other formats' own `pane:<id>`), `sidebar`.
+- `enabled` is false while a modal dialog is open (draw) or while loading (slideshow), exactly as the title row was.
+
+## Theme follow (editor <- host page)
+The editor follows the host page's `<html data-xs-theme>` and `data-xs-mode` (resolved `light`/`dark`), at connect
+and on every change (MutationObserver on the host's `<html>`): same origin, office-host copies them onto the
+editor page and fires `xs-themechange` there; another origin, through the port method `theme {theme, mode}`
+(capability `'theme'` in hello). A mode that is absent or `system` is not sent: the editor follows
+prefers-color-scheme. gpui-pre-web reads data-xs-mode before prefers-color-scheme and treats
+`xs-themechange` as an appearance change. No reload, one announcement per real change.
+
+## Layout query (tests only)
+`window.XploreSuiteOfficeLayout()` (set by main.ts after the editor runs) returns the editor's chrome
+layers in CSS px of the editor page: `{ menuBar, toolbar, desk, statusBar }` each `{x, y, w, h}` (a layer
+not drawn is absent). tests/e2e/office-colours.cjs samples pixels inside them.
+
+## Handle (host -> editor), IbisOfficeHandle
+- `command(id: string): void` — runs the control (`'undo'`, `'redo'`, `'slideshow'`, a menu item id
+  such as `'slideshow:fromStart'`, `'comments'`, `'sidebar'`, `'pane:<x>'`, ...). Unknown ids are ignored.
+  Must behave exactly as the old title-row button did (same handler).
+- `setName(name: string): void` — the file was renamed by the host (header inline rename, via JMAP):
+  the editor's document name (snapshot name, window title, format detection unchanged) follows.
+  Version is unchanged (a rename does not change the blob).
+- The editor's own File > Rename keeps calling `host.renameFile({ name, baseVersion })`; the
+  XploreSuite host implements it with the same JMAP rename as the header.
+
+## Blank templates (engine side produces, web side consumes)
+- `/office/templates/blank.docx`, `blank.xlsx`, `blank.pptx`: the engine's own blank documents
+  (default document font = brand default, Inter), generated by the engine at build time / checked by a
+  test against the engine's output. Served from the office bundle.
+- The web side creates a new file with ONE JMAP request: Blob/upload (inline base64) + FileNode/set
+  create (blobId "#<creation id>") + FileNode/get of the new node, then opens the warm editor with
+  `handle.load`. If the template fetch fails it falls back to the engine snapshot (old path).
+
+## Layer colours (theme tokens, all 5 themes x light/dark, switch at runtime together)
+Token names are the web library's `--xs-c-*` (web/components/ui/theme) = brand.json themes[].colors =
+office ThemeColors (crates/ibis-office-shell/src/xploresuite.rs, generated by tools/brand_targets/ibis.py).
+
+| Layer | Token |
+|---|---|
+| XploreSuite top bar | `--xs-c-top-bg` (web app; other job) |
+| Document header (web, `data-testid="xs-office-header"`) | `--xs-c-surface`, bottom border `--xs-c-border` |
+| Menu bar | `surface` |
+| Toolbar | `surface` |
+| Ruler (Docs), formula bar (Sheets), panels/sidebar, status bar | `surface` |
+| Desk / canvas background around pages, slides, cells | `bg` |
+| Menus, dropdowns, popovers, dialogs | `surface` (raised: shadow per theme) |
+| Text / secondary text and icons | `text` / `muted` |
+| Lines | `border` |
+| Hover / selected row | `hover` / `sel` |
+| Primary buttons, accents, focus | `primary` / `on-primary` / `focus` |
+UI font: the theme's UI font (Inter, IBM Plex Sans (Crisp Grid only), Plus Jakarta Sans, Albert Sans ...).
+Implemented: static TTFs (400/500/600/700, latin + latin-ext) made by tools/office-ui-fonts.py, committed
+under office/asset/ui-fonts/<typeface id>/ (+ manifest.json, `--check`), copied to the bundle's
+assets/ui-fonts/; the editor fetches only the chosen theme's family (and the document font) at run time;
+IBM Plex Sans (bundled) until they arrive.
+
+## Document font and templates (implemented)
+- brand.json `office.documentFont: "inter"` -> generated `ibis_calc::xploresuite_brand::DOCUMENT_FONT`
+  ("Inter"): new documents, sheets and presentations use it unless the locale is Japanese (its fonts stay).
+  The text system loads Inter's TTFs, so the PDF export embeds them.
+- office/asset/templates/blank.{docx,xlsx,pptx}: `ibis_formats::blank::templates()` in locale en-GB
+  (A4, Inter), and blank-letter.docx in en-US (US Letter, 1-inch margins, Inter); a native test
+  (ibis-formats blank::tests::bundle_templates_are_the_engines) fails when any differs from the engine's
+  output. Web: pick blank-letter.docx for Letter regions (the engine's list, ibis-calc regional
+  `letter_paper`: US CA MX PH CL CO VE PR GT CR PA DO SV NI HN), else blank.docx. Sheets and
+  presentations carry no locale paper size, so there is one of each.
+
+## Names (office rename, 2026-12-05)
+The host API carries no upstream product name; the new names are the only ones exported.
+- Types of office-host.ts / office-host.d.ts: `XsOfficeOptions`, `XsOfficeHost`, `XsOfficeHandle`, `XsOfficeEvent`,
+  `XsOfficeMount`, `XsOfficeLoader`, `XsOfficeBridgeFunctions`; the error class `XsOfficeConnectError` (its `name` is
+  `'XsOfficeConnectError'`; hosts should test `instanceof` or `reason`, not the name).
+- Page globals of the editor (index.html / main.ts): `window.xsOfficeOptions` (options set before the editor starts) and the
+  functions the wasm calls, `window.xsOffice*` (xsOfficeHostCall, xsOfficeHostEvent, xsOfficeSaveFile, ...). A page that
+  set the old options global must set `xsOfficeOptions` instead.
+- postMessage `source`: the editor sends `'xs-office'` (exported `EDITOR_SOURCE`), a host sends `'xs-office-host'`
+  (`HOST_SOURCE`). For ONE release (until OFFICE_HOST_PROTOCOL 2) both sides also ACCEPT the sources earlier builds sent
+  (`isEditorSource`, `isHostSource`; matched by fingerprint, so the shipped files hold no upstream name), so an editor or a
+  host not yet updated still connects. Nothing is ever sent with the old sources.
+- Saved settings and caches of earlier builds (localStorage keys, IndexedDB databases) are moved once at start
+  (www/storage-migrate.ts). Files saved by earlier builds stay readable (XML namespace, sheet functions XS.FIELDMATCH /
+  XS.RECORDMATCH, query sources Xs.*Source(), form tags xs.form.*, the .doc RTF stream XsDocRtf, sheet attributes): the old
+  names are recognised by fingerprint (office/crates/ibis-calc/src/legacy.rs), new files carry only the new ones.
