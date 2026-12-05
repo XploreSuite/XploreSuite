@@ -11,6 +11,7 @@ import { ModalWindow } from '@/components/ui/dialog-surface';
 import { DialogPanel } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { BreakableAddress } from '@/components/ui/breakable-address';
 
 /**
  * "Send outside your organisation?", asked once per send with every
@@ -95,7 +96,7 @@ export function ExternalRecipientConfirmHost() {
               {recipients.map((recipient) => (
                 <li key={recipient.address} className="flex items-baseline gap-2">
                   <Text size="xs" tone="muted" className="w-8 flex-shrink-0">{field[recipient.field]}</Text>
-                  <Text size="sm" className="min-w-0 [overflow-wrap:anywhere]">{recipient.address}</Text>
+                  <Text size="sm" className="min-w-0 [overflow-wrap:break-word]"><BreakableAddress text={recipient.address} /></Text>
                 </li>
               ))}
             </ul>
