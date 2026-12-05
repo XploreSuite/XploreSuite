@@ -124,6 +124,15 @@ async function openFiles(page, base, user, pw) {
     await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
   }
   if (page.url().includes('/login')) throw new Error(`not signed in: ${page.url()}`);
+  // Files settled: the New buttons are there and the address stays the same for 2 s (the app may
+  // still redirect once after it loads).
+  await page.locator('[data-testid=xs-office-new-docx]').waitFor({ state: 'visible', timeout: 60000 });
+  for (let i = 0; i < 20; i++) {
+    const [url, origin] = [page.url(), await page.evaluate(() => performance.timeOrigin)];
+    await page.waitForTimeout(2000);
+    if (page.url() === url && (await page.evaluate(() => performance.timeOrigin)) === origin) return;
+  }
+  throw new Error(`Files did not settle: ${page.url()}`);
 }
 
 /** Network counters of the page (CDP): requests and encoded bytes, read as deltas. */
@@ -148,10 +157,11 @@ async function waitFor(page, fn, arg, ms, what) {
 
 /** One create, measured. */
 async function createOnce(page, net, ext, mode) {
-  await page.evaluate(() => {
+  const origin = await page.evaluate(() => {
     performance.clearMarks();
     window.__xsClick = undefined;
     document.addEventListener('pointerdown', () => { window.__xsClick ??= performance.now(); }, { capture: true, once: true });
+    return performance.timeOrigin;
   });
   const n0 = { ...net };
   const button = page.locator(`[data-testid=xs-office-new-${ext}]`);
@@ -179,9 +189,13 @@ async function createOnce(page, net, ext, mode) {
   await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-save') === 'dirty', null, 30000, 'typed character');
   const t = await page.evaluate(() => {
     const click = window.__xsClick;
+    if (typeof click !== 'number') return { reloaded: true, origin: performance.timeOrigin };
     const at = (n) => { const m = performance.getEntriesByName(`xs-office:${n}`).pop(); return m ? Math.max(0, Math.round(m.startTime - click)) : null; };
-    return { row: at('row'), jmap: at('created'), editor: at('editor-ready'), loaded: at('loaded'), editable: Math.round(performance.now() - click) };
+    return { origin: performance.timeOrigin, row: at('row'), jmap: at('created'), editor: at('editor-ready'), loaded: at('loaded'), editable: Math.round(performance.now() - click) };
   });
+  // The page was loaded again between the click and now (or the click never reached it): no number.
+  if (t.reloaded || t.origin !== origin) throw new Error(`the page reloaded during the create (${page.url()})`);
+  delete t.origin;
   return { ext, mode, ...t, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
 }
 
