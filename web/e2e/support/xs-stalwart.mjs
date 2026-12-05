@@ -6,7 +6,12 @@
 // never leave the machine.
 //
 //   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=14190
-//     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web]
+//     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web] [--seed=<module>]
+//
+// --seed: a module whose `fixtures` (records by JMAP type: Mailbox, Email, Thread, ...) replace the
+// built-in ones of those types and whose `blobs` ({blobId: {type, data}}) are served for download,
+// e.g. e2e/support/mock-mailbox.ts (the design mock's sample mail, for web/scripts/ui-real-shots.mjs).
+// Without it the mailbox holds no mail, as the e2e suite expects.
 //
 // Two halves, one origin (as with a real Stalwart, the app is same-origin with
 // its server):
@@ -51,7 +56,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { collectZipEntries, emulateStalwartRequest, isReservedStalwartSegment, readZipFiles } from "../../scripts/lite/lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -213,6 +218,42 @@ function recordsOf(type) {
   return FIXTURES[type] ?? [];
 }
 
+/** Downloadable blobs of a seeded mailbox, by blob id. */
+const BLOBS = new Map();
+
+/** Seeds the mailbox (see --seed in the header): replaces the fixtures of the given types. */
+export function seedMailbox({ fixtures = {}, blobs = {} } = {}) {
+  for (const [type, records] of Object.entries(fixtures)) FIXTURES[type] = structuredClone(records);
+  for (const [id, blob] of Object.entries(blobs)) BLOBS.set(id, blob);
+}
+
+/** An Email/query filter over one seeded mail: AND/OR/NOT, mailboxes and keywords; other terms match all. */
+function emailMatches(filter, email) {
+  if (!filter) return true;
+  const conditions = filter.conditions ?? [];
+  if (filter.operator === "AND") return conditions.every((c) => emailMatches(c, email));
+  if (filter.operator === "OR") return conditions.some((c) => emailMatches(c, email));
+  if (filter.operator === "NOT") return !conditions.some((c) => emailMatches(c, email));
+  const boxes = Object.keys(email.mailboxIds ?? {});
+  const keywords = email.keywords ?? {};
+  if (filter.inMailbox && !boxes.includes(filter.inMailbox)) return false;
+  if (filter.inMailboxOtherThan && !boxes.some((b) => !filter.inMailboxOtherThan.includes(b))) return false;
+  if (filter.hasKeyword && !keywords[filter.hasKeyword]) return false;
+  if (filter.notKeyword && keywords[filter.notKeyword]) return false;
+  return true;
+}
+
+/** Email/query over seeded mail: the filter, newest first, one row per thread when asked. */
+function queryEmails(args) {
+  let list = recordsOf("Email").filter((e) => emailMatches(args.filter, e));
+  list = [...list].sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
+  if (args.collapseThreads) {
+    const seen = new Set();
+    list = list.filter((e) => !seen.has(e.threadId) && seen.add(e.threadId));
+  }
+  return list.map((e) => e.id);
+}
+
 // ---------------------------------------------------------------------------
 // Mailbox metadata of the Inbox (see the header)
 // ---------------------------------------------------------------------------
@@ -290,7 +331,7 @@ function answer(type, method, args) {
     }
     case "query": {
       const role = type === "Mailbox" ? args.filter?.role : undefined;
-      const all = recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
+      const all = type === "Email" ? queryEmails(args) : recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
       const position = Math.max(0, Number(args.position ?? 0));
       const limit = args.limit == null ? all.length : Number(args.limit);
       return {
@@ -583,6 +624,13 @@ ${hidden}
       }
       return sendJson(res, 200, jmapAnswer(body));
     }
+    if (method === "GET" && path.startsWith("/jmap/download/")) {
+      if (!grant) return unauthorized();
+      const blob = BLOBS.get(decodeURIComponent(path.split("/")[4] ?? ""));
+      if (!blob) return sendJson(res, 404, { type: "about:blank", status: 404, title: "Not Found" });
+      res.writeHead(200, { "content-type": blob.type, "cache-control": "no-store" });
+      return res.end(blob.data);
+    }
     if (method === "POST" && path.startsWith("/jmap/upload/")) {
       if (!grant) return unauthorized();
       const data = await readBody(req);
@@ -675,8 +723,10 @@ ${hidden}
   });
 }
 
-function main() {
+async function main() {
   const argv = process.argv.slice(2);
+  const seed = argValue(argv, "seed");
+  if (seed) seedMailbox(await import(pathToFileURL(resolve(seed)).href));
   const bundle = argValue(argv, "bundle");
   const port = Number(argValue(argv, "port") ?? 14190);
   const prefixes = (argValue(argv, "prefixes") ?? "/webmail,/admin,/account").split(",").map((p) => p.trim()).filter(Boolean);
@@ -706,4 +756,9 @@ function main() {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`[xs-stalwart] ${err.message}`);
+    process.exit(2);
+  });
+}
