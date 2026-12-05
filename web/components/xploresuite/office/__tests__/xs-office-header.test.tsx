@@ -101,6 +101,23 @@ describe('the document header', () => {
     await waitFor(() => expect(p.onRename).toHaveBeenCalledWith('Board review.pptx'));
   });
 
+  it('sizes the name field by its text (an invisible copy in the same cell), the extension right after it', () => {
+    setup();
+    const input = screen.getByLabelText('File name') as HTMLInputElement;
+    const mirror = screen.getByTestId('xs-office-name-mirror');
+    expect(mirror.textContent).toBe('Deck');
+    expect(input.getAttribute('size')).toBe('1');
+    // the copy and the field share one grid cell; the extension follows the box, nothing in between
+    expect(mirror.parentElement).toBe(input.parentElement);
+    expect(input.parentElement?.nextElementSibling).toBe(screen.getByTestId('xs-office-name-ext'));
+    expect(screen.getByTestId('xs-office-name-ext').textContent).toBe('.pptx');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'A much longer name for the quarterly deck' } });
+    expect(mirror.textContent).toBe('A much longer name for the quarterly deck');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(mirror.textContent).toBe('Deck');
+  });
+
   it('Escape puts the name back and renames nothing', () => {
     const p = setup();
     const input = screen.getByLabelText('File name') as HTMLInputElement;

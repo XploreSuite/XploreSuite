@@ -33,6 +33,8 @@ export type SaveState =
   | { kind: "error"; message: string };
 
 /** Menus of the header open over the editor (z-56) and under dialogs (z-60). */
+/** The name field and its sizing copy: the same font, padding and border, so they are the same width. */
+const NAME_BOX = "min-w-[2ch] border border-transparent ps-1.5 pe-0.5 py-0.5 text-sm font-medium";
 const MENU_Z = "z-[58]";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
@@ -357,44 +359,56 @@ function NameField({ titleId, name, editable, checkName, onRename }: {
   return (
     <div className="relative flex min-w-0 max-w-[min(28rem,45vw)] items-center">
       <h2 id={titleId} className="sr-only">{name}</h2>
-      <input
-        ref={inputRef}
-        type="text"
-        value={draft}
-        aria-label="File name"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        title={name}
-        disabled={busy}
-        data-testid="xs-office-name-input"
-        size={Math.max(4, Math.min(40, draft.length + 1))}
-        onChange={(e) => { setDraft(e.target.value); if (error) setError(null); }}
-        onFocus={(e) => { focusedRef.current = true; cancelledRef.current = false; e.currentTarget.select(); }}
-        onBlur={() => {
-          focusedRef.current = false;
-          if (cancelledRef.current) { cancelledRef.current = false; return; }
-          void commit();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            // Leaving the field renames (onBlur); a refused name brings the focus back.
-            e.preventDefault();
-            inputRef.current?.blur();
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            cancelledRef.current = true;
-            setDraft(stemOf(name));
-            setError(null);
-            inputRef.current?.blur();
-          }
-        }}
-        className={cn(
-          "min-w-0 truncate rounded-(--xs-r-control) border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-medium text-(--xs-c-text)",
-          "hover:border-(--xs-c-border) focus:border-(--xs-c-focus) focus:bg-(--xs-c-input-bg) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--xs-c-focus)",
-          error && "border-(--xs-c-bad-fg)",
-        )}
-      />
-      <span className="shrink-0 text-sm text-(--xs-c-muted)" aria-hidden="true">{ext}</span>
+      {/* The field is as wide as its text (an invisible copy of the text sizes the grid cell both share,
+          capped by the row's max width), so the extension sits right after the name, at rest and while editing. */}
+      <span className="inline-grid min-w-0 items-center" data-testid="xs-office-name-box">
+        <span
+          aria-hidden="true"
+          className={cn(NAME_BOX, "invisible col-start-1 row-start-1 overflow-hidden whitespace-pre")}
+          data-testid="xs-office-name-mirror"
+        >
+          {draft || " "}
+        </span>
+        <input
+          ref={inputRef}
+          type="text"
+          value={draft}
+          aria-label="File name"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          title={name}
+          disabled={busy}
+          data-testid="xs-office-name-input"
+          size={1}
+          onChange={(e) => { setDraft(e.target.value); if (error) setError(null); }}
+          onFocus={(e) => { focusedRef.current = true; cancelledRef.current = false; e.currentTarget.select(); }}
+          onBlur={() => {
+            focusedRef.current = false;
+            if (cancelledRef.current) { cancelledRef.current = false; return; }
+            void commit();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              // Leaving the field renames (onBlur); a refused name brings the focus back.
+              e.preventDefault();
+              inputRef.current?.blur();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              cancelledRef.current = true;
+              setDraft(stemOf(name));
+              setError(null);
+              inputRef.current?.blur();
+            }
+          }}
+          className={cn(
+            NAME_BOX,
+            "col-start-1 row-start-1 w-full min-w-0 truncate rounded-(--xs-r-control) bg-transparent text-(--xs-c-text)",
+            "hover:border-(--xs-c-border) focus:border-(--xs-c-focus) focus:bg-(--xs-c-input-bg) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--xs-c-focus)",
+            error && "border-(--xs-c-bad-fg)",
+          )}
+        />
+      </span>
+      <span className="shrink-0 text-sm text-(--xs-c-muted)" aria-hidden="true" data-testid="xs-office-name-ext">{ext}</span>
       {busy && <Loader2 className="ms-1 h-3.5 w-3.5 shrink-0 animate-spin text-(--xs-c-muted)" aria-hidden="true" />}
       {error && (
         <p
