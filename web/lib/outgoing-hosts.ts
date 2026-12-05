@@ -11,7 +11,6 @@ import { noThirdPartyTraffic } from './third-party-mode';
 
 /** Exact host names of the built-in outside hosts (the registry repeats them; a test keeps both equal). */
 export const BUILT_IN_HOSTNAMES: readonly string[] = [
-  'notifications.relay.bulwarkmail.org',
   'extensions.bulwarkmail.org',
   'connector.bulwarkmail.org',
   'icons.duckduckgo.com',
@@ -28,10 +27,16 @@ function hostnameOf(url: string): string | null {
   }
 }
 
-/** Whether a URL points at one of the built-in outside hosts. */
+/**
+ * Whether a URL points at one of the built-in outside hosts, or at the push relay the build
+ * names (NEXT_PUBLIC_PUSH_RELAY_URL, inlined at build time; there is none by default). Read
+ * here rather than from lib/push-relays, which imports this module.
+ */
 export function isBuiltInHost(url: string): boolean {
   const host = hostnameOf(url);
-  return !!host && BUILT_IN_HOSTNAMES.includes(host);
+  if (!host) return false;
+  const buildRelay = process.env.NEXT_PUBLIC_PUSH_RELAY_URL;
+  return BUILT_IN_HOSTNAMES.includes(host) || (!!buildRelay && host === hostnameOf(buildRelay));
 }
 
 /** A push relay may be used: always, except the built-in one in the mode. */

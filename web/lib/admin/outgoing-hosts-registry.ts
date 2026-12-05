@@ -62,21 +62,25 @@ export const OUTGOING_HOSTS: readonly OutgoingHost[] = [
   },
   {
     id: 'push-relay',
-    host: 'notifications.relay.bulwarkmail.org',
-    files: ['lib/push-relays.ts', 'app/api/dev-jmap/[...path]/route.ts'],
+    host: '<relay the build or the admin sets>',
+    // No built-in relay (DEFAULT_RELAY_BASE_URL in lib/push-relays.ts is empty unless a build
+    // sets NEXT_PUBLIC_PUSH_RELAY_URL; the mail server pushes directly): no literal in the source.
+    literals: [],
+    files: [],
     side: 'browser',
-    usedBy: 'Built-in Web Push relay that wakes the browser for new mail.',
-    off: 'Add your own relays under Users > Features and settings > Push relays and lock the choice.',
+    usedBy: 'A Web Push relay that wakes the browser for new mail, only when the build names one (NEXT_PUBLIC_PUSH_RELAY_URL) or an admin adds one; otherwise the mail server pushes directly.',
+    off: 'Off by default: no relay is built in. Add your own relays under Users > Features and settings > Push relays and lock the choice.',
     inMode: 'Not offered. Push works only with a relay the admin configured; existing registrations move to it or are removed.',
     lite: false,
   },
   {
     id: 'extension-directory',
     host: 'extensions.bulwarkmail.org',
-    files: ['lib/admin/directory-keys.ts', 'lib/admin/marketplace-directory.ts', 'lib/admin/types.ts'],
+    // Only the signing-key match names it now: there is no default directory.
+    files: ['lib/admin/directory-keys.ts'],
     side: 'server',
-    usedBy: 'Marketplace browsing, installs and update checks in the admin panel.',
-    off: 'EXTENSION_DIRECTORY_URL pointing at a self-hosted directory.',
+    usedBy: 'Marketplace browsing, installs and update checks in the admin panel, only when EXTENSION_DIRECTORY_URL names this directory.',
+    off: 'Off by default: no directory is set. EXTENSION_DIRECTORY_URL can point at a self-hosted one.',
     inMode: 'Off, unless extensionDirectoryUrl points at another host.',
     lite: false,
   },
@@ -164,8 +168,7 @@ export const OUTGOING_HOSTS: readonly OutgoingHost[] = [
 export const NON_REQUEST_HOSTS: readonly { host: string; files: readonly string[]; why: string }[] = [
   { host: 'schemas.microsoft.com', why: 'XML namespace of the ADMX templates', files: ['lib/desktop/policy-templates.ts'] },
   { host: 'www.apple.com', why: 'DTD named in the sample .mobileconfig', files: ['lib/desktop/policy-templates.ts'] },
-  { host: 'bulwarkmail.org', why: 'docs links, comments and the contact URL in User-Agent headers', files: ['app/(main)/admin/_pages/telemetry.tsx', 'app/api/fetch-ical/route.ts', 'app/api/translate/route.ts', 'components/admin/org/sections/recovery-section.tsx', 'components/admin/org/sections/company-calendars-section.tsx', 'components/admin/org/sections/free-busy-section.tsx', 'components/admin/org/sections/labels-section.tsx', 'components/admin/org/sections/out-of-office-calendar-section.tsx', 'components/admin/org/sections/phishing-report-section.tsx', 'instrumentation.node.ts', 'lib/telemetry/state.ts', 'lib/telemetry/types.ts', 'app/(main)/admin/_pages/monitoring.tsx', 'lib/admin/types.ts', 'lib/error-reporting/client.ts', 'lib/error-reporting/lite.ts', 'lib/error-reporting/scrub.ts', 'instrumentation.ts', 'app/api/health/live/route.ts', 'app/api/health/ready/route.ts', 'app/api/metrics/route.ts', 'lib/metrics/index.ts', 'lib/tracing/config.ts', 'lib/tracing/scrub.ts', 'lib/tracing/start.ts'] },
-  { host: 'bulwarkmail.org', why: 'docs links of the Notices, Devices (offline mode too) and out-of-office template pages', files: ['components/admin/org/sections/announcement-section.tsx', 'components/admin/org/sections/devices-section.tsx', 'components/admin/org/sections/offline-section.tsx', 'components/admin/org/sections/retention-section.tsx', 'components/admin/org/sections/vacation-templates-section.tsx', 'components/admin/org/sections/team-mailboxes-section.tsx'] },
+  { host: 'bulwarkmail.org', why: 'docs links in comments', files: ['instrumentation.node.ts', 'lib/telemetry/state.ts', 'lib/telemetry/types.ts', 'lib/admin/types.ts', 'lib/error-reporting/client.ts', 'lib/error-reporting/lite.ts', 'lib/error-reporting/scrub.ts', 'instrumentation.ts', 'app/api/health/live/route.ts', 'app/api/health/ready/route.ts', 'app/api/metrics/route.ts', 'lib/metrics/index.ts', 'lib/tracing/config.ts', 'lib/tracing/scrub.ts', 'lib/tracing/start.ts'] },
   { host: 'develop.sentry.dev', why: 'link to the envelope format in a comment', files: ['lib/error-reporting/envelope.ts'] },
   { host: 'extensions.bulwarkmail.org', why: 'signed statement type URIs', files: ['lib/admin/directory-keys.ts'] },
   { host: 'www.w3.org', why: 'XML namespaces', files: ['components/ui/flag-icons.tsx', 'lib/favicon-badge.ts'] },

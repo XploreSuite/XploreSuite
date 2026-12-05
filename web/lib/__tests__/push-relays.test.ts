@@ -23,8 +23,11 @@ describe('without NEXT_PUBLIC_PUSH_RELAY_URL', () => {
       expect(relays.DEFAULT_RELAY_BASE_URL).toBe('');
       expect(relays.resolvePushRelayOptions({})).toEqual([]);
       expect(relays.resolveDefaultRelayUrl({})).toBe('');
-      expect(relays.resolvePushRelayOptions({ pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }] }))
-        .toEqual([{ label: 'Own', url: 'https://push.corp.example' }]);
+      const own = { pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }] };
+      expect(relays.resolvePushRelayOptions(own)).toEqual([{ label: 'Own', url: 'https://push.corp.example' }]);
+      // The admin's relay is then the default, and what a user with no pick of their own gets.
+      expect(relays.resolveDefaultRelayUrl(own)).toBe('https://push.corp.example');
+      expect(relays.resolveActiveRelayUrl(own, '')).toBe('https://push.corp.example');
     } finally {
       process.env.NEXT_PUBLIC_PUSH_RELAY_URL = saved;
       vi.resetModules();

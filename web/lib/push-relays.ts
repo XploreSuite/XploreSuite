@@ -69,7 +69,8 @@ export function resolveDefaultRelayUrl(policy: PushRelayPolicy | undefined | nul
   const configured = normalizeRelayUrl(policy?.pushRelayUrl);
   if (isValidRelayUrl(configured) && relayAllowed(configured)) return configured;
   const builtIn = normalizeRelayUrl(DEFAULT_RELAY_BASE_URL);
-  if (relayAllowed(builtIn)) return builtIn;
+  // Without a build relay (the default), the admin's first relay is the default one.
+  if (builtIn && relayAllowed(builtIn)) return builtIn;
   return resolvePushRelayOptions(policy)[0]?.url ?? '';
 }
 

@@ -93,7 +93,7 @@ describe('listReachableHosts', () => {
     const hosts = listReachableHosts({
       get: (key) => config[key],
       policy: {
-        pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }, { label: 'Built-in', url: 'https://notifications.relay.bulwarkmail.org' }],
+        pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }, { label: 'Upstream', url: 'https://notifications.relay.bulwarkmail.org' }],
         pushRelayUrl: '',
         defaultSidebarApps: [{ id: 'w', name: 'Wiki', url: 'https://wiki.corp.example', icon: 'Globe', openMode: 'inline', showOnMobile: true }],
       },
@@ -104,6 +104,8 @@ describe('listReachableHosts', () => {
       'JMAP server: jmap.branch.example',
       'OAuth issuer: sso.corp.example',
       'Push relay: push.corp.example',
+      // No relay is built in any more, so one the admin adds is the deployment's own, whatever its host.
+      'Push relay: notifications.relay.bulwarkmail.org',
       'Sidebar app: wiki.corp.example',
       'Document editor (WOPI): office.corp.example',
       'Translation (LibreTranslate): translate.corp.example',

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterAll, afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { MessageListSettings } from '../message-list-settings';
 import { NotificationSettings } from '../notification-settings';
 import { PluginsSettings } from '../plugins-settings';
@@ -10,6 +10,12 @@ import { usePluginStore } from '@/stores/plugin-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 import type { InstalledPlugin } from '@/lib/plugin-types';
+
+// There is no built-in relay by default any more (lib/push-relays.ts); these tests are about a
+// build that names one with NEXT_PUBLIC_PUSH_RELAY_URL, here the upstream relay host, which the
+// no-third-party mode must still keep out. Set before lib/push-relays is imported.
+vi.hoisted(() => { process.env.NEXT_PUBLIC_PUSH_RELAY_URL = 'https://notifications.relay.bulwarkmail.org'; });
+afterAll(() => { delete process.env.NEXT_PUBLIC_PUSH_RELAY_URL; });
 
 // #903: the settings pages hide or explain what the no-third-party mode turns off.
 

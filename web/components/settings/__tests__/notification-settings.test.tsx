@@ -217,7 +217,9 @@ describe('NotificationSettings - push errors', () => {
     useAuthStore.setState({ client: fakeClient, username: 'me@example.com' });
     usePolicyStore.setState({
       ...usePolicyStore.getState(),
-      policy: {},
+      // There is no built-in relay, and fakeClient's server offers no VAPID key (no direct push):
+      // the relay flow these errors come from needs a relay of the organisation's own.
+      policy: { pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }] },
       isSettingLocked: () => false,
       isSettingHidden: () => false,
     } as never);
@@ -254,6 +256,14 @@ describe('NotificationSettings - push errors', () => {
     const text = await enableAndFail(new Error('Relay register failed: 502'));
 
     expect(text).toBe('Relay register failed: 502');
+  });
+
+  it('with no relay and no direct push from the server, says a relay is needed and offers no switch', async () => {
+    usePolicyStore.setState({ ...usePolicyStore.getState(), policy: {} } as never);
+    const view = render(<NotificationSettings />);
+    expect((await view.findAllByText('push_needs_relay')).length).toBeGreaterThan(0);
+    expect((view.getByRole('switch', { name: 'push.enable' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(webPush.enableWebPush).not.toHaveBeenCalled();
   });
 });
 
