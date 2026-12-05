@@ -7331,7 +7331,18 @@
     "view_label": "Vista"
   },
   "top_bar": {
-    "more": "Altre opzioni"
+    "more": "Altre opzioni",
+    "apps": "Tutte le app",
+    "home": "Home di XploreSuite",
+    "to_light": "Passa alla modalità chiara",
+    "to_dark": "Passa alla modalità scura",
+    "about": "Informazioni e licenze",
+    "docs": "Documenti",
+    "sheets": "Fogli",
+    "slides": "Presentazioni",
+    "collapse": "Comprimi barra laterale",
+    "expand": "Espandi barra laterale",
+    "account": "Account"
   },
   "windowChrome": {
     "hide_offline_notice": "Nascondi l'avviso offline"

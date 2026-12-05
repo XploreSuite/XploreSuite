@@ -7331,7 +7331,18 @@
     "view_label": "Nézet"
   },
   "top_bar": {
-    "more": "További lehetőségek"
+    "more": "További lehetőségek",
+    "apps": "Összes alkalmazás",
+    "home": "XploreSuite kezdőlap",
+    "to_light": "Váltás világos módra",
+    "to_dark": "Váltás sötét módra",
+    "about": "Névjegy és licencek",
+    "docs": "Dokumentumok",
+    "sheets": "Táblázatok",
+    "slides": "Bemutatók",
+    "collapse": "Oldalsáv összecsukása",
+    "expand": "Oldalsáv kibontása",
+    "account": "Fiók"
   },
   "windowChrome": {
     "hide_offline_notice": "Offline értesítés elrejtése"

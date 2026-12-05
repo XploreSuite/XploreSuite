@@ -7331,7 +7331,18 @@
     "view_label": "Görünüm"
   },
   "top_bar": {
-    "more": "Diğer seçenekler"
+    "more": "Diğer seçenekler",
+    "apps": "Tüm uygulamalar",
+    "home": "XploreSuite ana sayfa",
+    "to_light": "Açık moda geç",
+    "to_dark": "Koyu moda geç",
+    "about": "Hakkında ve lisanslar",
+    "docs": "Belgeler",
+    "sheets": "Tablolar",
+    "slides": "Sunular",
+    "collapse": "Kenar çubuğunu daralt",
+    "expand": "Kenar çubuğunu genişlet",
+    "account": "Hesap"
   },
   "windowChrome": {
     "hide_offline_notice": "Çevrimdışı bildirimini gizle"

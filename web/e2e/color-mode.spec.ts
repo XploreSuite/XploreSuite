@@ -12,7 +12,7 @@
 // Every test puts the account back to "system" afterwards (and the emulated server is reset
 // before each test), so no run leaves an account in dark mode.
 import type { Browser, Page } from "@playwright/test";
-import { test, expect, signIn, expectMailReady, barThemeSwitch, consoleToolbar, type Mock } from "./support/fixtures";
+import { test, expect, signIn, expectMailReady, barThemeSwitch, barAccountButton, consoleToolbar, type Mock } from "./support/fixtures";
 import { XS_E2E_ORIGIN } from "./support/env";
 
 type Pref = "system" | "light" | "dark";
@@ -61,17 +61,33 @@ async function storedPref(page: Page): Promise<string | null> {
   return page.evaluate(() => localStorage.getItem("xs-theme"));
 }
 
-/** The bar's toggle cycles system -> light -> dark; its label names the preference. */
-async function barPref(page: Page): Promise<Pref> {
+/** The mode the bar's toggle shows: it is labelled with the other one ("Switch to light mode" in dark). */
+async function barShown(page: Page): Promise<"light" | "dark"> {
   const label = (await barThemeSwitch(page).getAttribute("aria-label")) ?? "";
-  if (/follow system/i.test(label)) return "system";
-  if (/dark/i.test(label)) return "dark";
-  return "light";
+  return /to light/i.test(label) ? "dark" : "light";
 }
 
+/** The preference the bar's account menu has checked (System, Light or Dark). */
+async function barPref(page: Page): Promise<Pref> {
+  await barAccountButton(page).click();
+  const checked = page.getByRole("menuitemradio", { checked: true });
+  await expect(checked).toBeVisible();
+  const name = ((await checked.textContent()) ?? "").trim().toLowerCase();
+  await page.keyboard.press("Escape");
+  await expect(checked).toBeHidden();
+  return name.startsWith("system") ? "system" : name.startsWith("dark") ? "dark" : "light";
+}
+
+/** Picks a preference on the bar: the light/dark toggle when it changes what is shown, else the account menu's choice. */
 async function pickOnBar(page: Page, pref: Pref): Promise<void> {
   await expect(barThemeSwitch(page)).toBeVisible();
-  for (let i = 0; i < 3 && (await barPref(page)) !== pref; i++) await barThemeSwitch(page).click();
+  if (pref !== "system" && (await barShown(page)) !== pref) {
+    await barThemeSwitch(page).click();
+  } else {
+    await barAccountButton(page).click();
+    await page.getByRole("menuitemradio", { name: new RegExp(`^${pref}$`, "i") }).click();
+    await page.keyboard.press("Escape");
+  }
   expect(await barPref(page)).toBe(pref);
 }
 
@@ -245,13 +261,16 @@ test.describe("the light/dark preference", () => {
     await expectShown(page, "light");
     expect(await barPref(page)).toBe("light");
 
-    // bar -> Settings (light -> dark -> system)
+    // bar -> Settings (toggle: light -> dark; account menu: System; toggle from system in light: dark -> light)
     await barThemeSwitch(page).click();
     await expectShown(page, "dark");
     await expect(appearanceButton(page, "Dark")).toHaveAttribute("aria-pressed", "true");
-    await barThemeSwitch(page).click();
+    await pickOnBar(page, "system");
     await expect(appearanceButton(page, "System")).toHaveAttribute("aria-pressed", "true");
     await expectShown(page, "light");
+    await barThemeSwitch(page).click();
+    await expect(appearanceButton(page, "Dark")).toHaveAttribute("aria-pressed", "true");
+    await expectShown(page, "dark");
     await barThemeSwitch(page).click();
     await expect(appearanceButton(page, "Light")).toHaveAttribute("aria-pressed", "true");
     await expectShown(page, "light");

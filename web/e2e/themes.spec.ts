@@ -26,7 +26,7 @@
 // its own Application), so it is not reachable here.
 import type { Locator, Page } from "@playwright/test";
 import { XS_STORAGE_KEYS, XS_THEMES, type XsMode } from "../components/ui/theme/themes.generated";
-import { test, expect, signIn, expectMailReady, consoleToolbar } from "./support/fixtures";
+import { test, expect, signIn, expectMailReady, consoleToolbar, sharedBar, barAccountButton } from "./support/fixtures";
 
 const DOMAINS = "/admin/en/Management/x:Domain";
 const MODES: XsMode[] = ["light", "dark"];
@@ -171,7 +171,7 @@ for (const theme of XS_THEMES) {
       expect(bodyFont).toContain(theme.fonts.ui);
 
       // The parts.
-      const topBar = await styleOf(page.locator("xs-bar .bar"));
+      const topBar = await styleOf(sharedBar(page));
       const primaryButton = await styleOf(page.getByRole("button", { name: "Create domain" }));
       const outlineButton = await styleOf(page.getByRole("button", { name: "User menu" }));
       // The list's filter fields sit in its collapsed "Filters" panel; open it to reach the text input.
@@ -182,7 +182,6 @@ for (const theme of XS_THEMES) {
       const input = await styleOf(nameFilter);
 
       await page.getByRole("button", { name: /Search pages, fields, settings/ }).first().click();
-      // Hidden dialogs (the bar's About) are not in the accessibility tree, so this is the palette.
       const palette = page.getByRole("dialog").last();
       await expect(palette).toBeVisible();
       await settle(palette);
@@ -191,8 +190,9 @@ for (const theme of XS_THEMES) {
       await page.keyboard.press("Escape");
       await expect(palette).toBeHidden();
 
-      await page.locator('xs-bar .bar [data-act="about"]').click();
-      const about = page.locator("xs-bar .dialog");
+      await barAccountButton(page).click();
+      await page.getByRole("menuitem", { name: "About & licences" }).click();
+      const about = page.getByTestId("xs-top-about");
       await expect(about).toBeVisible();
       await settle(about);
       const aboutDialog = await styleOf(about);
@@ -223,7 +223,7 @@ for (const theme of XS_THEMES) {
       await page.goto("/webmail/en/mail");
       await expectMailReady(page);
       await expect(html).toHaveAttribute("data-xs-theme", theme.id);
-      const mailTopBar = await styleOf(page.locator("xs-bar .bar"));
+      const mailTopBar = await styleOf(sharedBar(page));
       expect(mailTopBar, "the shared bar looks the same on mail and on the console").toEqual(topBar);
 
       const snapshot = { theme: theme.id, mode, topBar, primaryButton, outlineButton, input, dialog, dialogInput, aboutDialog };

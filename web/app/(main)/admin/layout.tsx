@@ -1,5 +1,6 @@
 import { getLocale } from 'next-intl/server';
 import { IntlProvider } from '@/components/providers/intl-provider';
+import { XsTopBar } from '@/components/xploresuite/xs-top-bar';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { TourProvider } from '@/components/tour/tour-provider';
 import { defaultLocale } from '@/i18n/routing';
@@ -24,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
   return (
     <IntlProvider locale={locale} messages={messages}>
+      <XsTopBar />
       <ThemeProvider>
         <TourProvider>
           <AdminLayoutClient>{children}</AdminLayoutClient>

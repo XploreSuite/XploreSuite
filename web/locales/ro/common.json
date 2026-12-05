@@ -7331,7 +7331,18 @@
     "view_label": "Vizualizare"
   },
   "top_bar": {
-    "more": "Mai multe opțiuni"
+    "more": "Mai multe opțiuni",
+    "apps": "Toate aplicațiile",
+    "home": "Pagina principală XploreSuite",
+    "to_light": "Treci la modul luminos",
+    "to_dark": "Treci la modul întunecat",
+    "about": "Despre și licențe",
+    "docs": "Documente",
+    "sheets": "Foi de calcul",
+    "slides": "Prezentări",
+    "collapse": "Restrânge bara laterală",
+    "expand": "Extinde bara laterală",
+    "account": "Cont"
   },
   "windowChrome": {
     "hide_offline_notice": "Ascunde notificarea offline"

@@ -7331,7 +7331,18 @@
     "view_label": "Weergave"
   },
   "top_bar": {
-    "more": "Meer opties"
+    "more": "Meer opties",
+    "apps": "Alle apps",
+    "home": "XploreSuite-start",
+    "to_light": "Naar lichte modus",
+    "to_dark": "Naar donkere modus",
+    "about": "Over en licenties",
+    "docs": "Documenten",
+    "sheets": "Spreadsheets",
+    "slides": "Presentaties",
+    "collapse": "Zijbalk inklappen",
+    "expand": "Zijbalk uitklappen",
+    "account": "Account"
   },
   "windowChrome": {
     "hide_offline_notice": "Offlinemelding verbergen"

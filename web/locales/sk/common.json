@@ -7331,7 +7331,18 @@
     "view_label": "Zobrazenie"
   },
   "top_bar": {
-    "more": "Ďalšie možnosti"
+    "more": "Ďalšie možnosti",
+    "apps": "Všetky aplikácie",
+    "home": "Domov XploreSuite",
+    "to_light": "Prepnúť na svetlý režim",
+    "to_dark": "Prepnúť na tmavý režim",
+    "about": "O aplikácii a licencie",
+    "docs": "Dokumenty",
+    "sheets": "Tabuľky",
+    "slides": "Prezentácie",
+    "collapse": "Zbaliť bočný panel",
+    "expand": "Rozbaliť bočný panel",
+    "account": "Účet"
   },
   "windowChrome": {
     "hide_offline_notice": "Skryť upozornenie na režim offline"

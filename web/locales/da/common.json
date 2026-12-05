@@ -7331,7 +7331,18 @@
     "view_label": "Visning"
   },
   "top_bar": {
-    "more": "Flere muligheder"
+    "more": "Flere muligheder",
+    "apps": "Alle apps",
+    "home": "XploreSuite-forside",
+    "to_light": "Skift til lyst tema",
+    "to_dark": "Skift til mørkt tema",
+    "about": "Om og licenser",
+    "docs": "Dokumenter",
+    "sheets": "Regneark",
+    "slides": "Præsentationer",
+    "collapse": "Skjul sidepanel",
+    "expand": "Udvid sidepanel",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Skjul offline-besked"

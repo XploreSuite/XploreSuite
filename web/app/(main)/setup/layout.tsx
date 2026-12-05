@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { getLocale } from 'next-intl/server';
 import { IntlProvider } from '@/components/providers/intl-provider';
+import { XsTopBar } from '@/components/xploresuite/xs-top-bar';
 import { defaultLocale } from '@/i18n/routing';
 import { loadCatalog } from '@/i18n/catalog';
 
@@ -20,6 +21,7 @@ export default async function SetupLayout({ children }: { children: ReactNode })
   }
   return (
     <IntlProvider locale={locale} messages={messages}>
+      <XsTopBar />
       <div className="min-h-screen bg-background text-foreground">{children}</div>
     </IntlProvider>
   );

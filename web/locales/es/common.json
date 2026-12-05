@@ -7331,7 +7331,18 @@
     "view_label": "Vista"
   },
   "top_bar": {
-    "more": "Más opciones"
+    "more": "Más opciones",
+    "apps": "Todas las aplicaciones",
+    "home": "Inicio de XploreSuite",
+    "to_light": "Cambiar al modo claro",
+    "to_dark": "Cambiar al modo oscuro",
+    "about": "Acerca de y licencias",
+    "docs": "Documentos",
+    "sheets": "Hojas de cálculo",
+    "slides": "Presentaciones",
+    "collapse": "Contraer barra lateral",
+    "expand": "Expandir barra lateral",
+    "account": "Cuenta"
   },
   "windowChrome": {
     "hide_offline_notice": "Ocultar aviso de sin conexión"

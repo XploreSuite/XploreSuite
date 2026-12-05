@@ -148,17 +148,23 @@ export async function expectMailReady(page: Page): Promise<void> {
   await expect(page.getByText(/^inbox$/i).first()).toBeVisible({ timeout: 30_000 });
 }
 
-/** The shared XploreSuite bar (a custom element with an open shadow root; Playwright's CSS pierces it). */
+/** The suite bar across the top (components/xploresuite/xs-top-bar.tsx, the library TopBar). */
 export function sharedBar(page: Page): Locator {
-  return page.locator("xs-bar");
+  return page.locator('[data-testid="xs-top-bar"]');
 }
 
+/** The bar's light/dark button: two states, labelled "Switch to light/dark mode". */
 export function barThemeSwitch(page: Page): Locator {
-  return page.locator('xs-bar [data-act="theme"]');
+  return page.locator('[data-testid="xs-top-bar"] .xs-top-tools > button[data-optional]');
+}
+
+/** The bar's account button (signed in only); its menu holds Settings, the theme choice, About and Sign out. */
+export function barAccountButton(page: Page): Locator {
+  return page.locator('[data-testid="xs-top-bar"] .xs-top-av');
 }
 
 export function barSection(page: Page): Locator {
-  return page.locator("xs-bar .section");
+  return page.locator('[data-testid="xs-top-bar"] .xs-top-sect');
 }
 
 /** The console's own controls (search, user menu): a toolbar row, not a second top bar. */

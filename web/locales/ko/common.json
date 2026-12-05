@@ -7331,7 +7331,18 @@
     "view_label": "보기"
   },
   "top_bar": {
-    "more": "추가 옵션"
+    "more": "추가 옵션",
+    "apps": "모든 앱",
+    "home": "XploreSuite 홈",
+    "to_light": "라이트 모드로 전환",
+    "to_dark": "다크 모드로 전환",
+    "about": "정보 및 라이선스",
+    "docs": "문서",
+    "sheets": "스프레드시트",
+    "slides": "프레젠테이션",
+    "collapse": "사이드바 접기",
+    "expand": "사이드바 펼치기",
+    "account": "계정"
   },
   "windowChrome": {
     "hide_offline_notice": "오프라인 알림 숨기기"

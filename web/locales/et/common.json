@@ -7331,7 +7331,18 @@
     "view_label": "Vaade"
   },
   "top_bar": {
-    "more": "Rohkem valikuid"
+    "more": "Rohkem valikuid",
+    "apps": "Kõik rakendused",
+    "home": "XploreSuite'i avaleht",
+    "to_light": "Lülitu heledale režiimile",
+    "to_dark": "Lülitu tumedale režiimile",
+    "about": "Teave ja litsentsid",
+    "docs": "Dokumendid",
+    "sheets": "Tabelid",
+    "slides": "Esitlused",
+    "collapse": "Ahenda külgriba",
+    "expand": "Laienda külgriba",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Peida võrguühenduseta teade"

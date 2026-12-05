@@ -7331,7 +7331,18 @@
     "view_label": "Vista"
   },
   "top_bar": {
-    "more": "Més opcions"
+    "more": "Més opcions",
+    "apps": "Totes les aplicacions",
+    "home": "Inici d'XploreSuite",
+    "to_light": "Canvia al mode clar",
+    "to_dark": "Canvia al mode fosc",
+    "about": "Quant a i llicències",
+    "docs": "Documents",
+    "sheets": "Fulls de càlcul",
+    "slides": "Presentacions",
+    "collapse": "Replega la barra lateral",
+    "expand": "Desplega la barra lateral",
+    "account": "Compte"
   },
   "windowChrome": {
     "hide_offline_notice": "Amaga l'avís de fora de línia"

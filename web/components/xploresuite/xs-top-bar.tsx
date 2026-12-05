@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+"use client";
+// The suite's bar across the top of the web app: the library TopBar (components/ui/top-bar.tsx) in
+// place of the shell's injected <xs-bar> (xs-head.tsx loads xs-shell.js with data-bar="0"; the shell
+// keeps the title, theme sync, tokens and its API). Rendered first inside each IntlProvider
+// ([locale], admin and setup layouts), fixed over the page's padding-top (html.xs-has-bar, from the
+// root layout).
+//   section   the shell's override (XploreSuiteShell.setSection -> 'xs-sectionchange'), else the
+//             app the path belongs to (lib/xploresuite/current-app.ts, the shell's rule)
+//   apps      the grid: DEFAULT_SWITCHER_APPS, the shell tokens' list and order, labels translated
+//   mode      the product's one preference (lib/xploresuite/color-mode.ts)
+//   account   the signed-in user; signed out, or while the app lock holds: brand, section and mode
+//             toggle only (the shell's minimal bar), so nothing is reachable from a locked screen
+//   About     the shell's facts (XsAbout) in a library Dialog, also opened by 'xs-open-about'
+//             (XploreSuiteShell.openAbout() with no shell bar)
+//   search    mail on a desk-wide window: an empty slot mail portals its search into
+//             (lib/xploresuite/top-bar-search-slot.ts); elsewhere none
+import * as React from "react";
+import { useTranslations } from "next-intl";
+import { TopBar, type TopBarLabels } from "@/components/ui/top-bar";
+import { DEFAULT_SWITCHER_APPS } from "@/components/ui/app-switcher";
+import type { AppSwitcherApp } from "@/components/ui/app-switcher";
+import { Dialog } from "@/components/ui/dialog";
+import { Link, usePathname } from "@/i18n/navigation";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUIStore } from "@/stores/ui-store";
+import { getAppLockPhase, subscribeAppLockPhase } from "@/lib/app-lock/controller";
+import { isAppLockedNow } from "@/lib/app-lock/state";
+import { chooseColorMode, readColorMode, subscribeColorMode } from "@/lib/xploresuite/color-mode";
+import { suiteAppForPath } from "@/lib/xploresuite/current-app";
+import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
+import { XsAbout } from "./xs-about";
+
+/** Phone below this (the app's desk breakpoint, globals.css --breakpoint-desk). */
+const DESK_QUERY = "(min-width: 37.5rem)";
+
+function subscribeDesk(cb: () => void): () => void {
+  const mq = window.matchMedia?.(DESK_QUERY);
+  if (!mq) return () => {};
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const isDesk = () => window.matchMedia?.(DESK_QUERY).matches ?? true;
+
+/** The apps whose screens collapse their navigation through ui-store's sidebarCollapsed. */
+const COLLAPSIBLE_APPS = new Set(["mail", "calendar"]);
+
+export function XsTopBar() {
+  const t = useTranslations();
+  const pathname = usePathname() || "/";
+
+  const labels: Partial<TopBarLabels> = {
+    collapse: t("top_bar.collapse"),
+    expand: t("top_bar.expand"),
+    home: t("top_bar.home"),
+    search: t("common.search"),
+    searchPlaceholder: t("command_palette.search"),
+    apps: t("top_bar.apps"),
+    toLight: t("top_bar.to_light"),
+    toDark: t("top_bar.to_dark"),
+    account: t("top_bar.account"),
+    settings: t("sidebar.settings"),
+    theme: t("settings.appearance.theme.label"),
+    system: t("settings.appearance.theme.system"),
+    light: t("settings.appearance.theme.light"),
+    dark: t("settings.appearance.theme.dark"),
+    about: t("top_bar.about"),
+    signOut: t("sidebar.sign_out"),
+  };
+  const appLabel: Record<string, string> = {
+    mail: t("sidebar.mail"),
+    calendar: t("sidebar.calendar"),
+    contacts: t("sidebar.contacts"),
+    files: t("sidebar.files"),
+    docs: t("top_bar.docs"),
+    sheets: t("top_bar.sheets"),
+    slides: t("top_bar.slides"),
+    account: t("top_bar.account"),
+    admin: t("sidebar.admin"),
+    settings: t("sidebar.settings"),
+  };
+  const apps: AppSwitcherApp[] = DEFAULT_SWITCHER_APPS.map((a) => ({ ...a, label: appLabel[a.id] ?? a.label }));
+  const current = suiteAppForPath(apps, pathname);
+
+  // the shell's section override (office: "Docs" ...), cleared with ""
+  const [override, setOverride] = React.useState("");
+  React.useEffect(() => {
+    const on = (e: Event) => setOverride(String((e as CustomEvent<{ section?: string }>).detail?.section ?? ""));
+    window.addEventListener("xs-sectionchange", on);
+    return () => window.removeEventListener("xs-sectionchange", on);
+  }, []);
+
+  // About: from the account menu, the grid, and the shell's openAbout()
+  const [aboutOpen, setAboutOpen] = React.useState(false);
+  const openAbout = React.useCallback(() => setAboutOpen(true), []);
+  React.useEffect(() => {
+    window.addEventListener("xs-open-about", openAbout);
+    return () => window.removeEventListener("xs-open-about", openAbout);
+  }, [openAbout]);
+
+  const modePreference = React.useSyncExternalStore(
+    subscribeColorMode,
+    () => readColorMode().pref,
+    () => "system" as const,
+  );
+
+  // the app lock's own signal (what AppLockGate reads), and the lock's record before it has booted
+  const locked = React.useSyncExternalStore(
+    subscribeAppLockPhase,
+    () => getAppLockPhase() !== "open" || isAppLockedNow(),
+    () => false,
+  );
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated) && !locked;
+  const identity = useAuthStore((s) => s.primaryIdentity);
+  const username = useAuthStore((s) => s.username);
+  const logout = useAuthStore((s) => s.logout);
+  const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
+  const toggleSidebarCollapsed = useUIStore((s) => s.toggleSidebarCollapsed);
+
+  const desk = React.useSyncExternalStore(subscribeDesk, isDesk, () => true);
+  const mailSearch = isAuthenticated && desk && current?.id === "mail";
+  const slotRef = React.useCallback((el: HTMLDivElement | null) => setTopBarSearchSlot(el), []);
+
+  const name = identity?.name || username || "";
+  const email = identity?.email || (username?.includes("@") ? username : undefined);
+  const collapsible = isAuthenticated && desk && !!current && COLLAPSIBLE_APPS.has(current.id);
+
+  return (
+    <>
+      <TopBar
+        data-testid="xs-top-bar"
+        data-xs-suite-bar=""
+        section={override || current?.label || ""}
+        labels={labels}
+        linkAs={Link as never}
+        modePreference={modePreference}
+        onModeChange={(p) => {
+          chooseColorMode(p);
+        }}
+        search={mailSearch ? <div ref={slotRef} data-xs-top-search-slot="" /> : false}
+        apps={isAuthenticated ? apps : false}
+        currentApp={current?.id ?? null}
+        user={isAuthenticated && name ? { name, email } : undefined}
+        settingsHref="/settings"
+        onAbout={openAbout}
+        onSignOut={() => {
+          void logout();
+        }}
+        onToggleNav={collapsible ? toggleSidebarCollapsed : undefined}
+        navExpanded={!sidebarCollapsed}
+      />
+      <Dialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} title={labels.about} size="md" testId="xs-top-about">
+        <XsAbout inDialog />
+      </Dialog>
+    </>
+  );
+}

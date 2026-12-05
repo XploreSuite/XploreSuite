@@ -21,7 +21,7 @@ export function XsHead() {
     <>
       <script src={withBasePath(`/branding/xploresuite/xs-theme-boot.js${REV}`)} />
       <link rel="stylesheet" href={withBasePath(`/branding/xploresuite/xs-tokens.css${REV}`)} data-xs-tokens="" />
-      <script src={withBasePath(`/branding/xploresuite/xs-shell.js${REV}`)} defer />
+      <script src={withBasePath(`/branding/xploresuite/xs-shell.js${REV}`)} defer data-bar="0" />
     </>
   );
 }

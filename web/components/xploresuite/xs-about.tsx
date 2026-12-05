@@ -27,7 +27,8 @@ function host(url: string): string {
   return url.replace(/^https?:\/\//, "");
 }
 
-export function XsAbout() {
+/** inDialog: drawn inside the top bar's About dialog, so without the button that opens that dialog. */
+export function XsAbout({ inDialog = false }: { inDialog?: boolean } = {}) {
   const [tokens, setTokens] = useState<ShellTokens | null>(null);
   useEffect(() => {
     const t = shell()?.tokens;
@@ -80,7 +81,7 @@ export function XsAbout() {
           </ul>
         </section>
       )}
-      {shell()?.openAbout && (
+      {!inDialog && shell()?.openAbout && (
         <button
           type="button"
           onClick={() => shell()?.openAbout?.()}

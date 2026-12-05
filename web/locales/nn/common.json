@@ -7339,7 +7339,18 @@
     "view_label": "Vis"
   },
   "top_bar": {
-    "more": "Fleire val"
+    "more": "Fleire val",
+    "apps": "Alle appar",
+    "home": "XploreSuite-startside",
+    "to_light": "Byt til lys modus",
+    "to_dark": "Byt til mørk modus",
+    "about": "Om og lisensar",
+    "docs": "Dokument",
+    "sheets": "Rekneark",
+    "slides": "Presentasjonar",
+    "collapse": "Skjul sidefelt",
+    "expand": "Vis sidefelt",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Skjul varsel om fråkopla tilstand"

@@ -7331,7 +7331,18 @@
     "view_label": "Skats"
   },
   "top_bar": {
-    "more": "Citas iespējas"
+    "more": "Citas iespējas",
+    "apps": "Visas lietotnes",
+    "home": "XploreSuite sākums",
+    "to_light": "Pārslēgt uz gaišo režīmu",
+    "to_dark": "Pārslēgt uz tumšo režīmu",
+    "about": "Par un licences",
+    "docs": "Dokumenti",
+    "sheets": "Izklājlapas",
+    "slides": "Prezentācijas",
+    "collapse": "Sakļaut sānjoslu",
+    "expand": "Izvērst sānjoslu",
+    "account": "Konts"
   },
   "windowChrome": {
     "hide_offline_notice": "Paslēpt bezsaistes paziņojumu"

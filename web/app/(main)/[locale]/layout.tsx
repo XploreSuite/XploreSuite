@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
 import { IntlProvider } from "@/components/providers/intl-provider";
+import { XsTopBar } from "@/components/xploresuite/xs-top-bar";
 import { loadCatalog, loadFirstScreenCatalog } from "@/i18n/catalog";
 import { FIRST_SCREEN_SURFACES } from "@/i18n/first-screen";
 import { surfaceFromPath } from "@/lib/boot-skeleton/surfaces";
@@ -96,6 +97,7 @@ export default async function LocaleLayout({
 
   return (
     <IntlProvider locale={locale} messages={messages} partial={partial}>
+      <XsTopBar />
       <AppLockGate>
       <ThemeProvider>
         <CalendarAlertProvider>

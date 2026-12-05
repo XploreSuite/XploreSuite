@@ -7331,7 +7331,18 @@
     "view_label": "View"
   },
   "top_bar": {
-    "more": "More options"
+    "more": "More options",
+    "apps": "All apps",
+    "home": "XploreSuite home",
+    "to_light": "Switch to light mode",
+    "to_dark": "Switch to dark mode",
+    "about": "About & licences",
+    "docs": "Docs",
+    "sheets": "Sheets",
+    "slides": "Slides",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "account": "Account"
   },
   "windowChrome": {
     "hide_offline_notice": "Hide offline notice"

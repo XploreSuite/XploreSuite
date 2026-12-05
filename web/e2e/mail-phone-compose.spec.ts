@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // XploreSuite e2e: on a phone the reading pane (message or composer) is a fixed overlay over the
-// whole viewport. With the shared bar (<xs-bar>, fixed at the top, over everything) it started at
+// whole viewport. With the suite bar (XsTopBar, fixed at the top, over everything) it started at
 // the viewport's top, so the bar covered the pane's first row: a new message had no Send and no
 // Close (both live in the composer's header row on a phone; the footer's Send is desktop-only).
 // The pane now starts below the bar. These check that Send and Close are on screen and that a tap

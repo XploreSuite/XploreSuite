@@ -7331,7 +7331,18 @@
     "view_label": "檢視"
   },
   "top_bar": {
-    "more": "更多選項"
+    "more": "更多選項",
+    "apps": "所有應用程式",
+    "home": "XploreSuite 首頁",
+    "to_light": "切換至淺色模式",
+    "to_dark": "切換至深色模式",
+    "about": "關於與授權",
+    "docs": "文件",
+    "sheets": "試算表",
+    "slides": "簡報",
+    "collapse": "收合側邊欄",
+    "expand": "展開側邊欄",
+    "account": "帳戶"
   },
   "windowChrome": {
     "hide_offline_notice": "隱藏離線提示"

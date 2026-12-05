@@ -60,11 +60,13 @@ test.describe("where the console opens", () => {
 test.describe("one product shell", () => {
   test("exactly one top bar and one theme switch on every surface", async ({ page }) => {
     await signIn(page);
-    for (const path of ["/webmail/en/mail", "/webmail/en/admin/", "/admin/", "/account/"]) {
+    for (const path of ["/webmail/en/mail", "/webmail/en/settings", "/webmail/en/admin/", "/admin/", "/account/"]) {
       // The mail app's own page, not the console mounted inside the web app at /webmail/en/admin/.
       const isMail = path.endsWith("/mail");
+      const isSettings = path.endsWith("/settings");
       await page.goto(path);
       if (isMail) await expectMailReady(page);
+      else if (isSettings) await expect(page.getByRole("navigation", { name: "Settings" }).first()).toBeVisible({ timeout: 30_000 });
       else await expect(consoleToolbar(page)).toBeVisible({ timeout: 30_000 });
 
       await expect(sharedBar(page), `one shared bar on ${path}`).toHaveCount(1);
@@ -73,14 +75,14 @@ test.describe("one product shell", () => {
       await expect(page.getByRole("button", { name: /theme|dark mode|light mode/i }), `theme switches on ${path}`).toHaveCount(1);
 
       // The console's controls are a row below the bar, not a second fixed header over it.
-      if (!isMail) {
+      if (!isMail && !isSettings) {
         const bar = await sharedBar(page).boundingBox();
         const toolbar = await consoleToolbar(page).boundingBox();
         expect(bar && toolbar).toBeTruthy();
         expect(toolbar!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height - 1);
         const fixedHeaders = await page.evaluate(() =>
           [...document.querySelectorAll("body *")].filter((el) => {
-            if (el.tagName === "XS-BAR") return false;
+            if (el.closest('[data-testid="xs-top-bar"]') || el.hasAttribute("data-xs-bar-placeholder")) return false;
             const style = getComputedStyle(el);
             const box = el.getBoundingClientRect();
             return (style.position === "fixed" || style.position === "sticky") && box.top <= 1 && box.width >= window.innerWidth * 0.8 && box.height > 0 && box.height < 120;
@@ -103,11 +105,11 @@ test.describe("one product shell", () => {
     await expect(consoleToolbar(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("html")).toHaveAttribute("data-xs-mode", "light");
 
-    // system -> light -> dark: from light, one press is dark.
+    // the toggle shows light; one press is dark, and it then offers light.
     await barThemeSwitch(page).click();
     await expect(page.locator("html")).toHaveAttribute("data-xs-mode", "dark");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await expect(barThemeSwitch(page)).toHaveAttribute("aria-label", "Theme: dark");
+    await expect(barThemeSwitch(page)).toHaveAttribute("aria-label", "Switch to light mode");
 
     await page.goto("/webmail/en/mail");
     await expectMailReady(page);

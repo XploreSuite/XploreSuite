@@ -7331,7 +7331,18 @@
     "view_label": "Affichage"
   },
   "top_bar": {
-    "more": "Plus d'options"
+    "more": "Plus d'options",
+    "apps": "Toutes les applications",
+    "home": "Accueil XploreSuite",
+    "to_light": "Passer en mode clair",
+    "to_dark": "Passer en mode sombre",
+    "about": "À propos et licences",
+    "docs": "Documents",
+    "sheets": "Tableurs",
+    "slides": "Présentations",
+    "collapse": "Réduire la barre latérale",
+    "expand": "Développer la barre latérale",
+    "account": "Compte"
   },
   "windowChrome": {
     "hide_offline_notice": "Masquer l'avis hors ligne"

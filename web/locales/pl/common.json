@@ -7331,7 +7331,18 @@
     "view_label": "Widok"
   },
   "top_bar": {
-    "more": "Więcej opcji"
+    "more": "Więcej opcji",
+    "apps": "Wszystkie aplikacje",
+    "home": "Strona główna XploreSuite",
+    "to_light": "Przełącz na tryb jasny",
+    "to_dark": "Przełącz na tryb ciemny",
+    "about": "O programie i licencje",
+    "docs": "Dokumenty",
+    "sheets": "Arkusze",
+    "slides": "Prezentacje",
+    "collapse": "Zwiń pasek boczny",
+    "expand": "Rozwiń pasek boczny",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Ukryj powiadomienie o trybie offline"

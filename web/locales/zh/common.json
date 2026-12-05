@@ -7331,7 +7331,18 @@
     "view_label": "视图"
   },
   "top_bar": {
-    "more": "更多选项"
+    "more": "更多选项",
+    "apps": "所有应用",
+    "home": "XploreSuite 首页",
+    "to_light": "切换到浅色模式",
+    "to_dark": "切换到深色模式",
+    "about": "关于与许可",
+    "docs": "文档",
+    "sheets": "表格",
+    "slides": "演示文稿",
+    "collapse": "收起侧边栏",
+    "expand": "展开侧边栏",
+    "account": "账户"
   },
   "windowChrome": {
     "hide_offline_notice": "隐藏离线提示"

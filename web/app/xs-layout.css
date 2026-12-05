@@ -49,3 +49,19 @@
   font-weight: 500;
 }
 :root[data-xs-theme] [data-xs-rail-root]:not([data-collapsed]) .xs-app[aria-current] .xs-app-lbl { font-weight: 600; }
+
+/* The suite bar (components/xploresuite/xs-top-bar.tsx), fixed over the page's padding-top
+   (html.xs-has-bar), where the shell's <xs-bar> was. */
+.xs-top[data-xs-suite-bar] {
+  position: fixed; inset: 0 0 auto 0; z-index: 2147483000;
+  height: var(--xs-bar-h); min-height: 0;
+}
+/* Holds the bar's place until it mounts (Lite renders a non-English page once its catalog has come):
+   a strip in the bar's colours, under the bar. */
+[data-xs-bar-placeholder] {
+  position: fixed; inset: 0 0 auto 0; z-index: 2147482999;
+  height: var(--xs-bar-h);
+  background: var(--xs-c-top-bg);
+  border-block-end: 1px solid var(--xs-c-top-border);
+  pointer-events: none;
+}

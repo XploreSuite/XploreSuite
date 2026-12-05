@@ -7331,7 +7331,18 @@
     "view_label": "Visning"
   },
   "top_bar": {
-    "more": "Flere alternativer"
+    "more": "Flere alternativer",
+    "apps": "Alle apper",
+    "home": "XploreSuite-startside",
+    "to_light": "Bytt til lys modus",
+    "to_dark": "Bytt til mørk modus",
+    "about": "Om og lisenser",
+    "docs": "Dokumenter",
+    "sheets": "Regneark",
+    "slides": "Presentasjoner",
+    "collapse": "Skjul sidefelt",
+    "expand": "Vis sidefelt",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Skjul frakoblet-melding"

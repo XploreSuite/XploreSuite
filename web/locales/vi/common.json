@@ -7343,7 +7343,18 @@
     "view_label": "Xem"
   },
   "top_bar": {
-    "more": "Nhiều lựa chọn hơn"
+    "more": "Nhiều lựa chọn hơn",
+    "apps": "Tất cả ứng dụng",
+    "home": "Trang chủ XploreSuite",
+    "to_light": "Chuyển sang chế độ sáng",
+    "to_dark": "Chuyển sang chế độ tối",
+    "about": "Giới thiệu và giấy phép",
+    "docs": "Tài liệu",
+    "sheets": "Bảng tính",
+    "slides": "Bản trình bày",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên",
+    "account": "Tài khoản"
   },
   "windowChrome": {
     "hide_offline_notice": "Ẩn thông báo ngoại tuyến"

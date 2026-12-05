@@ -1,0 +1,208 @@
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/locales/en/common.json";
+
+const nav = vi.hoisted(() => ({ pathname: "/" }));
+const mode = vi.hoisted(() => ({ pref: "system" as "system" | "light" | "dark", listeners: new Set<(m: unknown) => void>() }));
+const auth = vi.hoisted(() => ({
+  state: {
+    isAuthenticated: false,
+    primaryIdentity: null as null | { name: string; email: string },
+    username: null as string | null,
+    logout: vi.fn(async () => {}),
+  },
+}));
+const lock = vi.hoisted(() => ({ phase: "open", listeners: new Set<() => void>() }));
+const ui = vi.hoisted(() => ({ state: { sidebarCollapsed: false, toggleSidebarCollapsed: vi.fn() } }));
+
+function lookup(path: string): string {
+  const v = path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
+  if (typeof v !== "string") throw new Error(`missing en key ${path}`);
+  return v;
+}
+
+vi.mock("next-intl", () => ({ useTranslations: (ns?: string) => (key: string) => lookup(ns ? `${ns}.${key}` : key) }));
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => nav.pathname,
+  Link: React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(function L(p, ref) {
+    return <a ref={ref} {...p} />;
+  }),
+}));
+vi.mock("@/lib/xploresuite/color-mode", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readColorMode: () => ({ pref: mode.pref, at: 0, chosen: false, seen: 0 }),
+  subscribeColorMode: (cb: (m: unknown) => void) => {
+    mode.listeners.add(cb);
+    return () => mode.listeners.delete(cb);
+  },
+  chooseColorMode: vi.fn((p: "system" | "light" | "dark") => {
+    mode.pref = p;
+    const next = { pref: p, at: 1, chosen: true, seen: 0 };
+    for (const l of mode.listeners) l(next);
+    return next;
+  }),
+}));
+vi.mock("@/stores/auth-store", () => ({
+  useAuthStore: (sel: (s: typeof auth.state) => unknown) => sel(auth.state),
+}));
+vi.mock("@/stores/ui-store", () => ({
+  useUIStore: (sel: (s: typeof ui.state) => unknown) => sel(ui.state),
+}));
+vi.mock("@/lib/app-lock/controller", () => ({
+  getAppLockPhase: () => lock.phase,
+  subscribeAppLockPhase: (cb: () => void) => {
+    lock.listeners.add(cb);
+    return () => lock.listeners.delete(cb);
+  },
+}));
+vi.mock("@/lib/app-lock/state", () => ({ isAppLockedNow: () => false }));
+vi.mock("../xs-about", () => ({ XsAbout: () => <p>about-facts</p> }));
+
+import { chooseColorMode } from "@/lib/xploresuite/color-mode";
+import { getTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
+import { XsTopBar } from "../xs-top-bar";
+
+function signIn() {
+  auth.state.isAuthenticated = true;
+  auth.state.primaryIdentity = { name: "Ada Lovelace", email: "ada@example.test" };
+  auth.state.username = "ada@example.test";
+}
+
+const media = (matches: boolean) => (q: string) => ({ matches, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false });
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", media(true));
+  nav.pathname = "/";
+  lock.phase = "open";
+  mode.pref = "system";
+  auth.state.isAuthenticated = false;
+  auth.state.primaryIdentity = null;
+  auth.state.username = null;
+  vi.mocked(chooseColorMode).mockClear();
+  ui.state.toggleSidebarCollapsed.mockClear();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const sect = (c: HTMLElement) => c.querySelector(".xs-top-sect")?.textContent;
+
+describe("XsTopBar", () => {
+  it("is one header, testid xs-top-bar, marked as the suite bar", () => {
+    const { container } = render(<XsTopBar />);
+    const bars = container.querySelectorAll('[data-testid="xs-top-bar"]');
+    expect(bars).toHaveLength(1);
+    expect(bars[0].tagName).toBe("HEADER");
+    expect(bars[0].hasAttribute("data-xs-suite-bar")).toBe(true);
+  });
+
+  it.each([
+    ["/", "Mail"],
+    ["/mail/inbox", "Mail"],
+    ["/calendar/week", "Calendar"],
+    ["/contacts", "Contacts"],
+    ["/files", "Files"],
+    ["/settings/appearance", "Settings"],
+    ["/admin/users", "Admin"],
+    ["/setup", "Admin"],
+    ["/account", "Account"],
+  ])("names the app of %s: %s", (path, label) => {
+    nav.pathname = path;
+    signIn();
+    const { container } = render(<XsTopBar />);
+    expect(sect(container)).toBe(label);
+  });
+
+  it("shows the shell's section override, and the app again once it is cleared", () => {
+    nav.pathname = "/files";
+    const { container } = render(<XsTopBar />);
+    act(() => void window.dispatchEvent(new CustomEvent("xs-sectionchange", { detail: { section: "Docs" } })));
+    expect(sect(container)).toBe("Docs");
+    act(() => void window.dispatchEvent(new CustomEvent("xs-sectionchange", { detail: { section: "" } })));
+    expect(sect(container)).toBe("Files");
+  });
+
+  it("signed out: brand, section and the mode toggle only", () => {
+    render(<XsTopBar />);
+    expect(screen.getByRole("link", { name: "XploreSuite home" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Switch to (light|dark) mode/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "All apps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Account/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+  });
+
+  it("signed in: the grid and the account button with the user's name", () => {
+    signIn();
+    render(<XsTopBar />);
+    expect(screen.getByRole("button", { name: "All apps" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Account: Ada Lovelace" })).toBeTruthy();
+  });
+
+  it("while the app lock holds: minimal (no grid, account, menu button or search slot), full again once unlocked", () => {
+    signIn();
+    lock.phase = "locked";
+    const { container } = render(<XsTopBar />);
+    expect(screen.getByRole("button", { name: /Switch to (light|dark) mode/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "All apps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Account/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+    expect(container.querySelector("[data-xs-top-search-slot]")).toBeNull();
+    expect(getTopBarSearchSlot()).toBeNull();
+    act(() => {
+      lock.phase = "open";
+      for (const l of lock.listeners) l();
+    });
+    expect(screen.getByRole("button", { name: "All apps" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Account: Ada Lovelace" })).toBeTruthy();
+  });
+
+  it("changes the mode through chooseColorMode and follows the preference", () => {
+    render(<XsTopBar />);
+    const btn = screen.getByRole("button", { name: /Switch to (light|dark) mode/ });
+    const next = /dark/.test(btn.getAttribute("aria-label") ?? "") ? "dark" : "light";
+    fireEvent.click(btn);
+    expect(chooseColorMode).toHaveBeenCalledWith(next);
+    expect(mode.pref).toBe(next);
+  });
+
+  it("opens About from the shell's xs-open-about", () => {
+    render(<XsTopBar />);
+    expect(screen.queryByText("about-facts")).toBeNull();
+    act(() => void window.dispatchEvent(new CustomEvent("xs-open-about")));
+    expect(screen.getByRole("dialog", { name: "About & licences" })).toBeTruthy();
+    expect(screen.getByText("about-facts")).toBeTruthy();
+  });
+
+  it("gives mail a search slot on a desk-wide window, and none elsewhere", () => {
+    signIn();
+    const { container, rerender } = render(<XsTopBar />);
+    const slot = container.querySelector("[data-xs-top-search-slot]");
+    expect(slot).toBeTruthy();
+    expect(getTopBarSearchSlot()).toBe(slot);
+    nav.pathname = "/calendar";
+    rerender(<XsTopBar />);
+    expect(container.querySelector("[data-xs-top-search-slot]")).toBeNull();
+    expect(getTopBarSearchSlot()).toBeNull();
+  });
+
+  it("no search slot on a phone", () => {
+    vi.stubGlobal("matchMedia", media(false));
+    signIn();
+    const { container } = render(<XsTopBar />);
+    expect(container.querySelector("[data-xs-top-search-slot]")).toBeNull();
+    expect(getTopBarSearchSlot()).toBeNull();
+  });
+
+  it("the menu button collapses mail's navigation through the ui store", () => {
+    signIn();
+    render(<XsTopBar />);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(ui.state.toggleSidebarCollapsed).toHaveBeenCalledTimes(1);
+  });
+
+  it("no menu button on an app without a collapsible sidebar", () => {
+    nav.pathname = "/files";
+    signIn();
+    render(<XsTopBar />);
+    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+  });
+});

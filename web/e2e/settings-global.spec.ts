@@ -23,8 +23,8 @@ async function expectSettingsPage(page: Page, path: RegExp = SETTINGS): Promise<
 async function openSettingsFromBarGrid(page: Page): Promise<void> {
   const bar = sharedBar(page);
   await expect(bar).toBeVisible({ timeout: 30_000 });
-  await page.locator('xs-bar [data-act="apps"]').click();
-  const entry = page.locator('xs-bar a.app[data-app="settings"]');
+  await bar.locator('.xs-top-tools button[aria-haspopup="dialog"]').click();
+  const entry = page.locator('.xs-switcher-app[data-app="settings"]');
   await expect(entry).toBeVisible();
   await entry.click();
 }
@@ -131,15 +131,14 @@ test.describe("one theme preference", () => {
     await expect(mode).toBeVisible({ timeout: 30_000 });
 
     // bar -> Settings
-    for (let i = 0; i < 3 && !/dark/i.test((await barThemeSwitch(page).getAttribute("aria-label")) ?? ""); i++) {
-      await barThemeSwitch(page).click();
-    }
+    await expect(barThemeSwitch(page)).toHaveAttribute("aria-label", "Switch to dark mode");
+    await barThemeSwitch(page).click();
     await expect(mode.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("html")).toHaveAttribute("data-xs-mode", "dark");
 
     // Settings -> bar
     await mode.getByRole("button", { name: "Light", exact: true }).click();
-    await expect(barThemeSwitch(page)).toHaveAttribute("aria-label", /light/i);
+    await expect(barThemeSwitch(page)).toHaveAttribute("aria-label", "Switch to dark mode");
     await expect(page.locator("html")).toHaveAttribute("data-xs-mode", "light");
     expect(await page.evaluate(() => localStorage.getItem("xs-theme"))).toBe("light");
   });

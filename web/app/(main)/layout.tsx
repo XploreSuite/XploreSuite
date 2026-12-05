@@ -341,7 +341,14 @@ export default async function RootLayout({
   const appName = await brandedAppName();
 
   return (
-    <html lang={locale} dir={getLocaleDirection(locale)} {...backdropAttrs} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={getLocaleDirection(locale)}
+      {...backdropAttrs}
+      // xs-has-bar: the suite bar (XsTopBar, in each IntlProvider) is fixed over the page's padding-top
+      className="xs-has-bar"
+      suppressHydrationWarning
+    >
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -376,6 +383,8 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${hankenGrotesk.variable} antialiased`}
       >
+        {/* The bar's place until XsTopBar mounts (app/xs-layout.css). */}
+        <div data-xs-bar-placeholder="" aria-hidden="true" />
         <ServiceWorkerRegistration />
         <WindowControlsHost />
         {!themeColorConfigured && <ThemeColorSync />}

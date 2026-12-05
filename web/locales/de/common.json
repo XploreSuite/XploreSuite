@@ -7331,7 +7331,18 @@
     "view_label": "Ansicht"
   },
   "top_bar": {
-    "more": "Weitere Optionen"
+    "more": "Weitere Optionen",
+    "apps": "Alle Apps",
+    "home": "XploreSuite-Startseite",
+    "to_light": "Zum hellen Modus wechseln",
+    "to_dark": "Zum dunklen Modus wechseln",
+    "about": "Über & Lizenzen",
+    "docs": "Dokumente",
+    "sheets": "Tabellen",
+    "slides": "Präsentationen",
+    "collapse": "Seitenleiste einklappen",
+    "expand": "Seitenleiste ausklappen",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Offline-Hinweis ausblenden"

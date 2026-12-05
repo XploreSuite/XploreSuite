@@ -7346,7 +7346,18 @@
     "view_label": "Vy"
   },
   "top_bar": {
-    "more": "Fler alternativ"
+    "more": "Fler alternativ",
+    "apps": "Alla appar",
+    "home": "XploreSuite startsida",
+    "to_light": "Byt till ljust läge",
+    "to_dark": "Byt till mörkt läge",
+    "about": "Om och licenser",
+    "docs": "Dokument",
+    "sheets": "Kalkylark",
+    "slides": "Presentationer",
+    "collapse": "Fäll ihop sidofältet",
+    "expand": "Fäll ut sidofältet",
+    "account": "Konto"
   },
   "windowChrome": {
     "hide_offline_notice": "Dölj offlineaviseringen"

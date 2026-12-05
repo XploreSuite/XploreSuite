@@ -13,6 +13,10 @@
  *   data-section   fixed section label (else the matched app's label)
  *   data-minimal   "1": brand only, no app switcher (sign-in page)
  *   data-title     "0": leave document.title alone (default: "<Section> · XploreSuite")
+ *   data-bar       "0": mount no <xs-bar> (the page draws its own bar, e.g. the web app's library
+ *                  TopBar); everything else stays: title, theme sync, tokens, the API. The section
+ *                  then reaches the page as window event 'xs-sectionchange' {detail:{section}}, and
+ *                  openAbout() fires 'xs-open-about' for the page's own About dialog.
  * API: window.XploreSuiteShell.setSection(label), .setTitleDetail(text), .openAbout(), .tokens,
  *      .theme() -> 'light'|'dark' (resolved mode), .themePreference(), .setThemePreference('light'|'dark'|'system'),
  *      .themeId() -> theme id, .themes() -> [{id, name}], .setTheme(id)
@@ -48,6 +52,7 @@
   var manageTitle = opt('title', '1') !== '0';
   var fixedApp = opt('app', '');
   var fixedSection = opt('section', '');
+  var noBar = opt('bar', '1') === '0';
 
   // App glyphs: THE app icon set (web/components/ui/app-icons.tsx APP_GLYPHS; keep the two in step).
   var ICONS = {
@@ -312,6 +317,7 @@
 
   var bar = null;
   function mount() {
+    if (noBar) { syncTitle(); return; }
     if (bar || !document.body) return;
     bar = document.createElement('xs-bar');
     document.body.insertBefore(bar, document.body.firstChild);
@@ -339,9 +345,16 @@
 
   window.XploreSuiteShell = {
     tokens: T,
-    setSection: function (label) { sectionOverride = label || ''; update(); },
+    setSection: function (label) {
+      sectionOverride = label || '';
+      update();
+      try { window.dispatchEvent(new CustomEvent('xs-sectionchange', { detail: { section: sectionOverride } })); } catch (e) {}
+    },
     setTitleDetail: function (text) { text = text ? String(text).replace(/\s+/g, ' ').trim() : ''; if (text !== titleDetail) { titleDetail = text; update(); } },
-    openAbout: function () { mount(); if (bar && bar.openAbout) bar.openAbout(); },
+    openAbout: function () {
+      if (noBar) { try { window.dispatchEvent(new CustomEvent('xs-open-about')); } catch (e) {} return; }
+      mount(); if (bar && bar.openAbout) bar.openAbout();
+    },
     titleFor: function (section) { return T.titlePattern.replace('{section}', section); },
     theme: resolvedTheme,
     themePreference: themePref,

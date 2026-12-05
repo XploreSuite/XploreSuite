@@ -7331,7 +7331,18 @@
     "view_label": "表示"
   },
   "top_bar": {
-    "more": "その他のオプション"
+    "more": "その他のオプション",
+    "apps": "すべてのアプリ",
+    "home": "XploreSuite ホーム",
+    "to_light": "ライトモードに切り替え",
+    "to_dark": "ダークモードに切り替え",
+    "about": "情報とライセンス",
+    "docs": "ドキュメント",
+    "sheets": "スプレッドシート",
+    "slides": "スライド",
+    "collapse": "サイドバーを折りたたむ",
+    "expand": "サイドバーを展開",
+    "account": "アカウント"
   },
   "windowChrome": {
     "hide_offline_notice": "オフラインのお知らせを非表示"
