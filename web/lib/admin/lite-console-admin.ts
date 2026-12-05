@@ -6,13 +6,17 @@
 // permissions reach (data/session.ts initializeSession: /api/account and /api/schema). This asks
 // the same two calls, with the console's own code, and counts the account an admin when the console
 // would show it a management layout, or its first-run setup wizard:
-//   1. GET /api/account. A refusal (403), an error or no permissions: not an admin, and that is all
-//      a plain account costs (one small call).
-//   2. Only with permissions, at idle: GET /api/schema (large), then the console's rule:
-//      visibleLayouts(schema, canGet, hasPerm) > 0, or decideSetup() says 'wizard'. The account's
-//      own pages (password, app passwords, passkeys, API keys, OAuth grants, its settings:
-//      PERSONAL_ONLY_OBJECTS) don't count: every account sees those, an admin or not, so the
-//      permissions are checked with them withheld, as the console does for a shared account.
+//   1. GET /api/account. A refusal (403), an error or no permissions: not an admin (one small call).
+//      On Stalwart 1.0 every account has permissions (a plain one about 260, its own data's), so
+//      step 2 runs for every account; the schema is content-addressed and immutable (GET
+//      /api/schema redirects to /api/schema/<hash>), so the browser fetches it once per version.
+//   2. Only with permissions, at idle: GET /api/schema, then the console's rule over the layouts
+//      the permissions reach (visibleLayouts), less the account's own layout: Stalwart's schema has
+//      one ("Account": its password, app passwords, passkeys, mailboxes, calendars, mail rules,
+//      ...) that every account sees, an admin or not. It is told by what it holds, not by its name:
+//      a layout with one of the console's PERSONAL_ONLY_OBJECTS (x:AccountPassword ...) is the
+//      account's own. An admin is shown another layout (Management, Settings), or the first-run
+//      setup wizard (decideSetup).
 // The console's modules are imported when the check runs, so the web bundle carries none of them.
 // One answer per account for the session (memory and sessionStorage); forgotten on sign-out and
 // when the account changes. Pending, failed or refused: not an admin (nothing shown, nothing then
@@ -63,12 +67,13 @@ export async function checkLiteConsoleAdmin(deps: LiteConsoleAdminDeps): Promise
 
 /** The console's own code, loaded on first use. */
 export async function consoleDeps(): Promise<LiteConsoleAdminDeps> {
-  const [client, layout, perms, setup, nav] = await Promise.all([
+  const [client, layout, perms, setup, nav, resolver] = await Promise.all([
     import("@admin/services/jmap/client"),
     import("@admin/lib/layout"),
     import("@admin/lib/permissions"),
     import("@admin/lib/setupRoute"),
     import("@admin/features/xsDashboard/xsNavigation"),
+    import("@admin/lib/schemaResolver"),
   ]);
   type Schema = Parameters<typeof layout.visibleLayouts>[0];
   return {
@@ -78,10 +83,17 @@ export async function consoleDeps(): Promise<LiteConsoleAdminDeps> {
     wouldShowAdmin: (raw, permissions) => {
       // as the console stores it (data/session.ts): with the XploreSuite links
       const schema = nav.withXsNavigation(raw as Schema);
-      const checkers = perms.createPermissionCheckers(permissions, perms.personalOnlyPermissions(schema));
-      const visibleLayoutCount = layout.visibleLayouts(schema, checkers.canGet, checkers.hasPermission).length;
+      const checkers = perms.createPermissionCheckers(permissions);
+      const visible = layout.visibleLayouts(schema, checkers.canGet, checkers.hasPermission);
+      // the account's own layout: the one that links a personal-only object
+      const personal = new Set(
+        perms.PERSONAL_ONLY_OBJECTS.map((name) => resolver.resolveObject(schema, name)?.permissionPrefix).filter((p): p is string => !!p),
+      );
+      const isAccountsOwn = (l: (typeof visible)[number]) =>
+        layout.findFirstVisibleLinkInLayout(schema, l, (prefix) => personal.has(prefix), () => false) !== null;
+      if (visible.some((l) => !isAccountsOwn(l))) return true;
       const canViewBootstrap = perms.canAccessView(schema, "x:Bootstrap", "Get", checkers);
-      return visibleLayoutCount > 0 || setup.decideSetup({ schemaLoaded: true, canViewBootstrap, visibleLayoutCount }) === "wizard";
+      return setup.decideSetup({ schemaLoaded: true, canViewBootstrap, visibleLayoutCount: visible.length }) === "wizard";
     },
   };
 }
@@ -158,7 +170,9 @@ if (IS_LITE && typeof window !== "undefined") {
 /** The account the check is for: the open login, once it has its bearer token (the console's ProtectedRoute wants one). */
 function accountKey(s: { isAuthenticated: boolean; accessToken: string | null; activeAccountId: string | null; username: string | null }): string | null {
   if (!s.isAuthenticated || !s.accessToken) return null;
-  return s.activeAccountId || s.username || null;
+  // the username first: it is there from the start, while activeAccountId comes later in a restore,
+  // and a key that changes mid-session dropped the answer and asked again
+  return s.username || s.activeAccountId || null;
 }
 
 /** Whether the open Lite login may open the admin console; false while asking. Always false outside Lite. */

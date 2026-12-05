@@ -18,11 +18,22 @@ const { useAuthStore } = await import('@/stores/auth-store');
 
 const ADMIN = ['domainGet', 'domainQuery', 'domainCreate', 'domainUpdate', 'domainDestroy', 'systemSettingsGet', 'systemSettingsUpdate'];
 
-/** The fixture with the account's own pages (a personal-only object) in a layout of their own. */
+/**
+ * The fixture with the account's own layout, as Stalwart's schema has it: a personal-only object
+ * (app passwords) beside objects every account reads (its mailboxes).
+ */
 const withAccountPages = () => {
   const schema = structuredClone(fixtureSchema) as typeof fixtureSchema & { objects: Record<string, unknown> };
   schema.objects['x:AppPassword'] = { type: 'object', description: 'App passwords', permissionPrefix: 'appPassword' };
-  (schema.layouts as unknown[]).push({ name: 'Account', icon: 'user', items: [{ link: { name: 'App passwords', icon: 'key', viewName: 'x:AppPassword' } }] });
+  schema.objects['Mailbox'] = { type: 'object', description: 'Mailboxes', permissionPrefix: 'jmapMailbox' };
+  (schema.layouts as unknown[]).push({
+    name: 'Account',
+    icon: 'user',
+    items: [
+      { link: { name: 'Mailboxes', icon: 'inbox', viewName: 'Mailbox' } },
+      { link: { name: 'App passwords', icon: 'key', viewName: 'x:AppPassword' } },
+    ],
+  });
   return schema;
 };
 
@@ -79,10 +90,11 @@ describe('checkLiteConsoleAdmin', () => {
     expect(d.fetchSchema).toHaveBeenCalledOnce();
   });
 
-  it('the account\'s own pages alone (app passwords) do not make an admin', async () => {
-    const d = deps({ account: async () => ({ permissions: ['appPasswordGet', 'appPasswordCreate'] }), schema: async () => withAccountPages() });
+  it('the account\'s own layout does not make an admin, whatever it reaches there (instance A: rahul)', async () => {
+    const plain = ['appPasswordGet', 'appPasswordCreate', 'jmapMailboxGet', 'jmapMailboxQuery'];
+    const d = deps({ account: async () => ({ permissions: plain }), schema: async () => withAccountPages() });
     expect(await checkLiteConsoleAdmin(await d.build())).toBe(false);
-    const admin = deps({ account: async () => ({ permissions: ['appPasswordGet', ...ADMIN] }), schema: async () => withAccountPages() });
+    const admin = deps({ account: async () => ({ permissions: [...plain, ...ADMIN] }), schema: async () => withAccountPages() });
     expect(await checkLiteConsoleAdmin(await admin.build())).toBe(true);
   });
 
@@ -188,7 +200,18 @@ describe('useLiteConsoleAdmin', () => {
     const admin = deps();
     const { result } = renderHook(() => useLiteConsoleAdmin(() => admin.build()));
     await waitFor(() => expect(result.current).toBe(true));
-    act(() => useAuthStore.setState({ activeAccountId: 'user@example.test' } as never));
+    act(() => useAuthStore.setState({ username: 'user@example.test', activeAccountId: 'user@example.test' } as never));
     expect(result.current).toBe(false);
+  });
+
+  it('keeps its answer while a restore fills in the account id (asked once)', async () => {
+    useAuthStore.setState({ activeAccountId: null } as never);
+    const d = deps();
+    const { result } = renderHook(() => useLiteConsoleAdmin(() => d.build()));
+    await waitFor(() => expect(result.current).toBe(true));
+    act(() => useAuthStore.setState({ activeAccountId: 'acc-1' } as never));
+    await act(async () => {});
+    expect(result.current).toBe(true);
+    expect(d.fetchAccountInfo).toHaveBeenCalledOnce();
   });
 });
