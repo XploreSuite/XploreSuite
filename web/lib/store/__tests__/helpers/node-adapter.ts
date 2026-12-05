@@ -28,8 +28,18 @@ function adapterFor(db: DatabaseSync): StorageAdapter {
   return {
     exec: (sql) => db.exec(sql),
     run: (sql, params = []) => {
-      const result = statement(sql).run(...(params as SQLInputValue[]));
-      return { changes: Number(result.changes), lastInsertRowid: Number(result.lastInsertRowid) };
+      // Read the counters as BigInt, then narrow them, as the wasm adapter does with
+      // sqlite3_last_insert_rowid. Without this, newer node:sqlite throws "Value is too large"
+      // on any statement once FTS5 has written one of its internal rowids (above 2^53) into the
+      // connection's last insert rowid, e.g. a DELETE from an FTS5 table.
+      const stmt = statement(sql);
+      stmt.setReadBigInts(true);
+      try {
+        const result = stmt.run(...(params as SQLInputValue[]));
+        return { changes: Number(result.changes), lastInsertRowid: Number(result.lastInsertRowid) };
+      } finally {
+        stmt.setReadBigInts(false);
+      }
     },
     all: <T extends object = SqlRow>(sql: string, params: readonly SqlValue[] = []) => statement(sql).all(...(params as SQLInputValue[])) as T[],
     get: <T extends object = SqlRow>(sql: string, params: readonly SqlValue[] = []) => statement(sql).get(...(params as SQLInputValue[])) as T | undefined,
