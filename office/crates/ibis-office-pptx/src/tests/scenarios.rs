@@ -1209,7 +1209,7 @@ pub(crate) fn placeholder_prompts() {
     assert!(count > 0 && count == placeholders && empty, "{count} shapes, {placeholders} placeholders, empty {empty}");
     let prompts: Vec<Option<String>> = s.with(|e, _| {
         let layout = e.presentation().layout(e.slide().layout.unwrap()).unwrap();
-        e.slide().shapes.iter().map(|sh| layout.prompt_for(&e.slide().placeholders[&sh.id].placeholder).map(str::to_string)).collect()
+        e.slide().shapes.iter().map(|sh| layout.prompt_for(&e.slide().placeholders[&sh.id].placeholder).map(|p| crate::slide_view::prompt_text(p).to_string())).collect()
     });
     assert!(prompts.iter().any(|p| p.is_some()), "{prompts:?}");
     s.screenshot("prompts");

@@ -97,7 +97,7 @@ pub use animation::{Animation, AnimationAfterEffect, AnimationClass, AnimationLo
 pub use ibis_text::{IbisShapeExt, ObjectWrap, ObjectWrapKind, TextChain};
 pub use model::{ZoomObject, ZoomTarget, 
     Glue, SlideGuide,
-    AltText, ArtisticEffect, AutoShape, BlipEffects, Clip, PictureTile, ClipOptions, Crop, CustomShow, EmbeddedFont, FloatingAnchor, Layout, LayoutId, LayoutPlaceholder, LayoutScale, Master, MasterId, NotesDate, NotesMarks, NotesPaneOpening, NotesPaneSave, MediaBookmark, MediaCaptionTrack, MediaStart, MediaVolume, PlaceholderRef, SlidePlaceholder, Media, MediaFormat, MediaId, Picture, PictureWrapType, Placeholder, Presentation, Shape, TypefaceTraits,
+    AltText, ArtisticEffect, AutoShape, BlipEffects, Clip, PictureTile, ClipOptions, Crop, CustomShow, EmbeddedFont, FloatingAnchor, Layout, LayoutId, LayoutPlaceholder, LayoutScale, Master, MasterId, NotesDate, NotesMarks, NotesPaneOpening, NotesPaneSave, MediaBookmark, MediaCaptionTrack, MediaStart, MediaVolume, PlaceholderRef, Prompt, UsualPrompt, SlidePlaceholder, Media, MediaFormat, MediaId, Picture, PictureWrapType, Placeholder, Presentation, Shape, TypefaceTraits,
     WrapPoint, WrapPolygon,
     Section, ShapeGroup, GroupMember, ShapeId, ShapeKind, ShowProperties, ShowSlideRange, ShowType, Slide, SlideId, Tilt, CameraPreset, Transition, TransitionSound,
     ModifyVerifier, ObjectDefaults, ObjectPlacement, ShapeDefault, ViewGrid,

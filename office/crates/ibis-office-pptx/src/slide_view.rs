@@ -500,7 +500,7 @@ impl SlideEditor {
                 if let Some(prompt) = placeholder.and_then(|p| layout?.prompt_for(&p.placeholder))
                     && let Some(b) = drawn.text_body_mut()
                 {
-                    b.set_text(&crate::shell::i18n::text(prompt));
+                    b.set_text(&prompt_text(prompt));
                 }
                 // A table cell being edited: its text with the caret's positions.
                 let cell = self.text_editing().filter(|e| e.shape == shape.id).and_then(|e| e.cell);
@@ -1815,4 +1815,39 @@ fn drag_tracker(cx: &Context<SlideEditor>) -> impl IntoElement {
     .top_0()
     .left_0()
     .size_0()
+}
+
+/// The words of an empty placeholder's prompt: the layout's own as the file has them; the usual ones in the language the editor shows.
+pub(crate) fn prompt_text(prompt: xs_doc_model::Prompt<'_>) -> SharedString {
+    use xs_doc_model::{Prompt, UsualPrompt};
+    match prompt {
+        Prompt::Own(words) => SharedString::from(words.to_string()),
+        Prompt::Usual(UsualPrompt::Title) => crate::shell::i18n::text("pptx.misc.click-add-title"),
+        Prompt::Usual(UsualPrompt::Subtitle) => crate::shell::i18n::text("pptx.misc.click-add-subtitle"),
+        Prompt::Usual(UsualPrompt::Text) => crate::shell::i18n::text("pptx.misc.click-add-text"),
+    }
+}
+
+#[cfg(test)]
+mod prompt_tests {
+    use super::prompt_text;
+    use crate::shell::i18n::{self, Language};
+    use xs_doc_model::{Prompt, UsualPrompt};
+
+    /// The usual prompts are in the language the editor shows (English in an English editor, not the Japanese of the upstream
+    /// default); a layout's own prompt is its words in either.
+    #[::core::prelude::v1::test]
+    fn prompts_are_in_the_language_shown() {
+        let before = i18n::language();
+        i18n::show(Language::English);
+        let en = [UsualPrompt::Title, UsualPrompt::Subtitle, UsualPrompt::Text].map(|u| prompt_text(Prompt::Usual(u)).to_string());
+        let own_en = prompt_text(Prompt::Own("Your agenda")).to_string();
+        i18n::show(Language::Japanese);
+        let ja = [UsualPrompt::Title, UsualPrompt::Subtitle, UsualPrompt::Text].map(|u| prompt_text(Prompt::Usual(u)).to_string());
+        let own_ja = prompt_text(Prompt::Own("Your agenda")).to_string();
+        i18n::show(before);
+        assert_eq!(en, ["Click to add title", "Click to add subtitle", "Click to add text"]);
+        assert_eq!(ja, ["クリックしてタイトルを入力", "クリックしてサブタイトルを入力", "クリックしてテキストを入力"]);
+        assert_eq!((own_en.as_str(), own_ja.as_str()), ("Your agenda", "Your agenda"));
+    }
 }

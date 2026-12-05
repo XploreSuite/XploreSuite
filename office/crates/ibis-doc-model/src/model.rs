@@ -117,6 +117,22 @@ impl PlaceholderRef {
     }
 }
 
+/// The prompt of an empty placeholder (案内文字): the layout's own words, or the usual one for its type, which
+/// the editor words in the language it shows (a document model has no language of its own).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Prompt<'a> {
+    Own(&'a str),
+    Usual(UsualPrompt),
+}
+
+/// The usual prompts: "Click to add title", "… subtitle", "… text" (クリックしてタイトルを入力 …).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UsualPrompt {
+    Title,
+    Subtitle,
+    Text,
+}
+
 /// A placeholder of a layout or master, and where it is (frame, rotation,
 /// flips), if it says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,18 +178,18 @@ impl Layout {
     }
 
     /// What the editor shows in a slide's empty placeholder `ph` (案内文字),
-    /// as PowerPoint does: its layout placeholder's own prompt, else the
-    /// usual one for its type; nothing for those PowerPoint shows no text
-    /// in (dates, footers, slide numbers; pictures, charts, tables… show
-    /// icons).
-    pub fn prompt_for(&self, ph: &PlaceholderRef) -> Option<&str> {
+    /// as PowerPoint does: its layout placeholder's own prompt (the file's
+    /// words), else the usual one for its type (the editor words it in its
+    /// language); nothing for those PowerPoint shows no text in (dates,
+    /// footers, slide numbers; pictures, charts, tables… show icons).
+    pub fn prompt_for(&self, ph: &PlaceholderRef) -> Option<Prompt<'_>> {
         if let Some(p) = Self::matching(&self.placeholders, ph, true).and_then(|l| l.prompt.as_deref()) {
-            return Some(p);
+            return Some(Prompt::Own(p));
         }
         match ph.kind.as_deref() {
-            Some("ctrTitle") | Some("title") => Some("クリックしてタイトルを入力"),
-            Some("subTitle") => Some("クリックしてサブタイトルを入力"),
-            None | Some("obj") | Some("body") => Some("クリックしてテキストを入力"),
+            Some("ctrTitle") | Some("title") => Some(Prompt::Usual(UsualPrompt::Title)),
+            Some("subTitle") => Some(Prompt::Usual(UsualPrompt::Subtitle)),
+            None | Some("obj") | Some("body") => Some(Prompt::Usual(UsualPrompt::Text)),
             _ => None,
         }
     }
@@ -2671,6 +2687,36 @@ impl Default for Presentation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A slide's empty placeholder shows its layout's own prompt as the file has it, else the usual one for its type (worded by the
+    /// editor in its language, so not fixed words here), and nothing for a date, footer or slide number.
+    #[test]
+    fn placeholder_prompts_are_the_layouts_own_or_the_usual_kind() {
+        let ph = |kind: Option<&str>, index: Option<&str>| PlaceholderRef { kind: kind.map(str::to_string), index: index.map(str::to_string) };
+        let layout = |placeholders: Vec<LayoutPlaceholder>| Layout {
+            id: LayoutId(1),
+            name: "Title and Content".into(),
+            background: crate::Fill::None,
+            backdrop: Vec::new(),
+            placeholders,
+            master_placeholders: Vec::new(),
+            copy_of: None,
+            master: None,
+            guides: Vec::new(),
+            master_guides: Vec::new(),
+        };
+        let own = layout(vec![LayoutPlaceholder { placeholder: ph(Some("body"), Some("1")), placement: None, prompt: Some("Your agenda".into()) }]);
+        assert_eq!(own.prompt_for(&ph(Some("body"), Some("1"))), Some(Prompt::Own("Your agenda")));
+        assert_eq!(own.prompt_for(&ph(Some("obj"), Some("1"))), Some(Prompt::Own("Your agenda")));
+        let plain = layout(Vec::new());
+        assert_eq!(plain.prompt_for(&ph(Some("ctrTitle"), None)), Some(Prompt::Usual(UsualPrompt::Title)));
+        assert_eq!(plain.prompt_for(&ph(Some("title"), None)), Some(Prompt::Usual(UsualPrompt::Title)));
+        assert_eq!(plain.prompt_for(&ph(Some("subTitle"), Some("1"))), Some(Prompt::Usual(UsualPrompt::Subtitle)));
+        assert_eq!(plain.prompt_for(&ph(Some("obj"), Some("2"))), Some(Prompt::Usual(UsualPrompt::Text)));
+        assert_eq!(plain.prompt_for(&ph(None, Some("3"))), Some(Prompt::Usual(UsualPrompt::Text)));
+        assert_eq!(plain.prompt_for(&ph(Some("dt"), Some("10"))), None);
+        assert_eq!(plain.prompt_for(&ph(Some("sldNum"), Some("12"))), None);
+    }
 
     #[test]
     fn hit_test_returns_topmost() {
