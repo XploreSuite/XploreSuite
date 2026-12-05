@@ -26,6 +26,28 @@ XploreSuite gives a business its own mail, calendar, contacts, files, documents,
 presentations on a server it runs itself. One install serves one business: people sign in with
 their own domain email address, and an administrator manages everything from a web console.
 
+## Built on
+
+XploreSuite is built on top of these open-source projects. Their code has been taken into this
+repository, and we continue to develop it here as our own. The base versions and every change we
+made are recorded in [UPSTREAM.md](UPSTREAM.md) and [NOTICE](NOTICE).
+
+| Project | Base version | Licence | What it gave us |
+|---|---|---|---|
+| [Stalwart](https://github.com/stalwartlabs/stalwart) | v1.2.2 | AGPL-3.0-only (see below) | The mail, calendar, contacts and files server, with sign-in: the `server/` folder |
+| [Bulwark Webmail](https://github.com/bulwarkmail/webmail) | 1.22.1 | AGPL-3.0-only, with an additional permission for app-store distribution | The web app for mail, calendar, contacts and files: the `web/` folder |
+| [ibisOffice](https://github.com/ibisjp/ibis-office) | v0.8.10 | AGPL-3.0-only, with an attribution term under section 7(b) | The office editor engine for documents, spreadsheets and presentations: the `office/` folder |
+| [Stalwart WebUI](https://github.com/stalwartlabs/webui) | v2.1.2 | AGPL-3.0-only (see below) | The admin and account console: the `web/admin/` folder |
+
+The document editors are **Powered by ibisOffice**, and the product says so, with a link to the
+ibisOffice repository, on its About screen.
+
+Stalwart and Stalwart WebUI are offered by their authors under a choice of AGPL-3.0-only or the
+Stalwart Enterprise License (SEL). XploreSuite uses them under AGPL-3.0-only only. All
+enterprise-licensed code was removed before it was brought in; the details are in
+[docs/stalwart-enterprise-removal.md](docs/stalwart-enterprise-removal.md) and
+[docs/webui-enterprise-removal.md](docs/webui-enterprise-removal.md).
+
 ## Screenshots
 
 <img src="docs/screenshots/mail.png" alt="XploreSuite Mail" width="100%">
@@ -211,22 +233,12 @@ XploreSuite is developed by Xploredatum Technologies LLP and contributors.
 
 ## Acknowledgements
 
-XploreSuite started from the code of these open-source projects, which is now part of this
-codebase and maintained here. We are grateful to their authors.
-
-| Project | Licence | Used for |
-|---|---|---|
-| [Stalwart](https://github.com/stalwartlabs/stalwart) | AGPL-3.0-only | The mail, calendar, contacts and file server, and sign-in (enterprise-licensed code removed) |
-| [Stalwart WebUI](https://github.com/stalwartlabs/webui) | AGPL-3.0-only | The admin and account console (enterprise-licensed code removed) |
-| [Bulwark Webmail](https://github.com/bulwarkmail/webmail) | AGPL-3.0-only | Mail, calendar, contacts and files in the browser (includes MIT-licensed work by Matthieu Malvache) |
-| [ibisOffice](https://github.com/ibisjp/ibis-office) | AGPL-3.0-only | The document, spreadsheet and presentation editor |
-
-The document editors are **Powered by ibisOffice**. As its licence requires, the product shows
-this credit, with a link to the ibisOffice repository, on its About screen.
-
-Also included: the [Sora](https://github.com/sora-xor/sora-font) and
-[Inter](https://github.com/rsms/inter) typefaces (SIL OFL 1.1), IP geolocation by
-[DB-IP](https://db-ip.com) (CC BY 4.0), [IPtoASN](https://iptoasn.com) data (PDDL 1.0), and the
-Stalwart spam-filter rules (MIT or Apache-2.0). The versions we started from and every change we
-made are recorded in [UPSTREAM.md](UPSTREAM.md), [server/MODIFICATIONS.md](server/MODIFICATIONS.md)
-and [web/admin/MODIFICATIONS.md](web/admin/MODIFICATIONS.md).
+We are grateful to the authors of the projects listed under [Built on](#built-on), and to the
+authors of the other components XploreSuite includes: the [Sora](https://github.com/sora-xor/sora-font)
+and [Inter](https://github.com/rsms/inter) typefaces (SIL OFL 1.1), IP geolocation by
+[DB-IP](https://db-ip.com) (CC BY 4.0), [IPtoASN](https://iptoasn.com) data (PDDL 1.0), the
+Stalwart spam-filter rules (MIT or Apache-2.0), the Japanese fonts used by the editor (SIL OFL 1.1),
+and the many Rust crates and npm packages listed in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
+Bulwark Webmail includes MIT-licensed work by Matthieu Malvache. Our changes to the server and the
+admin console are listed, with dates, in [server/MODIFICATIONS.md](server/MODIFICATIONS.md) and
+[web/admin/MODIFICATIONS.md](web/admin/MODIFICATIONS.md).
