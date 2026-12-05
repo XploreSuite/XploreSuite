@@ -44,7 +44,7 @@ interface Part { partId?: string; blobId: string; size: number; name: string | n
 interface SeedMail {
   id: string; thread: string; from: SeedAddress; to: SeedAddress[]; cc?: SeedAddress[]; at: string; subject: string;
   text: string; html?: string; unread?: boolean; flagged?: boolean; tags?: string[]; mailbox?: string;
-  attachments?: Part[]; answered?: boolean; inReplyTo?: string;
+  attachments?: Part[]; answered?: boolean; inReplyTo?: string; extraHeaders?: { name: string; value: string }[];
 }
 
 const pdf = (id: string, name: string, size: number): Part => ({ blobId: id, size, name, type: "application/pdf", disposition: "attachment" });
@@ -112,6 +112,14 @@ const MAILS: SeedMail[] = [
     attachments: [pdf("b-labels", "Pepper 100 g label proof.pdf", 912_384)] },
   { id: "m-export", thread: "t-export", from: { name: "Gulf Fresh Trading", email: "buying@gulffresh.example" }, to: [ORDERS], at: ist(lastMonday() + 5, 14, 15),
     subject: "Enquiry: 2 tonnes of cardamom for Dubai", text: "We are looking for 2 tonnes of 7 mm cardamom for January shipment to Jebel Ali. Please quote CIF with your lead time." },
+  // Below the first screen of rows, for the external-sender and classification-label parts (shown
+  // with ui-real-shots.mjs --org-policy=demo, which makes kovalamspice.example the internal domain):
+  { id: "m-external", thread: "t-external", from: { name: "Vikram Shah", email: "vikram.shah@spicetraders.example" }, to: [ORDERS],
+    at: ist(lastMonday() + 6, 10, 5), subject: "Bulk pepper at a special price",
+    text: "Dear Sir/Madam, we can supply 5 tonnes of Malabar black pepper at ₹590/kg this week only. Reply with your GST number to book." },
+  { id: "m-label", thread: "t-label", from: { name: "Suresh Babu", email: "suresh@kovalamspice.example" }, to: [ME], at: ist(lastMonday() + 7, 16, 40),
+    subject: "Salary revision for 2025", text: "The salary revision sheet for 2025 is ready for your review. Please keep it within the management team.",
+    extraHeaders: [{ name: "SIO-Label", value: ' type=":ess"; marking="Confidential"; fgcolor=black; bgcolor=red' }] },
 ];
 
 function emailRecord(m: SeedMail) {
@@ -150,6 +158,7 @@ function emailRecord(m: SeedMail) {
       { name: "From", value: ` ${m.from.name} <${m.from.email}>` },
       { name: "Subject", value: ` ${m.subject}` },
       { name: "Message-ID", value: ` <${messageId}>` },
+      ...(m.extraHeaders ?? []),
     ],
     "header:Authentication-Results:all": [` ${auth}`],
     "header:Received:all": [` ${received}`],

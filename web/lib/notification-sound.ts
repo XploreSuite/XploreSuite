@@ -4,13 +4,14 @@ import { withBasePath } from '@/lib/browser-navigation';
 export type NotificationSoundChoice = 'default' | 'cheerful' | 'involved' | 'swift' | 'relax';
 
 // 'default' is the beep. It was the default sound until Involved replaced
-// it, and keeps its id so stored and synced choices still match.
+// it, and keeps its id so stored and synced choices still match. The files
+// are our own, synthesised by scripts/gen-notification-sounds.mjs.
 export const NOTIFICATION_SOUNDS: { id: NotificationSoundChoice; file?: string }[] = [
   { id: 'default' },
-  { id: 'cheerful', file: '/notification/cheerful-527.mp3' },
-  { id: 'involved', file: '/notification/involved-notification.mp3' },
-  { id: 'swift', file: '/notification/notification-tone-swift-gesture.mp3' },
-  { id: 'relax', file: '/notification/relax-message-tone.mp3' },
+  { id: 'cheerful', file: '/notification/cheerful.mp3' },
+  { id: 'involved', file: '/notification/involved.mp3' },
+  { id: 'swift', file: '/notification/swift.mp3' },
+  { id: 'relax', file: '/notification/relax.mp3' },
 ];
 
 function playBeep() {

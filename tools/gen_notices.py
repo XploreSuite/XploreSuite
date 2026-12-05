@@ -416,10 +416,11 @@ def asset_entries():
             "sqlite3mc 2.6.1 (SQLite 3.54.0), served by the webmail as /sqlite3mc/. SQLite",
             "itself is in the public domain; SQLite3 Multiple Ciphers is MIT-licensed:",
         ], [("LICENSE", v("bulwark", "vendor", "sqlite3mc", "2.6.1-3.54.0", "LICENSE"))]),
-        ("Bulwark: notification sounds (web/public/notification/*.mp3)", [
-            "cheerful-527.mp3, involved-notification.mp3, notification-tone-swift-gesture.mp3,",
-            "relax-message-tone.mp3. Upstream (Bulwark 1.22.1) states no source or licence for",
-            "these files. Provenance unresolved; see the XploreSuite issue tracker.",
+        ("XploreSuite: notification sounds (web/public/notification/*.mp3)", [
+            "cheerful.mp3, involved.mp3, swift.mp3, relax.mp3: XploreSuite's own work, synthesised",
+            "from code by web/scripts/gen-notification-sounds.mjs (no recordings or samples);",
+            "AGPL-3.0-only like the rest of XploreSuite. They replace the four sounds Bulwark",
+            "1.22.1 shipped without a stated source or licence.",
         ], []),
         ("Bulwark: axe-core (web/scripts/a11y-guard/axe.min.js, not shipped)", [
             "axe-core 4.10.3, Copyright (c) 2015-2025 Deque Systems, Inc., MPL-2.0. Used only by",

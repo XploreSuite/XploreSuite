@@ -40,6 +40,10 @@
 //                   --mock-selector is a CSS selector inside the mock (.list, .read, .side, .rail,
 //                   .top); none = the whole mock.)
 //   screen names:   node scripts/ui-real-shots.mjs --list
+//   opt-in extras (e2e only, named in the caption): --tag-chips=on (the app's tag-chips list setting);
+//                   --org-policy=demo (the external-sender label/warning and a Confidential
+//                   classification label in the deployment's policy file); --list-settings=default
+//                   (the app's default list settings instead of the mock's)
 //
 // Screens: mail-list, mail-reader, mail-conversation, mail-compose, mail-sidebar (SCREENS below; a new
 // screen is one entry: path, the selector that says it has settled, its pane, optional steps).
@@ -194,7 +198,24 @@ const MOCK_LIST_SETTINGS = {
   onboardingCompleted: true, // no first-run welcome card in the reading pane
   tourCompleted: true,
 };
-const LIST_SETTINGS = SERVER === "e2e" && args["list-settings"] !== "default" ? MOCK_LIST_SETTINGS : null;
+const LIST_SETTINGS = SERVER === "e2e" && args["list-settings"] !== "default"
+  ? { ...MOCK_LIST_SETTINGS, ...(args["tag-chips"] === "on" ? { showTagChips: true } : {}) }
+  : null;
+
+// --org-policy=demo (e2e only): the deployment's policy file (the bundle's /policy.json, which the app
+// reads in Lite) with an organisation policy that turns on the external-sender label and warning
+// (internal domain kovalamspice.example) and one classification label, Confidential (SIO-Label
+// marking), so those parts show on real screens. Off by default: the mock shows neither.
+const ORG_POLICY_DEMO = {
+  externalMail: { senderLabel: true, recipientWarning: true, domains: ["kovalamspice.example"], trustContacts: false },
+  labels: {
+    list: [{ id: "confidential", name: "Confidential", color: "#b42318", description: "Kovalam Spice business only",
+      marking: "Confidential", sensitivity: "Company-Confidential", subjectPrefix: "", extraHeaderValue: "" }],
+    defaultId: "", required: false, extraHeader: "",
+  },
+};
+const ORG_POLICY = SERVER === "e2e" && args["org-policy"] === "demo" ? ORG_POLICY_DEMO : null;
+if (args["org-policy"] && args["org-policy"] !== "demo") fail("--org-policy takes demo");
 
 function fail(msg) {
   console.error(`ui-real-shots: ${msg}`);
@@ -384,6 +405,13 @@ async function realShot(out) {
         if (!localStorage.getItem("xs-theme-stamp")) localStorage.setItem("xs-theme", m);
       } catch { /* storage off */ }
     }, [theme, mode]);
+    if (ORG_POLICY) {
+      await ctx.route((u) => u.origin === BASE && u.pathname === `${MOUNT}/policy.json`, async (route) => {
+        const res = await route.fetch();
+        const policy = await res.json().catch(() => ({}));
+        await route.fulfill({ response: res, json: { ...policy, organisation: { ...(policy.organisation ?? {}), ...ORG_POLICY } } });
+      });
+    }
     if (LIST_SETTINGS) {
       await ctx.addInitScript((settings) => {
         try {
@@ -490,9 +518,10 @@ function caption(sel) {
   }
   if (!code) code = `dev server ${BASE}`;
   lines.push(`${code} · server ${SERVER === "e2e" ? "e2e emulator, mock mailbox" : SERVER === "a" ? "instance A" : "dev"} · times IST`);
-  lines.push(LIST_SETTINGS
-    ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips off, onboarding done`
-    : "app settings: defaults");
+  lines.push((LIST_SETTINGS
+    ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}, onboarding done`
+    : "app settings: defaults")
+    + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : ""));
   const note = !args.url && SCREENS[args.screen]?.note;
   if (note) lines.push(note);
   return lines.join("\n");
