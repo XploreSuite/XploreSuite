@@ -36,7 +36,9 @@
 
 .xs-row-dot[data-place] { position: absolute; display: block; translate: 0 -50%; }
 .xs-row-dot[data-place="avatar"] { inset-inline-start: -10px; top: 50%; }
-.xs-row-dot[data-place="line"] { inset-inline-start: 2px; top: calc(var(--density-item-py, var(--xs-row-py)) + 10px); }
+/* rows without an avatar keep the library row's dot column: 10px inset, a 10px column, an 8px gap; read rows keep it too so every row's text lines up */
+.xs-row [data-dot-gutter] { padding-inline-start: 28px; }
+.xs-row-dot[data-place="line"] { inset-inline-start: 11px; top: calc(var(--density-item-py, var(--xs-row-py)) + 10px); }
 
 .xs-row-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--xs-swatch, var(--xs-c-ctrl)); }
 
@@ -58,6 +60,8 @@
 .xs-row-actions { background: var(--xs-c-hover); }
 .xs-row:is([aria-current="true"], [aria-selected="true"], [data-checked]) .xs-row-actions { background: var(--xs-c-sel); }
 .xs-row-actions[data-tinted] { background: revert-layer; }
+/* the surface under the fill, so a translucent tint never shows the row text through the actions */
+.xs-row-actions-base { background: var(--xs-c-surface); }
 
 .xs-row-mark { display: inline-block; width: 8px; text-align: center; font-weight: 700; line-height: 1; color: var(--xs-c-bad-fg); }
 

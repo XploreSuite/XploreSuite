@@ -384,14 +384,14 @@ export function EmailHoverActions({
     >
       <div
         className={cn(
-          "relative w-8 h-full",
+          "xs-row-actions-base relative w-8 h-full",
           "[mask-image:linear-gradient(to_right,transparent,black)] [-webkit-mask-image:linear-gradient(to_right,transparent,black)]",
           "rtl:[mask-image:linear-gradient(to_left,transparent,black)] rtl:[-webkit-mask-image:linear-gradient(to_left,transparent,black)]",
         )}
       >
         <div className={cn("xs-row-actions absolute inset-0", tintClassName)} data-tinted={tintClassName ? "" : undefined} />
       </div>
-      <div className="relative flex items-center h-full">
+      <div className="xs-row-actions-base relative flex items-center h-full">
         <div className={cn("xs-row-actions absolute inset-0", tintClassName)} data-tinted={tintClassName ? "" : undefined} />
         <div className="relative flex items-center gap-0.5 h-full pe-3 ps-0.5">
           {actionButtons}

@@ -84,6 +84,12 @@ describe.each([
     expect(container.querySelector('.xs-row-dot[data-place="line"]')).not.toBeNull();
   });
 
+  it('keeps a dot column on every row so the text lines up, read or unread', () => {
+    useSettingsStore.setState({ density: 'regular-no-avatars' });
+    const { container } = renderRow(emails());
+    expect(container.querySelector('[data-row-text][data-dot-gutter]')).not.toBeNull();
+  });
+
   it('offers a checkbox while selecting', () => {
     useSettingsStore.setState({ density: 'regular-no-avatars' });
     useEmailStore.setState({ selectedEmailKeys: new Set<string>(['other']) });
@@ -95,6 +101,7 @@ describe.each([
     useSettingsStore.setState({ density: 'regular' });
     const { container } = renderRow(emails());
     expect(container.querySelector('[data-select-gutter]')).not.toBeNull();
+    expect(container.querySelector('[data-dot-gutter]')).toBeNull();
   });
 });
 

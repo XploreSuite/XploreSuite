@@ -855,6 +855,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
         <div
           role="gridcell"
           data-row-text=""
+          data-dot-gutter={!mvRow && !densityShowsAvatar(density) ? '' : undefined}
           className={cn('px-3', showRowActionButton && onContextMenu && 'pe-12', oneLineRow ? 'flex items-center' : 'flex items-start', mvRow && 'min-h-[var(--list-item-height)]', swipeEnabled && 'xs-row-slide')}
           data-moving={swipeEnabled && offsetX !== 0 ? '' : undefined}
           style={{ gap: 'var(--density-item-gap)', paddingBlock: mvRow ? undefined : 'var(--density-item-py)', transform: swipeEnabled && offsetX ? `translateX(${offsetX}px)` : undefined }}
@@ -1486,6 +1487,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
           <div
             role="gridcell"
             data-row-text=""
+            data-dot-gutter={!mvRow && !densityShowsAvatar(density) ? '' : undefined}
             className={cn('px-3', showRowActionButton && onContextMenu && 'pe-12', oneLineRow ? 'flex items-center' : 'flex items-start', mvRow && 'min-h-[var(--list-item-height)]', threadSwipeEnabled && 'xs-row-slide')}
             data-moving={threadSwipeEnabled && threadOffsetX !== 0 ? '' : undefined}
             style={{ gap: 'var(--density-item-gap)', paddingBlock: mvRow ? undefined : 'var(--density-item-py)', transform: threadSwipeEnabled && threadOffsetX ? `translateX(${threadOffsetX}px)` : undefined }}

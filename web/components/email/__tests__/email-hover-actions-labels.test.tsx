@@ -40,4 +40,11 @@ describe('row quick action colours', () => {
       expect(screen.getByRole('button', { name }).className).not.toMatch(/(blue|green|purple|orange|amber)-\d00/);
     }
   });
+
+  it('sit on an opaque surface, so a tinted row never shows its text through them', () => {
+    const { container } = render(<EmailHoverActions email={email} tintClassName="bg-accent/40" onMarkAsRead={vi.fn()} onToggleStar={vi.fn()} onMarkAsSpam={vi.fn()} onDelete={vi.fn()} />);
+    const fills = container.querySelectorAll('[data-hover-strip] .xs-row-actions[data-tinted]');
+    expect(fills.length).toBe(2);
+    fills.forEach((fill) => expect(fill.parentElement).toHaveClass('xs-row-actions-base'));
+  });
 });
