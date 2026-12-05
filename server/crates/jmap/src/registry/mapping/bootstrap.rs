@@ -721,10 +721,17 @@ fn map_dns_server(dns_server: &DnsServerBootstrap) -> Option<registry::schema::s
 
 // FreeBSD keeps variable application data under /var/db (hier(7))
 // rather than FHS /var/lib.
+// XploreSuite: the data directory of docs/deployment.md, the container volume and
+// xploresuite.service (upstream: /var/lib/stalwart/, /var/db/stalwart/).
 const DEFAULT_DATA_PATH: &str = if cfg!(target_os = "freebsd") {
-    "/var/db/stalwart/"
+    "/var/db/xploresuite/data/"
 } else {
-    "/var/lib/stalwart/"
+    "/var/lib/xploresuite/data/"
+};
+const DEFAULT_LOG_PATH: &str = if cfg!(target_os = "freebsd") {
+    "/var/db/xploresuite/log/"
+} else {
+    "/var/lib/xploresuite/log/"
 };
 
 fn build_default_bootstrap(server: &Server) -> Bootstrap {
@@ -743,7 +750,7 @@ fn build_default_bootstrap(server: &Server) -> Bootstrap {
         in_memory_store: InMemoryStore::Default,
         directory: DirectoryBootstrap::Internal,
         tracer: Tracer::Log(TracerLog {
-            path: "/var/log/stalwart/".to_string(),
+            path: DEFAULT_LOG_PATH.to_string(),
             prefix: "stalwart.log".to_string(),
             ansi: true,
             enable: true,
@@ -754,5 +761,27 @@ fn build_default_bootstrap(server: &Server) -> Bootstrap {
         request_tls_certificate: true,
         generate_dkim_keys: true,
         dns_server: DnsServerBootstrap::Manual,
+    }
+}
+
+#[cfg(all(test, not(target_os = "freebsd")))]
+mod xs_default_path_tests {
+    use super::*;
+
+    // XploreSuite: the setup wizard proposes the data directory of docs/deployment.md, and the
+    // registry's own Bootstrap default says the same.
+    #[test]
+    fn wizard_proposes_the_xploresuite_data_directory() {
+        assert_eq!(DEFAULT_DATA_PATH, "/var/lib/xploresuite/data/");
+        assert_eq!(DEFAULT_LOG_PATH, "/var/lib/xploresuite/log/");
+        let fallback = Bootstrap::default();
+        match &fallback.data_store {
+            DataStore::RocksDb(store) => assert_eq!(store.path, DEFAULT_DATA_PATH),
+            _ => panic!("the default data store is RocksDB"),
+        }
+        match &fallback.tracer {
+            Tracer::Log(log) => assert_eq!(log.path, DEFAULT_LOG_PATH),
+            _ => panic!("the default tracer is the log tracer"),
+        }
     }
 }

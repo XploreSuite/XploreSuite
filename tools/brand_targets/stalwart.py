@@ -139,6 +139,9 @@ def schema(ctx):
         '"Stalwart Address Book ({account})"': '"Address Book ({account})"',
         '"Stalwart Calendar"': f'"{name} Calendar"',
         "' Stalwart ESMTP at your service'": f"' {name} ESMTP at your service'",
+        # setup wizard defaults: the data directory of docs/deployment.md (crates/jmap bootstrap.rs)
+        '"path":"/var/lib/stalwart/"': '"path":"/var/lib/xploresuite/data/"',
+        '"path":"/var/log/stalwart/"': '"path":"/var/lib/xploresuite/log/"',
     }
     for a, b in reps.items():
         text = text.replace(a, b)

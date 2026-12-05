@@ -32,7 +32,6 @@ disposable.github.io           off        HttpLookup STWT_DISPOSABLE_DOMAINS, en
 gist.githubusercontent.com     off        HttpLookup STWT_FREE_DOMAINS, enable = false
 
 # ---- off (Bulwark built-in outside hosts; noThirdPartyTraffic=true, server routes not in Lite) ---
-telemetry.bulwarkmail.org          off    server-side telemetry; not in Lite; off with noThirdPartyTraffic
 version.telemetry.bulwarkmail.org  off    server-side version check; not in Lite; off with noThirdPartyTraffic
 notifications.relay.bulwarkmail.org off   push relay; Lite has no Web Push; refused with noThirdPartyTraffic
 extensions.bulwarkmail.org         off    admin extension marketplace; server only; off
@@ -81,7 +80,6 @@ ibis.ne.jp                     namespace  ibis document query marker
 ibisoffice.jp                  namespace  ibis PPTX extension namespace
 www.w3.org                     namespace  XML/SVG/XHTML namespaces
 schema.org                     namespace  structured-mail vocabulary names, matched, never fetched
-bulwarkmail.com                namespace  Bulwark JMAP capability URI
 creativecommons.org            namespace  licence identifiers in metadata
 avatars.githubusercontent.com  example    gpui markdown sample
 google.com                     example    gpui test text

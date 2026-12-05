@@ -122,8 +122,9 @@ The runtime image:
   podman, publishing host ports below 1024 also needs
   `sysctl net.ipv4.ip_unprivileged_port_start=25` (or lower) on the host.
 - Binary: `/usr/local/bin/xploresuite-server`. Data volume: `/var/lib/xploresuite`
-  (`data/` RocksDB, `log/`, `tmp/`). `/var/lib/stalwart` and `/var/log/stalwart` are
-  symlinks into the volume because the setup wizard proposes those upstream paths.
+  (`data/` RocksDB, `log/`, `tmp/`); the setup wizard proposes `data/` and `log/` there.
+  `/var/lib/stalwart` and `/var/log/stalwart` are symlinks into the volume, so a
+  `config.json` written when the wizard still proposed those upstream paths keeps working.
   With a **bind mount** instead of a named volume, create `data/`, `log/` and `tmp/`
   yourself, owned by 2000:2000.
 - Packages: `ca-certificates` only (`libcap2-bin` is removed after `setcap`). No curl,
@@ -153,8 +154,8 @@ ssh -L 8080:127.0.0.1:8080 you@mail.example.com                  # wizard at htt
 ```
 
 - First start has no `config.json`, so the wizard runs on port 8080 (published on
-  `127.0.0.1` only). Keep the proposed RocksDB path `/var/lib/stalwart/` (it is the
-  volume) or enter `/var/lib/xploresuite/data/`. Choose the *Stdout* tracer if you want
+  `127.0.0.1` only). Keep the proposed RocksDB path `/var/lib/xploresuite/data/`
+  (it is in the volume). Choose the *Stdout* tracer if you want
   logs in `podman logs` rather than files under `log/`.
 - Optional variables: `XPLORESUITE_PUBLIC_URL` (e.g. `https://mail.example.com`),
   `STALWART_RECOVERY_ADMIN=admin:<password>` (pin the first-start admin instead of the

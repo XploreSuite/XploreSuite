@@ -77,8 +77,10 @@ LABEL org.opencontainers.image.title="XploreSuite server" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       io.xploresuite.build-profile="${PROFILE}"
 
-# The setup wizard proposes upstream's paths (/var/lib/stalwart/ for RocksDB,
-# /var/log/stalwart/ for the log tracer); symlinks point them into the data volume.
+# The setup wizard proposes /var/lib/xploresuite/data/ for RocksDB and
+# /var/lib/xploresuite/log/ for the log tracer, both in the data volume. The upstream
+# paths (/var/lib/stalwart/, /var/log/stalwart/), which the wizard proposed before,
+# stay as symlinks into the volume so a config.json written then keeps working.
 # ca-certificates: outbound TLS (SMTP delivery, ACME, S3, OIDC).
 # libcap2-bin is installed only to set cap_net_bind_service on the binary (so the
 # non-root user can bind 25/443/465/993...) and is removed again in the same layer;

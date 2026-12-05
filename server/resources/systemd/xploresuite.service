@@ -1,9 +1,8 @@
 # XploreSuite server: binary /usr/local/bin/xploresuite-server, data in /var/lib/xploresuite
 # (data/ RocksDB, log/, tmp/), user and group xploresuite; the paths of docs/deployment.md.
-# The first start has no config.json, so the setup wizard runs on port 8080 and writes it;
-# enter /var/lib/xploresuite/data/ for the data store there (the wizard proposes upstream's
-# /var/lib/stalwart/, which this unit cannot write). A cluster node passes
-# --config=/etc/xploresuite/config.json instead (a drop-in that overrides ExecStart).
+# The first start has no config.json, so the setup wizard runs on port 8080 and writes it.
+# A cluster node passes --config=/etc/xploresuite/config.json instead (a drop-in that
+# overrides ExecStart).
 [Unit]
 Description=XploreSuite server
 Conflicts=postfix.service sendmail.service exim4.service
