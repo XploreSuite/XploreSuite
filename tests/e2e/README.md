@@ -9,7 +9,8 @@ Python 3 standard library only (`python3 -I`); no packages, no network access.
 
 ## Run
 
-    XS_TEST_BIN=/Users/mithun/Projects/xploresuite/bin/xploresuite tests/e2e/run.sh
+    tests/e2e/run.sh                                  # server binary at bin/xploresuite
+    XS_TEST_BIN="$PWD/path/to/xploresuite" tests/e2e/run.sh   # any other binary
 
 Run only some tests by naming them (provisioning always runs):
 

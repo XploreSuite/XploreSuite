@@ -175,7 +175,7 @@ routes is answered only by that node (another node answers 409 with
 
 The upstream Stalwart Enterprise dashboard, tracing and metrics-store code (SEL-licensed) was
 **not** read, copied, ported or translated. Nobody working on this feature opened anything under
-`quarantine/`, anything in `/Users/mithun/Projects/xploresuite-upstream/` (no SEL-headed files,
+`quarantine/`, anything in the local upstream mirror `../xploresuite-upstream/` (no SEL-headed files,
 no `*.sel.*` files, no enterprise folders, in neither `stalwart` nor `webui`), or the upstream git
 history of those files. No web search was used for the design. The upstream routes
 `/api/token/{tracing,metrics}` and `/api/live/{tracing,metrics}` were seen only as the

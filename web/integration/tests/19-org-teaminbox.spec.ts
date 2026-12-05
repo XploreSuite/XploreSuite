@@ -29,7 +29,7 @@ import {
 
 test.describe.configure({ mode: 'serial', timeout: 240000 });
 
-const ZIP = process.env.IT_TEAM_INBOX_ZIP ?? 'C:/Users/info/worktrees/plugins-org-teaminbox/team-inbox/team-inbox.zip';
+const ZIP = process.env.IT_TEAM_INBOX_ZIP ?? '../worktrees/plugins-org-teaminbox/team-inbox/team-inbox.zip';
 const RUN = Date.now().toString(36);
 const SELF = `Team inbox bob takes it ${RUN}`;
 const FOR_BOB = `Team inbox for bob ${RUN}`;

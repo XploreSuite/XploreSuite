@@ -15,7 +15,7 @@ export interface CollectorValidator {
  * matter what the dashboard checkout has out. Null where there's no dashboard repo (CI).
  */
 export async function loadCollectorValidator(): Promise<CollectorValidator | null> {
-  const repo = process.env.BULWARK_DASHBOARD_DIR ?? 'C:/Users/info/Downloads/jmap-webmail/repos/dashboard';
+  const repo = process.env.BULWARK_DASHBOARD_DIR ?? '../../dashboard';
   const ref = process.env.BULWARK_DASHBOARD_REF ?? 'feat/desktop-platform';
   if (!existsSync(repo)) return null;
   const shown = spawnSync('git', ['-C', repo, 'show', `${ref}:telemetry-collector/src/validate.ts`], { encoding: 'utf8' });

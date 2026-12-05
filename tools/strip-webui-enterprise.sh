@@ -8,7 +8,7 @@
 #   tools/strip-webui-enterprise.sh <ref>          e.g. v2.1.2
 #   XPLORESUITE_SKIP_BUILD=1 tools/strip-webui-enterprise.sh <ref>   (skip npm ci + build)
 #
-# Works ONLY in the local mirror (default /Users/mithun/Projects/xploresuite-upstream/webui,
+# Works ONLY in the local mirror (default ../xploresuite-upstream/webui next to the repo root,
 # override with XPLORESUITE_UPSTREAM=<dir containing webui/>), in a fresh git worktree under
 # <upstream>/worktrees/. It never touches the XploreSuite repo. The result is committed on the
 # mirror branch `xploresuite-stripped/<ref>-k<key>` (one commit on top of <ref>), where <key> is a
