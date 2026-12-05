@@ -91,6 +91,37 @@ describe('the warm editor', () => {
     expect(a.handle.load).toHaveBeenCalledTimes(1);
   });
 
+  it('a reused editor takes the keys again: focus goes to its key textarea, not just the frame', async () => {
+    const slot = document.body.appendChild(document.createElement('div'));
+    const p1 = acquireEditor(options, callbacks());
+    const a = await started();
+    const l1 = await p1;
+    // the editor's page: gpui_web's hidden textarea takes the keys
+    const doc = a.iframe.contentDocument!;
+    // jsdom never loads the frame's src, so give it a page to hold the textarea
+    if (!doc.documentElement) doc.appendChild(doc.createElement('html'));
+    const body = doc.body ?? doc.documentElement!.appendChild(doc.createElement('body'));
+    const keys = body.appendChild(doc.createElement('textarea'));
+    const typed: string[] = [];
+    keys.addEventListener('keydown', (e) => typed.push((e as KeyboardEvent).key));
+    l1.show(slot);
+    l1.focus();
+    expect(doc.activeElement).toBe(keys);
+    // Back to Files: hidden (inert); the textarea loses the focus
+    l1.release();
+    keys.blur();
+    expect(doc.activeElement).not.toBe(keys);
+    // the next New: the same editor, shown and focused
+    const l2 = await acquireEditor(options, callbacks());
+    l2.show(slot);
+    l2.focus();
+    expect(doc.activeElement).toBe(keys);
+    doc.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+    expect(typed).toEqual(['x']);
+    l2.release();
+    slot.remove();
+  });
+
   it('delivers events and host calls to the current document only', async () => {
     const c1 = callbacks();
     const p1 = acquireEditor(options, c1);

@@ -388,8 +388,14 @@ class LeaseImpl implements Lease {
     try {
       this.entry.iframe.focus();
       this.entry.iframe.contentWindow?.focus();
+      // The editor takes keys through its one hidden <textarea> (gpui_web's IME mirror). A fresh
+      // editor focuses it after its first document; a reused one lost it while it was hidden
+      // (inert), and focusing the frame alone leaves keys on <body>: give it back.
+      const doc = this.entry.iframe.contentDocument;
+      const target = doc?.querySelector<HTMLTextAreaElement>("body > textarea") ?? doc?.querySelector<HTMLTextAreaElement>("textarea");
+      if (target && doc?.activeElement !== target) target.focus({ preventScroll: true });
     } catch {
-      /* not focusable yet */
+      /* not focusable yet, or not the same origin */
     }
   }
 
