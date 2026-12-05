@@ -52,7 +52,7 @@ import { subscribeTheme } from "@/components/ui/theme/theme-runtime";
 import { ReaderSubject, ReaderNotice, ReaderDockButton, ReaderAvatarButton, ReaderFold, ReaderStar, ReaderMorePanel } from "@/components/ui/reader";
 import { IconButton } from "@/components/ui/icon-button";
 import { Avatar } from "@/components/ui/avatar";
-import { ContextMenu, ContextMenuSeparator } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu, type UseContextMenuReturn } from "@/hooks/use-context-menu";
 import { useQuietState } from "@/hooks/use-quiet-state";
 import { EmailContextMenu } from "./email-context-menu";
@@ -146,6 +146,7 @@ import {
   ArrowLeft,
   Pencil,
   Inbox,
+  FolderSearch,
 } from "@/components/icons";
 import { MailMessageSkeleton, MailMessageToolbarSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import { useLocale, useTranslations } from "next-intl";
@@ -312,6 +313,12 @@ export interface EmailViewerProps {
   onMarkAsSpam?: () => void;
   onUndoSpam?: () => void;
   onMoveToMailbox?: (mailboxId: string) => void;
+  /**
+   * Move to…: the folder dialog with a filter field (move-to-dialog.tsx), as the
+   * last entry of the toolbar's Move menu. A message window passes it: it has no
+   * command palette to open the dialog from.
+   */
+  onOpenMoveDialog?: () => void;
   /**
    * Why the message can't be moved from here, when the host offers no Move
    * (its login's folders can't be had, see moveFoldersFor): Move shows,
@@ -1519,6 +1526,7 @@ export function EmailViewer({
   onMarkAsSpam,
   onUndoSpam,
   onMoveToMailbox,
+  onOpenMoveDialog,
   moveUnavailableHint,
   moveHeading,
   onRemoveFromFolder,
@@ -5000,6 +5008,12 @@ export function EmailViewer({
                   onPick={(mailboxId) => { onMoveToMailbox(mailboxId); closeMoveMenu(); }}
                   onChooseFolder={chooseMoveFolder ? () => { closeMoveMenu(); chooseMoveFolder({ emails: moveEmails, onMove: onMoveToMailbox, mailboxes, selectedMailbox, heading: moveHeading }); } : undefined}
                 />
+                {onOpenMoveDialog && (
+                  <>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem icon={FolderSearch} label={tContextMenu('move_to_dialog')} onClick={() => { closeMoveMenu(); onOpenMoveDialog(); }} testId="reader-move-dialog" />
+                  </>
+                )}
               </div>
             </ContextMenu>
           </div>

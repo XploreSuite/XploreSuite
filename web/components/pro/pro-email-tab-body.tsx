@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { EmailViewer } from "@/components/email/email-viewer";
+import { MoveToDialog } from "@/components/email/move-to-dialog";
 import { ErrorBoundary, EmailViewerErrorFallback } from "@/components/error";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore, resolveEmailBlobContext, bulkDeleteIsPermanent, restoreBatchesFor, type EmailActionSource, type EmailBlobContext, type EmailWriteSource } from "@/stores/email-store";
@@ -609,6 +610,10 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
 
   // A pop-out: this message is all there is.
   const inOwnWindow = typeof window !== 'undefined' && isPopoutWindow();
+  // Move to… in a pop-out (the last entry of its Move menu): the folder dialog
+  // the main window opens from its command palette. Moving there closes the
+  // window, as any move out of it does (handleMoveToMailbox).
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
 
   const handleMoveToMailbox = useCallback(async (mailboxId: string) => {
     if (!client || !email) return;
@@ -786,6 +791,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
           onSaveQuickReplyDraft={handleSaveQuickReplyDraft}
           onEditDraft={handleEditDraft}
           onMoveToMailbox={handleMoveToMailbox}
+          onOpenMoveDialog={inOwnWindow && email ? () => setMoveDialogOpen(true) : undefined}
           currentUserEmail={client?.getUsername()}
           currentUserName={client?.getUsername()?.split('@')[0]}
           currentMailboxRole={currentMailboxRole}
@@ -796,6 +802,15 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
       </ErrorBoundary>
       <ConfirmDialog {...confirmDialogProps} />
       {inOwnWindow && <KeyboardShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />}
+      {inOwnWindow && (
+        <MoveToDialog
+          emails={moveDialogOpen && email ? [email] : []}
+          mailboxes={moveMailboxes ?? sourceFolders}
+          selectedMailbox=""
+          onClose={() => setMoveDialogOpen(false)}
+          onMove={(mailboxId) => void handleMoveToMailbox(mailboxId)}
+        />
+      )}
       {preview && (
         <FilePreviewModal
           name={preview.name}
