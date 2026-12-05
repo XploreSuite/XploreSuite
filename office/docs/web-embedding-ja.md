@@ -140,7 +140,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 
 動き：`attachIframe` が `iframe` の中のローダーを待ち、オプションと関数を渡します。`load` が文書を開き、利用者が編集し、「保存」で `saveFile` が、文書自身の形式のバイト列（ファイル > 保存が書くものと同じ）を受けて呼ばれます。ibisOffice は `saveFile` の先の URL もログインも知りません。渡された `version` を、次の保存の `baseVersion` として返すだけです。
 
-渡さない関数は、提供しない機能になります。`listFolder` が無ければファイル選択ウィンドウは出ず（ローカルのファイル選択とダウンロードを使います）、`saveFile` が無ければ「保存」は保存先を尋ねます。`attachIframe` が接続できなかったときは `IbisOfficeConnectError` を投げ、その `reason` で原因が分かります（[ホストのインターフェース](#ページがファイルを預かるホストのインターフェース)）。
+渡さない関数は、提供しない機能になります。`listFolder` が無ければファイル選択ウィンドウは出ず（ローカルのファイル選択とダウンロードを使います）、`saveFile` が無ければ「保存」は保存先を尋ねます。`attachIframe` が接続できなかったときは `XsOfficeConnectError` を投げ、その `reason` で原因が分かります（[ホストのインターフェース](#ページがファイルを預かるホストのインターフェース)）。
 
 ## オプションとホストのインターフェースの一覧
 
@@ -148,7 +148,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 
 ### オプション
 
-`attachIframe` の `options`（`IbisOfficeOptions`）です。書かなかった項目は既定値になります。
+`attachIframe` の `options`（`XsOfficeOptions`）です。書かなかった項目は既定値になります。
 
 | オプション | 型 | 既定値 | 意味 | 例 |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ npx ibis-office-copy public/ibisoffice   # エディターを public/ibisoffice/
 
 ### ハンドル
 
-`attachIframe` が返すもの（`IbisOfficeHandle`）です。
+`attachIframe` が返すもの（`XsOfficeHandle`）です。
 
 | メンバー | 意味 |
 |---|---|
@@ -259,7 +259,7 @@ JavaScript から渡す場合は、`main.js` より**前**に実行されるス�
 
 ```html
 <script>
-  window.ibisOfficeOptions = {
+  window.xsOfficeOptions = {
     view: true,
     menuBar: false,
     toolBar: false,
@@ -318,7 +318,7 @@ ibisOffice に渡し、ibisOffice はその関数だけを呼びます。ibisOff
 ホストのリポジトリには、使う版のアーカイブから `office-host.js` と `office-host.d.ts` を同じ名前のまま取り出し、同じフォルダ
 （例：`src/office/vendor/`）に置いて取り込みます。手で書き換えず、配信する版を上げるときに、2 つとも同じ版のものへ置き換えてください
 （`.js` の先頭に AGPL-3.0-only の著作権表示があり、`.d.ts` にも同じものが付いています）。`attachIframe` が接続できなかったとき
-は、`IbisOfficeConnectError`（`office-host.js` から export）を投げます。メッセージの文字列ではなく `reason`（`originMismatch`・
+は、`XsOfficeConnectError`（`office-host.js` から export）を投げます。メッセージの文字列ではなく `reason`（`originMismatch`・
 `loaderTimeout`・`helloTimeout`・`connectTimeout`・`protocolMismatch`・`refused`）で原因を区別できます。
 
 - **ホストと同じオリジン**（ibisOffice もそのページが配る）：関数をそのまま渡し、直接呼びます。postMessage は使いません。iframe には `sandbox`
@@ -358,7 +358,7 @@ node scripts/web-loader-setup.mjs app --chunk 20 --out app-parts      # 20 MiB �
 
 - `--chunk <MiB>` は、保存される 1 つの分割の大きさです。`--encoding gzip`（既定）は、分割の前に gzip で圧縮し、ブラウザーで戻します。CDN が `.part` を圧縮しなくても、通信量は元の約 4 分の 1 です。`--encoding none` はそのまま切ります（CDN の圧縮に任せます）。`--also <パス>` で他のファイルも分割できます。`--out` で、分割と manifest を別のフォルダーに出します（省くと同じ場所。元のファイルは変えないので、zip の SHA-256 の一覧の照合は壊れません）。道具は、書いたものをつなげて戻し、元のファイルと比べてから終わります。
 - 分割と `loader-manifest.json` は、`index.html` と同じディレクトリ（分割は `pkg/*.part`）に置きます。分割の名前にはファイル全体の hash が入るので、長くキャッシュしてかまいません。`loader-manifest.json` は毎回再確認するのが向いています。
-- manifest が正です。`?chunk=<MiB>`、`ibisOfficeOptions.chunk` は「分割して配っている」と知らせるだけで、manifest と食い違うときは manifest を使い、コンソールに知らせます。`main.js` と版の違う manifest は、起動を止めます（古いものと新しいものの混在）。
+- manifest が正です。`?chunk=<MiB>`、`xsOfficeOptions.chunk` は「分割して配っている」と知らせるだけで、manifest と食い違うときは manifest を使い、コンソールに知らせます。`main.js` と版の違う manifest は、起動を止めます（古いものと新しいものの混在）。
 - 確認に失敗した分割は、取り直します（3 回。間隔を空けます）。それでも駄目なら起動を止め、状態の行にその分割の名前を出します。`crypto.subtle` が無いページ（`localhost` 以外の http など）では、大きさだけを確かめ、コンソールに警告を出します。
 
 ### 書体をチャンクで配る（ブラウザー版は、文書に要るものだけ取る）

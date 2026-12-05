@@ -31,9 +31,9 @@
       #progress.starting > div::after {
         content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
         background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.65), rgba(255,255,255,0));
-        animation: ibis-sweep 1.2s linear infinite;
+        animation: xs-sweep 1.2s linear infinite;
       }
-      @keyframes ibis-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @keyframes xs-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       @media (prefers-reduced-motion: reduce) { #progress.starting > div::after { animation: none; } }
     </style>
   </head>
@@ -41,7 +41,7 @@
     <div id="status"><span id="status-text">Loading XploreSuite…</span><div id="progress"><div></div></div></div>
     <!-- No inline script: the host serves this page under a CSP of script-src 'self' (publish/docs/web-embedding.md). -->
     <script src="./boot.js"></script>
-    <script src="xploresuite/xs-ibis.js"></script>
+    <script src="xploresuite/xs-office-glue.js"></script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

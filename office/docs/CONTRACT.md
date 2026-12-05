@@ -5,7 +5,7 @@ Source of truth for the office engine side (office/www/*.ts, office/crates/*) an
 /office/office-host.js), so OFFICE_HOST_PROTOCOL stays 1; the new pieces are advertised as
 capabilities 'command' and 'setName' in the postMessage hello and are no-ops when absent.
 
-## Options (host -> editor), IbisOfficeOptions.ui
+## Options (host -> editor), XsOfficeOptions.ui
 - `titleRow?: boolean` default true. false: the editor draws NO title row (start view or document,
   any width, any mode). XploreSuite passes false.
 - `downloadButton: false` (XploreSuite): no download button in the editor; the host header has it.
@@ -62,7 +62,7 @@ prefers-color-scheme. gpui-pre-web reads data-xs-mode before prefers-color-schem
 layers in CSS px of the editor page: `{ menuBar, toolbar, desk, statusBar }` each `{x, y, w, h}` (a layer
 not drawn is absent). tests/e2e/office-colours.cjs samples pixels inside them.
 
-## Handle (host -> editor), IbisOfficeHandle
+## Handle (host -> editor), XsOfficeHandle
 - `command(id: string): void` — runs the control (`'undo'`, `'redo'`, `'slideshow'`, a menu item id
   such as `'slideshow:fromStart'`, `'comments'`, `'sidebar'`, `'pane:<x>'`, ...). Unknown ids are ignored.
   Must behave exactly as the old title-row button did (same handler).
@@ -104,10 +104,10 @@ assets/ui-fonts/; the editor fetches only the chosen theme's family (and the doc
 IBM Plex Sans (bundled) until they arrive.
 
 ## Document font and templates (implemented)
-- brand.json `office.documentFont: "inter"` -> generated `ibis_calc::xploresuite_brand::DOCUMENT_FONT`
+- brand.json `office.documentFont: "inter"` -> generated `xs_calc::xploresuite_brand::DOCUMENT_FONT`
   ("Inter"): new documents, sheets and presentations use it unless the locale is Japanese (its fonts stay).
   The text system loads Inter's TTFs, so the PDF export embeds them.
-- office/asset/templates/blank.{docx,xlsx,pptx}: `ibis_formats::blank::templates()` in locale en-GB
+- office/asset/templates/blank.{docx,xlsx,pptx}: `xs_formats::blank::templates()` in locale en-GB
   (A4, Inter), and blank-letter.docx in en-US (US Letter, 1-inch margins, Inter); a native test
   (ibis-formats blank::tests::bundle_templates_are_the_engines) fails when any differs from the engine's
   output. Web: pick blank-letter.docx for Letter regions (the engine's list, ibis-calc regional

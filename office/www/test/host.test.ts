@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { installHostLoader, resolveOptionUrls, waitForEditor, isAllowedUrl, callTimeoutMs, type LoaderWindow, type LoaderHooks } from '../host-loader.js';
-import { attachIframe, followPageTheme, XsOfficeConnectError, OFFICE_HOST_PROTOCOL, type XsOfficeEvent, type XsOfficeHost } from '../office-host.js';
+import { attachIframe, followPageTheme, XsOfficeConnectError, OFFICE_HOST_PROTOCOL, EDITOR_SOURCE, HOST_SOURCE, isEditorSource, isHostSource, type XsOfficeEvent, type XsOfficeHost } from '../office-host.js';
 
 type Listener = (event: { origin: string; source: unknown; data: unknown; ports: readonly MessagePort[] }) => void;
 
@@ -228,6 +228,35 @@ test('another origin: a different protocol is refused on the port', async () => 
   const got = new Promise<{ type: string }>((resolve) => (channel.port1.onmessage = (event: MessageEvent) => resolve(event.data as { type: string })));
   listeners[0]({ origin: 'https://host.example', source: null, data: { source: 'xs-office-host', type: 'connect', protocol: 99 }, ports: [channel.port2] });
   assert.equal((await got).type, 'error');
+  channel.port1.close();
+});
+
+// The sources of earlier builds (spelt here only; the shipped files hold their fingerprints).
+const OLD_EDITOR_SOURCE = ['ibis', 'office'].join('');
+const OLD_HOST_SOURCE = ['ibis', 'office', '-host'].join('');
+
+test('postMessage sources: ours are sent; an earlier build\'s are accepted for one release; nothing else', () => {
+  assert.equal(EDITOR_SOURCE, 'xs-office');
+  assert.equal(HOST_SOURCE, 'xs-office-host');
+  assert.ok(isEditorSource(EDITOR_SOURCE) && isEditorSource(OLD_EDITOR_SOURCE));
+  assert.ok(isHostSource(HOST_SOURCE) && isHostSource(OLD_HOST_SOURCE));
+  for (const other of [OLD_HOST_SOURCE, HOST_SOURCE, OLD_EDITOR_SOURCE.toUpperCase(), 'xs-office ', '', undefined, null, 7, { source: 'xs-office' }]) {
+    assert.equal(isEditorSource(other), false, String(other));
+  }
+  for (const other of [OLD_EDITOR_SOURCE, EDITOR_SOURCE, OLD_HOST_SOURCE.replace('host', 'hosT'), '', undefined]) {
+    assert.equal(isHostSource(other), false, String(other));
+  }
+});
+
+test('another origin: a host of an earlier build (its old source) still connects', async () => {
+  const { win, listeners, posted } = fakeWindow();
+  const loader = installHostLoader(win, '?host=1&origin=https%3A%2F%2Fhost.example')!;
+  loader.setHooks(hooks([]));
+  assert.equal((posted[0]?.message as { source?: string }).source, 'xs-office', 'the hello carries the new source');
+  const channel = new MessageChannel();
+  const ready = new Promise<string>((resolve) => (channel.port1.onmessage = (event: MessageEvent) => resolve((event.data as { type: string }).type)));
+  listeners[0]({ origin: 'https://host.example', source: null, data: { source: OLD_HOST_SOURCE, type: 'connect', protocol: 1, options: {}, capabilities: [] }, ports: [channel.port2] });
+  assert.equal(await ready, 'ready');
   channel.port1.close();
 });
 

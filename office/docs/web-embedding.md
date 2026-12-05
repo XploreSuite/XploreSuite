@@ -140,7 +140,7 @@ Your page puts the editor in an `iframe`, connects with `attachIframe` and gives
 
 What happens: `attachIframe` waits for the loader in the `iframe`, then hands it the options and the functions. `load` opens the document; the user edits it; Save calls your `saveFile` with the document's bytes in its own format (the same bytes as File > Save writes). ibisOffice never learns the URL or the sign-in behind `saveFile`; it hands back the `version` you gave it as `baseVersion` at the next save.
 
-A function you do not give is a feature you do not offer: without `listFolder` there is no file window (the local file picker and the download are used), without `saveFile` Save asks where to save. If `attachIframe` cannot connect it throws an `IbisOfficeConnectError` whose `reason` tells why (see [the host interface](#letting-the-page-keep-the-files-the-host-interface)).
+A function you do not give is a feature you do not offer: without `listFolder` there is no file window (the local file picker and the download are used), without `saveFile` Save asks where to save. If `attachIframe` cannot connect it throws an `XsOfficeConnectError` whose `reason` tells why (see [the host interface](#letting-the-page-keep-the-files-the-host-interface)).
 
 ## Options and host interface reference
 
@@ -148,7 +148,7 @@ The types are in `office-host.d.ts`. This section lists them with their defaults
 
 ### Options
 
-The `options` of `attachIframe` (`IbisOfficeOptions`). An item left out takes its default.
+The `options` of `attachIframe` (`XsOfficeOptions`). An item left out takes its default.
 
 | Option | Type | Default | Meaning | Example |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ The editor reads no other option. The playground's address parameters (`view`, `
 
 ### Handle
 
-What `attachIframe` returns (`IbisOfficeHandle`):
+What `attachIframe` returns (`XsOfficeHandle`):
 
 | Member | Meaning |
 |---|---|
@@ -259,7 +259,7 @@ From JavaScript, in a script that runs **before** `main.js`:
 
 ```html
 <script>
-  window.ibisOfficeOptions = {
+  window.xsOfficeOptions = {
     view: true,
     menuBar: false,
     toolBar: false,
@@ -319,7 +319,7 @@ Start the page with `?host=1` (the smallest page, the options, the functions and
 In the host's repository, take `office-host.js` and `office-host.d.ts` out of the archive of the version you serve and keep them under the
 same names in one folder (for example `src/office/vendor/`). Do not edit them; when you move to another version, replace both with that version's
 (the `.js` starts with the AGPL-3.0-only copyright notice, and the `.d.ts` has the same one). When `attachIframe` cannot connect it throws an
-`IbisOfficeConnectError` (exported by `office-host.js`); tell the cause by its `reason` (`originMismatch`, `loaderTimeout`, `helloTimeout`,
+`XsOfficeConnectError` (exported by `office-host.js`); tell the cause by its `reason` (`originMismatch`, `loaderTimeout`, `helloTimeout`,
 `connectTimeout`, `protocolMismatch`, `refused`), not by the message.
 
 - **Same origin as the host** (the page serves ibisOffice itself): the functions are handed over as they are and called directly. Nothing is
@@ -358,7 +358,7 @@ node scripts/web-loader-setup.mjs app --chunk 20 --out app-parts      # parts of
 
 - `--chunk <MiB>` is the size of a stored part; `--encoding gzip` (the default) packs the file before it is cut and the browser expands it, so the download is about a quarter of the raw size even when the CDN does not compress `.part` files; `--encoding none` cuts the file as it is (then let the CDN compress the parts). `--also <path>` cuts other files too; `--out` puts the parts and the manifest in another folder (without it, beside the files; the originals are never changed, so the SHA-256 list of the archive still holds). The tool joins and expands what it wrote and compares it with the file before it ends.
 - Serve the parts and `loader-manifest.json` from the same directory as `index.html` (the parts as `pkg/*.part`). The parts have the hash of the file in their names (cache them for a long time); `loader-manifest.json` is better revalidated.
-- The manifest is the truth. `?chunk=<MiB>` or `ibisOfficeOptions.chunk` only says that the page is served in parts: when it differs from the manifest the manifest is used and the console says so; a manifest of another version than `main.js` stops the start (a mixed deploy).
+- The manifest is the truth. `?chunk=<MiB>` or `xsOfficeOptions.chunk` only says that the page is served in parts: when it differs from the manifest the manifest is used and the console says so; a manifest of another version than `main.js` stops the start (a mixed deploy).
 - A part that fails its check is fetched again (3 times, with a wait); then the start stops and the status line names the part. Where `crypto.subtle` is missing (a page that is not a secure context, other than `localhost`) the parts are checked by size only, and the console warns.
 
 ### Fonts in blocks (the browser version takes only what a document needs)

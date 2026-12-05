@@ -10,7 +10,7 @@
 /** One block of a font, as the manifest lists it. */
 export interface SubsetBlock {
   key: string;
-  /** The family name of the block's font (`ibis <id> <key>`): what the text system is asked for. */
+  /** The family name of the block's font (`<prefix> <id> <key>`, set by the font subsetter): what the text system is asked for. */
   family: string;
   /** The path from the page's folder. */
   file: string;

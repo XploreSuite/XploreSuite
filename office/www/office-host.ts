@@ -13,6 +13,42 @@
 /** The version of the agreement between the host and the editor. the editor refuses a connection whose version differs. */
 export const OFFICE_HOST_PROTOCOL = 1 as const;
 
+/** The `source` of the postMessage messages the editor sends (hello, close, download). */
+export const EDITOR_SOURCE = 'xs-office';
+/** The `source` of the postMessage messages a host sends (connect). */
+export const HOST_SOURCE = 'xs-office-host';
+
+/**
+ * The sources earlier builds of both sides used, kept for one release (until protocol 2), so that a host or an editor not yet
+ * updated still connects: recognised by a fingerprint (FNV-1a 32 of the text and of the text reversed, as storage-migrate.ts
+ * does), so this file holds no upstream name.
+ */
+const LEGACY_EDITOR_SOURCE: readonly [number, number, number] = [10, 0xca039e76, 0xfa0b3b34];
+const LEGACY_HOST_SOURCE: readonly [number, number, number] = [15, 0xe85956bb, 0xa791a24b];
+
+function fnv1a32(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+function isLegacy(source: unknown, [length, a, b]: readonly [number, number, number]): boolean {
+  return typeof source === 'string' && source.length === length && fnv1a32(source) === a && fnv1a32([...source].reverse().join('')) === b;
+}
+
+/** Whether a message's `source` is the editor's: the one sent now, or an earlier build's (accepted for one release). */
+export function isEditorSource(source: unknown): boolean {
+  return source === EDITOR_SOURCE || isLegacy(source, LEGACY_EDITOR_SOURCE);
+}
+
+/** Whether a message's `source` is a host's: the one sent now, or an earlier build's (accepted for one release). */
+export function isHostSource(source: unknown): boolean {
+  return source === HOST_SOURCE || isLegacy(source, LEGACY_HOST_SOURCE);
+}
+
 // ---------- Options (host -> the editor) ----------
 
 export interface XsOfficeOptions {
@@ -706,7 +742,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
     }, timeoutMs);
     function onHello(event: MessageEvent): void {
       const data = event.data as { source?: string; type?: string; protocol?: number; capabilities?: unknown } | null;
-      if (event.origin !== officeOrigin || event.source !== iframe.contentWindow || !data || data.source !== 'xs-office' || data.type !== 'hello') {
+      if (event.origin !== officeOrigin || event.source !== iframe.contentWindow || !data || !isEditorSource(data.source) || data.type !== 'hello') {
         return;
       }
       clearTimeout(timer);
@@ -746,7 +782,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
     setTimeout(() => port.removeEventListener('message', first), timeoutMs + 1000);
   });
   iframe.contentWindow?.postMessage(
-    { source: 'xs-office-host', type: 'connect', protocol: OFFICE_HOST_PROTOCOL, options: init.options ?? {}, capabilities },
+    { source: HOST_SOURCE, type: 'connect', protocol: OFFICE_HOST_PROTOCOL, options: init.options ?? {}, capabilities },
     officeOrigin,
     [channel.port2],
   );

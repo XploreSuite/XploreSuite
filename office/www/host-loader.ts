@@ -13,6 +13,8 @@
 import {
   EDITOR_CAPABILITIES,
   applyPageTheme,
+  EDITOR_SOURCE,
+  isHostSource,
   OFFICE_HOST_PROTOCOL,
   type HostDocument,
   type HostFailure,
@@ -376,7 +378,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     // ---- another origin: hello, then one port ----
     win.addEventListener('message', (event) => {
       const data = event.data as { source?: string; type?: string; protocol?: number; options?: XsOfficeOptions; capabilities?: string[] } | null;
-      if (event.origin !== origin || !data || typeof data !== 'object' || data.source !== 'xs-office-host' || data.type !== 'connect') {
+      if (event.origin !== origin || !data || typeof data !== 'object' || !isHostSource(data.source) || data.type !== 'connect') {
         return;
       }
       const port = event.ports[0];
@@ -470,7 +472,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
     });
     // hello: to the page that embeds (the origin named by `origin=` only; never `*`).
     // host-lint-allow: the other-origin form's hello, sent to the origin named by `origin=` only (never `*`)
-    win.parent.postMessage({ source: 'xs-office', type: 'hello', protocol: OFFICE_HOST_PROTOCOL, capabilities: [...EDITOR_CAPABILITIES] }, origin);
+    win.parent.postMessage({ source: EDITOR_SOURCE, type: 'hello', protocol: OFFICE_HOST_PROTOCOL, capabilities: [...EDITOR_CAPABILITIES] }, origin);
   }
 
   return {
