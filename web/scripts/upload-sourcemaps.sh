@@ -5,7 +5,7 @@
 # project that gets events for these chunks needs them.
 #
 #   BUGSINK_AUTH_TOKEN  upload token; without it the upload is skipped with a notice
-#   BUGSINK_URL         default https://bugsink.internal.bulwarkmail.org/
+#   BUGSINK_URL         the tracker's address; required (no default), without it the upload fails
 #   BUGSINK_PROJECTS    default "bulwark-instances bulwark-telemetry"
 #
 # sentry-cli is the @sentry/cli devDependency, at the version and integrity
@@ -30,7 +30,11 @@ if ! npx --no-install sentry-cli --version >/dev/null 2>&1; then
   exit 1
 fi
 
-url="${BUGSINK_URL:-https://bugsink.internal.bulwarkmail.org/}"
+if [ -z "${BUGSINK_URL:-}" ]; then
+  echo "::error::BUGSINK_AUTH_TOKEN is set but BUGSINK_URL is not: set it to your Bugsink address (there is no default)"
+  exit 1
+fi
+url="$BUGSINK_URL"
 # Release builds upload in parallel and Bugsink sometimes answers one with a
 # 500, so each project gets three tries before the build fails.
 for project in ${BUGSINK_PROJECTS:-bulwark-instances bulwark-telemetry}; do

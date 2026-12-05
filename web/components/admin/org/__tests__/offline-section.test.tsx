@@ -83,9 +83,11 @@ describe('Offline mode section', () => {
     expect(latest!.policy?.organisation?.devices.noOffline).toBe(false);
   });
 
-  it('says what a device keeps and links the docs', async () => {
+  it('says what a device keeps, with no upstream docs link', async () => {
     await renderSection();
-    expect(screen.getByRole('link', { name: 'How offline mode works' }).getAttribute('href')).toBe('https://bulwarkmail.org/docs/guides/organisation/offline-mode');
+    // No upstream docs link (there is no XploreSuite page for it yet).
+    expect(screen.queryByRole('link', { name: 'How offline mode works' })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('bulwarkmail.org');
     expect(document.body.textContent).toContain('Bulwark Lite reads the same policy but has no offline mode');
     expect(document.body.textContent).not.toContain('250 MB');
   });

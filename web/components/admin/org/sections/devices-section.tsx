@@ -5,8 +5,6 @@ import { SettingItem, SettingsSection, ToggleSwitch } from '@/components/setting
 import { InheritNote } from '../org-page';
 import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/device-policies';
-
 type DeviceKey = 'noDownloads' | 'noExport' | 'noPrint' | 'noInstallPrompt' | 'noNotificationPrompt' | 'pushWithoutContent' | 'watermark';
 
 interface DeviceField {
@@ -88,10 +86,7 @@ export function DevicesSection({ draft }: { draft: OrgPolicyDraft }) {
         <p>
           These settings make copying harder in Bulwark. They don&apos;t stop screenshots, other mail apps, or someone who
           knows the browser&apos;s tools: the browser fetches mail from the mail server directly, so only the push text and
-          the office editor are checked on the server.{' '}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
-            What each switch covers
-          </a>
+          the office editor are checked on the server.
         </p>
       </div>
 

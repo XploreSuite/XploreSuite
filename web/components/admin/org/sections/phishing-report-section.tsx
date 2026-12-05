@@ -8,8 +8,6 @@ import { cn } from '@/lib/utils';
 import { InheritNote } from '../org-page';
 import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/phishing-reports';
-
 const FORMATS: Array<{ value: PhishingReportFormat; label: string; description: string }> = [
   {
     value: 'forward',
@@ -134,10 +132,7 @@ export function PhishingReportSection({ draft }: { draft: OrgPolicyDraft }) {
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <p>
           Reports go out without the organisation signature, disclaimer, label or plugin checks. A reported message
-          shows a banner and its links are turned off.{' '}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
-            How reporting works
-          </a>
+          shows a banner and its links are turned off.
         </p>
       </div>
     </SettingsSection>

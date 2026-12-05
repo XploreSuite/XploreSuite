@@ -14,7 +14,6 @@ import type { OrgPolicyDraft } from '../use-org-policy-draft';
 const MAX_LIBRARY = 200;
 /** What Stalwart takes for an out-of-office reply (bytes); a longer one can't be saved by users. */
 export const STALWART_LIMITS = { subject: 511, body: 2047 };
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/out-of-office';
 
 const inputClass =
   'block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ' +
@@ -229,9 +228,6 @@ export function VacationTemplatesSection({ draft }: { draft: OrgPolicyDraft }) {
             <Plus className="me-1 h-4 w-4" /> Add reply
           </Button>
           {total >= MAX_LIBRARY && <span className="text-xs text-muted-foreground">A library holds at most {MAX_LIBRARY} replies.</span>}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary underline-offset-2 hover:underline">
-            How out-of-office templates work
-          </a>
         </div>
       </div>
     </SettingsSection>

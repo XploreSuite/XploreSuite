@@ -11,7 +11,8 @@ Run through tests/brand-check.sh (and tests/run-all.sh, section "brand"). Sectio
             generated admin.json)
   config    configuration files of the source tree (web/**/*.config.*, web/**/.env*, deploy/, server
             config templates): no bulwarkmail.org or other *.bulwark* host (UPSTREAM_HOST). The same
-            host rule covers the bundles' config members and the live section's response headers.
+            host rule covers the bundles' config members and the live section's response headers,
+            and the strings and constants (not comments, not tests) of web/app and web/components.
   bundles   every text member of build/web/xploresuite-{web,office}.zip, read straight
             from the zip (nothing is unpacked), plus printable strings of .wasm members
   live      a session against dev instance A on 127.0.0.1 (ports below): SMTP banner + EHLO, the
@@ -256,6 +257,36 @@ def check_config(root=ROOT):
                 env_secret = f.startswith(".env") and not f.endswith((".example", ".sample"))
                 bad += scan_hosts("config", rel, text, show_context=not env_secret)
     record("config", "upstream hosts", "FAIL" if bad else "PASS", f"{files} config files, {bad} finding(s)")
+
+
+UI_ROOTS = (os.path.join("web", "app"), os.path.join("web", "components"))
+UI_SOURCE = re.compile(r"\.(?:ts|tsx|js|jsx|mjs)$")
+UI_TEST = re.compile(r"(?:^|/)(?:__tests__|__mocks__)/|\.(?:test|spec)\.[\w.]+$")
+JS_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+JS_LINE_COMMENT = re.compile(r"(?m)(?<![:\w\"'`\\])//.*$")
+
+
+def strip_js_comments(text):
+    """Comments blanked (newlines kept, so line numbers stay): they may name upstream hosts."""
+    text = JS_BLOCK_COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+    return JS_LINE_COMMENT.sub(lambda m: " " * len(m.group(0)), text)
+
+
+def check_ui_sources(root=ROOT):
+    """Upstream hosts in the strings and constants of the web UI sources (web/app, web/components),
+    e.g. a docs link an admin page shows. Comments and tests are left out."""
+    files = bad = 0
+    for top in UI_ROOTS:
+        for dp, dirs, fs in os.walk(os.path.join(root, top)):
+            dirs[:] = sorted(d for d in dirs if d not in CONFIG_SKIP_DIRS)
+            for f in sorted(fs):
+                rel = os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/")
+                if not UI_SOURCE.search(f) or UI_TEST.search(rel):
+                    continue
+                files += 1
+                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                    bad += scan_hosts("config", rel, strip_js_comments(fh.read()))
+    record("config", "ui source strings", "FAIL" if bad else "PASS", f"{files} source files, {bad} finding(s)")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -647,7 +678,7 @@ def main(argv):
         else:
             print(__doc__)
             return 2
-    sections = [("locales", check_locales), ("config", check_config), ("bundles", lambda: check_bundles(bundle_dir)),
+    sections = [("locales", check_locales), ("config", lambda: (check_config(), check_ui_sources())), ("bundles", lambda: check_bundles(bundle_dir)),
                 ("live", check_live), ("office", check_office_hook)]
     for name, fn in sections:
         if only and name not in only:

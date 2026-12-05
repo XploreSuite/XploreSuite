@@ -128,5 +128,41 @@ class UpstreamHosts(unittest.TestCase):
                          ["web:_headers:2 (upstream host)", "web:config.json:1 (upstream host)"])
 
 
+def scan_ui_tree(files):
+    """check_ui_sources over a tree holding `files`; returns (status, findings)."""
+    bc.RESULTS.clear()
+    bc.FINDINGS.clear()
+    with tempfile.TemporaryDirectory() as d:
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+        with contextlib.redirect_stdout(io.StringIO()):
+            bc.check_ui_sources(d)
+    return bc.RESULTS[0][2], list(bc.FINDINGS)
+
+
+class UiSourceStrings(unittest.TestCase):
+    def test_docs_link_constant_fails(self):
+        status, findings = scan_ui_tree({"web/components/admin/x.tsx":
+                                         "// fine: https://bulwarkmail.org/docs\n"
+                                         "const DOCS_URL = 'https://bulwarkmail.org/docs/guides/x';\n"})
+        self.assertEqual(status, "FAIL")
+        self.assertEqual([w for _, w, _ in findings], ["web/components/admin/x.tsx:2 (upstream host)"])
+
+    def test_visible_hint_text_fails(self):
+        status, _ = scan_ui_tree({"web/app/admin/m.tsx": '<F hint="extensions.bulwarkmail.org has it" />\n'})
+        self.assertEqual(status, "FAIL")
+
+    def test_comments_and_tests_pass(self):
+        status, findings = scan_ui_tree({
+            "web/app/a.ts": "/**\n * Contract: bulwarkmail.org/docs/x\n */\nconst u = 'https://example.com/x'; // bulwarkmail.org\n",
+            "web/app/b.tsx": "<div>{/* see https://bulwarkmail.org */}</div>\n",
+            "web/components/__tests__/c.test.tsx": "expect(x).toBe('https://bulwarkmail.org');\n",
+        })
+        self.assertEqual((status, findings), ("PASS", []))
+
+
 if __name__ == "__main__":
     unittest.main()

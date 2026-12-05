@@ -56,7 +56,9 @@ describe('Recover deleted items section', () => {
     const note = screen.getByTestId('org-recovery-requirements');
     expect(note.textContent).toContain('Stalwart Enterprise license');
     expect(note.textContent).toContain('archiveDeletedItemsFor');
-    expect(screen.getByRole('link', { name: 'How to set it up' }).getAttribute('href')).toBe('https://bulwarkmail.org/docs/guides/organisation/recover-deleted-items');
+    // No upstream docs link (there is no XploreSuite page for it yet).
+    expect(screen.queryByRole('link', { name: 'How to set it up' })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('bulwarkmail.org');
   });
 
   it('saves the days limit, with empty meaning everything the server keeps', async () => {

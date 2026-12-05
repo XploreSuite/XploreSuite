@@ -6,8 +6,6 @@ import { isValidEmail } from '@/lib/validation';
 import { InheritNote } from '../org-page';
 import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/find-a-time';
-
 /**
  * Organisation > Calendars > Free/busy sharing: a group that every user's
  * default calendar shares its free/busy with, applied by Bulwark at sign-in
@@ -72,10 +70,7 @@ export function FreeBusySection({ draft }: { draft: OrgPolicyDraft }) {
         </p>
         <p>
           Looking people up also needs directory queries on in Stalwart (Settings &gt; Files &amp; Sharing &gt; Sharing &gt;
-          Allow Directory Queries).{' '}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
-            How to set it up
-          </a>
+          Allow Directory Queries).
         </p>
       </div>
     </SettingsSection>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Send, ExternalLink } from '@/components/icons';
+import { Loader2, Send } from '@/components/icons';
 import { SettingsSection, SettingItem, ToggleSwitch } from '@/components/settings/settings-section';
 import { Button } from '@/components/ui/button';
 import { AdminPageHeader } from '@/components/admin/page-header';
@@ -212,15 +212,7 @@ export function TelemetryPage() {
           Bulwark can send one anonymous heartbeat per day so we can see how many instances are
           running, on what platforms, and which features they use. It&apos;s <strong>off by
           default</strong>; one click below enables it and helps us make the product better. No
-          email addresses, no hostnames, no IPs are sent.{' '}
-          <a
-            href="https://bulwarkmail.org/docs/legal/privacy/telemetry"
-            target="_blank"
-            rel="noreferrer"
-            className="underline inline-flex items-center gap-1"
-          >
-            Full schema and policy <ExternalLink className="h-3 w-3" />
-          </a>
+          email addresses, no hostnames, no IPs are sent.
         </ConfigNote>
 
         <SettingsSection id="status" title="Status">

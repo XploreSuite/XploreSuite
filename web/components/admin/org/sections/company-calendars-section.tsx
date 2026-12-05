@@ -12,7 +12,6 @@ const inputClass =
   'block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ' +
   'placeholder:text-muted-foreground hover:border-muted-foreground focus-visible:outline-hidden focus-visible:border-ring';
 const labelClass = 'mb-1 block text-xs font-medium text-foreground';
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/company-calendars';
 /** Same cap as the sanitiser (organisation-policy.ts). */
 const MAX_FEEDS = 50;
 const MAX_REFRESH = 7 * 24 * 60;
@@ -175,10 +174,7 @@ export function CompanyCalendarsSection({ draft }: { draft: OrgPolicyDraft }) {
             Bulwark Lite has no server: the browser fetches the feed itself, so the feed host must send CORS headers
             (Access-Control-Allow-Origin), and policy.json is a public file there, so don&apos;t put tokens in the addresses. A
             Lite build without third-party traffic only reaches the mail server: put the feed on the same host as Lite or the
-            mail server.{' '}
-            <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
-              How to set it up
-            </a>
+            mail server.
           </p>
         </div>
       </div>

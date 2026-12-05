@@ -4,8 +4,6 @@ import { SettingItem, SettingsSection, ToggleSwitch } from '@/components/setting
 import { InheritNote } from '../org-page';
 import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/offline-mode';
-
 interface CapField {
   key: 'offlineMaxDays' | 'offlineMaxAttachmentMb' | 'offlineMaxTotalMb';
   label: string;
@@ -124,10 +122,7 @@ export function OfflineSection({ draft }: { draft: OrgPolicyDraft }) {
         scopes apply, the lowest value counts, so a scope can&apos;t raise what another one lowered. The app holds itself to
         them when it fetches the policy; the server can&apos;t check what is on a device. A sign-out someone asks for deletes everything.
         One that nobody asked for hides it, as the switch above says. With several accounts signed in, each account follows its own settings.
-        Bulwark Lite reads the same policy but has no offline mode.{' '}
-        <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
-          How offline mode works
-        </a>
+        Bulwark Lite reads the same policy but has no offline mode.
       </p>
     </SettingsSection>
   );

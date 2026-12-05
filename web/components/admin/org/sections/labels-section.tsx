@@ -18,7 +18,6 @@ import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
 type Labels = OrganisationPolicy['labels'];
 const KEYS = ['list', 'defaultId', 'required', 'extraHeader'] as const;
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/classification-labels';
 /** Same cap as the sanitiser. */
 const MAX_LABELS = 50;
 
@@ -333,10 +332,7 @@ export function LabelsSection({ draft }: { draft: OrgPolicyDraft }) {
         )}
 
         <p className="text-xs text-muted-foreground">
-          Calendar invitations, read receipts, phishing reports and unsubscribe mails go out without a label.{' '}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
-            How labels work
-          </a>
+          Calendar invitations, read receipts, phishing reports and unsubscribe mails go out without a label.
         </p>
       </div>
     </SettingsSection>

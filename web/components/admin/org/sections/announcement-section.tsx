@@ -17,7 +17,6 @@ import type { OrgPolicyDraft } from '../use-org-policy-draft';
 
 type Announcement = OrganisationPolicy['announcement'];
 const KEYS = ['id', 'severity', 'text', 'fallbackLocale', 'startsAt', 'endsAt', 'dismissible'] as const;
-const DOCS_URL = 'https://bulwarkmail.org/docs/guides/organisation/announcements';
 /** Same cap as the sanitiser. */
 const MAX_TEXT = 4000;
 
@@ -300,10 +299,7 @@ export function AnnouncementSection({ draft }: { draft: OrgPolicyDraft }) {
         <p className="text-xs text-muted-foreground">
           Open tabs pick up a change within 15 minutes, or when the user comes back to the tab. In Bulwark Lite the
           announcement is in policy.json, which anyone can read without signing in, and a Lite installed inside
-          Stalwart needs a new bundle upload to change it.{' '}
-          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
-            How announcements work
-          </a>
+          Stalwart needs a new bundle upload to change it.
         </p>
       </div>
     </SettingsSection>

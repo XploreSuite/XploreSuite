@@ -58,7 +58,9 @@ describe('Team mailboxes section', () => {
     act(() => { fireEvent.click(toggle); });
     await act(async () => { await latest!.save(); });
     expect((puts[0].organisation as { teamMailboxes: unknown }).teamMailboxes).toEqual({ enabled: true });
-    expect(screen.getByRole('link', { name: 'How team mailboxes work' }).getAttribute('href')).toBe('https://bulwarkmail.org/docs/guides/organisation/team-mailboxes');
+    // No upstream docs link (there is no XploreSuite page for it yet).
+    expect(screen.queryByRole('link', { name: 'How team mailboxes work' })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('bulwarkmail.org');
   });
 
   it('turns it on for one group only when that group is picked', async () => {

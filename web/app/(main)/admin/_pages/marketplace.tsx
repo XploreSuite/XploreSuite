@@ -554,7 +554,7 @@ export function MarketplacePage() {
                 <EmptyState
                   icon={Store}
                   title={error}
-                  hint="The directory needs its v2 API (extensions.bulwarkmail.org has it; a self-hosted one must be from October 2026 or later)"
+                  hint="The directory needs its v2 API (a self-hosted one must be from October 2026 or later)"
                   action={<Button size="sm" onClick={fetchExtensions}>Retry</Button>}
                 />
               )}
