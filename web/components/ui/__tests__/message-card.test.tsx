@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import * as fs from "fs";
+import * as path from "path";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Check } from "@/components/icons";
@@ -143,5 +145,32 @@ describe("CopyChip", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Booking reference copied");
     // the button's own name does not change
     expect(screen.getByRole("button", { name: "Copy QX7K2M" })).toBeInTheDocument();
+  });
+});
+
+describe("MailText links", () => {
+  // axe link-in-text-block: a link in running text is told apart by more than its colour
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles", "conversation.css"), "utf8");
+  const rule = (selector: string) => {
+    const m = css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`));
+    return m ? m[1] : "";
+  };
+
+  it("underlines a link in the link colour at rest, not only on hover", () => {
+    const rest = rule(".xs-mail-text a");
+    expect(rest).toMatch(/color:\s*var\(--xs-c-link\)/);
+    expect(rest).toMatch(/text-decoration:\s*underline/);
+    expect(rest).not.toMatch(/text-decoration:\s*none/);
+  });
+
+  it("keeps the underline on hover and makes it heavier as the hover cue", () => {
+    const hover = rule(".xs-mail-text a:hover");
+    expect(hover).not.toMatch(/text-decoration:\s*none/);
+    expect(hover).toMatch(/text-decoration-thickness:\s*2px/);
+  });
+
+  it("renders the link inside MailText", () => {
+    render(<MailText>Details: <a href="#rates">rates</a></MailText>);
+    expect(screen.getByRole("link", { name: "rates" }).closest(".xs-mail-text")).not.toBeNull();
   });
 });
