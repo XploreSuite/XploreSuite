@@ -61,6 +61,13 @@
 # (an upstream snapshot) an entry for server/<rest>, web/admin/<rest>, web/<rest> or office/<rest>
 # also applies to <rest>; in --history mode it also applies to the pre-unification vendor/ path. The allowlist
 # is never applied in --artifacts mode. Nothing else is ignored.
+# One exception reaches into archives: a README.md at the top of a tar or zip member tree
+# (README.md or <one folder>/README.md, e.g. the release tarball's) gets README.md's entries, in
+# every mode but --history, only when its bytes are identical to README.md of the commit being
+# checked (HEAD of the checked git tree; in --artifacts mode HEAD of this checkout). Any other
+# archive member, and a README.md that differs by one byte, is held to the full rules.
+# Tar archives (inside gzip/zstd/xz/bzip2/brotli) are scanned member by member (<archive>!<member>);
+# a stream that is not a well-formed tar is scanned whole as before.
 #
 # History and the strict rule: commits before the AGPL-only relabel legitimately hold upstream's
 # dual headers (main 3bae01e has about 2,560 of them) and our older docs quote the identifier, and
@@ -361,6 +368,19 @@ if ($mode eq "history" && length($ENV{LC_STRICT} // "")) {
 my @fp = grep { length } split /\n/, $ENV{LC_FP};
 my @words = map { lc } grep { length } split /\n/, $ENV{LC_WORDS};
 my %allow;
+my @readme_allow;                           # README.md entries: also for an identical README.md in an archive
+for (split /\n/, $ENV{LC_ALLOW}) {
+  next unless length; my ($p, $r) = split /\t/, $_, 2;
+  next unless $p eq "README.md";
+  my $q = quotemeta $id; $r =~ s/\@ID\@/$q/g; push @readme_allow, qr/$r/;
+}
+my $readme_ref;                             # README.md of the commit being checked (raw bytes)
+if (length($ENV{LC_README} // "")) {
+  open my $rf, "<:raw", $ENV{LC_README} or die "license-check: $ENV{LC_README}: $!\n";
+  $readme_ref = do { local $/; <$rf> }; close $rf;
+  $readme_ref = "" unless defined $readme_ref;
+}
+our $as_readme = 0;                         # set while scanning an archive member identical to it
 if ($mode ne "artifacts") {
   for (split /\n/, $ENV{LC_ALLOW}) {
     next unless length; my ($p, $r) = split /\t/, $_, 2;
@@ -408,7 +428,7 @@ sub classify_line {
     $t =~ s/\Q$election\E/ /g if $path =~ m{\A(?:server|web/admin|vendor/(?:stalwart|webui))/MODIFICATIONS\.md\z};
     while ($t =~ /\Q$id\E/gi) { emit("a", $loc, $ln, $t, $-[0], $+[0]); }
   }
-  if (my $res = $allow{$path}) { $text =~ s/$_//g for @$res; }
+  if (my $res = $as_readme ? \@readme_allow : $allow{$path}) { $text =~ s/$_//g for @$res; }
   while (!$strict && $text =~ /\Q$id\E/gi) { # (a) dual rule: the identifier outside a dual AGPL expression
     my ($s, $e) = ($-[0], $+[0]);
     my $pre = substr($text, $s > 80 ? $s - 80 : 0, $s > 80 ? 80 : $s);
@@ -436,6 +456,48 @@ sub candidates { # lines of $d that contain a pre-filter word: list of [lineno, 
   return @c;
 }
 sub scan_content { my ($loc, $d) = @_; classify_line($loc, $_->[0], $_->[1]) for candidates($d); }
+sub scan_member { # an archive member named $name: README.md at the top gets README.md entries only if identical
+  my ($loc, $name, $d) = @_;
+  local $as_readme = (defined $readme_ref && $name =~ m{\A(?:\./)?(?:[^/]+/)?README\.md\z} && $d eq $readme_ref) ? 1 : 0;
+  scan_content($loc, $d);
+}
+sub tar_members { # [[name, content], ...] of a well-formed ustar/GNU/pax tar; undef if $d is not one
+  my ($d) = @_;
+  return undef unless length($d) >= 1024 && substr($d, 257, 5) eq "ustar";
+  my ($pos, @m, $long, $pax) = (0);
+  while (1) {
+    return undef if $pos + 512 > length $d;  # no end-of-archive block: not a whole tar
+    my $h = substr($d, $pos, 512);
+    last if $h eq ("\0" x 512);
+    (my $c = substr($h, 148, 8)) =~ s/[^0-7]//g;
+    return undef unless length $c && oct($c) == unpack("%32C*", substr($h, 0, 148) . (" " x 8) . substr($h, 156));
+    my $sf = substr($h, 124, 12); my $size = 0;
+    if (ord($sf) & 0x80) { $size = $size * 256 + ord(substr($sf, $_, 1)) for 1 .. 11; }
+    else { (my $o = $sf) =~ s/[^0-7]//g; $size = length $o ? oct $o : 0; }
+    return undef if $pos + 512 + $size > length $d;
+    my $type = substr($h, 156, 1);
+    my $name = unpack "Z100", $h;
+    my $prefix = substr($h, 257, 6) eq "ustar\0" ? unpack("Z155", substr($h, 345, 155)) : "";
+    $name = "$prefix/$name" if length $prefix;
+    my $body = substr($d, $pos + 512, $size);
+    if ($type eq "L") { $long = unpack "Z*", $body; }
+    elsif ($type eq "x") {
+      my $o = 0;
+      while ($o < length $body && substr($body, $o, 24) =~ /\A(\d+) /) {
+        my $len = $1; last unless $len > 0;
+        my $rec = substr($body, $o, $len); $o += $len;
+        $pax = $1 if $rec =~ /\A\d+ path=(.*)\n\z/s;
+      }
+    }
+    elsif ($type eq "g") { }
+    else {
+      push @m, [$pax // $long // $name, $body] if $type eq "0" || $type eq "\0" || $type eq "7";
+      ($long, $pax) = (undef, undef);
+    }
+    $pos += 512 + (($size + 511) & ~511);
+  }
+  return \@m;
+}
 sub magic { # container type of content $d named $name: zip gz zst xz bz2 br, x7z, or ""
   my ($d, $name) = @_; my $h = substr($d, 0, 6);
   # Brotli has no magic number, so a .br stream can start with the gzip bytes 1f 8b by chance: the name
@@ -481,7 +543,8 @@ if ($cmd eq "files") {
   print "N\t$gone\n" if $gone;
 } elsif ($cmd eq "stream") {
   local $/; my $d = <STDIN>; $d = "" unless defined $d;
-  scan_content($args[0], $d);
+  if (my $m = tar_members($d)) { scan_member("$args[0]!$_->[0]", $_->[0], $_->[1]) for @$m; }
+  else { scan_content($args[0], $d); }
 } elsif ($cmd eq "zip") {
   # every member of one zip: content scan, nested containers written out for the caller
   my ($file, $label, $scr, $depth) = @args;
@@ -498,7 +561,7 @@ if ($cmd eq "files") {
     unless ($name =~ m{/\z}) {
       $count++;
       my $loc = "$label!$name";
-      scan_content($loc, $d);
+      scan_member($loc, $name, $d);
       my $t = magic($d, $name);
       if ($t eq "x7z" || ($t eq "" && $name =~ /\.(7z|rar|lz4|lzma|z)\z/i)) { print "x\t$loc (unsupported compression)\n" }
       elsif ($t ne "") {
@@ -555,8 +618,16 @@ if ($cmd eq "files") {
 SCAN_MODE=tree      # tree|dir|history|artifacts
 SCAN_OUT=/dev/null  # hits file the scanners append to
 SCAN_STRICT=""      # history: file of commits held to the strict rule of check (a)
+SCAN_README=""      # README.md of the commit being checked (file), for README.md inside archives
 scan() { LC_MODE="$SCAN_MODE" LC_ID="$ID" LC_URL="$URL" LC_FP="$FINGERPRINTS" LC_WORDS="$WORDS" LC_ALLOW="$ALLOW" \
-         LC_ELECTION="$ELECTION" LC_STRICT="$SCAN_STRICT" perl -e "$P" "$@"; }
+         LC_ELECTION="$ELECTION" LC_STRICT="$SCAN_STRICT" LC_README="$SCAN_README" perl -e "$P" "$@"; }
+readme_ref() { # readme_ref <git work tree>: SCAN_README = its HEAD:README.md, or "" when there is none
+    SCAN_README=""
+    if git -C "$1" cat-file -e HEAD:README.md 2>/dev/null; then
+        git -C "$1" show HEAD:README.md > "$SCR/readme-ref" || die "git show HEAD:README.md failed in $1"
+        SCAN_README="$SCR/readme-ref"
+    fi
+}
 
 # Cargo.toml hits (<loc>\0<lineno>[:\0]<content>) whose match is not only inside a TOML comment.
 P_TOML='
@@ -639,8 +710,10 @@ check_tree() { # check_tree <dir> <tree|dir>
     local list="$SCR/list-$tag" found="$SCR/hits-$tag"
     if top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" && [ "$(cd "$top" && pwd -P)" = "$dir" ]; then
         git -C "$dir" ls-files -z --cached --others --exclude-standard > "$list.all"
+        readme_ref "$dir"
     else
         (cd "$dir" && find . -type d \( -name node_modules -o -name .git \) -prune -o -type f -print0) > "$list.all"
+        SCAN_README=""
     fi
     # drop tracked files deleted from the working tree (nothing to scan)
     (cd "$dir" && perl -0 -ne 'chomp; print "$_\0" if -f $_' < "$list.all") > "$list"
@@ -797,6 +870,7 @@ check_artifacts() { # check_artifacts [<dir>]
     local found="$SCR/hits-artifacts" list="$SCR/list-artifacts" d sub n
     : > "$found"; : > "$list"
     SCAN_MODE=artifacts; SCAN_OUT="$found"
+    if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then readme_ref "$ROOT"; else SCAN_README=""; fi
     if [ $# -eq 1 ]; then
         (cd "$1" && find . -type f -print0) > "$list"
         n="$(tr -cd '\0' < "$list" | wc -c | tr -d ' ')"
