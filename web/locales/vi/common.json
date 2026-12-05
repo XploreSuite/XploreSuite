@@ -150,6 +150,8 @@
     "push_connected": "Cập nhật theo thời gian thực đang hoạt động",
     "push_disconnected": "Cập nhật thời gian thực không hoạt động",
     "keyboard_shortcuts": "Phím tắt",
+    "rail_alerts": "Thông báo",
+    "rail_shortcuts": "Phím tắt",
     "theme": {
       "light": "Chế độ sáng",
       "dark": "Chế độ tối",

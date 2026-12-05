@@ -150,6 +150,8 @@
     "push_connected": "Sanntidsoppdateringar er aktive",
     "push_disconnected": "Sanntidsoppdateringar er inaktive",
     "keyboard_shortcuts": "Tastatursnarvegar",
+    "rail_alerts": "Varsel",
+    "rail_shortcuts": "Snarvegar",
     "theme": {
       "light": "Lys modus",
       "dark": "Mørk modus",

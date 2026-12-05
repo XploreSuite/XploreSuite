@@ -195,8 +195,21 @@
   display: var(--xs-ui-rail-label);
   font-size: var(--xs-ui-rail-label-fs); font-weight: var(--xs-ui-rail-label-w);
   line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  /* a long name (German, Greek, Russian) wraps to a second, balanced line instead of being cut;
+   * past two lines it is clipped (and ellipsized where style queries run, below) */
+  white-space: normal; text-wrap: balance; overflow-wrap: break-word; hyphens: auto;
+  overflow: hidden; max-width: 100%; max-height: calc(2 * 1.2em);
   transition: opacity var(--xs-dur-base) var(--xs-ease-standard);
+}
+/* the themes that label the rail: two lines at most with an ellipsis after the second; names under
+ * the icon centre their lines. (display: none stays with the icon-only themes, whose
+ * --xs-rail-labelled is 0, and with the narrower rules below: the horizontal rail, Paper & Ink's
+ * mid width, the wide sidebar.) */
+@container style(--xs-rail-labelled: 1) {
+  .xs-app-lbl { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+}
+@container style(--xs-rail-labelled: 1) and style(--xs-ui-rail-dir: column) {
+  .xs-app-lbl { text-align: center; }
 }
 .xs-app[aria-current] .xs-app-lbl { font-weight: var(--xs-ui-rail-label-w-act); }
 .xs-rail[data-collapsed] .xs-app-lbl { opacity: 0; }

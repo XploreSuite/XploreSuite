@@ -150,6 +150,8 @@
     "push_connected": "Бодит цагийн шинэчлэлт идэвхтэй",
     "push_disconnected": "Бодит цагийн шинэчлэл идэвхгүй байна",
     "keyboard_shortcuts": "Гарын товчлол",
+    "rail_alerts": "Мэдэгдэл",
+    "rail_shortcuts": "Товчлол",
     "theme": {
       "light": "Гэрлийн горим",
       "dark": "Харанхуй горим",

@@ -150,6 +150,8 @@
     "push_connected": "Anlık güncellemeler aktif",
     "push_disconnected": "Anlık güncellemeler devre dışı",
     "keyboard_shortcuts": "Klavye kısayolları",
+    "rail_alerts": "Bildirimler",
+    "rail_shortcuts": "Kısayollar",
     "theme": {
       "light": "Açık tema",
       "dark": "Koyu tema",

@@ -150,6 +150,8 @@
     "push_connected": "即時更新已啟用",
     "push_disconnected": "即時更新未啟用",
     "keyboard_shortcuts": "鍵盤快速鍵",
+    "rail_alerts": "通知",
+    "rail_shortcuts": "快速鍵",
     "theme": {
       "light": "淺色模式",
       "dark": "深色模式",

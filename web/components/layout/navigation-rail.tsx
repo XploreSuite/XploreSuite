@@ -782,7 +782,7 @@ export function NavigationRail({
             title={t("keyboard_shortcuts")}
           >
             <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
-            <span className="xs-app-lbl" aria-hidden="true">{t("keyboard_shortcuts")}</span>
+            <span className="xs-app-lbl" aria-hidden="true">{t("rail_shortcuts")}</span>
           </RailItemButton>
         )}
         {!onShowShortcuts && (
@@ -794,7 +794,7 @@ export function NavigationRail({
               title={t("keyboard_shortcuts")}
             >
               <span className="xs-app-ic"><Keyboard className="xs-ic" /></span>
-              <span className="xs-app-lbl" aria-hidden="true">{t("keyboard_shortcuts")}</span>
+              <span className="xs-app-lbl" aria-hidden="true">{t("rail_shortcuts")}</span>
             </RailItemButton>
             <LazyKeyboardShortcutsModal
               isOpen={showShortcutsModal}

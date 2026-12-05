@@ -150,6 +150,8 @@
     "push_connected": "Reaalajas uuendused aktiivsed",
     "push_disconnected": "Reaalajas uuendused mitteaktiivsed",
     "keyboard_shortcuts": "Kiirklahvid",
+    "rail_alerts": "Teated",
+    "rail_shortcuts": "Kiirklahvid",
     "theme": {
       "light": "Hele režiim",
       "dark": "Tume režiim",

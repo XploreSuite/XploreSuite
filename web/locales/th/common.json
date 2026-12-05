@@ -305,6 +305,8 @@
     "push_connected": "การอัปเดตแบบเรียลไทม์ทำงานอยู่",
     "push_disconnected": "การอัปเดตแบบเรียลไทม์ไม่ทำงาน",
     "keyboard_shortcuts": "แป้นพิมพ์ลัด",
+    "rail_alerts": "แจ้งเตือน",
+    "rail_shortcuts": "ปุ่มลัด",
     "theme": {
       "light": "โหมดสว่าง",
       "dark": "โหมดมืด",

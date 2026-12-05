@@ -150,6 +150,8 @@
     "push_connected": "Actualizări în timp real active",
     "push_disconnected": "Actualizări în timp real inactive",
     "keyboard_shortcuts": "Comenzi rapide de la tastatură",
+    "rail_alerts": "Alerte",
+    "rail_shortcuts": "Scurtături",
     "theme": {
       "light": "Modul luminos",
       "dark": "Modul întunecat",

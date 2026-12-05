@@ -48,9 +48,9 @@ describe('every rail item carries its name', () => {
       expect(el?.classList.contains('xs-app')).toBe(true);
       expect(el?.querySelector(':scope > .xs-app-ic')).not.toBeNull();
     }
-    expect(label(bell)).toBe('title');
+    expect(label(bell)).toBe('rail_alerts');
     expect(label(access)).toBe('accessibility');
-    expect(label(keys)).toBe('keyboard_shortcuts');
+    expect(label(keys)).toBe('rail_shortcuts');
     // Their names for assistive tech stay on the button.
     expect(bell?.getAttribute('aria-label')).toBe('title');
     expect(keys?.getAttribute('aria-label')).toBe('keyboard_shortcuts');
@@ -86,5 +86,38 @@ describe('one rail, one item width', () => {
     // The apps fill their column too (styles/shell.css .xs-app width: 100%).
     const shell = readFileSync(join(process.cwd(), 'components/ui/styles/shell.css'), 'utf8');
     expect(shell.slice(shell.indexOf('.xs-app {'), shell.indexOf('}', shell.indexOf('.xs-app {')))).toMatch(/width:\s*100%/);
+  });
+});
+
+describe('the rail\'s short names', () => {
+  // The rail shows short names under the icons ("Alerts", "Shortcuts"); the tooltip and the
+  // accessible name keep the full ones. Every locale has them, so no rail falls back to a key.
+  const RAIL_KEYS = ['rail_alerts', 'rail_shortcuts'];
+
+  it('exist, non-empty, in every locale', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const dir = join(process.cwd(), 'locales');
+    const locales = readdirSync(dir).filter((l) => !l.startsWith('.'));
+    expect(locales.length).toBeGreaterThanOrEqual(33);
+    const missing: string[] = [];
+    for (const locale of locales) {
+      const sidebar = JSON.parse(readFileSync(join(dir, locale, 'common.json'), 'utf8')).sidebar ?? {};
+      for (const key of RAIL_KEYS) {
+        if (typeof sidebar[key] !== 'string' || !sidebar[key].trim()) missing.push(`${locale}: sidebar.${key}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('are shorter than the full names they stand for, in every locale', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const dir = join(process.cwd(), 'locales');
+    for (const locale of readdirSync(dir).filter((l) => !l.startsWith('.'))) {
+      const all = JSON.parse(readFileSync(join(dir, locale, 'common.json'), 'utf8'));
+      expect(all.sidebar.rail_alerts.length, `${locale} alerts`).toBeLessThanOrEqual(all.notification_center.title.length);
+      expect(all.sidebar.rail_shortcuts.length, `${locale} shortcuts`).toBeLessThanOrEqual(all.sidebar.keyboard_shortcuts.length);
+    }
   });
 });

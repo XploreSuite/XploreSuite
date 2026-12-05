@@ -150,6 +150,8 @@
     "push_connected": "Realtidsuppdateringar aktiva",
     "push_disconnected": "Realtidsuppdateringar inaktiva",
     "keyboard_shortcuts": "Tangentbordsgenvägar",
+    "rail_alerts": "Aviseringar",
+    "rail_shortcuts": "Genvägar",
     "theme": {
       "light": "Ljust läge",
       "dark": "Mörkt läge",

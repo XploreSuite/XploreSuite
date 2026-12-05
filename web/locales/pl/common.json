@@ -150,6 +150,8 @@
     "push_connected": "Aktualizacje w czasie rzeczywistym aktywne",
     "push_disconnected": "Aktualizacje w czasie rzeczywistym nieaktywne",
     "keyboard_shortcuts": "Skróty klawiszowe",
+    "rail_alerts": "Alerty",
+    "rail_shortcuts": "Skróty",
     "theme": {
       "light": "Tryb jasny",
       "dark": "Tryb ciemny",

@@ -150,6 +150,8 @@
     "push_connected": "Real-time updates active",
     "push_disconnected": "Real-time updates inactive",
     "keyboard_shortcuts": "Keyboard shortcuts",
+    "rail_alerts": "Alerts",
+    "rail_shortcuts": "Shortcuts",
     "theme": {
       "light": "Light mode",
       "dark": "Dark mode",

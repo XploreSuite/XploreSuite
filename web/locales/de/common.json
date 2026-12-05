@@ -150,6 +150,8 @@
     "push_connected": "Echtzeit-Updates aktiv",
     "push_disconnected": "Echtzeit-Updates inaktiv",
     "keyboard_shortcuts": "Tastaturkürzel",
+    "rail_alerts": "Hinweise",
+    "rail_shortcuts": "Kürzel",
     "theme": {
       "light": "Heller Modus",
       "dark": "Dunkler Modus",

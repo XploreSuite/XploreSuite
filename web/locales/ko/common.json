@@ -150,6 +150,8 @@
     "push_connected": "실시간 업데이트 켜짐",
     "push_disconnected": "실시간 업데이트 꺼짐",
     "keyboard_shortcuts": "단축키",
+    "rail_alerts": "알림",
+    "rail_shortcuts": "단축키",
     "theme": {
       "light": "라이트 모드",
       "dark": "다크 모드",

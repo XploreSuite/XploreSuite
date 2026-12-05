@@ -44,7 +44,7 @@ describe('notification bell', () => {
     expect(bell()).toHaveAccessibleName('title');
     // A rail item: its name under the icon (shown where the theme labels the rail), no count badge.
     expect(bell().querySelector('.xs-app-badge')).toBeNull();
-    expect(bell()).toHaveTextContent(/^title$/);
+    expect(bell()).toHaveTextContent(/^rail_alerts$/);
   });
 
   it('shows the unread count and lists entries with their source, newest first', () => {

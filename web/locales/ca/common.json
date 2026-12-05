@@ -150,6 +150,8 @@
     "push_connected": "Actualitzacions en temps real actives",
     "push_disconnected": "Actualitzacions en temps real inactives",
     "keyboard_shortcuts": "Dreceres de teclat",
+    "rail_alerts": "Avisos",
+    "rail_shortcuts": "Dreceres",
     "theme": {
       "light": "Mode clar",
       "dark": "Mode fosc",

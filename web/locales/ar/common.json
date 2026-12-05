@@ -150,6 +150,8 @@
     "push_connected": "التحديثات الفورية نشطة",
     "push_disconnected": "التحديثات الفورية غير نشطة",
     "keyboard_shortcuts": "اختصارات لوحة المفاتيح",
+    "rail_alerts": "التنبيهات",
+    "rail_shortcuts": "الاختصارات",
     "theme": {
       "light": "الوضع الفاتح",
       "dark": "الوضع الداكن",

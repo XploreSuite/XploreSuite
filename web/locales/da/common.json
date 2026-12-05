@@ -150,6 +150,8 @@
     "push_connected": "Realtidsopdateringer aktive",
     "push_disconnected": "Realtidsopdateringer inaktive",
     "keyboard_shortcuts": "Tastaturgenveje",
+    "rail_alerts": "Beskeder",
+    "rail_shortcuts": "Genveje",
     "theme": {
       "light": "Lys tilstand",
       "dark": "Mørk tilstand",

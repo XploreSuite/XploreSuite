@@ -177,6 +177,7 @@ export function NotificationSheet({ onClose }: { onClose: () => void }) {
  */
 export function NotificationBell({ placement, className }: { placement: "side" | "below"; className?: string }) {
   const t = useTranslations("notification_center");
+  const tRail = useTranslations("sidebar");
   const unread = useUnreadNotificationCount();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -288,7 +289,8 @@ export function NotificationBell({ placement, className }: { placement: "side" |
             <Bell className="xs-ic" />
             {unread > 0 && <span className="xs-app-badge" aria-hidden="true">{formatBadgeCount(unread)}</span>}
           </span>
-          <span className="xs-app-lbl" aria-hidden="true">{t("title")}</span>
+          {/* The rail's short name (the full one is the tooltip and the accessible name). */}
+          <span className="xs-app-lbl" aria-hidden="true">{tRail("rail_alerts")}</span>
         </RailItemButton>
         {panel}
       </>

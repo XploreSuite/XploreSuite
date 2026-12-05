@@ -150,6 +150,8 @@
     "push_connected": "Valós idejű frissítések aktívak",
     "push_disconnected": "Valós idejű frissítések inaktívak",
     "keyboard_shortcuts": "Billentyűparancsok",
+    "rail_alerts": "Értesítések",
+    "rail_shortcuts": "Billentyűk",
     "theme": {
       "light": "Világos mód",
       "dark": "Sötét mód",

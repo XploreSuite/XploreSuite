@@ -150,6 +150,8 @@
     "push_connected": "Aktualizace v reálném čase aktivní",
     "push_disconnected": "Aktualizace v reálném čase neaktivní",
     "keyboard_shortcuts": "Klávesové zkratky",
+    "rail_alerts": "Oznámení",
+    "rail_shortcuts": "Zkratky",
     "theme": {
       "light": "Světlý režim",
       "dark": "Tmavý režim",

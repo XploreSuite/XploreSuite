@@ -150,6 +150,8 @@
     "push_connected": "Real-time updates actief",
     "push_disconnected": "Real-time updates inactief",
     "keyboard_shortcuts": "Sneltoetsen",
+    "rail_alerts": "Meldingen",
+    "rail_shortcuts": "Sneltoetsen",
     "theme": {
       "light": "Lichte modus",
       "dark": "Donkere modus",

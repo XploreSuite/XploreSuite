@@ -150,6 +150,8 @@
     "push_connected": "Reāllaika atjauninājumi ir aktīvi",
     "push_disconnected": "Reāllaika atjauninājumi nav aktīvi",
     "keyboard_shortcuts": "Tastatūras īsinājumtaustiņi",
+    "rail_alerts": "Paziņojumi",
+    "rail_shortcuts": "Īsceļi",
     "theme": {
       "light": "Gaišā tēma",
       "dark": "Tumšā tēma",

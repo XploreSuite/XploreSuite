@@ -150,6 +150,8 @@
     "push_connected": "به‌روزرسانی‌های بلادرنگ فعال",
     "push_disconnected": "به‌روزرسانی‌های بلادرنگ غیرفعال",
     "keyboard_shortcuts": "میانبرهای صفحه کلید",
+    "rail_alerts": "اعلان‌ها",
+    "rail_shortcuts": "میانبرها",
     "theme": {
       "light": "حالت روشن",
       "dark": "حالت تاریک",

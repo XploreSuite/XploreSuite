@@ -150,6 +150,8 @@
     "push_connected": "Aggiornamenti in tempo reale attivi",
     "push_disconnected": "Aggiornamenti in tempo reale non attivi",
     "keyboard_shortcuts": "Scorciatoie da tastiera",
+    "rail_alerts": "Avvisi",
+    "rail_shortcuts": "Scorciatoie",
     "theme": {
       "light": "Tema chiaro",
       "dark": "Tema scuro",

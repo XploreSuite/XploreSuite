@@ -150,6 +150,8 @@
     "push_connected": "リアルタイム更新が有効",
     "push_disconnected": "リアルタイム更新が無効",
     "keyboard_shortcuts": "キーボードショートカット",
+    "rail_alerts": "通知",
+    "rail_shortcuts": "ショートカット",
     "theme": {
       "light": "ライトモード",
       "dark": "ダークモード",

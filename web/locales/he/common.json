@@ -150,6 +150,8 @@
     "push_connected": "עדכונים בזמן אמת פעילים",
     "push_disconnected": "עדכונים בזמן אמת אינם פעילים",
     "keyboard_shortcuts": "קיצורי מקשים",
+    "rail_alerts": "התראות",
+    "rail_shortcuts": "קיצורים",
     "theme": {
       "light": "מצב בהיר",
       "dark": "מצב כהה",

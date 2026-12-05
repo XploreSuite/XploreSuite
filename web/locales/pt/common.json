@@ -150,6 +150,8 @@
     "push_connected": "Atualizações em tempo real ativas",
     "push_disconnected": "Atualizações em tempo real inativas",
     "keyboard_shortcuts": "Atalhos do teclado",
+    "rail_alerts": "Alertas",
+    "rail_shortcuts": "Atalhos",
     "theme": {
       "light": "Modo claro",
       "dark": "Modo escuro",

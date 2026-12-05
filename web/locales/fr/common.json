@@ -150,6 +150,8 @@
     "push_connected": "Mises à jour en temps réel actives",
     "push_disconnected": "Mises à jour en temps réel inactives",
     "keyboard_shortcuts": "Raccourcis clavier",
+    "rail_alerts": "Alertes",
+    "rail_shortcuts": "Raccourcis",
     "theme": {
       "light": "Mode clair",
       "dark": "Mode sombre",
