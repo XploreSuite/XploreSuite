@@ -37,8 +37,8 @@
 .xs-row-dot[data-place] { position: absolute; display: block; translate: 0 -50%; }
 .xs-row-dot[data-place="avatar"] { inset-inline-start: -10px; top: 50%; }
 /* rows without an avatar keep the library row's dot column: 10px inset, a 10px column, an 8px gap; read rows keep it too so every row's text lines up */
-.xs-row [data-dot-gutter] { padding-inline-start: 28px; }
-.xs-row-dot[data-place="line"] { inset-inline-start: 11px; top: calc(var(--density-item-py, var(--xs-row-py)) + 10px); }
+.xs-row [data-dot-gutter] { padding-inline-start: calc(var(--xs-row-px) + var(--xs-row-dot-col) + var(--xs-row-gap)); }
+.xs-row-dot[data-place="line"] { inset-inline-start: calc(var(--xs-row-px) + (var(--xs-row-dot-col) - 8px) / 2); top: calc(var(--density-item-py, var(--xs-row-py)) + 10px); }
 
 .xs-row-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--xs-swatch, var(--xs-c-ctrl)); }
 

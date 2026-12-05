@@ -141,10 +141,12 @@ button.xs-chip:active:not(:disabled) { transform: scale(var(--xs-press-scale)); 
 .xs-rows { display: flex; flex-direction: column; padding: 0 var(--xs-list-inset) var(--xs-list-inset); margin: 0; list-style: none; }
 .xs-rows:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
 .xs-row {
+  /* the row's inline inset, its dot column and the column gap; screens that align to the dot column use these */
+  --xs-row-px: 10px; --xs-row-dot-col: 10px; --xs-row-gap: 8px;
   position: relative;
-  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px;
+  display: grid; grid-template-columns: var(--xs-row-dot-col) minmax(0, 1fr) auto; column-gap: var(--xs-row-gap); row-gap: 1px;
   align-items: baseline;
-  width: 100%; margin: 0 0 var(--xs-ui-row-gap); padding: var(--xs-row-py) 10px;
+  width: 100%; margin: 0 0 var(--xs-ui-row-gap); padding: var(--xs-row-py) var(--xs-row-px);
   border: 0; border-bottom: 1px solid var(--xs-ui-row-sep); border-radius: var(--xs-r-row);
   background: var(--xs-c-surface); color: var(--xs-c-text);
   font: inherit; text-align: start; text-decoration: none;
