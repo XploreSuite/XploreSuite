@@ -88,8 +88,6 @@ ALLOW = [
     (r'"credit": ?"ibis inc\.?"', "asset attribution in a resource list (credit + licence of each bundled asset)"),
 
     # -- Protocol and storage identifiers kept for compatibility with data already on servers.
-    (r"org\.bulwarkmail\.(?:desktop|mobile)\b[\w.-]*", "desktop-app bundle id (policy profiles) and the mobile app's redirect URI "
-                                                      "scheme, registered by the separate apps (not ours to rename)"),
     (r"urn:stalwart:jmap", "alias: remove after XploreSuite 0.2.0. The JMAP session (live section) lists the server's "
                            "capability under its old name too, next to urn:xploresuite:jmap, for clients written "
                            "before the rename (server/crates/jmap-proto/src/request/capability.rs "
