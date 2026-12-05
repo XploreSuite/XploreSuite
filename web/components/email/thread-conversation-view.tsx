@@ -325,7 +325,7 @@ export function ThreadConversationView({
       {/* Header: the subject in two lines at most, so a long one leaves the actions their room. */}
       <ThreadHeader
         data-plugin-list-avoid=""
-        className="sticky top-0 z-10 px-4"
+        className="sticky top-0 z-10"
         style={{ gap: 'var(--density-item-gap)', paddingBlock: 'var(--density-header-py)' }}
         leading={
           <IconButton size="icon-lg" className="-ms-2 flex-shrink-0" onClick={onBack} label={t('email_viewer.back_to_list')}>
