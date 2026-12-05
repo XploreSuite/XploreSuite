@@ -67,10 +67,11 @@ describe('No downloads', () => {
     const props = bar(true);
     expect(screen.queryByText('download_all')).toBeNull();
     expect(screen.queryAllByLabelText(/^download_named/)).toHaveLength(0);
-    fireEvent.click(screen.getByLabelText('preview_named'));
+    // A tile's button is named by the file name on screen, then what a click does.
+    fireEvent.click(screen.getByRole('button', { name: /^Plan\.pdf.*, preview$/ }));
     expect(props.onOpen).toHaveBeenCalledWith(pdf);
     // An attachment without a preview opens nothing at all.
-    fireEvent.click(screen.getByLabelText('download_off_named'));
+    fireEvent.click(screen.getByRole('button', { name: /^Data\.zip.*, downloads_off$/ }));
     expect(props.onOpen).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('attachments-downloads-off')).toBeTruthy();
   });
