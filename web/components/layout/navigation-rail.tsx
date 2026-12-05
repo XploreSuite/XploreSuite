@@ -364,8 +364,8 @@ export function NavigationRail({
       return activeItemId === itemId;
     }
     if (href === "/") {
-      // Mountain View's bottom bar marks the mail tab on mail routes too.
-      return pathname === "/" || pathname === "" || (mountainView && pathname.startsWith("/mail"));
+      // The mail app is also served at /mail/<mailbox>/<message>: Mail is the open app there too.
+      return pathname === "/" || pathname === "" || pathname === "/mail" || pathname.startsWith("/mail/");
     }
     return pathname.startsWith(href);
   };
