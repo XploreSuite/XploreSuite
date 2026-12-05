@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// Screenshots for the component library's visual checks (run on the build server, never on the Mac).
+// Screenshots for the component library's visual checks (run on a build machine: it starts Chromium).
 //
 //   gallery cell:   node scripts/ui-shots.mjs gallery --base=http://127.0.0.1:3077 --only=button \
-//                        --theme=calm-indigo --mode=dark --out=/home/xs/xs-ui/shots/button-ci-d.png
+//                        --theme=calm-indigo --mode=dark --out=shots/button-ci-d.png
 //                   (--view=matrix for all ten; --full for the whole page; --width=1400)
 //   mock element:   node scripts/ui-shots.mjs mock --theme=1 --mode=light --selector=".btn-p" \
 //                        --out=.../mock-btn-ci-l.png [--pad=8] [--index=0] [--width=1500]

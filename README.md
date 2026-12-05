@@ -112,9 +112,7 @@ WebAssembly and a Next.js web app. We recommend a machine with at least 6 CPU co
 memory, and the build stops when less than 10 GB of disk is free (`XS_MIN_FREE_GB` changes that
 limit).
 
-Tools, as used by [CI](.github/workflows/ci.yml) and by
-[ops/build-server/setup-toolchain.sh](ops/build-server/setup-toolchain.sh), which installs all of
-them on Ubuntu 24.04:
+Tools, as used by [CI](.github/workflows/ci.yml):
 
 - Linux or macOS
 - Rust stable, plus the nightly toolchain `nightly-2026-09-17` with the `wasm32-unknown-unknown`

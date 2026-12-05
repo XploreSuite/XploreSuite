@@ -88,7 +88,7 @@ const sourceMaps = process.env.BULWARK_SOURCE_MAPS === "1";
 
 const nextConfig: NextConfig = {
   output: isLite ? "export" : "standalone",
-  // A second dev server in the same tree (ops/build-server/ui-real-dev.sh) needs its own output
+  // A second dev server in the same tree (as for scripts/ui-real-shots.mjs) needs its own output
   // folder: Next 16 locks <distDir>/dev to one dev server. Unset: the default .next.
   ...(process.env.XS_NEXT_DIST_DIR ? { distDir: process.env.XS_NEXT_DIST_DIR } : {}),
   productionBrowserSourceMaps: sourceMaps,

@@ -72,11 +72,11 @@ done
 if grep -rl 'snippets/ibis' www/pkg --include='*.js' >/dev/null 2>&1; then echo "pkg: a snippet import still names ibis" >&2; exit 1; fi
 
 if [[ "$PROFILE" == office-web ]]; then
-  # binaryen's wasm-opt: on PATH, or the fixed install of ops/build-server/setup-toolchain.sh. The shipped
+  # binaryen's wasm-opt: on PATH, or a release unpacked to ~/.local/opt/binaryen-version_<n>. The shipped
   # module must be optimised: no silent skip.
   WASM_OPT="$(command -v wasm-opt || true)"
   [[ -n "$WASM_OPT" ]] || for c in "$HOME"/.local/opt/binaryen-version_*/bin/wasm-opt; do [[ -x "$c" ]] && WASM_OPT="$c"; done
-  [[ -n "$WASM_OPT" ]] || { echo "wasm-opt (binaryen) is not installed: ops/build-server/setup-toolchain.sh" >&2; exit 1; }
+  [[ -n "$WASM_OPT" ]] || { echo "wasm-opt (binaryen) is not installed (see README.md, Requirements)" >&2; exit 1; }
   before=$(wc -c < www/pkg/xs_office_bg.wasm | tr -d " ")
   "$WASM_OPT" -Oz --strip-debug --strip-producers --enable-bulk-memory --enable-nontrapping-float-to-int \
     --enable-sign-ext --enable-mutable-globals \

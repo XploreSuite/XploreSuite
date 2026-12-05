@@ -2,11 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // Photographs of the REAL running screens (our code, real data from dev instance A) for comparison
-// with the design mock. Run on the build server from /home/xs/xs-ui/lib/web, never on the Mac.
+// with the design mock. Run from web/ on a build machine (it starts Chromium and a dev server).
+//
+// Environment (all optional):
+//   XS_RUN           a slot wrapper the run re-executes itself under as `$XS_RUN test node ...` (for a
+//                    shared machine where heavy jobs wait for a free slot). Unset: runs directly.
+//   XS_CREDENTIALS   the env file with the test accounts (RAHUL_EMAIL, RAHUL_PASSWORD, ...); default
+//                    run/credentials.env at the repository root (git-ignored).
+//   XS_UI_MOCK_FILE  the design mock page for pair-real (or --mock-file); default
+//                    brand/style-options/index.html, as ui-shots.mjs.
 //
 // Two ways to run our code, pick whichever works:
 //   dev server (default, --base=http://127.0.0.1:3078): next dev from this tree, JMAP_SERVER_URL =
-//     instance A; start it, or leave it be when it already answers: bash ../ops/build-server/ui-real-dev.sh
+//     instance A; start it, or leave it be when it already answers: XS_NEXT_DIST_DIR=.next/real
+//     JMAP_SERVER_URL=http://localhost:8080 npx next dev --turbopack -p 3078 -H 127.0.0.1
 //     Its first compile of each route is slow on a loaded server.
 //   Lite bundle (--bundle=<zip or unpacked Stalwart-target export>): nothing compiles.
 //     --server=e2e (default, for comparisons): the e2e emulator (web/e2e/support/xs-stalwart.mjs on a
@@ -17,15 +26,15 @@
 //       sign-in, its test accounts and their few seed messages); the app's own files below /webmail,
 //       /admin and /account come from the bundle by request interception; A is not changed.
 //   Screen paths are the same in both (the bundle's are below /webmail).
-// The server is shared and often loaded: every run puts itself in the server's test slot
-// (/home/xs/bin/xs-run test, which waits for a free slot) unless it already runs inside one.
+// On a shared machine set XS_RUN: every run then puts itself in that wrapper's test slot (which waits
+// for a free slot) unless it already runs inside one.
 //
 //   one screen:     node scripts/ui-real-shots.mjs --screen=mail-list --theme=calm-indigo --mode=light \
-//                        --out=/home/xs/xs-ui/shots/real/mail-list-ci-l.png [--width=1440 --height=900] \
+//                        --out=shots/real/mail-list-ci-l.png [--width=1440 --height=900] \
 //                        [--clip=<css selector> | --clip=pane] [--pad=0] [--scale=1]
 //   any page:       node scripts/ui-real-shots.mjs --url=/settings/appearance --wait="[data-testid=xs-theme-picker]" ...
 //   mock vs real:   node scripts/ui-real-shots.mjs pair-real --screen=mail-list --theme=calm-indigo --mode=dark \
-//                        --mock-selector=.list --clip=pane --out=/home/xs/xs-ui/shots/real/pair-list-ci-d.png
+//                        --mock-selector=.list --clip=pane --out=shots/real/pair-list-ci-d.png
 //                   (mock crop on the left via ui-shots.mjs mock, real screen on the right, labelled MOCK /
 //                   REAL; the two halves are kept beside it as <out>.mock.png and <out>.real.png.
 //                   --mock-selector is a CSS selector inside the mock (.list, .read, .side, .rail,
@@ -44,7 +53,7 @@
 // (scripts/account-mode.cjs, as scripts/theme-screens.cjs does), so no run leaves the account dark.
 //
 // Signs in as a test account of instance A (--user=rahul|anita|admin, default rahul; passwords from
-// /home/xs/xploresuite/run/credentials.env or XS_CREDENTIALS, never printed). 127.0.0.1/localhost only.
+// XS_CREDENTIALS, default run/credentials.env; never printed). 127.0.0.1/localhost only.
 import { chromium } from "playwright";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -58,10 +67,10 @@ const require = createRequire(import.meta.url);
 const { restoreSystemMode } = require(join(here, "..", "..", "scripts", "account-mode.cjs"));
 
 // Into the server's test slot first (xs-run waits for a free one); the inner run is marked.
-const XS_RUN = process.env.XS_RUN || "/home/xs/bin/xs-run";
+const XS_RUN = process.env.XS_RUN || "";
 // The inner run gets its own process group, so a stop of this run (Ctrl-C, `timeout`) stops all of
 // it: xs-run, the browser and the e2e emulator.
-if (!process.env.XS_REAL_SHOTS_IN_SLOT && existsSync(XS_RUN)) {
+if (!process.env.XS_REAL_SHOTS_IN_SLOT && XS_RUN && existsSync(XS_RUN)) {
   const inner = spawn(XS_RUN, ["test", process.execPath, ...process.argv.slice(1)], {
     stdio: "inherit", detached: true, env: { ...process.env, XS_REAL_SHOTS_IN_SLOT: "1" },
   });
@@ -193,7 +202,7 @@ function fail(msg) {
 }
 
 function credentials() {
-  const file = process.env.XS_CREDENTIALS || "/home/xs/xploresuite/run/credentials.env";
+  const file = process.env.XS_CREDENTIALS || join(here, "..", "..", "run", "credentials.env");
   const c = {};
   for (const l of readFileSync(file, "utf8").split("\n")) {
     const m = l.match(/^([A-Z_]+)='?(.*?)'?$/);
@@ -460,7 +469,7 @@ async function pairReal() {
   await realShot(real);
   const node = process.execPath;
   const shots = join(here, "ui-shots.mjs");
-  const mockFile = args["mock-file"] || "/home/xs/xs-ui/style-options/index.html";
+  const mockFile = args["mock-file"] || process.env.XS_UI_MOCK_FILE || join(here, "..", "..", "brand", "style-options", "index.html");
   const sel = args["mock-selector"];
   execFileSync(node, [shots, "mock", `--file=${mockFile}`, `--theme=${THEMES.indexOf(theme) + 1}`, `--mode=${mode}`,
     ...(sel ? [`--selector=${sel}`] : []), `--pad=${args["mock-pad"] || 0}`, "--scale=1", `--out=${mock}`], { stdio: "inherit" });

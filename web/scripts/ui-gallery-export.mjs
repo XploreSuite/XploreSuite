@@ -4,9 +4,9 @@
 // Static export of the component gallery: ONE self-contained HTML file (the generated token CSS, the
 // library stylesheet and the gallery's markup inlined; the five UI fonts and Sora from Google Fonts,
 // the only outside request) that shows every component in every theme x mode without the server.
-// Run on the build server against a running gallery (dev server or a NEXT_PUBLIC_XS_UI_GALLERY=1 build):
+// Run on a build machine against a running gallery (dev server or a NEXT_PUBLIC_XS_UI_GALLERY=1 build):
 //
-//   node scripts/ui-gallery-export.mjs --base=http://127.0.0.1:3077 --out=/home/xs/xs-ui/export/index.html \
+//   node scripts/ui-gallery-export.mjs --base=http://127.0.0.1:3077 --out=../build/ui-gallery-export/index.html \
 //        [--images=comparisons]   (relative folder of comparison PNGs to show at the end, if present)
 //
 // The page: header with Theme / Light-Dark / "One theme" vs "All 10" controls (a few lines of plain
