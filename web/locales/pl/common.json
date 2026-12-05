@@ -8795,6 +8795,13 @@
         "fr": "Grupowanie spacją",
         "ch": "Szwajcarski"
       },
+      "paper_size": {
+        "label": "Rozmiar papieru",
+        "description": "Rozmiar strony, od którego zaczynają się nowe dokumenty.",
+        "auto": "Jak w regionie",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Waluta",
         "description": "Waluta, której Sheets używa w nowych komórkach z kwotami.",

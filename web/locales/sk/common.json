@@ -8795,6 +8795,13 @@
         "fr": "Zoskupenie medzerou",
         "ch": "Švajčiarsky"
       },
+      "paper_size": {
+        "label": "Veľkosť papiera",
+        "description": "Veľkosť strany, s ktorou začínajú nové dokumenty.",
+        "auto": "Rovnako ako oblasť",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Mena",
         "description": "Mena, ktorú Sheets používa v nových peňažných bunkách.",

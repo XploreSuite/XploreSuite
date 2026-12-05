@@ -8795,6 +8795,13 @@
         "fr": "Csoportosítás szóközzel",
         "ch": "Svájci"
       },
+      "paper_size": {
+        "label": "Papírméret",
+        "description": "Az új dokumentumok kezdő oldalmérete.",
+        "auto": "Mint a régió",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Pénznem",
         "description": "A pénznem, amelyet a Sheets az új pénzösszeg-cellákhoz használ.",

@@ -8795,6 +8795,13 @@
         "fr": "Grupēšana ar atstarpi",
         "ch": "Šveices"
       },
+      "paper_size": {
+        "label": "Papīra izmērs",
+        "description": "Lapas izmērs, ar kādu sākas jauni dokumenti.",
+        "auto": "Kā reģionā",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Valūta",
         "description": "Valūta, ko Sheets izmanto jaunās naudas šūnās.",

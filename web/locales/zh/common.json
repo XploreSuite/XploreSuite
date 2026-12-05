@@ -8795,6 +8795,13 @@
         "fr": "空格分组",
         "ch": "瑞士式"
       },
+      "paper_size": {
+        "label": "纸张大小",
+        "description": "新文档使用的页面大小。",
+        "auto": "与地区相同",
+        "a4": "A4",
+        "letter": "美国信纸"
+      },
       "currency": {
         "label": "货币",
         "description": "Sheets 在新的金额单元格中使用的货币。",

@@ -8807,6 +8807,13 @@
         "fr": "Nhóm bằng dấu cách",
         "ch": "Kiểu Thụy Sĩ"
       },
+      "paper_size": {
+        "label": "Khổ giấy",
+        "description": "Khổ trang mà tài liệu mới bắt đầu.",
+        "auto": "Giống khu vực",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Tiền tệ",
         "description": "Loại tiền Sheets dùng cho các ô tiền mới.",

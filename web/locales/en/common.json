@@ -8795,6 +8795,13 @@
         "fr": "Space grouping",
         "ch": "Swiss"
       },
+      "paper_size": {
+        "label": "Paper size",
+        "description": "The page size new documents start with.",
+        "auto": "Same as the region",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Currency",
         "description": "The currency Sheets uses for new money cells.",

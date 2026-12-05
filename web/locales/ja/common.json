@@ -8795,6 +8795,13 @@
         "fr": "スペースで区切る",
         "ch": "スイス式"
       },
+      "paper_size": {
+        "label": "用紙サイズ",
+        "description": "新しいドキュメントの用紙サイズです。",
+        "auto": "地域と同じ",
+        "a4": "A4",
+        "letter": "US レター"
+      },
       "currency": {
         "label": "通貨",
         "description": "Sheets が新しい金額セルに使う通貨です。",

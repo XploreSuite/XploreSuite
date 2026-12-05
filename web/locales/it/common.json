@@ -8795,6 +8795,13 @@
         "fr": "Raggruppamento con spazi",
         "ch": "Svizzero"
       },
+      "paper_size": {
+        "label": "Formato carta",
+        "description": "Il formato di pagina con cui iniziano i nuovi documenti.",
+        "auto": "Come la regione",
+        "a4": "A4",
+        "letter": "Lettera USA"
+      },
       "currency": {
         "label": "Valuta",
         "description": "La valuta che Sheets usa nelle nuove celle di importi.",

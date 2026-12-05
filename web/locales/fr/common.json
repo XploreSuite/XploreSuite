@@ -8795,6 +8795,13 @@
         "fr": "Groupement par espaces",
         "ch": "Suisse"
       },
+      "paper_size": {
+        "label": "Format du papier",
+        "description": "Le format de page des nouveaux documents.",
+        "auto": "Comme la région",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Devise",
         "description": "La devise utilisée par Sheets pour les nouvelles cellules de montants.",

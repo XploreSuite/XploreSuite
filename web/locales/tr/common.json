@@ -8795,6 +8795,13 @@
         "fr": "Boşlukla gruplama",
         "ch": "İsviçre"
       },
+      "paper_size": {
+        "label": "Kâğıt boyutu",
+        "description": "Yeni belgelerin başladığı sayfa boyutu.",
+        "auto": "Bölgeyle aynı",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Para birimi",
         "description": "Sheets'in yeni para hücrelerinde kullandığı para birimi.",

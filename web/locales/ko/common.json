@@ -8795,6 +8795,13 @@
         "fr": "공백으로 구분",
         "ch": "스위스식"
       },
+      "paper_size": {
+        "label": "용지 크기",
+        "description": "새 문서가 시작되는 페이지 크기입니다.",
+        "auto": "지역과 같음",
+        "a4": "A4",
+        "letter": "US 레터"
+      },
       "currency": {
         "label": "통화",
         "description": "Sheets가 새 금액 셀에 사용하는 통화입니다.",

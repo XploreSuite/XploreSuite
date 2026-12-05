@@ -8795,6 +8795,13 @@
         "fr": "Grupare cu spații",
         "ch": "Elvețian"
       },
+      "paper_size": {
+        "label": "Dimensiunea hârtiei",
+        "description": "Dimensiunea paginii cu care încep documentele noi.",
+        "auto": "La fel ca regiunea",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Monedă",
         "description": "Moneda pe care Sheets o folosește în celulele noi cu sume.",

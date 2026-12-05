@@ -8795,6 +8795,13 @@
         "fr": "Groepering met spaties",
         "ch": "Zwitsers"
       },
+      "paper_size": {
+        "label": "Papierformaat",
+        "description": "Het paginaformaat waarmee nieuwe documenten beginnen.",
+        "auto": "Zoals de regio",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Valuta",
         "description": "De valuta die Sheets gebruikt voor nieuwe geldcellen.",

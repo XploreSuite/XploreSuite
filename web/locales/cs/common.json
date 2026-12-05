@@ -8795,6 +8795,13 @@
         "fr": "Seskupení mezerou",
         "ch": "Švýcarský"
       },
+      "paper_size": {
+        "label": "Velikost papíru",
+        "description": "Velikost stránky, se kterou začínají nové dokumenty.",
+        "auto": "Stejně jako oblast",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Měna",
         "description": "Měna, kterou Sheets používá v nových peněžních buňkách.",

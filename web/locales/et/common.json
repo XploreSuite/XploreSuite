@@ -8795,6 +8795,13 @@
         "fr": "Rühmitamine tühikuga",
         "ch": "Šveitsi"
       },
+      "paper_size": {
+        "label": "Paberi suurus",
+        "description": "Lehe suurus, millega uued dokumendid algavad.",
+        "auto": "Sama mis piirkond",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Valuuta",
         "description": "Valuuta, mida Sheets uutes rahalahtrites kasutab.",

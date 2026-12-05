@@ -8795,6 +8795,13 @@
         "fr": "Agrupación con espacios",
         "ch": "Suizo"
       },
+      "paper_size": {
+        "label": "Tamaño del papel",
+        "description": "El tamaño de página con el que empiezan los documentos nuevos.",
+        "auto": "Igual que la región",
+        "a4": "A4",
+        "letter": "Carta (EE. UU.)"
+      },
       "currency": {
         "label": "Moneda",
         "description": "La moneda que usa Sheets en las celdas de importes nuevas.",

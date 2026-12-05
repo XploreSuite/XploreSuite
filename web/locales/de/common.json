@@ -8795,6 +8795,13 @@
         "fr": "Gruppierung mit Leerzeichen",
         "ch": "Schweizerisch"
       },
+      "paper_size": {
+        "label": "Papierformat",
+        "description": "Das Seitenformat, mit dem neue Dokumente beginnen.",
+        "auto": "Wie die Region",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Währung",
         "description": "Die Währung, die Sheets für neue Geldzellen verwendet.",

@@ -8795,6 +8795,13 @@
         "fr": "Gruppering med mellemrum",
         "ch": "Schweizisk"
       },
+      "paper_size": {
+        "label": "Papirstørrelse",
+        "description": "Sidestørrelsen, nye dokumenter starter med.",
+        "auto": "Samme som regionen",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Valuta",
         "description": "Den valuta, Sheets bruger i nye beløbsceller.",

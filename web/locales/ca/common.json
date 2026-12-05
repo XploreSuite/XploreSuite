@@ -8795,6 +8795,13 @@
         "fr": "Agrupació amb espais",
         "ch": "Suís"
       },
+      "paper_size": {
+        "label": "Mida del paper",
+        "description": "La mida de pàgina amb què comencen els documents nous.",
+        "auto": "Igual que la regió",
+        "a4": "A4",
+        "letter": "Carta dels EUA"
+      },
       "currency": {
         "label": "Moneda",
         "description": "La moneda que fa servir Sheets a les cel·les d'imports noves.",

@@ -8795,6 +8795,13 @@
         "fr": "空格分組",
         "ch": "瑞士式"
       },
+      "paper_size": {
+        "label": "紙張大小",
+        "description": "新文件使用的頁面大小。",
+        "auto": "與地區相同",
+        "a4": "A4",
+        "letter": "美國信紙"
+      },
       "currency": {
         "label": "貨幣",
         "description": "Sheets 在新的金額儲存格中使用的貨幣。",

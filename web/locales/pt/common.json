@@ -8795,6 +8795,13 @@
         "fr": "Agrupamento com espaços",
         "ch": "Suíço"
       },
+      "paper_size": {
+        "label": "Tamanho do papel",
+        "description": "O tamanho de página com que os novos documentos começam.",
+        "auto": "Igual à região",
+        "a4": "A4",
+        "letter": "Carta (EUA)"
+      },
       "currency": {
         "label": "Moeda",
         "description": "A moeda que o Sheets usa em novas células de valores.",

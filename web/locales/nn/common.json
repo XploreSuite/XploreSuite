@@ -8803,6 +8803,13 @@
         "fr": "Gruppering med mellomrom",
         "ch": "Sveitsisk"
       },
+      "paper_size": {
+        "label": "Papirstorleik",
+        "description": "Sidestorleiken nye dokument startar med.",
+        "auto": "Same som regionen",
+        "a4": "A4",
+        "letter": "US Letter"
+      },
       "currency": {
         "label": "Valuta",
         "description": "Valutaen Sheets brukar i nye beløpsceller.",
