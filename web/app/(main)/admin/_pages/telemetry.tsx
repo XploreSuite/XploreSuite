@@ -282,7 +282,7 @@ export function TelemetryPage() {
         <SettingsSection
           id="endpoint"
           title="Endpoint"
-          description={`Where heartbeats are sent. The project's collector is ${status.defaultEndpoint}. Point at your own collector (open source at bulwarkmail/dashboard), or clear this field to stop sending.`}
+          description="Where heartbeats are sent. There is no default collector: nothing is sent until you set one here. Clear this field to stop sending."
         >
           <SettingItem label="Collector URL">
             <input

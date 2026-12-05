@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """XploreSuite brand check: no upstream product name where a user or an outside party can see it.
 
-    python3 -I tests/brand_check.py [--only locales,bundles,live,office] [--bundle-dir DIR]
+    python3 -I tests/brand_check.py [--only locales,config,bundles,live,office] [--bundle-dir DIR]
 
 Run through tests/brand-check.sh (and tests/run-all.sh, section "brand"). Sections:
 
   locales   every string VALUE of the shipped locale catalogs, every language:
             web/locales/*/*.json (the one web app: mail, files, settings and the admin console's
             generated admin.json)
+  config    configuration files of the source tree (web/**/*.config.*, web/**/.env*, deploy/, server
+            config templates): no bulwarkmail.org or other *.bulwark* host (UPSTREAM_HOST). The same
+            host rule covers the bundles' config members and the live section's response headers.
   bundles   every text member of build/web/xploresuite-{web,office}.zip, read straight
             from the zip (nothing is unpacked), plus printable strings of .wasm members
   live      a session against dev instance A on 127.0.0.1 (ports below): SMTP banner + EHLO, the
@@ -114,6 +117,49 @@ LICENCE_FILE = re.compile(r"(?:^|/)(?:[^/]*(?:LICEN[CS]E|NOTICE|COPYING)[^/]*|TH
 TEXT_EXT = (".js", ".mjs", ".cjs", ".html", ".htm", ".json", ".css", ".svg", ".txt", ".md", ".xml",
             ".webmanifest", ".map", ".ics", ".vcf", ".csv", ".yaml", ".yml", ".toml")
 
+# ---------------------------------------------------------------------------------------------
+# Upstream hosts: a rule of its own, stricter than FORBIDDEN/ALLOW. bulwarkmail.org or any other
+# *.bulwark* host fails in configuration (source config files, the bundle's config members) and in
+# HTTP response headers; the ALLOW entries above do not apply there, so a service host allowed in
+# a code bundle is still a finding in a config file or a header. Allowed only: the upstream credit
+# in About & licences (UPSTREAM_HOST_ALLOW) and licence files (LICENCE_FILE, never scanned).
+UPSTREAM_HOST = re.compile(r"(?i)(?<![\w.-])(?:[a-z0-9-]+\.)*[a-z0-9-]*bulwark[a-z0-9-]*(?:\.[a-z0-9-]+)*"
+                           r"\.(?:org|com|net|io|dev|app|cloud|email|eu|de|ch|li)(?![\w-])")
+UPSTREAM_HOST_ALLOW = [(re.compile(p), why) for p, why in (
+    (r'"name": ?"Bulwark Webmail"[^}]{0,400}', "About & licences credit entry (brand.json credits)"),
+    (r'name:\s?"Bulwark Webmail"[^}]{0,400}', "About & licences credit entry (minified)"),
+)]
+# Configuration files: web config (*.config.*, .env*), deployment and server config templates,
+# static-host header/redirect files, and the bundle's runtime config (config.json, policy.json, ...).
+CONFIG_FILE = re.compile(r"(?:^|/)(?:\.env[^/]*|[^/]+\.env(?:\.[\w-]+)?|[^/]+\.config\.[\w.]+|_headers|_redirects|"
+                         r"Caddyfile[^/]*|[^/]*nginx[^/]*\.conf[^/]*|config\.json|policy\.json|[^/]+-build\.json|"
+                         r"(?:docker-)?compose[^/]*\.ya?ml)$|(?:^|/)deploy/(?:[^/]+/)*[^/]+\.(?:ya?ml|toml|env|conf|json)$")
+CONFIG_ROOTS = ("web", "deploy", os.path.join("server", "resources"))
+CONFIG_SKIP_DIRS = {"node_modules", ".next", "out", ".git", "coverage", "test-results", "playwright-report"}
+
+
+def upstream_host_allowed(text, start, end):
+    lo = max(0, start - 400)
+    for rx, why in UPSTREAM_HOST_ALLOW:
+        for m in rx.finditer(text, lo, end + 400):
+            if m.start() <= start and m.end() >= end:
+                return why
+    return None
+
+
+def scan_hosts(section, where, text, show_context=True):
+    """Upstream-host findings in one config file or header block; returns the count. Without
+    show_context only the host and line are reported (an .env file may hold secrets)."""
+    bad = 0
+    for m in UPSTREAM_HOST.finditer(text):
+        if upstream_host_allowed(text, m.start(), m.end()):
+            continue
+        bad += 1
+        line = text.count("\n", 0, m.start()) + 1
+        snip = text[max(0, m.start() - 50):m.end() + 50] if show_context else m.group(0)
+        FINDINGS.append((section, f"{where}:{line} (upstream host)", re.sub(r"\s+", " ", snip)))
+    return bad
+
 RESULTS = []      # (section, check, status, detail)
 FINDINGS = []     # (section, where, snippet)
 MAX_SHOW = int(os.environ.get("XS_BRAND_MAX_SHOW", "40"))
@@ -193,6 +239,26 @@ def check_locales():
 
 
 # ---------------------------------------------------------------------------------------------
+def check_config(root=ROOT):
+    """Upstream hosts in configuration files of the source tree (UPSTREAM_HOST)."""
+    files = bad = 0
+    for top in CONFIG_ROOTS:
+        for dp, dirs, fs in os.walk(os.path.join(root, top)):
+            dirs[:] = sorted(d for d in dirs if d not in CONFIG_SKIP_DIRS)
+            for f in sorted(fs):
+                rel = os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/")
+                if not CONFIG_FILE.search(rel) or LICENCE_FILE.search(rel):
+                    continue
+                files += 1
+                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                    text = fh.read()
+                # .env files other than examples may hold secrets: report host and line only
+                env_secret = f.startswith(".env") and not f.endswith((".example", ".sample"))
+                bad += scan_hosts("config", rel, text, show_context=not env_secret)
+    record("config", "upstream hosts", "FAIL" if bad else "PASS", f"{files} config files, {bad} finding(s)")
+
+
+# ---------------------------------------------------------------------------------------------
 WASM_STR = re.compile(rb"[\x20-\x7e]{6,}")
 
 
@@ -222,6 +288,9 @@ def check_bundles(bundle_dir):
                 if info.filename.lower().endswith("readme.md") and (d + "LICENSE") in names:
                     continue
                 low = info.filename.lower()
+                if CONFIG_FILE.search(info.filename):   # the bundle's config: no upstream host at all
+                    bad += scan_hosts("bundles", f"{name}:{info.filename}",
+                                      zf.read(info).decode("utf-8", errors="replace"))
                 if low.endswith(TEXT_EXT):
                     text = zf.read(info).decode("utf-8", errors="replace")
                 elif low.endswith(".wasm"):
@@ -402,6 +471,7 @@ def check_live():
                 t in ctype for t in ("json", "xml", "html", "text")):
             text += "\n\n" + data.decode("utf-8", errors="replace")   # app bundles: covered by "bundles"
         n, _ = scan_text("live", f"http {method} {path}", text)
+        n += scan_hosts("live", f"http {method} {path} headers", headers_text(h))   # e.g. X-Powered-By
         record("live", f"http {method} {path}", "FAIL" if n else "PASS", f"HTTP {st}")
 
     # Authenticated part: one attempt only (the server bans an address after repeated failures)
@@ -577,7 +647,7 @@ def main(argv):
         else:
             print(__doc__)
             return 2
-    sections = [("locales", check_locales), ("bundles", lambda: check_bundles(bundle_dir)),
+    sections = [("locales", check_locales), ("config", check_config), ("bundles", lambda: check_bundles(bundle_dir)),
                 ("live", check_live), ("office", check_office_hook)]
     for name, fn in sections:
         if only and name not in only:

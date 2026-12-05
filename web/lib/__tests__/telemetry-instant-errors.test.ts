@@ -33,7 +33,7 @@ vi.mock('@/lib/telemetry/endpoint-guard', async (importOriginal) => {
 });
 
 import { POST } from '@/app/api/admin/telemetry/route';
-import { DEFAULT_ENDPOINT, buildPayload, effectiveErrorsConsent, loadState, saveState } from '@/lib/telemetry';
+import { buildPayload, effectiveErrorsConsent, loadState, saveState } from '@/lib/telemetry';
 import { resetInstantErrorsForTests, sendInstantErrors } from '@/lib/telemetry/instant-errors';
 import { resetAggregateForTests, utcDay } from '@/lib/error-reporting/aggregate';
 
@@ -79,6 +79,8 @@ afterAll(() => {
   vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
+// There is no default collector (DEFAULT_ENDPOINT is empty): the admin sets one.
+const COLLECTOR = 'https://collector.example.org/v1/heartbeat';
 beforeEach(async () => {
   thirdParty.on = false;
   vi.stubEnv('BULWARK_TELEMETRY', '');
@@ -87,7 +89,7 @@ beforeEach(async () => {
   sent.mockImplementation(async () => new Response('{"ok":true}'));
   resetAggregateForTests();
   resetInstantErrorsForTests();
-  await saveState({ ...(await loadState()), consent: 'on', endpoint: DEFAULT_ENDPOINT, errorsConsent: 'instant' });
+  await saveState({ ...(await loadState()), consent: 'on', endpoint: COLLECTOR, errorsConsent: 'instant' });
   storeCounts({ aaaa000011112222: entry(1) });
 });
 afterEach(() => {
@@ -99,7 +101,7 @@ describe('instant error counts', () => {
   it('sends today\'s counts to the collector\'s /v1/errors, nothing but the allowed fields', async () => {
     await sendInstantErrors();
     expect(sent).toHaveBeenCalledTimes(1);
-    expect(sent.mock.calls[0][0]).toBe('https://telemetry.bulwarkmail.org/v1/errors');
+    expect(sent.mock.calls[0][0]).toBe('https://collector.example.org/v1/errors');
     const [body] = bodies();
     expect(Object.keys(body).sort()).toEqual(['day', 'errors', 'instance_id', 'schema']);
     expect(body.schema).toBe('1');

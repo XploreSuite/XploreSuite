@@ -18,7 +18,7 @@ import { isNoThirdPartyTrafficOn } from '@/lib/admin/third-party-mode';
 const ACCOUNT_ID = 'dev-account-001';
 const scheduledSubmissions: Array<{ id: string; emailId: string; identityId: string; sendAt: string; undoStatus: 'pending' | 'final' | 'canceled' }> = [];
 const emailCreationIds = new Map<string, string>();
-const DEFAULT_PUSH_RELAY_ORIGIN = 'https://notifications.relay.bulwarkmail.org';
+const DEFAULT_PUSH_RELAY_ORIGIN = 'https://push-relay.invalid';
 
 interface MockPushSubscription {
   id: string;

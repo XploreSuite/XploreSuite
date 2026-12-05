@@ -55,12 +55,18 @@ beforeAll(() => {
   process.env.ADMIN_CONFIG_DIR = dir;
   process.env.TELEMETRY_DATA_DIR = path.join(dir, 'telemetry');
   process.env.VERSION_CHECK_DATA_DIR = path.join(dir, 'version');
+  // No default points at the upstream services any more: a deployment that names them
+  // itself is what the mode must still stop.
+  process.env.BULWARK_UPDATE_CHECK_URL = 'https://version.telemetry.bulwarkmail.org/';
+  process.env.EXTENSION_DIRECTORY_URL = 'https://extensions.bulwarkmail.org';
 });
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
   delete process.env.ADMIN_CONFIG_DIR;
   delete process.env.TELEMETRY_DATA_DIR;
   delete process.env.VERSION_CHECK_DATA_DIR;
+  delete process.env.BULWARK_UPDATE_CHECK_URL;
+  delete process.env.EXTENSION_DIRECTORY_URL;
 });
 beforeEach(() => {
   fetchMock.mockClear();
@@ -227,7 +233,7 @@ describe('extension directory', () => {
     await setMode(true);
     const res = await GET(new NextRequest('https://webmail.example/api/admin/marketplace/updates'));
     expect(res.status).toBe(200);
-    expect((await res.json()).error).toMatch(/official extension directory is off/);
+    expect((await res.json()).error).toMatch(/extension directory is off/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -37,6 +37,9 @@ async function copy<T>(load: () => Promise<T>): Promise<T> {
 
 describe('scheduler timers across module copies', () => {
   it('telemetry: a stop from another copy clears the running timer, a restart leaves one', async () => {
+    // There is no default collector: the heartbeat runs only with one set.
+    const state = await copy(() => import('@/lib/telemetry/state'));
+    await state.saveState({ ...(await state.loadState()), endpoint: 'https://collector.example/v1/heartbeat' });
     const instrumentation = await copy(() => import('@/lib/telemetry/sender'));
     const route = await copy(() => import('@/lib/telemetry/sender'));
 

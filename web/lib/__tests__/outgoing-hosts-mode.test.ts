@@ -21,6 +21,18 @@ import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 // switch nobody checked (#903).
 
 vi.hoisted(() => { process.env.NEXT_PUBLIC_APP_VERSION = '1.18.0'; });
+// No default points at the upstream services any more (no relay, update endpoint or
+// extension directory is built in). A deployment that names them itself is what the mode
+// must still stop, so the probes run against one that does.
+const UPSTREAM_ENV = vi.hoisted(() => {
+  const env = {
+    NEXT_PUBLIC_PUSH_RELAY_URL: 'https://notifications.relay.bulwarkmail.org',
+    BULWARK_UPDATE_CHECK_URL: 'https://version.telemetry.bulwarkmail.org/',
+    EXTENSION_DIRECTORY_URL: 'https://extensions.bulwarkmail.org',
+  };
+  Object.assign(process.env, env);
+  return env;
+});
 vi.mock('@/lib/stalwart/credentials', () => ({
   getStalwartCredentials: vi.fn(async () => ({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x', username: 'u' })),
 }));
@@ -115,6 +127,7 @@ afterAll(() => {
   delete process.env.ADMIN_CONFIG_DIR;
   delete process.env.TELEMETRY_DATA_DIR;
   delete process.env.VERSION_CHECK_DATA_DIR;
+  for (const key of Object.keys(UPSTREAM_ENV)) delete process.env[key];
 });
 beforeEach(() => {
   fetchMock.mockClear();

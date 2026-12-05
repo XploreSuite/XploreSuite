@@ -53,5 +53,80 @@ class MemberNames(unittest.TestCase):
         self.assertEqual(status, "PASS")
 
 
+def scan_config_tree(files):
+    """check_config over a tree holding `files` ({relative path: text}); returns (status, findings)."""
+    bc.RESULTS.clear()
+    bc.FINDINGS.clear()
+    with tempfile.TemporaryDirectory() as d:
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+        with contextlib.redirect_stdout(io.StringIO()):
+            bc.check_config(d)
+    return bc.RESULTS[0][2], list(bc.FINDINGS)
+
+
+CREDITS = ('"credits": [{"name": "Bulwark Webmail", "role": "mail, calendar, contacts and files", '
+           '"license": "AGPL-3.0-only", "url": "https://bulwarkmail.org/", "note": "upstream home page"}]')
+
+
+class UpstreamHosts(unittest.TestCase):
+    def test_config_file_naming_bulwarkmail_org_fails(self):
+        status, findings = scan_config_tree({
+            "web/next.config.ts": 'headers: [{ key: "X-Powered-By", value: "bulwarkmail.org" }]\n',
+            "web/.env.example": "# LOGIN_WEBSITE_URL=https://example.com\n",
+        })
+        self.assertEqual(status, "FAIL")
+        self.assertEqual([w for _, w, _ in findings], ["web/next.config.ts:1 (upstream host)"])
+
+    def test_any_bulwark_subdomain_and_env_file_fail(self):
+        status, findings = scan_config_tree({
+            "web/.env.example": "x=1\n# EXTENSION_DIRECTORY_URL=https://extensions.bulwarkmail.org\n",
+            "deploy/cluster/app.yaml": "relay: https://notifications.relay.bulwarkmail.org/api\n",
+        })
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(sorted(w for _, w, _ in findings),
+                         ["deploy/cluster/app.yaml:1 (upstream host)", "web/.env.example:2 (upstream host)"])
+
+    def test_local_env_file_reports_the_host_only(self):
+        _, findings = scan_config_tree({"web/.env.local": "SECRET=abc123 URL=https://telemetry.bulwarkmail.org\n"})
+        self.assertEqual(findings, [("config", "web/.env.local:1 (upstream host)", "telemetry.bulwarkmail.org")])
+
+    def test_names_and_keys_that_are_not_hosts_pass(self):
+        status, findings = scan_config_tree({
+            "web/next.config.ts": 'const s = process.env.BULWARK_SOURCE_MAPS === "1"; bulwark.moveRecent;\n'
+                                  '// credit: https://github.com/bulwarkmail/webmail\n',
+        })
+        self.assertEqual((status, findings), ("PASS", []))
+
+    def test_response_header_naming_an_upstream_host_fails(self):
+        bc.FINDINGS.clear()
+        headers = "Content-Type: text/html\nX-Powered-By: bulwarkmail.org\nX-XploreSuite-Build: abc"
+        self.assertEqual(bc.scan_hosts("live", "http GET / headers", headers), 1)
+        self.assertEqual(bc.FINDINGS[0][1], "http GET / headers:2 (upstream host)")
+        self.assertEqual(bc.scan_hosts("live", "http GET / headers", "Server: XploreSuite"), 0)
+
+    def test_about_credits_text_passes(self):
+        bc.FINDINGS.clear()
+        self.assertEqual(bc.scan_hosts("bundles", "web:config.json", CREDITS), 0)
+        status, findings = scan_config_tree({"web/brand.config.json": "{" + CREDITS + "}"})
+        self.assertEqual((status, findings), ("PASS", []))
+        # the same host outside the credit entry is not covered by it
+        self.assertEqual(bc.scan_hosts("bundles", "web:config.json", CREDITS + ', "home": "https://bulwarkmail.org"'), 1)
+
+    def test_licence_files_are_not_scanned(self):
+        status, _ = scan_config_tree({"deploy/LICENSE.yaml": "https://bulwarkmail.org"})
+        self.assertEqual(status, "PASS")
+
+    def test_bundle_config_member_fails_on_a_host_the_code_allow_list_lets_through(self):
+        status, findings = scan_web_zip({"config.json": '{"extensionDirectoryUrl": "https://extensions.bulwarkmail.org"}',
+                                         "_headers": "/*\n  X-Powered-By: bulwarkmail.org\n"})
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(sorted(w for _, w, _ in findings),
+                         ["web:_headers:2 (upstream host)", "web:config.json:1 (upstream host)"])
+
+
 if __name__ == "__main__":
     unittest.main()

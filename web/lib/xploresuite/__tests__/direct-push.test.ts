@@ -221,7 +221,7 @@ describe('detection', () => {
   it('applies with a server key and no relay in use, and falls back to the relay otherwise', () => {
     const client = makeClient();
     expect(direct.directPushApplies(client, '')).toBe(true);
-    // No relay named: the built-in one, which no-third-party mode forbids.
+    // No relay named: there is no built-in one (lib/push-relays.ts), so none is in use.
     expect(direct.directPushApplies(client, undefined)).toBe(true);
     // An admin-configured relay wins.
     expect(direct.directPushApplies(client, 'https://relay.corp.example')).toBe(false);
@@ -229,10 +229,10 @@ describe('detection', () => {
     expect(direct.directPushApplies(makeClient({ vapid: null }), '')).toBe(false);
   });
 
-  it('takes the built-in relay when third-party traffic is allowed and the caller names none', async () => {
+  it('pushes directly when the caller names no relay, even with third-party traffic allowed: there is no built-in relay', async () => {
     const mode = await import('@/lib/third-party-mode');
     mode.setNoThirdPartyTraffic(false);
-    expect(direct.directPushApplies(makeClient(), undefined)).toBe(false);
+    expect(direct.directPushApplies(makeClient(), undefined)).toBe(true);
     expect(direct.directPushApplies(makeClient(), '')).toBe(true);
   });
 });

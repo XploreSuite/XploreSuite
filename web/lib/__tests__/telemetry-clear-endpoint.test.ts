@@ -80,12 +80,13 @@ describe('clearing the telemetry collector URL', () => {
     expect(sent.mock.calls[0][0]).toBe('https://collector.example.org/v1/heartbeat');
   });
 
-  it('still uses the project collector for a state file without the field', async () => {
+  it('sends nothing for a state file without the field: there is no default collector', async () => {
     const { endpoint: _drop, ...withoutEndpoint } = await loadState();
     await saveState(withoutEndpoint as Awaited<ReturnType<typeof loadState>>);
 
-    expect((await sendOnce({ reason: 'test' })).ok).toBe(true);
-    expect(sent.mock.calls[0][0]).toBe(DEFAULT_ENDPOINT);
+    expect(DEFAULT_ENDPOINT).toBe('');
+    expect(await sendOnce({ reason: 'test' })).toMatchObject({ ok: false, error: 'endpoint blank' });
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it('keeps BULWARK_TELEMETRY=off as an off switch', async () => {

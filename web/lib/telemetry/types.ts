@@ -116,4 +116,6 @@ export interface TelemetryStateFile {
   errorsConsent?: ErrorsConsent;
 }
 
-export const DEFAULT_ENDPOINT = 'https://telemetry.bulwarkmail.org/v1/heartbeat';
+// No default collector: heartbeats go only to an endpoint the admin sets, so even with
+// consent on nothing is sent until one is (endpointEnabled() in state.ts).
+export const DEFAULT_ENDPOINT = '';

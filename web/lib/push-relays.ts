@@ -5,10 +5,11 @@
 import type { PushRelayOption, SettingsPolicy } from '@/lib/admin/types';
 import { relayAllowed } from '@/lib/outgoing-hosts';
 
-// Hosted relay so self-hosters don't need their own VAPID + Firebase setup.
-// The built-in entry can be repointed at build time via NEXT_PUBLIC_PUSH_RELAY_URL.
+// No hosted relay by default: XploreSuite's mail server pushes directly
+// (lib/xploresuite/direct-push.ts). A build may name a relay of its own with
+// NEXT_PUBLIC_PUSH_RELAY_URL; empty means there is no built-in entry.
 export const DEFAULT_RELAY_BASE_URL =
-  process.env.NEXT_PUBLIC_PUSH_RELAY_URL || 'https://notifications.relay.bulwarkmail.org';
+  process.env.NEXT_PUBLIC_PUSH_RELAY_URL || '';
 
 export type PushRelayPolicy = Partial<
   Pick<SettingsPolicy, 'pushRelays' | 'pushRelayUrl' | 'pushRelayUrlLocked'>

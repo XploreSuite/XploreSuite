@@ -13,7 +13,7 @@ import { isPrivateAddress } from '@/lib/security/ip-ranges';
  * Returns null when the URL is acceptable, otherwise the reason.
  */
 export async function checkExtensionDirectoryUrl(raw: unknown): Promise<string | null> {
-  if (typeof raw !== 'string' || !raw.trim()) return null; // cleared: the default applies
+  if (typeof raw !== 'string' || !raw.trim()) return null; // cleared: no directory, the marketplace is off
   let url: URL;
   try {
     url = new URL(raw);

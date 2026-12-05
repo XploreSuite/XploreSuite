@@ -331,27 +331,30 @@ export function PolicyPage() {
               </Button>
             </div>
 
-            <div className={cardClass}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-foreground">Bulwark relay</span>
-                    <Badge>built-in</Badge>
+            {/* Only a build that names a relay (NEXT_PUBLIC_PUSH_RELAY_URL) has a built-in one. */}
+            {DEFAULT_RELAY_BASE_URL && (
+              <div className={cardClass}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-foreground">Build relay</span>
+                      <Badge>built-in</Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{DEFAULT_RELAY_BASE_URL}</p>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{DEFAULT_RELAY_BASE_URL}</p>
+                  <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                    <input
+                      type="radio"
+                      name="default-push-relay"
+                      checked={defaultRelayUrl === normalizeRelayUrl(DEFAULT_RELAY_BASE_URL)}
+                      onChange={() => setPushRelayUrl('')}
+                      className="border-input"
+                    />
+                    Default
+                  </label>
                 </div>
-                <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                  <input
-                    type="radio"
-                    name="default-push-relay"
-                    checked={defaultRelayUrl === normalizeRelayUrl(DEFAULT_RELAY_BASE_URL)}
-                    onChange={() => setPushRelayUrl('')}
-                    className="border-input"
-                  />
-                  Default
-                </label>
               </div>
-            </div>
+            )}
 
             {(policy.pushRelays ?? []).map((relay, index) => (
               <div key={index} className={cn(cardClass, 'space-y-2')}>

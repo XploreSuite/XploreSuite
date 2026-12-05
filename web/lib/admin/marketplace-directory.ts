@@ -23,24 +23,26 @@ export type Channel = 'stable' | 'beta';
 
 export async function getDirectoryUrl(): Promise<string> {
   await configManager.ensureLoaded();
-  const url = configManager.get<string>('extensionDirectoryUrl') || 'https://extensions.bulwarkmail.org';
+  // No default directory: with EXTENSION_DIRECTORY_URL unset the marketplace is off.
+  const url = configManager.get<string>('extensionDirectoryUrl') || '';
   // Defense in depth: the routes ask directoryOff() first and answer 403.
-  if (isBuiltInHost(url) && await isNoThirdPartyTrafficOn()) throw new DirectoryError(DIRECTORY_OFF_MESSAGE, 403);
+  if (!url || (isBuiltInHost(url) && await isNoThirdPartyTrafficOn())) throw new DirectoryError(DIRECTORY_OFF_MESSAGE, 403);
   return url;
 }
 
 export const DIRECTORY_OFF_MESSAGE =
-  'The official extension directory is off: this server does not contact outside services (NO_THIRD_PARTY_TRAFFIC). Point EXTENSION_DIRECTORY_URL at a self-hosted directory to use the marketplace.';
+  'The extension directory is off: EXTENSION_DIRECTORY_URL is not set, or it names an outside service this server does not contact (NO_THIRD_PARTY_TRAFFIC). Point EXTENSION_DIRECTORY_URL at a directory you run to use the marketplace.';
 
 /**
- * Whether the marketplace must not ask its directory: the no-third-party
- * mode is on and the directory is the official one (#903). A self-hosted
- * directory is the deployment's own and stays reachable.
+ * Whether the marketplace must not ask its directory: none is configured (there
+ * is no default), or the no-third-party mode is on and the directory is an
+ * upstream one (#903). A self-hosted directory is the deployment's own and
+ * stays reachable.
  */
 export async function directoryOff(): Promise<boolean> {
   await configManager.ensureLoaded();
-  const url = configManager.get<string>('extensionDirectoryUrl') || 'https://extensions.bulwarkmail.org';
-  return isBuiltInHost(url) && await isNoThirdPartyTrafficOn();
+  const url = configManager.get<string>('extensionDirectoryUrl') || '';
+  return !url || (isBuiltInHost(url) && await isNoThirdPartyTrafficOn());
 }
 
 export function getDirectoryChannel(): Channel {

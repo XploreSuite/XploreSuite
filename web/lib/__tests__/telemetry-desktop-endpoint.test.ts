@@ -70,22 +70,24 @@ afterEach(() => {
 });
 
 describe('the desktop build', () => {
-  it('sends a heartbeat to the project\'s collector, whatever the state file names', async () => {
-    expect((await sendOnce()).ok).toBe(true);
-    expect(sent.mock.calls.map(([url]) => url)).toEqual([DEFAULT_ENDPOINT]);
+  // There is no project collector (DEFAULT_ENDPOINT is empty), and the state file can't name one.
+  it('sends no heartbeat, whatever the state file names', async () => {
+    expect(DEFAULT_ENDPOINT).toBe('');
+    expect(await sendOnce()).toMatchObject({ ok: false, error: 'endpoint blank' });
+    expect(sent).not.toHaveBeenCalled();
   });
 
-  it('isn\'t switched off by a blank endpoint in the state file either: consent is the switch', async () => {
+  it('sends nothing with a blank endpoint in the state file either', async () => {
     await saveState({ ...(await loadState()), endpoint: '' });
-    expect((await sendOnce()).ok).toBe(true);
-    expect(sent.mock.calls.map(([url]) => url)).toEqual([DEFAULT_ENDPOINT]);
+    expect((await sendOnce()).ok).toBe(false);
+    expect(sent).not.toHaveBeenCalled();
   });
 
-  it('sends error counts there too', async () => {
+  it('sends no error counts either', async () => {
     recordError({ name: 'TypeError', frames: [] }, 'server', '1.20.0+desktop');
     await flushErrors();
     await sendInstantErrors();
-    expect(sent.mock.calls.map(([url]) => url)).toEqual([new URL('errors', DEFAULT_ENDPOINT).toString()]);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it('has no DSN, whatever a config file names', async () => {

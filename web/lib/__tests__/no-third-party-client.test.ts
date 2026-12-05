@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RELAY_BASE_URL, resolveActiveRelayUrl, resolveDefaultRelayUrl, resolvePushRelayOptions } from '@/lib/push-relays';
 import { resyncWebPush, revokePushDevice, type PushDevice } from '@/lib/web-push';
 import { doGetPublicKeyFromWKD } from '@/lib/plugin-sandbox/host-api';
@@ -7,6 +7,12 @@ import { setNoThirdPartyTraffic, noThirdPartyTraffic, parseNoThirdPartyEnv } fro
 import { credentialAllowedInMode, isBuiltInHost, pluginAllowed, pluginDeclaresNetwork } from '@/lib/outgoing-hosts';
 import { isPlaceholderHost } from '@/lib/admin/outgoing-hosts-registry';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
+
+// There is no built-in relay by default any more (lib/push-relays.ts); these tests are about a
+// build that names one with NEXT_PUBLIC_PUSH_RELAY_URL, here the upstream relay host, which the
+// no-third-party mode must still keep out. Set before lib/push-relays is imported.
+vi.hoisted(() => { process.env.NEXT_PUBLIC_PUSH_RELAY_URL = 'https://notifications.relay.bulwarkmail.org'; });
+afterAll(() => { delete process.env.NEXT_PUBLIC_PUSH_RELAY_URL; });
 
 // The browser half of the "no third-party traffic" mode (#903).
 

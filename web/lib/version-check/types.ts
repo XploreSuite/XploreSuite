@@ -27,4 +27,6 @@ export interface VersionCheckStateFile {
   statuses?: Record<string, UpdateStatus>;
 }
 
-export const DEFAULT_VERSION_ENDPOINT = 'https://version.telemetry.bulwarkmail.org/';
+// No default release endpoint: the check runs only once BULWARK_UPDATE_CHECK_URL or the
+// admin sets one (startScheduler() does nothing without an endpoint).
+export const DEFAULT_VERSION_ENDPOINT = '';

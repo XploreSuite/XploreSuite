@@ -1,11 +1,36 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_RELAY_BASE_URL,
   resolveActiveRelayUrl,
   resolveDefaultRelayUrl,
   resolvePushRelayOptions,
 } from '@/lib/push-relays';
+
+// There is no built-in relay by default any more (lib/push-relays.ts); these tests are about a
+// build that names one with NEXT_PUBLIC_PUSH_RELAY_URL, here the upstream relay host, which the
+// no-third-party mode must still keep out. Set before lib/push-relays is imported.
+vi.hoisted(() => { process.env.NEXT_PUBLIC_PUSH_RELAY_URL = 'https://notifications.relay.bulwarkmail.org'; });
+afterAll(() => { delete process.env.NEXT_PUBLIC_PUSH_RELAY_URL; });
+
+describe('without NEXT_PUBLIC_PUSH_RELAY_URL', () => {
+  it('has no built-in relay: none is offered and none is the default', async () => {
+    const saved = process.env.NEXT_PUBLIC_PUSH_RELAY_URL;
+    delete process.env.NEXT_PUBLIC_PUSH_RELAY_URL;
+    try {
+      vi.resetModules();
+      const relays = await import('@/lib/push-relays');
+      expect(relays.DEFAULT_RELAY_BASE_URL).toBe('');
+      expect(relays.resolvePushRelayOptions({})).toEqual([]);
+      expect(relays.resolveDefaultRelayUrl({})).toBe('');
+      expect(relays.resolvePushRelayOptions({ pushRelays: [{ label: 'Own', url: 'https://push.corp.example' }] }))
+        .toEqual([{ label: 'Own', url: 'https://push.corp.example' }]);
+    } finally {
+      process.env.NEXT_PUBLIC_PUSH_RELAY_URL = saved;
+      vi.resetModules();
+    }
+  });
+});
 
 describe('resolvePushRelayOptions', () => {
   it('always offers the built-in relay first', () => {

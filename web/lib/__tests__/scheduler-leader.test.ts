@@ -359,6 +359,8 @@ describe('scheduler leader on a single instance', () => {
 
   it('leads at once and restarts the heartbeat when consent changes in this process', async () => {
     setStoreForTests(null);
+    // There is no default collector: the heartbeat runs only with one set.
+    await updateState((state) => { state.endpoint = COLLECTOR; });
     await startSchedulerLeader(jobs);
     expect(isSchedulerLeader()).toBe(true);
     expect(log.info).toHaveBeenCalledWith('scheduler: leading', expect.anything());

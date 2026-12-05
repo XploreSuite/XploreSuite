@@ -199,20 +199,22 @@ export function VersionPage() {
         <SettingsSection
           id="source"
           title="Source"
-          description="Hourly check against the Bulwark version server. Severity is decided server-side and disable with BULWARK_UPDATE_CHECK=off."
+          description="Hourly check against the release endpoint set with BULWARK_UPDATE_CHECK_URL (there is no default). Severity is decided by that endpoint; disable with BULWARK_UPDATE_CHECK=off."
         >
           <SettingItem
             label="Endpoint"
-            description={data.endpoint === data.defaultEndpoint ? 'Default endpoint.' : `Default: ${data.defaultEndpoint}`}
+            description={!data.endpoint ? 'None set: the check is off.' : data.endpoint === data.defaultEndpoint ? 'Default endpoint.' : data.defaultEndpoint ? `Default: ${data.defaultEndpoint}` : 'There is no default endpoint.'}
           >
-            <a
-              href={data.endpoint}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-foreground hover:underline break-all"
-            >
-              {data.endpoint} <ExternalLink className="w-3 h-3 shrink-0" />
-            </a>
+            {data.endpoint && (
+              <a
+                href={data.endpoint}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-foreground hover:underline break-all"
+              >
+                {data.endpoint} <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            )}
           </SettingItem>
           <SettingItem label="Disabled by env" description="Set BULWARK_UPDATE_CHECK=off to disable.">
             <span className={`text-sm font-medium ${data.disabledByEnv ? 'text-warning' : 'text-muted-foreground'}`}>

@@ -1,6 +1,6 @@
 # Bulwark itself: any number of replicas, no volumes. Everything they share
 # (admin config, plugins, branding, synced settings, sign-in limits, sessions)
-# lives in the Valkey store; see https://bulwarkmail.org/docs/deployment/multi-instance
+# lives in the Valkey store.
 apiVersion: v1
 kind: Service
 metadata:

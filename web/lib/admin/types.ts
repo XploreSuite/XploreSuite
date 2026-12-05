@@ -488,7 +488,8 @@ export const CONFIG_ENV_MAP: Record<string, { envVar?: string; fileEnvVar?: stri
   // Shared with a legacy-proxy's LOGIN_GRANT_SECRET: signs the login grant a
   // server entry marked extraAccountOnly gets (#1687, lib/auth/extra-account.ts).
   loginGrantSecret: { envVar: 'LOGIN_GRANT_SECRET', fileEnvVar: 'LOGIN_GRANT_SECRET_FILE', fileKey: 'loginGrantSecretFile', type: 'string', defaultValue: '' },
-  extensionDirectoryUrl: { envVar: 'EXTENSION_DIRECTORY_URL', type: 'url', defaultValue: 'https://extensions.bulwarkmail.org' },
+  // No default directory: unset, the admin marketplace is off (lib/admin/marketplace-directory.ts).
+  extensionDirectoryUrl: { envVar: 'EXTENSION_DIRECTORY_URL', type: 'url', defaultValue: '' },
   // Root keys (base64 raw Ed25519, comma-separated) a self-hosted extension
   // directory signs its keyring with. The official directory's are built in
   // (lib/admin/directory-keys.ts); with none known, marketplace bundles are

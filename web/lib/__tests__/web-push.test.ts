@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import type { AccountInfo, EmailPushConfig, PushSubscription as JmapPushSubscription } from '@/lib/jmap/types';
 import { jmapError, jmapErrorType, jmapSetError } from '@/lib/jmap/jmap-error';
@@ -22,6 +22,12 @@ import { webPushErrorKey } from '@/lib/web-push-errors';
 import { DEFAULT_RELAY_BASE_URL } from '@/lib/push-relays';
 import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 import { keepRelayRegistration } from '@/lib/pwa-notify/worker-state';
+
+// There is no built-in relay by default any more (lib/push-relays.ts); these tests are about a
+// build that names one with NEXT_PUBLIC_PUSH_RELAY_URL, here the upstream relay host, which the
+// no-third-party mode must still keep out. Set before lib/push-relays is imported.
+vi.hoisted(() => { process.env.NEXT_PUBLIC_PUSH_RELAY_URL = 'https://notifications.relay.bulwarkmail.org'; });
+afterAll(() => { delete process.env.NEXT_PUBLIC_PUSH_RELAY_URL; });
 
 const RELAY = 'https://relay.example';
 const RELAY_BASE_KEY = `xploresuite.push.relayBase.v1.${'acct-1'}`;

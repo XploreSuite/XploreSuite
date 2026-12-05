@@ -127,9 +127,9 @@ migrateLegacyAdminLayout()
     // Instant error counts: a one-minute tick that sends only while the
     // error-count consent is "instant".
     const instantErrors = await import("./lib/telemetry/instant-errors");
-    // Hourly check against version.telemetry.bulwarkmail.org. Disable with
-    // BULWARK_UPDATE_CHECK=off or override the endpoint with
-    // BULWARK_UPDATE_CHECK_URL.
+    // Hourly check against the release endpoint in BULWARK_UPDATE_CHECK_URL
+    // (no default: without one the check never starts). Disable with
+    // BULWARK_UPDATE_CHECK=off.
     const versionCheck = await import("./lib/version-check");
     // All run on one replica of the deployment, the scheduler leader
     // (#1066); a single instance always leads.
