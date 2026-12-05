@@ -159,6 +159,8 @@ export function ProofreadingStatus({ proofreading, plainTextMode }: Props) {
 }
 
 function PanelBody({ proofreading, plainTextMode, issues, onDone, onTurnedOn }: Props & { issues: Proofreading["issues"]; onDone: () => void; onTurnedOn: () => void }) {
+  // Unique per panel: two composers can hold issues with the same key.
+  const listId = useId();
   const t = useTranslations("proofreading");
   const { status, composerOn, setComposerOn } = proofreading;
   const updateSetting = useSettingsStore((s) => s.updateSetting);
@@ -228,11 +230,14 @@ function PanelBody({ proofreading, plainTextMode, issues, onDone, onTurnedOn }: 
                 {plainTextMode ? (
                   <PlainIssue issue={issue} proofreading={proofreading} />
                 ) : (
+                  // Named by what it shows (label in name, WCAG 2.5.3); the full message and the first
+                  // suggestion are read as its description.
                   <IssueRow
                     data-issue-key={issue.key}
-                    aria-label={issueListLabel(t, issue)}
+                    aria-describedby={`${listId}-${issueDomId(issue.key)}`}
                     onClick={() => { onDone(); proofreading.jumpTo(issue); }}
                   >
+                    <span id={`${listId}-${issueDomId(issue.key)}`} hidden>{issueListLabel(t, issue)}</span>
                     <IssueKindDot kind={issue.kind} />
                     <Text size="sm" className="min-w-0 flex-1">
                       <Text weight="medium"><bdi>{issue.annotation.text}</bdi></Text>
@@ -290,4 +295,9 @@ function PlainIssue({ issue, proofreading }: { issue: Proofreading["issues"][num
       />
     </IssueCard>
   );
+}
+
+/** An issue key as an id fragment (keys may hold characters an id should not). */
+function issueDomId(key: string): string {
+  return key.replace(/[^A-Za-z0-9_-]/g, "_");
 }

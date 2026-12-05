@@ -86,7 +86,9 @@ describe('ProofreadingStatus', () => {
   it('lists issues that jump to the text, each read out with its first suggestion', () => {
     const p = proofreading({ panel: { focusKey: null } });
     render(<ProofreadingStatus proofreading={p} plainTextMode={false} />);
-    const item = screen.getByRole('button', { name: /^list_item/ });
+    // Named by what it shows (label in name); the full reading is its description.
+    const item = screen.getByRole('button', { description: /^list_item/ });
+    expect(item).toHaveAccessibleName(expect.stringContaining(issue().annotation.text));
     fireEvent.click(item);
     expect(p.jumpTo).toHaveBeenCalledWith(expect.objectContaining({ key: issue().key }));
   });

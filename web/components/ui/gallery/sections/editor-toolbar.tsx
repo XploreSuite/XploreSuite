@@ -139,14 +139,14 @@ function ProofreadingDemo() {
       </Specimen>
       <Specimen label="Issues panel rows (hover / focus to see the states)">
         <div className="flex flex-col gap-1" style={{ inlineSize: 300 }}>
-          <IssueRow aria-label="cardamon: possible spelling mistake, cardamom (Spelling)">
+          <IssueRow>
             <IssueKindDot kind="spelling" />
             <Text size="sm" className="min-w-0 flex-1">
               <Text weight="medium">cardamon</Text> → cardamom
               <Text size="xs" tone="muted" className="block truncate">Spelling · Possible spelling mistake</Text>
             </Text>
           </IssueRow>
-          <IssueRow aria-label="are: subject and verb disagree, is (Grammar)">
+          <IssueRow>
             <IssueKindDot kind="grammar" />
             <Text size="sm" className="min-w-0 flex-1">
               <Text weight="medium">are</Text> → is
