@@ -295,6 +295,23 @@ async function createOnce(page, net, ext, mode) {
   return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: typeof t.editable === 'number' && t.editable < TARGET[mode] };
 }
 
+/** The gap (px) between the end of the name's text in the header and its extension, as drawn. */
+function nameGap(page) {
+  return page.evaluate(() => {
+    const input = document.querySelector('[data-testid=xs-office-name-input]');
+    const ext = document.querySelector('[data-testid=xs-office-name-ext]');
+    if (!input || !ext) return null;
+    const cs = getComputedStyle(input);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const r = input.getBoundingClientRect();
+    const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+    const right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+    const end = Math.min(left + ctx.measureText(input.value).width, right);
+    return Math.round((ext.getBoundingClientRect().left - end) * 10) / 10;
+  });
+}
+
 /** One file out of a zip (central directory; stored or deflated), or null. */
 function zipEntry(buf, name) {
   let e = buf.length - 22;
@@ -358,6 +375,29 @@ async function saveAndBack(page) {
   const failures = [];
   let paper = null;
   let paperA4 = null;
+  let gaps = null;
+  /** The name and its extension sit together: short and long names, at rest and while editing (gap 0-4 px). */
+  async function checkNameGap(page) {
+    const input = page.locator('[data-testid=xs-office-name-input]');
+    const out = {};
+    out['short, at rest'] = await nameGap(page);
+    await input.click();
+    out['short, editing'] = await nameGap(page);
+    const long = 'Quarterly purchases and supplier invoices for the northern region warehouse';
+    await input.fill(long);
+    out['long, editing'] = await nameGap(page);
+    await input.press('Enter');
+    await page.waitForFunction((n) => document.querySelector('[data-testid=xs-office-name-input]')?.value === n
+      && document.activeElement !== document.querySelector('[data-testid=xs-office-name-input]'), long, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    out['long, at rest'] = await nameGap(page);
+    const bad = Object.entries(out).filter(([, g]) => g === null || g < -1 || g > 4);
+    for (const [k, g] of bad) failures.push(`name gap ${k}: ${g} px (want 0-4)`);
+    // Back into the document, so Save (Mod+S) reaches the editor.
+    const box = await page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
+    return { ok: bad.length === 0, out };
+  }
   /** The bundle serves blank-letter.docx, and the Document the en-US user just made is Letter. */
   async function checkLetter(page, base, uploaded) {
     const res = await page.request.get(`${base}/office/templates/blank-letter.docx`).catch(() => null);
@@ -413,7 +453,10 @@ async function saveAndBack(page) {
             const before = uploads.length;
             const r = await createOnce(page, net, ext, mode);
             rows.push(r);
-            if (ext === 'docx' && mode === 'cold') paper = await checkLetter(page, inst.base, uploads[before]);
+            if (ext === 'docx' && mode === 'cold') {
+              paper = await checkLetter(page, inst.base, uploads[before]);
+              gaps = await checkNameGap(page).catch((e) => { failures.push(`name gap: ${e.message}`); return { ok: false, out: { error: e.message } }; });
+            }
             await page.screenshot({ path: path.join(OUT, `${ext}-${mode}.png`) });
             if (!r.ok) failures.push(`${ext} ${mode}: ${r.editable} ms (target < ${TARGET[mode]} ms)`);
             await saveAndBack(page);
@@ -451,7 +494,7 @@ async function saveAndBack(page) {
     if (r.error) { console.log(`${r.ext}  ${r.mode.padEnd(4)}  ERROR ${r.error}`); continue; }
     console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  ${ms(r.header).padStart(9)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
   }
-  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4, gaps }, null, 2));
   console.log('after the document was shown, until the typed character landed:');
   for (const r of rows.filter((x) => !x.error)) {
     console.log(`  ${r.ext} ${r.mode}: loaded mark ${ms(r.loaded)} ms, ${Object.entries(r.steps || {}).map(([k, v]) => `${k} ${v} ms`).join(', ')}`);
@@ -461,6 +504,7 @@ async function saveAndBack(page) {
   }
   if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
   if (paperA4) console.log(`paper: ${paperA4.what} ${paperA4.ok ? 'PASS' : 'FAIL'}`);
+  if (gaps) console.log(`name gap (px, want 0-4): ${Object.entries(gaps.out).map(([k, g]) => `${k} ${g}`).join(', ')} ${gaps.ok ? 'PASS' : 'FAIL'}`);
   for (const f of failures) console.log(`FAIL ${f}`);
   for (const r of rows.filter((x) => x.ok)) console.log(`PASS ${r.ext} ${r.mode} ${r.editable} ms`);
   console.log(`office-timing: ${rows.filter((r) => r.ok).length} passed, ${failures.length} failed; results in ${OUT}`);
