@@ -93,11 +93,42 @@ for (const viewport of [
       await expect(resultCount(page)).toBeHidden();
     });
 
-    // Mail keeps no search in its address (lib/deep-links.ts buildMailPath carries the folder and
-    // the open message only), so there is nothing for a link or back/forward to restore yet. These
-    // stay marked until the search is put in the URL (tracked with the lead).
-    test.fixme("a search link (deep link) opens with the query in the bar", async () => {});
-    test.fixme("back and forward step through searches in the bar", async () => {});
+    // The search is held in the app, not the address: opening a result and going back to the list
+    // (the reader's own back, where the layout shows one, then the browser's back) keeps it.
+    test("opening a result and going back keeps the search in the bar", async ({ page }) => {
+      const { term, present } = await searchTerm(page);
+      test.skip(!present, "the account's inbox has no mail to search for");
+      await searchFromBar(page, term);
+      const opened = /\/mail\/(message|thread)\//;
+
+      await rows(page).first().click();
+      await expect(page, "the result opened").toHaveURL(opened, { timeout: 30_000 });
+      const readerBack = page.getByRole("button", { name: /^back to list$/i }).first();
+      if (await readerBack.isVisible().catch(() => false)) {
+        await readerBack.click();
+        await expect(barField(page)).toHaveValue(term);
+        await expect(resultCount(page)).toBeVisible();
+        await rows(page).first().click();
+        await expect(page).toHaveURL(opened, { timeout: 30_000 });
+      }
+
+      await page.goBack();
+      await expect(page, "back closed the message").not.toHaveURL(opened);
+      await expect(barField(page), "the query is still in the bar").toHaveValue(term);
+      await expect(resultCount(page), "the results still show").toBeVisible();
+      await expect(rows(page).first()).toBeVisible();
+    });
+
+    // Today (clearSearchOnFolderChange off, the default) a search stays applied across a folder
+    // switch and runs again in the new folder (#553); the list header names the new folder.
+    test("switching folder keeps the search and runs it there", async ({ page }) => {
+      const { term } = await searchTerm(page);
+      await searchFromBar(page, term);
+      await page.locator('[data-testid="folder-row"]').filter({ hasText: /^\s*sent\b/i }).first().click();
+      await expect(listHeader(page).getByRole("heading", { level: 2 })).toHaveText(/sent/i);
+      await expect(barField(page), "the query stays in the bar").toHaveValue(term);
+      await expect(resultCount(page), "the search runs in the new folder").toBeVisible({ timeout: 30_000 });
+    });
   });
 }
 
