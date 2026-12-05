@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import * as React from "react";
 import {
   ComposeAccount,
@@ -50,25 +52,51 @@ describe("compose parts", () => {
     expect(onKeyDown).toHaveBeenCalledTimes(1);
   });
 
-  it("ComposeSuggestions is a listbox of options; the active one is selected; an action is no option", () => {
+  it("ComposeSuggestions is a named listbox of options; the active one is selected; an action sits outside it", () => {
     const onMouseDown = vi.fn();
     render(
-      <ComposeSuggestions id="s">
-        <ComposeSuggestion>Ravi</ComposeSuggestion>
-        <ComposeSuggestion active onMouseDown={onMouseDown}>Priya</ComposeSuggestion>
-        <ComposeSuggestion action muted>Search the directory</ComposeSuggestion>
-      </ComposeSuggestions>,
+      <>
+        <span id="to-label">To</span>
+        <ComposeSuggestions
+          id="s"
+          aria-labelledby="to-label"
+          actions={<ComposeSuggestion action muted>Search the directory</ComposeSuggestion>}
+        >
+          <ComposeSuggestion>Ravi</ComposeSuggestion>
+          <ComposeSuggestion active onMouseDown={onMouseDown}>Priya</ComposeSuggestion>
+        </ComposeSuggestions>
+      </>,
     );
-    const list = screen.getByRole("listbox");
-    expect(list).toHaveClass("xs-listbox", "xs-compose-suggest");
-    const options = screen.getAllByRole("option");
+    const list = screen.getByRole("listbox", { name: "To" });
+    expect(list).toHaveAttribute("id", "s");
+    expect(list.parentElement).toHaveClass("xs-listbox", "xs-compose-suggest");
+    const options = within(list).getAllByRole("option");
     expect(options).toHaveLength(2);
     expect(options[0]).toHaveAttribute("aria-selected", "false");
     expect(options[1]).toHaveAttribute("aria-selected", "true");
     fireEvent.mouseDown(options[1]);
     expect(onMouseDown).toHaveBeenCalled();
     const action = screen.getByRole("button", { name: "Search the directory" });
+    expect(list).not.toContainElement(action);
     expect(action).toHaveAttribute("data-muted", "");
+  });
+
+  it("ComposeSuggestions with only an action draws no listbox (never a listbox without options)", () => {
+    render(
+      <ComposeSuggestions aria-label="Suggestions" actions={<ComposeSuggestion action>Search the directory</ComposeSuggestion>}>
+        {[]}
+      </ComposeSuggestions>,
+    );
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Search the directory" })).toBeInTheDocument();
+  });
+
+  it("a dragged chip keeps its text at full contrast (no opacity; the theme's text colour)", () => {
+    const css = readFileSync(path.resolve(__dirname, "../styles/compose.css"), "utf8");
+    const rule = css.match(/\.xs-compose-chip\[data-dragging\]\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).not.toMatch(/opacity/);
+    expect(rule![1]).toMatch(/color:\s*var\(--xs-c-text\)/);
   });
 
   it("ComposeSelect and ComposeBody are native controls", () => {

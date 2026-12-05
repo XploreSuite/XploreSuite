@@ -11,7 +11,7 @@
  *     <span class="xs-compose-chip" [data-tone="ok|warn|bad"] [data-editing] [data-dragging]>
  *     <span class="xs-compose-caret">                  where a dragged chip lands
  *     <input class="xs-compose-input" [data-size="sm"]>
- *   <div class="xs-listbox xs-compose-suggest" role="listbox"> .xs-option ...
+ *   <div class="xs-listbox xs-compose-suggest"> <div role="listbox"> .xs-option ... </div> [action .xs-option]
  *   <select class="xs-compose-select">  <textarea class="xs-compose-body">  .xs-compose-signature [data-plain]
  *   <span class="xs-compose-account"> <span class="xs-compose-account-dot" style="--xs-compose-dot: c">
  *   <div class="xs-compose-attach" [data-error]> .xs-compose-upload [data-indeterminate] .xs-compose-upload-bar
@@ -70,7 +70,9 @@
 .xs-compose-chip[data-tone="warn"] { background: var(--xs-c-warn-bg); border-color: var(--xs-c-warn-fg); }
 .xs-compose-chip[data-tone="bad"] { background: var(--xs-c-bad-bg); border-color: var(--xs-c-bad-fg); }
 .xs-compose-chip[data-editing] { background: var(--xs-c-input-bg); border-color: var(--xs-c-focus); cursor: auto; }
-.xs-compose-chip[data-dragging] { opacity: .5; }
+/* the chip being dragged: a dashed placeholder of itself, the text at full contrast (an opacity would
+   take it under 4.5:1); its tone's border colour stays */
+.xs-compose-chip[data-dragging] { background: var(--xs-c-surface); border-style: dashed; color: var(--xs-c-text); }
 /* chosen with Backspace, the arrows or Tab */
 .xs-compose-chip:focus:not([data-editing]) { outline: none; border-color: var(--xs-c-focus); box-shadow: 0 0 0 2px var(--xs-c-focus); }
 .xs-compose-chip .xs-ic { width: 14px; height: 14px; }

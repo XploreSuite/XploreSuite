@@ -104,12 +104,33 @@ export function ComposeCaret(props: React.HTMLAttributes<HTMLSpanElement>) {
   return <span aria-hidden="true" {...props} className={cn("xs-compose-caret", props.className)} />;
 }
 
-/** The suggestion list under a recipient field (absolutely placed: the caller's layout classes say where). */
-export const ComposeSuggestions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(function ComposeSuggestions(
-  { className, ...props },
+/** The listbox needs a name: the recipient field's label ("To") by id, or a label of its own. */
+export type ComposeSuggestionsProps = Omit<React.HTMLAttributes<HTMLDivElement>, "aria-label" | "aria-labelledby"> & {
+  /** Actions after the suggestions (search the directory): ComposeSuggestion `action` rows, buttons
+   *  outside the listbox, so a list with no match is no empty listbox. */
+  actions?: React.ReactNode;
+} & ({ "aria-labelledby": string; "aria-label"?: undefined } | { "aria-label": string; "aria-labelledby"?: undefined });
+
+/**
+ * The suggestion panel under a recipient field (absolutely placed: the caller's layout classes say
+ * where): the suggestions as a named listbox of options (`id` goes on the listbox, for the
+ * combobox's aria-controls), drawn only while there are some, then the actions.
+ */
+export const ComposeSuggestions = React.forwardRef<HTMLDivElement, ComposeSuggestionsProps>(function ComposeSuggestions(
+  { className, id, children, actions, "aria-label": label, "aria-labelledby": labelledBy, ...props },
   ref,
 ) {
-  return <div ref={ref} role="listbox" data-animate="" className={cn("xs-listbox xs-compose-suggest", className)} {...props} />;
+  const hasOptions = React.Children.toArray(children).length > 0;
+  return (
+    <div ref={ref} data-animate="" className={cn("xs-listbox xs-compose-suggest", className)} {...props}>
+      {hasOptions ? (
+        <div role="listbox" id={id} aria-label={label} aria-labelledby={labelledBy}>
+          {children}
+        </div>
+      ) : null}
+      {actions}
+    </div>
+  );
 });
 
 export interface ComposeSuggestionProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -117,7 +138,7 @@ export interface ComposeSuggestionProps extends React.ButtonHTMLAttributes<HTMLB
   active?: boolean;
   /** A muted row (search the directory). */
   muted?: boolean;
-  /** Not an option of the list (an action at its end): role is not set. */
+  /** An action after the list (search the directory): a plain button, for ComposeSuggestions' `actions`. */
   action?: boolean;
 }
 

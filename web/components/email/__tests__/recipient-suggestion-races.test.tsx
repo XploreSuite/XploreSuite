@@ -175,7 +175,11 @@ function type(value: string, field: Field = 'to') {
 }
 const advance = async (ms = 200) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
 const rows = () => screen.queryAllByRole('option').filter(e => e.tagName === 'BUTTON').map(e => e.textContent).join('|');
-const expectClosed = () => expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+// Closed: no suggestions and no directory-search action (a server-only popup has no listbox).
+const expectClosed = () => {
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^autocomplete_search/ })).not.toBeInTheDocument();
+};
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: Error) => void;
@@ -319,8 +323,9 @@ describe('recipient suggestion request ownership', () => {
   it('dismisses a server-only popup on Escape while an older plugin lookup is pending', async () => {
     enableSent(); const calls = pluginService(); render(<EmailComposer initialData={EMPTY_DATA} />);
     type('Alpha'); await advance(); type('NoMatch'); await advance();
-    await resolve(calls[1].gate, []); expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    // Only the directory search is offered: an action, with no empty listbox around it.
+    await resolve(calls[1].gate, []); expect(screen.getByRole('button', { name: 'autocomplete_search_server' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     fireEvent.keyDown(input(), { key: 'Escape' }); expectClosed();
     await resolve(calls[0].gate, calls[0].initial); expectClosed();
   });

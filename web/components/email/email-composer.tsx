@@ -6993,7 +6993,9 @@ const AutocompleteDropdown = React.forwardRef<HTMLDivElement, {
   onSelect: (suggestion: SuggestionItem) => void;
   onSearchServer?: () => void;
   isSearchingServer?: boolean;
-}>(function AutocompleteDropdown({ id, results, selectedIndex, onSelect, onSearchServer, isSearchingServer }, ref) {
+  /** The recipient field's label ("To"): the list's name. */
+  labelledBy: string;
+}>(function AutocompleteDropdown({ id, results, selectedIndex, onSelect, onSearchServer, isSearchingServer, labelledBy }, ref) {
   const t = useTranslations('email_composer');
   const tContacts = useTranslations('contacts');
   return (
@@ -7002,7 +7004,31 @@ const AutocompleteDropdown = React.forwardRef<HTMLDivElement, {
     // avatar plus gap, each name starts under the typed text: 72px into the
     // row on a phone, 88px with the wider label on larger screens. It ends
     // where the Cc/Bcc buttons end.
-    <ComposeSuggestions ref={ref} id={id} className="top-[calc(100%+4px)] left-[27px] md:left-[43px] right-4">
+    <ComposeSuggestions
+      ref={ref}
+      id={id}
+      aria-labelledby={labelledBy}
+      className="top-[calc(100%+4px)] left-[27px] md:left-[43px] right-4"
+      actions={onSearchServer && (
+        <ComposeSuggestion
+          action
+          muted
+          data-sep={results.length > 0 ? "" : undefined}
+          disabled={isSearchingServer}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            if (!isSearchingServer) onSearchServer();
+          }}
+        >
+          {isSearchingServer
+            ? <Spinner size="sm" tone="current" />
+            : <Search className="xs-ic" data-size="sm" />}
+          <span className="truncate">
+            {isSearchingServer ? t('autocomplete_searching') : t('autocomplete_search_server')}
+          </span>
+        </ComposeSuggestion>
+      )}
+    >
       {results.map((r, i) => (
         <ComposeSuggestion
           key={i}
@@ -7032,25 +7058,6 @@ const AutocompleteDropdown = React.forwardRef<HTMLDivElement, {
           </span>
         </ComposeSuggestion>
       ))}
-      {onSearchServer && (
-        <ComposeSuggestion
-          action
-          muted
-          data-sep={results.length > 0 ? "" : undefined}
-          disabled={isSearchingServer}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            if (!isSearchingServer) onSearchServer();
-          }}
-        >
-          {isSearchingServer
-            ? <Spinner size="sm" tone="current" />
-            : <Search className="xs-ic" data-size="sm" />}
-          <span className="truncate">
-            {isSearchingServer ? t('autocomplete_searching') : t('autocomplete_search_server')}
-          </span>
-        </ComposeSuggestion>
-      )}
     </ComposeSuggestions>
   );
 });
@@ -7714,6 +7721,7 @@ export function RecipientChipInput({
           onSelect={(suggestion) => onInsertAutocomplete(suggestion, field)}
           onSearchServer={canSearchServer && serverSearchQuery.length > 0 ? onServerSearch : undefined}
           isSearchingServer={isSearchingServer}
+          labelledBy={labelId}
         />
       )}
       <ContextMenu

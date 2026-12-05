@@ -65,7 +65,16 @@ function ComposeLinesDemo() {
       </Specimen>
       <Specimen label="Suggestions (open, second row active, directory search)">
         <div style={{ position: "relative", width: 420, height: 200 }}>
-          <ComposeSuggestions style={{ top: 0, insetInlineStart: 0, insetInlineEnd: 0 }}>
+          <ComposeSuggestions
+            aria-label="Suggestions for To"
+            style={{ top: 0, insetInlineStart: 0, insetInlineEnd: 0 }}
+            actions={
+              <ComposeSuggestion action muted data-sep="">
+                <Search {...ic} />
+                <span className="xs-option-text"><span>Search the directory</span></span>
+              </ComposeSuggestion>
+            }
+          >
             <ComposeSuggestion>
               <AvatarFace size="xs" initials="RN" />
               <span className="xs-option-text"><span>Ravi Nair &lt;ravi@kovalamspice.in&gt;</span></span>
@@ -73,10 +82,6 @@ function ComposeLinesDemo() {
             <ComposeSuggestion active>
               <AvatarFace size="xs" glyph={<Users {...ic} />} />
               <span className="xs-option-text"><span>Packing team · 6 members</span></span>
-            </ComposeSuggestion>
-            <ComposeSuggestion action muted>
-              <Search {...ic} />
-              <span className="xs-option-text"><span>Search the directory</span></span>
             </ComposeSuggestion>
           </ComposeSuggestions>
         </div>
