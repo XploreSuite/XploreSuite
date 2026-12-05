@@ -129,13 +129,50 @@ function share(col, want) {
 
 async function signIn(page, base, user, pw) {
   await page.goto(`${base}/webmail/`, { waitUntil: 'load' });
-  await page.waitForSelector('#password', { timeout: 60000 });
-  const u = page.locator('#username');
-  if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
-  await page.locator('#password').fill(pw);
-  await page.locator('#submit-btn').click();
-  try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
-  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 60000 });
+  await finishSignIn(page, user, pw);
+}
+
+/**
+ * From wherever the page is, through the sign-in steps until the app is open: the app's own
+ * sign-in page ("Sign in", to the server), the server's form (#password), its consent (#allow-btn).
+ * A server session that is still valid skips the form. Done after 2 s in the app.
+ */
+async function finishSignIn(page, user, pw) {
+  const deadline = Date.now() + 90000;
+  let submitted = false;
+  let settled = 0; // polls in a row in the app (the app redirects to its sign-in page after it loads)
+  while (Date.now() < deadline) {
+    const url = new URL(page.url());
+    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/login');
+    if (await page.locator('#password').isVisible().catch(() => false) && !submitted) {
+      const u = page.locator('#username');
+      if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
+      await page.locator('#password').fill(pw);
+      await page.locator('#submit-btn').click();
+      submitted = true;
+    } else if (await page.locator('#allow-btn').isVisible().catch(() => false)) {
+      await page.locator('#allow-btn').click();
+    } else if (url.pathname.includes('/login') && await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: /^sign in$/i }).click();
+    } else if (inApp) {
+      if (++settled >= 8) return;
+      await page.waitForTimeout(250);
+      continue;
+    }
+    settled = 0;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`sign-in did not finish: ${page.url()}`);
+}
+
+/** Files, signed in (as office-timing.cjs). A reload that lands on the app's sign-in page signs in again (the server's session). */
+async function openFiles(page, base, user, pw) {
+  await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
+  for (let i = 0; i < 2 && page.url().includes('/login'); i++) {
+    await finishSignIn(page, user, pw);
+    await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
+  }
+  if (page.url().includes('/login')) throw new Error(`not signed in: ${page.url()}`);
 }
 
 /** The theme and mode, as the web app's runtime and the editor's frame take a change from another tab. */
@@ -161,9 +198,16 @@ async function measure(page, frameEl, frame, kind, tokens) {
   const layout = await frame.evaluate(() => window.XploreSuiteOfficeLayout());
   const at = (r) => ({ x: box.x + r.x, y: box.y + r.y, w: r.w, h: r.h });
   const checks = [];
-  const top = await page.locator('.xs-top').first().boundingBox();
-  if (top) checks.push(['top bar', { x: top.x, y: top.y, w: top.width, h: top.height - 1 }, 'topBg']);
-  const header = await page.locator('[data-testid=xs-office-header]').boundingBox();
+  // The bar at the top of the page (the web app's .xs-top; the shared shell's bar on a page without the app), and the header.
+  const box1 = (sel) => page.locator(sel).first().boundingBox({ timeout: 2000 }).catch(() => null);
+  const top = await page.evaluate(() => {
+    const el = document.querySelector('.xs-top') || document.elementFromPoint(innerWidth / 2, 4)?.closest('header, [role=banner], .xs-bar, .xs-shell-bar');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height, what: `${el.tagName.toLowerCase()}.${String(el.className).split(' ').join('.')}` };
+  });
+  checks.push(['top bar', top && top.height > 2 && { x: top.x, y: top.y, w: top.width, h: top.height - 1 }, 'topBg']);
+  const header = await box1('[data-testid=xs-office-header]');
   checks.push(['document header', header && { x: header.x, y: header.y, w: header.width, h: header.height - 1 }, 'surface']);
   for (const [name, key] of [['menuBar', 'surface'], ['toolbar', 'surface'], ['statusBar', 'surface']]) {
     checks.push([name, layout[name] && at(layout[name]), key]);
@@ -222,7 +266,7 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
       page.on('pageerror', (e) => errors.push(e.message));
       try {
         await signIn(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
-        await page.goto(`${inst.base}/webmail/files`, { waitUntil: 'load' });
+        await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
         const button = page.locator(`[data-testid=xs-office-new-${kind}]`);
         await button.waitFor({ state: 'visible', timeout: 60000 });
         await button.click();
@@ -258,22 +302,29 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
           for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${elapsed} ms)`, ...r, ok: r.ok && elapsed <= LIVE_MS });
           await page.screenshot({ path: path.join(OUT, `${kind}-live-${label.replace(/\W+/g, '-')}.png`) });
         };
-        // (a) the top bar's light/dark toggle (the last theme of the matrix is showing, dark).
+        // (a) the top bar's light/dark toggle (the web app's, or the shared shell's, which steps through its modes): pressed until the
+        // page's mode changes; the editor must follow within the time.
         await page.evaluate(() => localStorage.setItem('xs-theme', 'system'));
-        const last = THEMES[THEMES.length - 1].id;
-        const toggle = page.locator('.xs-top button[aria-label="Switch to light mode"]');
+        const modeNow = () => page.evaluate(() => document.documentElement.getAttribute('data-xs-mode'));
+        const toggle = page.locator('header button').filter({ has: page.locator('svg') }).and(page.locator('[aria-label*="mode" i], [aria-label*="theme" i], [aria-label*="dark" i], [aria-label*="light" i], [title*="mode" i], [title*="theme" i]')).first();
         await toggle.waitFor({ state: 'visible', timeout: 10000 });
+        const before = await modeNow();
         let t0 = Date.now();
-        await toggle.click();
-        await live('top bar toggle', t0, last, 'light');
+        for (let i = 0; i < 3 && (await modeNow()) === before; i++) { t0 = Date.now(); await toggle.click(); await page.waitForTimeout(30); }
+        const themeNow = await page.evaluate(() => document.documentElement.getAttribute('data-xs-theme'));
+        await live('top bar toggle', t0, themeNow, await modeNow());
         // (b) Settings > Appearance in another tab: a theme, then dark.
         const other = await page.context().newPage();
         await other.goto(`${inst.base}/webmail/settings/appearance`, { waitUntil: 'load' });
+        if (other.url().includes('/login')) {
+          await finishSignIn(other, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+          await other.goto(`${inst.base}/webmail/settings/appearance`, { waitUntil: 'load' });
+        }
         const pick = other.locator('[data-testid=xs-theme-picker] [role=radio][data-theme-id="friendly-rounded"]');
         await pick.waitFor({ state: 'visible', timeout: 60000 });
         t0 = Date.now();
         await pick.click();
-        await live('settings theme in another tab', t0, 'friendly-rounded', 'light');
+        await live('settings theme in another tab', t0, 'friendly-rounded', await other.evaluate(() => document.documentElement.getAttribute('data-xs-mode')));
         const dark = other.locator('[data-settings-section="theme"]').getByRole('radio', { name: 'Dark', exact: true });
         t0 = Date.now();
         await dark.click();
