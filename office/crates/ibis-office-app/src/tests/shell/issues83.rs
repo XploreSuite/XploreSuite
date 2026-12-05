@@ -2,6 +2,31 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Issue #83: drawings (EMF, SVG) pasted from other apps, and copy / paste as a picture as vector graphics.
+// XploreSuite: upstream fixtures this repository does not carry (upstream's test/ and tasks/ trees) are read at run time;
+// a test whose fixture is absent prints a SKIP line and passes, so every test target compiles in a clean checkout (also
+// the scenario tests, built with the `scenarios` feature rather than cfg(test)).
+#[allow(unused_macros)]
+macro_rules! upstream_fixture {
+    (str $path:expr) => {
+        match std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)) {
+            Ok(text) => &*Box::leak(text.into_boxed_str()),
+            Err(_) => {
+                eprintln!("SKIP: {} is not in this repository (upstream fixture)", $path);
+                return;
+            }
+        }
+    };
+    (bytes $path:expr) => {
+        match std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)) {
+            Ok(bytes) => &*Box::leak(bytes.into_boxed_slice()),
+            Err(_) => {
+                eprintln!("SKIP: {} is not in this repository (upstream fixture)", $path);
+                return;
+            }
+        }
+    };
+}
+
 use super::Scenario;
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
@@ -17,7 +42,12 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
     ]
 }
 
-const EMF: &[u8] = include_bytes!("../../../../../test/editing/xlsx-emf-picture-image1.emf");
+/// The EMF of the issue (upstream's test/editing/xlsx-emf-picture-image1.emf): read at run time, a test without it is skipped.
+macro_rules! emf {
+    () => {
+        upstream_fixture!(bytes "../../test/editing/xlsx-emf-picture-image1.emf")
+    };
+}
 
 fn pictures(s: &mut Scenario) -> Vec<(MediaFormat, bool)> {
     s.with(|e, _| {
@@ -56,7 +86,7 @@ fn paste_drawings_and_bitmaps() {
     s.with_app(|_| crate::native_shape_clipboard::simulate(None));
     let before = pictures(&mut s).len();
 
-    paste_image(&mut s, ImageFormat::Png, EMF.to_vec());
+    paste_image(&mut s, ImageFormat::Png, emf!().to_vec());
     assert_eq!(pictures(&mut s)[before..], [(MediaFormat::Emf, true)], "an EMF is pasted and drawn");
 
     let mut tiff = std::io::Cursor::new(Vec::new());
@@ -140,8 +170,8 @@ fn copy_range_as_vector_picture() {
 /// A vector picture on the pasteboard (what Office for Mac puts there for a copied drawing: an SVG and a PDF beside a bitmap) is
 /// pasted as a vector picture, not as the bitmap beside it.
 fn paste_vector_from_the_pasteboard() {
-    let svg = include_bytes!("../../../../../test/editing/mac-office-shape.svg");
-    let pdf = include_bytes!("../../../../../test/editing/mac-office-shape.pdf");
+    let svg = upstream_fixture!(bytes "../../test/editing/mac-office-shape.svg");
+    let pdf = upstream_fixture!(bytes "../../test/editing/mac-office-shape.pdf");
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 700.);
     s.with_app(|_| crate::native_shape_clipboard::simulate(None));
