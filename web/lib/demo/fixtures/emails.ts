@@ -116,13 +116,13 @@ export function createDemoEmails(): Email[] {
       headers: authPass('dtdg.co'),
     }),
 
-    // Sarah's invoice and prototype, the message the docs open in the inbox shot.
+    // Sarah's invoice, the message the docs open in the inbox shot.
     mail({
       id: 'demo-email-sarah-invoice', mailbox: MB.inbox, date: at(1, 16, 5),
       from: addr(SARAH),
       subject: 'Invoice 2026-089 and landing-page prototype v3',
-      text: `Hi Nora,\n\nAttached are the invoice for this month and a screenshot of the latest prototype. I went with option B for the hero (the asymmetric grid) since you said the symmetrical version felt too flat on our last call.\n\nIf the line items look off, ping me. I backed out the pre-payment for next month as agreed.\n\nBest,\nSarah`,
-      attachments: [attachment('demo-blob-invoice-designco'), attachment('demo-blob-prototype')],
+      text: `Hi Nora,\n\nAttached is the invoice for this month. For the prototype I went with option B for the hero (the asymmetric grid) since you said the symmetrical version felt too flat on our last call.\n\nIf the line items look off, ping me. I backed out the pre-payment for next month as agreed.\n\nBest,\nSarah`,
+      attachments: [attachment('demo-blob-invoice-designco')],
       keywords: ['$label:work', '$label:finance'],
       headers: authPass('designco.example'),
     }),
@@ -136,13 +136,13 @@ export function createDemoEmails(): Email[] {
       headers: company,
     }),
 
-    // Ahmed, with the dashboard screenshot and the numbers.
+    // Ahmed, with the numbers.
     mail({
       id: 'demo-email-soak', mailbox: MB.inbox, date: at(1, 18, 42),
       from: ahmed, to: beaconTeam,
       subject: 'Soak test passed: 48 h at 3x peak',
-      text: 'Done. 48 hours at three times peak traffic on eu-1 and eu-2, no retry-budget breach, no manual intervention.\n\nDeliveries/s: 42,380 peak\np95 delivery latency: 184 ms\nErrors: 0.02%\nRetry budget used: 11% (worst tenant)\n\nDashboard screenshot and the hourly numbers attached. The dip around hour 31 is the key rotation, see BEA-398.\n\nI\'d call it a pass. Priya wants one more night at 1x on the canary tenants, which I agree with.\n\nAhmed',
-      attachments: [attachment('demo-blob-soak-dashboard'), attachment('demo-blob-soak-metrics')],
+      text: 'Done. 48 hours at three times peak traffic on eu-1 and eu-2, no retry-budget breach, no manual intervention.\n\nDeliveries/s: 42,380 peak\np95 delivery latency: 184 ms\nErrors: 0.02%\nRetry budget used: 11% (worst tenant)\n\nThe hourly numbers are attached. The dip around hour 31 is the key rotation, see BEA-398.\n\nI\'d call it a pass. Priya wants one more night at 1x on the canary tenants, which I agree with.\n\nAhmed',
+      attachments: [attachment('demo-blob-soak-metrics')],
       keywords: ['$seen', '$flagged', '$label:beacon'],
       headers: company,
     }),

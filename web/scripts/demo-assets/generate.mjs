@@ -6,7 +6,7 @@
  *
  * Every attachment and every entry in the demo Files app points at one of
  * these, so previews render real content instead of a text placeholder. The
- * PDFs and PNGs are rendered from the HTML templates below with the Chromium
+ * PDFs are rendered from the HTML templates below with the Chromium
  * that Playwright already ships for the test suite; the spreadsheets use
  * exceljs (a dependency of the app). Word and PowerPoint files need `docx` and
  * `pptxgenjs`, which are not dependencies of the app: install them anywhere
@@ -218,55 +218,6 @@ const DOCS = {
     <div class="foot"><span>Approved: Tomás Ferreira, Head of Operations</span><span>Page 1 of 1</span></div>`),
 };
 
-// PNGs rendered from HTML at 2x.
-const IMAGES = {
-  // Screenshot of the Beacon metrics dashboard, attached to Ahmed's soak-test mail.
-  'beacon-soak-dashboard.png': {
-    width: 1200, height: 720, html: `<!doctype html><html><head><meta charset="utf-8"><style>
-      body { margin:0; width:1200px; height:720px; background:#0f1117; color:#e5e7eb; font: 14px/1.4 "Segoe UI", Inter, sans-serif; padding:24px; box-sizing:border-box }
-      .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px }
-      .top b { font-size:18px } .top span { color:#9ca3af }
-      .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px }
-      .tile { background:#171a23; border:1px solid #262a36; border-radius:10px; padding:14px 16px }
-      .tile small { color:#9ca3af; display:block; margin-bottom:6px } .tile b { font-size:26px; font-weight:600 }
-      .ok { color:#34d399 } .chart { background:#171a23; border:1px solid #262a36; border-radius:10px; padding:16px; height:420px; position:relative }
-      .chart small { color:#9ca3af } svg { position:absolute; left:16px; right:16px; bottom:16px; top:44px; width:calc(100% - 32px); height:calc(100% - 60px) }
-    </style></head><body>
-      <div class="top"><b>Beacon · soak test, 48 h at 3× peak</b><span>eu-1, eu-2 · last 48 hours</span></div>
-      <div class="tiles">
-        <div class="tile"><small>Deliveries / s</small><b>42,380</b></div>
-        <div class="tile"><small>p95 delivery latency</small><b>184 ms</b></div>
-        <div class="tile"><small>Retry budget used</small><b class="ok">11%</b></div>
-        <div class="tile"><small>Errors</small><b class="ok">0.02%</b></div>
-      </div>
-      <div class="chart"><small>Deliveries per second</small>
-        <svg viewBox="0 0 1000 300" preserveAspectRatio="none">
-          <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#db2d54" stop-opacity=".5"/><stop offset="1" stop-color="#db2d54" stop-opacity="0"/></linearGradient></defs>
-          ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="1000" y1="${300 * f}" y2="${300 * f}" stroke="#262a36"/>`).join('')}
-          <path d="M0,260 ${Array.from({ length: 48 }, (_, i) => `L${(i + 1) * 20.8},${200 - Math.round(Math.sin(i / 3) * 40 + (i % 7) * 6 + (i > 30 ? -20 : 0))}`).join(' ')} L1000,300 L0,300 Z" fill="url(#g)"/>
-          <path d="M0,260 ${Array.from({ length: 48 }, (_, i) => `L${(i + 1) * 20.8},${200 - Math.round(Math.sin(i / 3) * 40 + (i % 7) * 6 + (i > 30 ? -20 : 0))}`).join(' ')}" fill="none" stroke="#db2d54" stroke-width="2.5"/>
-        </svg></div>
-    </body></html>`,
-  },
-  // Illustration draft from Daniel Cooper (the commission thread).
-  'book-cover-draft.png': {
-    width: 900, height: 1200, html: `<!doctype html><html><head><meta charset="utf-8"><style>
-      body { margin:0; width:900px; height:1200px; background:#f3e9d2; font-family: Georgia, serif; position:relative; overflow:hidden }
-      .sun { position:absolute; width:520px; height:520px; border-radius:50%; background:#e2574c; left:190px; top:140px }
-      .sea { position:absolute; left:0; right:0; bottom:0; height:520px; background:#1f4e5f }
-      .wave { position:absolute; left:-40px; right:-40px; height:70px; border-radius:50%; background:#2b6b7f }
-      h1 { position:absolute; left:70px; top:760px; margin:0; color:#f3e9d2; font-size:88px; line-height:1; font-weight:400; letter-spacing:-0.02em }
-      p { position:absolute; left:72px; top:960px; margin:0; color:#f3e9d2; font-size:30px; letter-spacing:.25em; text-transform:uppercase }
-      .note { position:absolute; right:40px; top:40px; font: 20px/1.3 "Segoe UI", sans-serif; color:#8a2f28; transform:rotate(-4deg) }
-    </style></head><body>
-      <div class="sun"></div><div class="sea"></div>
-      <div class="wave" style="bottom:400px"></div><div class="wave" style="bottom:300px;opacity:.7"></div><div class="wave" style="bottom:190px;opacity:.5"></div>
-      <h1>The Lemon<br>Tree Year</h1><p>Sofia Russo</p>
-      <div class="note">draft 2 — bolder sun?</div>
-    </body></html>`,
-  },
-};
-
 // Plain-text files in the Files app.
 const TEXT = {
   'meeting-notes.md': `# Beacon weekly · ${fmt(plus(-1))}
@@ -451,11 +402,6 @@ const pg = await ctx.newPage();
 for (const [name, html] of Object.entries(DOCS)) {
   await pg.setContent(html, { waitUntil: 'load' });
   write(name, await pg.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true }));
-}
-for (const [name, { width, height, html }] of Object.entries(IMAGES)) {
-  await pg.setViewportSize({ width, height });
-  await pg.setContent(html, { waitUntil: 'load' });
-  write(name, await pg.screenshot({ type: 'png', clip: { x: 0, y: 0, width, height } }));
 }
 await browser.close();
 

@@ -37,7 +37,6 @@ export function createDemoFileNodes(): FileNode[] {
     file('demo-file-launch-plan', FOLDER.beacon, 'demo-blob-launch-plan', 2),
     file('demo-file-runbook', FOLDER.beacon, 'demo-blob-runbook', 1, 1),
     file('demo-file-soak-metrics', FOLDER.beacon, 'demo-blob-soak-metrics', 1),
-    file('demo-file-soak-dashboard', FOLDER.beacon, 'demo-blob-soak-dashboard', 1),
     file('demo-file-launch-deck', FOLDER.beacon, 'demo-blob-launch-deck', 5, 2),
 
     // Photos
@@ -51,8 +50,5 @@ export function createDemoFileNodes(): FileNode[] {
     file('demo-file-eticket', FOLDER.travel, 'demo-blob-boarding-pass', 3, 3, 'E-ticket-E7KQ2R.pdf'),
     file('demo-file-hotel', FOLDER.travel, 'demo-blob-hotel-voucher', 3),
     file('demo-file-summit-ticket', FOLDER.travel, 'demo-blob-summit-ticket', 2),
-
-    // Root
-    file('demo-file-prototype', null, 'demo-blob-prototype', 1),
   ];
 }

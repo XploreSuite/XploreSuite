@@ -135,7 +135,7 @@ export default async function manifest(): Promise<ExtendedManifest> {
     categories: ["productivity"],
     // Use admin-uploaded screenshots when configured (per-domain override,
     // admin/env global; resized on the fly via /api/pwa-screenshot/[variant]);
-    // otherwise fall back to the built-in Bulwark screenshots from public/.
+    // otherwise fall back to the built-in screenshots from public/.
     screenshots: (() => {
       const hasMobile =
         !!domainOverrides.pwaScreenshotMobileUrl ||
