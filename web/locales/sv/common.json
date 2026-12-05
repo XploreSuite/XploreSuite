@@ -3000,7 +3000,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Källkod"
+        "source_code": "Källkod",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Förhandsversion"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

@@ -2919,7 +2919,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "קוד מקור"
+        "source_code": "קוד מקור",
+        "release_stage": {
+          "alpha": "אלפא",
+          "beta": "בטא",
+          "rc": "RC",
+          "hint": "גרסת טרום־הפצה"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

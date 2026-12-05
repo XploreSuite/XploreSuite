@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "Тухай",
-        "source_code": "Эх код"
+        "source_code": "Эх код",
+        "release_stage": {
+          "alpha": "Альфа",
+          "beta": "Бета",
+          "rc": "RC",
+          "hint": "Урьдчилсан хувилбар"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

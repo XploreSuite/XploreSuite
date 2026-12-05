@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Pirmkods"
+        "source_code": "Pirmkods",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Pirmsizlaides versija"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

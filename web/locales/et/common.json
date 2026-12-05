@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Lähtekood"
+        "source_code": "Lähtekood",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beeta",
+          "rc": "RC",
+          "hint": "Eelversioon"
+        }
       },
       "spam_siege": {
         "title": "Rämpsposti piiramine",

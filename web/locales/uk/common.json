@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Вихідний код"
+        "source_code": "Вихідний код",
+        "release_stage": {
+          "alpha": "Альфа",
+          "beta": "Бета",
+          "rc": "RC",
+          "hint": "Попередня версія"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

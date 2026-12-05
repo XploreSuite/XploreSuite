@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Zdrojový kód"
+        "source_code": "Zdrojový kód",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Predbežná verzia"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

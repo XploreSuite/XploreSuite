@@ -2997,7 +2997,13 @@
       },
       "about": {
         "title": "Webmail XploreSuite Mail",
-        "source_code": "Mã nguồn"
+        "source_code": "Mã nguồn",
+        "release_stage": {
+          "alpha": "Alpha",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Phiên bản thử nghiệm"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

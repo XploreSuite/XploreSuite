@@ -36,6 +36,6 @@ macro_rules! brand_url {
 #[macro_export]
 macro_rules! brand_version {
     () => {
-        "0.1.0"
+        "0.1.0-alpha.1"
     };
 }

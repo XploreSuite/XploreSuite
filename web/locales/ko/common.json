@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail 정보",
-        "source_code": "소스 코드"
+        "source_code": "소스 코드",
+        "release_stage": {
+          "alpha": "알파",
+          "beta": "베타",
+          "rc": "RC",
+          "hint": "사전 출시 버전"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

@@ -2997,7 +2997,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Πηγαίος κώδικας"
+        "source_code": "Πηγαίος κώδικας",
+        "release_stage": {
+          "alpha": "Άλφα",
+          "beta": "Βήτα",
+          "rc": "RC",
+          "hint": "Προέκδοση"
+        }
       },
       "spam_siege": {
         "title": "Πολιορκία ανεπιθύμητων μηνυμάτων",

@@ -9,4 +9,4 @@
 pub const APP_NAME: &str = "XploreSuite";
 
 /// tokens.version: the product's version (the editor's About dialog; the office bundle's manifest, tools/package-office.sh).
-pub const VERSION: &str = "0.1.0";
+pub const VERSION: &str = "0.1.0-alpha.1";

@@ -6449,7 +6449,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "ซอร์สโค้ด"
+        "source_code": "ซอร์สโค้ด",
+        "release_stage": {
+          "alpha": "อัลฟา",
+          "beta": "เบต้า",
+          "rc": "RC",
+          "hint": "เวอร์ชันก่อนเปิดตัว"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

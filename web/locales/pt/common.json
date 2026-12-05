@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Código-fonte"
+        "source_code": "Código-fonte",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Versão de pré-lançamento"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

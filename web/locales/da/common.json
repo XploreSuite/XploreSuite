@@ -2981,7 +2981,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Kildekode"
+        "source_code": "Kildekode",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Forhåndsversion"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

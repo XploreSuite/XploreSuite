@@ -1254,3 +1254,24 @@ mod cache_policy_tests {
         assert_eq!(AcceptEncoding::parse("BR, GZIP"), both);
     }
 }
+
+#[cfg(test)]
+mod manifest_version_tests {
+    use super::{Semver, parse_version};
+
+    // The web and office bundles' manifests carry the product version (brand/brand.json), which
+    // may be a pre-release ("0.1.0-alpha.1"): its core version is what the checks compare.
+    #[test]
+    fn a_pre_release_or_build_suffix_parses_to_its_core_version() {
+        assert_eq!(parse_version("0.1.0-alpha.1"), Some(Semver::new(0, 1, 0)));
+        assert_eq!(parse_version("1.2.0-beta.3"), Some(Semver::new(1, 2, 0)));
+        assert_eq!(parse_version(" 2.0.0-rc.1+abc "), Some(Semver::new(2, 0, 0)));
+        assert_eq!(parse_version("0.1.0"), Some(Semver::new(0, 1, 0)));
+        assert_eq!(parse_version("alpha"), None);
+    }
+
+    #[test]
+    fn the_product_version_is_a_valid_manifest_version() {
+        assert!(parse_version(trc::brand_version!()).is_some(), "{}", trc::brand_version!());
+    }
+}

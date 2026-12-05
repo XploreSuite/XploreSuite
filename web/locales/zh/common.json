@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail 网页邮箱",
-        "source_code": "源代码"
+        "source_code": "源代码",
+        "release_stage": {
+          "alpha": "Alpha 版",
+          "beta": "Beta 版",
+          "rc": "RC",
+          "hint": "预发布版本"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

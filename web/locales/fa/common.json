@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "کد منبع"
+        "source_code": "کد منبع",
+        "release_stage": {
+          "alpha": "آلفا",
+          "beta": "بتا",
+          "rc": "RC",
+          "hint": "نسخهٔ پیش‌انتشار"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

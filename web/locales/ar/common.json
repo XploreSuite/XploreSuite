@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "بريد XploreSuite Mail الإلكتروني",
-        "source_code": "الشيفرة المصدرية"
+        "source_code": "الشيفرة المصدرية",
+        "release_stage": {
+          "alpha": "ألفا",
+          "beta": "بيتا",
+          "rc": "RC",
+          "hint": "إصدار تجريبي"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

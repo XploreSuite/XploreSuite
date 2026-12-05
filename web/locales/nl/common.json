@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Broncode"
+        "source_code": "Broncode",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Bèta",
+          "rc": "RC",
+          "hint": "Voorlopige versie"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

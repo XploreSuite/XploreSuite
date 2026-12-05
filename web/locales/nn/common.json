@@ -2993,7 +2993,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Kjeldekode"
+        "source_code": "Kjeldekode",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Førehandsversjon"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

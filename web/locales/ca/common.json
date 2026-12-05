@@ -2985,7 +2985,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Codi font"
+        "source_code": "Codi font",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Versió preliminar"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

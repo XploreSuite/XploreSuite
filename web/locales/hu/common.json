@@ -2981,7 +2981,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Forráskód"
+        "source_code": "Forráskód",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Béta",
+          "rc": "RC",
+          "hint": "Előzetes verzió"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",

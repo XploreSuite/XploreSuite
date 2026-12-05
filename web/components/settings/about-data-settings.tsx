@@ -24,6 +24,7 @@ import { IS_LITE } from '@/lib/lite';
 import { DesktopUpdateSettings } from './desktop-update-settings';
 import { XsAbout } from '@/components/xploresuite/xs-about'; // XploreSuite
 import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
+import { ReleaseStageBadge } from '@/components/xploresuite/release-stage-badge';
 
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
 const UPSTREAM_SOURCE_URL = "https://github.com/bulwarkmail/webmail";
@@ -113,6 +114,7 @@ export function AboutFooter() {
             <p className="text-xs font-medium text-foreground truncate">{branded ? appName : t('about.title')}</p>
             <p className="text-[0.6875rem] text-muted-foreground truncate">
               v{XS_VERSION} <span className="text-muted-foreground">({GIT_COMMIT})</span>
+              <ReleaseStageBadge className="ms-1.5 align-middle" />
               <VersionUpdateTag />
             </p>
           </div>

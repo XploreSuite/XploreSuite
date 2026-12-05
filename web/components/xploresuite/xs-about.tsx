@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "@/components/icons";
 import { XS_NAME, XS_PRODUCT, XS_VERSION } from "@/components/xploresuite/xs-brand.generated";
+import { ReleaseStageBadge } from "@/components/xploresuite/release-stage-badge";
 
 const GIT_COMMIT = process.env.NEXT_PUBLIC_GIT_COMMIT || "unknown";
 
@@ -40,6 +41,7 @@ export function XsAbout() {
         <p className="font-medium text-foreground">{XS_PRODUCT}</p>
         <p className="text-xs text-muted-foreground">
           v{XS_VERSION} <span>({GIT_COMMIT})</span>
+          <ReleaseStageBadge className="ms-1.5 align-middle" />
         </p>
       </div>
       <p className="text-muted-foreground">

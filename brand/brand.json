@@ -1,7 +1,7 @@
 {
   "$comment": "XploreSuite brand manifest: the ONE theme source. Assets are referenced by path (relative to brand/), fonts by family. tools/apply-brand.py generates every component's theme files, icons and lockups from this file. Edit here, run tools/apply-brand.py, rebuild.",
   "name": "XploreSuite",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "versionNote": "XploreSuite's own version, the ONE source: the server binary (--version, banners, startup events, dashboard), Settings > About, the admin About, the office About, the web and office app manifests and the build artifacts' names read it. Upstream base versions are recorded only in UPSTREAM.md and the About credits.",
   "titlePattern": "{section} · XploreSuite",
   "sourceUrl": "https://github.com/XploreSuite/XploreSuite",

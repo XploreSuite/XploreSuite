@@ -2978,7 +2978,13 @@
       },
       "about": {
         "title": "XploreSuite Mail",
-        "source_code": "Kaynak kodu"
+        "source_code": "Kaynak kodu",
+        "release_stage": {
+          "alpha": "Alfa",
+          "beta": "Beta",
+          "rc": "RC",
+          "hint": "Ön sürüm"
+        }
       },
       "spam_siege": {
         "title": "Spam Siege",
