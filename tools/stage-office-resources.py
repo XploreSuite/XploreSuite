@@ -111,7 +111,7 @@ def main():
         sys.exit("stage-office-resources: " + "; ".join(problems))
 
     note = ("# XploreSuite: served from this office bundle (tools/stage-office-resources.py). Addresses are relative to this file.\n"
-            "# Derived from ibis-office docs/{name}; JSON Lines, one entry a line.\n")
+            "# Derived from the office engine's docs/{name}; JSON Lines, one entry a line.\n")
     for name, items in (("resource-list.txt", sounds), ("font-list.txt", fonts)):
         text = note.format(name=name) + "".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) + "\n" for e in items)
         with open(os.path.join(OUT, name + ".new"), "w", encoding="utf-8") as f:

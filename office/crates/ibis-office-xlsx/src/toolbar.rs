@@ -1741,10 +1741,10 @@ pub(crate) fn border_style_items(editor: &SlideEditor) -> Vec<MenuEntry> {
             BorderLine::MediumDashDot => crate::shell::i18n::text("_xlsx.medium-dash-dot-2"), BorderLine::MediumDashDotDot => crate::shell::i18n::text("_xlsx.medium-dash-dot-dot-2"), BorderLine::SlantDashDot => crate::shell::i18n::text("_xlsx.slant-dash-dot-2"),
         };
         let icon: &'static str = match line {
-            BorderLine::Thin => "ibis/border-thin", BorderLine::Hair => "ibis/border-hair", BorderLine::Medium => "ibis/border-medium", BorderLine::Thick => "ibis/border-thick",
-            BorderLine::Double => "ibis/border-double", BorderLine::Dotted => "ibis/border-dotted", BorderLine::Dashed => "ibis/border-dashed",
-            BorderLine::DashDot => "ibis/border-dashdot", BorderLine::DashDotDot => "ibis/border-dashdotdot", BorderLine::MediumDashed => "ibis/border-mediumdashed",
-            BorderLine::MediumDashDot => "ibis/border-mediumdashdot", BorderLine::MediumDashDotDot => "ibis/border-mediumdashdotdot", BorderLine::SlantDashDot => "ibis/border-slantdashdot",
+            BorderLine::Thin => "own/border-thin", BorderLine::Hair => "own/border-hair", BorderLine::Medium => "own/border-medium", BorderLine::Thick => "own/border-thick",
+            BorderLine::Double => "own/border-double", BorderLine::Dotted => "own/border-dotted", BorderLine::Dashed => "own/border-dashed",
+            BorderLine::DashDot => "own/border-dashdot", BorderLine::DashDotDot => "own/border-dashdotdot", BorderLine::MediumDashed => "own/border-mediumdashed",
+            BorderLine::MediumDashDot => "own/border-mediumdashdot", BorderLine::MediumDashDotDot => "own/border-mediumdashdotdot", BorderLine::SlantDashDot => "own/border-slantdashdot",
         };
         MenuItem::new(line.ooxml(), label).icon(icon).checked(editor.wb().border_line == line).on(move |this, _, cx| { this.wb_mut().border_line = line; cx.notify(); }).into()
     }).collect()
@@ -1905,7 +1905,7 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
             .last_used(editor, "currency", |i| i.id != "xlsx.currency.more", |i| i.id == regional_currency_id(), false)
             .into(),
         ToolButton::new("percent", "percent", "_shell.percent-style").click(format(StyleChange::NumberFormat("0%".into()))).into(),
-        ToolButton::new("comma", "ibis/comma-style", "_shell.comma-style").click(format(StyleChange::NumberFormat("#,##0".into()))).into(),
+        ToolButton::new("comma", "own/comma-style", "_shell.comma-style").click(format(StyleChange::NumberFormat("#,##0".into()))).into(),
         ToolButton::new("decimal-less", "decimal_decrease", "_shell.decrease-decimal").click(|this, _, cx| this.step_decimals(false, cx)).into(),
         ToolButton::new("decimal-more", "decimal_increase", "_shell.increase-decimal").click(|this, _, cx| this.step_decimals(true, cx)).into(),
         ToolButton::text("number-format", "123", "_shell.more-number-formats").menu(number_menu).into(),
@@ -1979,10 +1979,10 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         ToolButton::new("merge", "cell_merge", "_shell.merge-cells")
             .on(merged)
             .menu(vec![
-                MenuItem::tr("xlsx.merge-center").icon("ibis/merge-center").on(|this, _, cx| this.merge_cells(true, cx)).into(),
-                MenuItem::tr("xlsx.merge-across").icon("ibis/merge-across").on(|this, _, cx| this.merge_across(cx)).into(),
+                MenuItem::tr("xlsx.merge-center").icon("own/merge-center").on(|this, _, cx| this.merge_cells(true, cx)).into(),
+                MenuItem::tr("xlsx.merge-across").icon("own/merge-across").on(|this, _, cx| this.merge_across(cx)).into(),
                 MenuItem::tr("xlsx.merge").icon("cell_merge").on(|this, _, cx| this.merge_cells(false, cx)).into(),
-                MenuItem::tr("xlsx.unmerge").icon("ibis/unmerge").on(|this, _, cx| this.unmerge_cells(cx)).into(),
+                MenuItem::tr("xlsx.unmerge").icon("own/unmerge").on(|this, _, cx| this.unmerge_cells(cx)).into(),
             ])
             .quick(move |this, _, cx| if merged { this.unmerge_cells(cx) } else { this.merge_cells(true, cx) })
             .into(),

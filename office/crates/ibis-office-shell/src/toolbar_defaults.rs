@@ -73,7 +73,7 @@ pub(crate) const BUTTONS: &[(&str, &str, &str)] = &[
     ("picture-replace", "swap_horiz", "_docx.change-picture"),
     ("currency", "", "currency"),
     ("percent", "percent", "_shell.percent-style"),
-    ("comma", "ibis/comma-style", "_shell.comma-style"),
+    ("comma", "own/comma-style", "_shell.comma-style"),
     ("decimal-less", "decimal_decrease", "_shell.decrease-decimal"),
     ("decimal-more", "decimal_increase", "_shell.increase-decimal"),
     ("number-format", "", "number-format"),

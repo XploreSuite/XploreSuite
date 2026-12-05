@@ -1053,7 +1053,7 @@ impl SlideEditor {
     /// Microsoft Office にない機能です。有効にしますか？"): OK turns them on for the whole file (saved in it) and runs `then`;
     /// キャンセル does nothing. Once on, the file is not asked again.
     pub fn require_ibis_extensions(&mut self, then: impl Fn(&mut Self, &mut Context<Self>) + 'static, cx: &mut Context<Self>) {
-        self.require_ibis_extensions_asking("shell.ibis-ext.message", then, cx);
+        self.require_ibis_extensions_asking("shell.ext-feature.message", then, cx);
     }
 
     /// `require_ibis_extensions` with the question's text `message_key` (a feature of the spreadsheet screen says what Excel does
@@ -1065,7 +1065,7 @@ impl SlideEditor {
         }
         let then = std::rc::Rc::new(then);
         self.ask(
-            crate::i18n::text("shell.ibis-ext.title"),
+            crate::i18n::text("shell.ext-feature.title"),
             crate::i18n::text(message_key),
             std::rc::Rc::new(move |this: &mut Self, cx: &mut Context<Self>| {
                 this.run(vec![xs_doc_model::Command::SetExtendedFeatures { enabled: true }], cx);

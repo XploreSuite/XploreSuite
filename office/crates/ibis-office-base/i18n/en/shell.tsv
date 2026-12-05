@@ -1175,8 +1175,8 @@ shell.cmyk.profile.found	{count} CMYK profile(s) found on this computer (searche
 shell.cmyk.profile.none-found	No CMYK profile found on this computer (searched: {places}). Choose a file instead.
 shell.cmyk.profile.web-note	The browser cannot look for profiles on this computer. The file you choose is kept in this browser.
 shell.action.cancel	Cancel
-shell.ibis-ext.title	{app} feature
-shell.ibis-ext.message	This feature is not in Microsoft Office. Do you want to turn it on?
+shell.ext-feature.title	{app} feature
+shell.ext-feature.message	This feature is not in Microsoft Office. Do you want to turn it on?
 view.print-colors	Show in Print Colors
 shell.print.cmyk-heading	Colour (CMYK)
 shell.print.cmyk-mode	CMYK mode (print gamut)

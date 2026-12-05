@@ -6,4 +6,4 @@ ibisOffice のために描いた SVG（著作権はアイビス。ibisOffice の
 - `comma-style.svg`：表計算画面のツールバーの「桁区切りスタイル」（#242。文字の「,」では小さいとの要望で、丸い点に曲がった尾の付いたカンマを枠いっぱいに描いた）。
 - `merge-center.svg`・`merge-across.svg`・`unmerge.svg`：セルを結合のメニューの項目。
 
-アプリへの埋め込みは `build.rs` が自動で行う。名前は `ibis/<ファイル名>`（`Material("ibis/border-thin")`、メニュー項目は `.icon("ibis/border-thin")`）。
+アプリへの埋め込みは `build.rs` が自動で行う。名前は `own/<ファイル名>`（`Material("own/border-thin")`、メニュー項目は `.icon("own/border-thin")`）。

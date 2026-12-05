@@ -1173,8 +1173,8 @@ shell.cmyk.profile.found	このパソコンで CMYK のプロファイルが {co
 shell.cmyk.profile.none-found	このパソコンに CMYK のプロファイルは見つかりませんでした（探した場所：{places}）。ファイルを選んでください。
 shell.cmyk.profile.web-note	ブラウザーではパソコン内のプロファイルを探せません。選んだファイルは、このブラウザーに保存されます。
 shell.action.cancel	キャンセル
-shell.ibis-ext.title	{app} の機能
-shell.ibis-ext.message	この機能は Microsoft Office にない機能です。有効にしますか？
+shell.ext-feature.title	{app} の機能
+shell.ext-feature.message	この機能は Microsoft Office にない機能です。有効にしますか？
 view.print-colors	印刷の色で表示
 shell.print.cmyk-heading	色（CMYK）
 shell.print.cmyk-mode	CMYK モード（印刷の色域）

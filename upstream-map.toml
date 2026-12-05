@@ -154,6 +154,11 @@ commit = "c10a7d67cf775c201365317877e19057c05982cd"
 upstream = "www/ibisoffice-host.ts"
 ours = "office/www/office-host.ts"
 
+# The icons drawn for the editor itself (ids own/<name>, no upstream name in the shipped wasm)
+[[ibis-office.path]]
+upstream = "crates/ibis-office-shell/icons/ibis/"
+ours = "office/crates/ibis-office-shell/icons/own/"
+
 [[ibis-office.path]]
 upstream = ""
 ours = "office/"

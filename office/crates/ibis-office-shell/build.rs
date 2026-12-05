@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! Embeds the bundled icons (`icons/material/*.svg` and `icons/ibis/*.svg` of this crate, where the app's
+//! Embeds the bundled icons (`icons/material/*.svg` and `icons/own/*.svg` of this crate, where the app's
 //! resources are kept: tasks/doc/crate-split-plan.md, 12.4) into the shell, so it serves them from memory on every
 //! platform (see `icons.rs`).
 //!
@@ -17,9 +17,9 @@ fn main() {
     let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons");
     let dir = resources.join("material");
     println!("cargo:rerun-if-changed={}", dir.display());
-    // The icons drawn for ibisOffice itself (icons/ibis/*.svg: line samples for the border styles, the merge menu) are
-    // named "ibis/<file>".
-    let own = resources.join("ibis");
+    // The icons drawn for the editor itself (icons/own/*.svg: line samples for the border styles, the merge menu) are
+    // named "own/<file>".
+    let own = resources.join("own");
     println!("cargo:rerun-if-changed={}", own.display());
     let list = |dir: &Path, prefix: &str| -> Vec<(String, std::path::PathBuf)> {
         let mut names: Vec<String> = std::fs::read_dir(dir)
@@ -30,8 +30,8 @@ fn main() {
         names.sort();
         names.into_iter().map(|n| (format!("{prefix}{n}"), dir.join(format!("{n}.svg")))).collect()
     };
-    let mut out = String::from("/// The bundled icons, by name (file name without `.svg`; the ones drawn for ibisOffice: `ibis/<file name>`).\npub(crate) static MATERIAL_ICONS: &[(&str, &[u8])] = &[\n");
-    for (name, path) in list(&dir, "").into_iter().chain(list(&own, "ibis/")) {
+    let mut out = String::from("/// The bundled icons, by name (file name without `.svg`; the ones drawn for the editor: `own/<file name>`).\npub(crate) static MATERIAL_ICONS: &[(&str, &[u8])] = &[\n");
+    for (name, path) in list(&dir, "").into_iter().chain(list(&own, "own/")) {
         writeln!(out, "    ({name:?}, include_bytes!({:?})),", path.display().to_string()).unwrap();
     }
     out.push_str("];\n");

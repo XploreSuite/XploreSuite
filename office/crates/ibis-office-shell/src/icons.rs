@@ -18,7 +18,7 @@ include!(concat!(env!("OUT_DIR"), "/material_icons.rs"));
 
 const PREFIX: &str = "icons/material/";
 
-/// The icon files the scenarios asked for that are not bundled (a path under `icons/material/` or `icons/ibis/` with no file here). In the Web version such a request goes to the
+/// The icon files the scenarios asked for that are not bundled (a path under `icons/material/` or `icons/own/` with no file here). In the Web version such a request goes to the
 /// server and is a 404 (the Review menu's three icons, K0037); on the desktop it is a blank. The scenario run lists them at its end and fails (`scenario.rs`).
 #[cfg(feature = "scenarios")]
 static MISSING: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
@@ -42,9 +42,9 @@ impl Material {
 
 impl IconNamed for Material {
     fn path(self) -> SharedString {
-        // `ibis/<name>`: an icon drawn for ibisOffice (icons/ibis/).
-        match self.0.strip_prefix("ibis/") {
-            Some(own) => format!("icons/ibis/{own}.svg").into(),
+        // `own/<name>`: an icon drawn for the editor (icons/own/).
+        match self.0.strip_prefix("own/") {
+            Some(own) => format!("icons/own/{own}.svg").into(),
             None => format!("{PREFIX}{}.svg", self.0).into(),
         }
     }
@@ -74,7 +74,7 @@ impl Assets {
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        let own = path.strip_prefix("icons/ibis/").map(|n| format!("ibis/{n}"));
+        let own = path.strip_prefix("icons/own/").map(|n| format!("own/{n}"));
         if let Some(name) = path.strip_prefix(PREFIX).or(own.as_deref()).and_then(|p| p.strip_suffix(".svg")) {
             if let Some((_, data)) = MATERIAL_ICONS.iter().find(|(n, _)| *n == name) {
                 return Ok(Some(Cow::Borrowed(data)));
@@ -96,8 +96,8 @@ impl AssetSource for Assets {
 
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut out = self.kit.list(path)?;
-        out.extend(MATERIAL_ICONS.iter().filter(|(n, _)| !n.starts_with("ibis/")).map(|(n, _)| SharedString::from(format!("{PREFIX}{n}.svg"))).filter(|p| p.starts_with(path)));
-        out.extend(MATERIAL_ICONS.iter().filter_map(|(n, _)| n.strip_prefix("ibis/")).map(|n| SharedString::from(format!("icons/ibis/{n}.svg"))).filter(|p| p.starts_with(path)));
+        out.extend(MATERIAL_ICONS.iter().filter(|(n, _)| !n.starts_with("own/")).map(|(n, _)| SharedString::from(format!("{PREFIX}{n}.svg"))).filter(|p| p.starts_with(path)));
+        out.extend(MATERIAL_ICONS.iter().filter_map(|(n, _)| n.strip_prefix("own/")).map(|n| SharedString::from(format!("icons/own/{n}.svg"))).filter(|p| p.starts_with(path)));
         Ok(out)
     }
 }
