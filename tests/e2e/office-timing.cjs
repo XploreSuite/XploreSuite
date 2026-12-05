@@ -385,6 +385,12 @@ async function saveAndBack(page) {
     const what = `Paper size A4 in Settings, US browser: new Document ${size ? `${size.w}x${size.h}` : 'not uploaded inline'}`;
     if (!ok) failures.push(`docx paper: ${what}, want 11906x16838 (A4)`);
     await saveAndBack(page);
+    // Back to Auto: the setting syncs with the account, and a reused instance keeps the account.
+    await page.goto(`${inst.base}/webmail/settings/language`, { waitUntil: 'load' });
+    if (page.url().includes('/login')) await finishSignIn(page, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+    await select.waitFor({ state: 'visible', timeout: 60000 });
+    await select.selectOption('auto');
+    await page.waitForTimeout(3000);
     return { ok, what };
   }
   try {
