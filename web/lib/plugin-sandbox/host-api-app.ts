@@ -126,7 +126,7 @@ export async function doAppSearchSettings(query: unknown, options?: unknown): Pr
 export const SHARED_SETTINGS = [
   'fontSize', 'density', 'interfaceLayout', 'mailLayout', 'toolbarPosition', 'showToolbarLabels', 'reduceMotion', 'proInterface',
   'contrast', 'underlineLinks', 'appFont', 'focusRing', 'largeTargets', 'singleKeyShortcuts', 'toastDuration',
-  'dateFormat', 'timeFormat', 'firstDayOfWeek', 'timeZone', 'numberFormat', 'contactsShareNotifications', 'filesShareNotifications',
+  'dateFormat', 'timeFormat', 'firstDayOfWeek', 'timeZone', 'numberFormat', 'paperSize', 'contactsShareNotifications', 'filesShareNotifications',
   'disableThreading', 'showPreview', 'listColumns', 'emailsPerPage', 'showVerificationCodes', 'showAttachmentChips', 'showTagChips',
   'groupListByDate',
   'markAsReadDelay', 'markReadOnReply', 'externalContentPolicy', 'mailAttachmentAction', 'emailAlwaysLightMode', 'returnToListAfterAction', 'messageDoubleClick', 'plainTextFont',
