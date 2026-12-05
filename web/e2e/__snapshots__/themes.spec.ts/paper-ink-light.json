@@ -6,15 +6,15 @@
     "backgroundColor": "rgba(239, 238, 235, 1)",
     "effectiveBackground": "rgba(239, 238, 235, 1)",
     "contrast": 14.83,
-    "borderTopColor": "rgba(28, 27, 25, 1)",
+    "borderTopColor": "rgba(226, 224, 219, 1)",
     "borderTopWidth": "0px",
     "borderTopLeftRadius": "0px",
     "fontFamily": "\"Source Sans 3\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-    "fontSize": "16px",
+    "fontSize": "15px",
     "fontWeight": "400",
-    "lineHeight": "normal",
+    "lineHeight": "21.75px",
     "height": 58,
-    "paddingLeft": "14px",
+    "paddingLeft": "12px",
     "boxShadow": "none"
   },
   "primaryButton": {
@@ -102,15 +102,15 @@
     "backgroundColor": "rgba(249, 248, 246, 1)",
     "effectiveBackground": "rgba(249, 248, 246, 1)",
     "contrast": 16.22,
-    "borderTopColor": "rgba(226, 224, 219, 1)",
+    "borderTopColor": "rgba(214, 211, 204, 1)",
     "borderTopWidth": "1px",
     "borderTopLeftRadius": "14px",
     "fontFamily": "\"Source Sans 3\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-    "fontSize": "14px",
+    "fontSize": "15px",
     "fontWeight": "400",
-    "lineHeight": "21px",
-    "height": 696,
-    "paddingLeft": "24px",
-    "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 1px"
+    "lineHeight": "21.75px",
+    "height": 559,
+    "paddingLeft": "0px",
+    "boxShadow": "none"
   }
 }
