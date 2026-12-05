@@ -1,4 +1,3 @@
-import { localDedupe } from "@/lib/mail-import/dedupe";
 import { runImport, type ImportFile, type ImportProgress } from "@/lib/mail-import/engine";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { useAuthStore } from "@/stores/auth-store";
@@ -13,8 +12,6 @@ export interface StartImportInput {
   targetMailboxId: string | null;
   keepFolders: boolean;
   resume: boolean;
-  /** Skip what an earlier import put in the same folder (lib/mail-import/dedupe.ts). */
-  dedupe?: boolean;
   /** Called with how the job ended. */
   onEnd?: (result: ImportProgress) => void;
 }
@@ -58,7 +55,6 @@ export function startImport(input: StartImportInput): void {
       signal: controller.signal,
       onProgress: (progress) => useMailTransferStore.getState().updateProgress(progress),
       openPst,
-      dedupe: input.dedupe ? localDedupe(scope, input.accountId) : undefined,
     });
     useMailTransferStore.getState().updateProgress(result);
     input.onEnd?.(result);

@@ -33,13 +33,6 @@ vi.mock('@/lib/popout/window-role', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/popout/window-role')>(),
   isPopoutWindow: () => popout.value,
 }));
-const moveDialog = vi.hoisted(() => ({ current: null as { emails: unknown[] } | null }));
-vi.mock('@/components/email/move-to-dialog', () => ({
-  MoveToDialog: (props: { emails: unknown[] }) => {
-    moveDialog.current = props;
-    return null;
-  },
-}));
 vi.mock('@/stores/toast-store', () => ({ toast: { error: () => {}, success: () => {} } }));
 const multiAccount = vi.hoisted(() => ({
   value: { enabled: false, groups: [] as unknown[], allIdentities: [] as Array<{ id: string; email: string; name: string }> },
@@ -93,7 +86,6 @@ vi.mock('@/stores/pro-tab-store', () => ({
 }));
 
 import { ProEmailView } from '../pro-email-tab-body';
-import { resetDesktopCommands, runDesktopCommand } from '@/lib/desktop/commands';
 
 const DRAFT = {
   id: 'eaaaaab',
@@ -320,26 +312,5 @@ describe('Pro email view - keyboard', () => {
     await waitFor(() => expect(viewerProps.current?.email).toBeTruthy());
     press('r', 'KeyR');
     expect(openComposeTab).not.toHaveBeenCalled();
-  });
-});
-
-describe('Message > Move to… in a message window', () => {
-  it('opens the folder list for the message on screen', async () => {
-    popout.value = true;
-    window.bulwarkDesktop = { version: 1, platform: 'win32', menu: { setState: vi.fn() } } as never;
-    try {
-      const client = { getEmail: vi.fn().mockResolvedValue(DRAFT), getUsername: () => 'userb@example.org', getAccountId: () => 'e' };
-      render(<ProEmailView emailId="eaaaaab" client={client as never} onClose={vi.fn()} />);
-      await waitFor(() => expect(viewerProps.current?.email).toBeTruthy());
-      expect(moveDialog.current?.emails ?? []).toEqual([]);
-      act(() => {
-        expect(runDesktopCommand('message.move')).toBe(true);
-      });
-      await waitFor(() => expect(moveDialog.current?.emails?.[0]).toMatchObject({ id: 'eaaaaab' }));
-    } finally {
-      popout.value = false;
-      window.bulwarkDesktop = undefined;
-      resetDesktopCommands();
-    }
   });
 });

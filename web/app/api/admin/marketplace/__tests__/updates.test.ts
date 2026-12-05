@@ -38,14 +38,14 @@ describe('GET /api/admin/marketplace/updates', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({
       data: {
         updates: [
-          { slug: 'quick-reply', currentVersion: '1.2.0', version: '1.3.0', channel: 'stable', changelog: null, permissions: ['email:read', 'keystore'] },
+          { slug: 'quick-reply', currentVersion: '1.2.0', version: '1.3.0', channel: 'stable', changelog: null, permissions: ['email:read', 'email:raw-send'] },
           { slug: 'old-install', currentVersion: '3.0.0', version: '3.1.0', channel: 'stable', changelog: null },
         ],
         yanked: [], deprecated: [], suspended: [], advisories: [], unknown: [],
       },
     })));
     const body = await (await GET(new NextRequest('http://localhost/api/admin/marketplace/updates'))).json();
-    expect(body.updates[0].addedPermissions).toEqual(['keystore']);
+    expect(body.updates[0].addedPermissions).toEqual(['email:raw-send']);
     expect(body.updates[1].addedPermissions).toEqual([]);
   });
 

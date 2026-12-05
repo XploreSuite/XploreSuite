@@ -12,8 +12,7 @@ import { isPopoutWindow } from "@/lib/popout/window-role";
 
 /**
  * Whether to offer "Open in new window" here: for a composer, the default,
- * also in a browser tab on a computer; for a message only in an installed or
- * the desktop app. False on the server and in the first render, so the
+ * also in a browser tab on a computer; for a message only in an installed app. False on the server and in the first render, so the
  * markup hydrates the same; false in the demo, whose client has no session to
  * share, and inside a pop-out (for a message: it is already in its own window).
  * The main window's side of pop-outs (PopoutHost) runs wherever a composer can

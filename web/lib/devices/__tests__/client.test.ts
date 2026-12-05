@@ -9,7 +9,6 @@ function answer(status: number, body: string, type = 'application/json'): void {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 });
 
 describe('a check-in', () => {
@@ -127,11 +126,6 @@ describe('a confirmation the instance turned down', () => {
 });
 
 describe('what a row calls the device', () => {
-  it('names the desktop app', () => {
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1, platform: 'win32', mode: 'instance' };
-    expect(describePlatform()).toBe('Desktop app, Windows');
-  });
-
   it('names a browser', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120.0 Safari/537.36');
     expect(describePlatform()).toBe('Chrome, Windows');

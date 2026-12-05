@@ -5,7 +5,7 @@ import { CLOSE_MOVES_ATTRIBUTE, CONTROLS_ATTRIBUTE } from "@/lib/window-controls
 
 /**
  * Whether this row's own close would sit right beside the window's close, in an
- * installed app or the desktop app: then it goes to the row's other end, in the
+ * installed app: then it goes to the row's other end, in the
  * page's order too, so Tab reaches it where it's seen. The row says so through
  * the mark lib/window-controls-overlay.ts keeps on it; without window controls
  * over the page this is always false.

@@ -40,8 +40,6 @@ interface LoginServerFieldProps {
   /** A provider Bulwark can't reach (Gmail, Outlook.com, iCloud Mail), by name. */
   provider: string | null;
   error: ServerFieldError;
-  /** The browser's CORS hint, behind "Having trouble?". Not in the desktop app, which has no website to allow. */
-  showTrouble: boolean;
   disabled?: boolean;
 }
 
@@ -51,7 +49,7 @@ interface LoginServerFieldProps {
  * field only opens when nothing was found or the user wants another one.
  */
 export const LoginServerField = forwardRef<HTMLInputElement, LoginServerFieldProps>(function LoginServerField(
-  { lookup, server, editing, value, onChange, onEdit, changing, provider, error, showTrouble, disabled },
+  { lookup, server, editing, value, onChange, onEdit, changing, provider, error, disabled },
   ref,
 ) {
   const t = useTranslations("uxs_login");
@@ -138,12 +136,11 @@ export const LoginServerField = forwardRef<HTMLInputElement, LoginServerFieldPro
             {error === "invalid" ? t("server_invalid") : t("server_needed")}
           </p>
         )}
-        {showTrouble && (
-          <details className="text-xs text-muted-foreground" data-testid="login-server-trouble">
-            <summary className="cursor-pointer hover:text-foreground w-fit">{t("trouble")}</summary>
-            <p className="mt-1.5 leading-snug">{t("trouble_cors")}</p>
-          </details>
-        )}
+        {/* The browser's CORS hint, behind "Having trouble?". */}
+        <details className="text-xs text-muted-foreground" data-testid="login-server-trouble">
+          <summary className="cursor-pointer hover:text-foreground w-fit">{t("trouble")}</summary>
+          <p className="mt-1.5 leading-snug">{t("trouble_cors")}</p>
+        </details>
       </div>
     </div>
   );

@@ -5,7 +5,6 @@
 // register endpoint we hit on the relay.
 
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
-import { isDesktopApp } from '@/lib/desktop/bridge';
 import type { AccountInfo, EmailPushConfig, Mailbox } from '@/lib/jmap/types';
 import { isJmapSetError, jmapErrorType } from '@/lib/jmap/jmap-error';
 import { WebPushStepError } from '@/lib/web-push-errors';
@@ -508,8 +507,6 @@ export function isWebPushSupported(): boolean {
   // components/service-worker-registration.tsx), so push cannot be enabled.
   // XploreSuite: unless the mail server sends it directly (lib/xploresuite/direct-push.ts).
   if (IS_LITE && !XS_DIRECT_PUSH) return false;
-  // Electron has the API, but subscribing always fails: it has no push service.
-  if (isDesktopApp()) return false;
   return (
     'serviceWorker' in navigator &&
     'PushManager' in window &&

@@ -4,13 +4,6 @@ import { hookSpec } from '../plugin-hook-catalog';
 import { slotSpec } from '../plugin-slot-catalog';
 
 /**
- * What an admin's install doesn't settle. These reach things on the user's own computer that
- * the admin has no say over, so the user is asked even for a plugin the admin put there, and
- * also when an update adds one to it.
- */
-export const ALWAYS_ASK_USER: ReadonlySet<string> = new Set(['keystore']);
-
-/**
  * Permissions a released plugin needs but whose manifest predates them. The
  * External Link Warning plugin checks links through onBeforeExternalLink,
  * and its 2.0.0 manifest declares only `http:proxy`: without `links:check`
@@ -33,7 +26,7 @@ export function pluginHasPermission(plugin: InstalledPlugin, perm: Permission): 
   // Defense-in-depth: even if the manifest declares a permission, the host
   // refuses it unless an admin has marked the plugin as managed, or the user
   // has explicitly granted it via the consent dialog.
-  if (plugin.managed && !ALWAYS_ASK_USER.has(perm)) return true;
+  if (plugin.managed) return true;
   return (plugin.grantedPermissions ?? []).includes(perm);
 }
 

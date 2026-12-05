@@ -36,12 +36,6 @@ const { default: OAuthCallbackPage } = await import('../page');
 
 const ISSUER = 'https://idp.example';
 
-function sentBody(path: string): Record<string, unknown> {
-  const call = apiFetch.mock.calls.find(([url]) => url === path);
-  expect(call).toBeDefined();
-  return JSON.parse(String(call![1]?.body)) as Record<string, unknown>;
-}
-
 beforeEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
@@ -52,34 +46,29 @@ beforeEach(() => {
 });
 
 describe('the SSO return and the issuer that answered', () => {
-  it('passes iss on when it completes a pairing step-up', async () => {
+  it('passes iss on when it completes a server-side sign-in', async () => {
     query = `code=abc&state=xyz&iss=${encodeURIComponent(ISSUER)}`;
-    sessionStorage.setItem('pair_reauth_resume', 'xyz');
     render(<OAuthCallbackPage />);
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    expect(sentBody('/api/auth/reauth/sso/complete')).toEqual({ code: 'abc', state: 'xyz', iss: ISSUER });
-  });
-
-  it('passes iss on when it completes a hand-off to the app', async () => {
-    query = `code=abc&state=xyz&iss=${encodeURIComponent(ISSUER)}`;
-    sessionStorage.setItem('mobile_redirect_uri', 'bulwarkmobile://auth/callback');
-    sessionStorage.setItem('mobile_state', 'app-state');
-    render(<OAuthCallbackPage />);
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    expect(sentBody('/api/auth/sso/complete')).toEqual({ code: 'abc', state: 'xyz', iss: ISSUER });
+    await waitFor(() => expect(loginWithServerSso).toHaveBeenCalledWith('abc', 'xyz', ISSUER));
   });
 
   it('sends none when the address has none', async () => {
     query = 'code=abc&state=xyz';
+    render(<OAuthCallbackPage />);
+    await waitFor(() => expect(loginWithServerSso).toHaveBeenCalledWith('abc', 'xyz', undefined));
+  });
+
+  it('completes an ordinary sign-in even with a mobile or pairing marker left in the tab', async () => {
+    query = `code=abc&state=xyz&iss=${encodeURIComponent(ISSUER)}`;
+    sessionStorage.setItem('mobile_redirect_uri', 'com.example.app:/auth/callback');
     sessionStorage.setItem('pair_reauth_resume', 'xyz');
     render(<OAuthCallbackPage />);
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    expect(sentBody('/api/auth/reauth/sso/complete')).toEqual({ code: 'abc', state: 'xyz' });
+    await waitFor(() => expect(loginWithServerSso).toHaveBeenCalledWith('abc', 'xyz', ISSUER));
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 
   it('sends nothing anywhere for an error answer, whoever names itself in it', async () => {
     query = `error=access_denied&state=xyz&iss=${encodeURIComponent('https://foreign.example')}`;
-    sessionStorage.setItem('pair_reauth_resume', 'xyz');
     render(<OAuthCallbackPage />);
     expect(await screen.findByText('oauth_error.title')).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();

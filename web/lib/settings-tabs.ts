@@ -8,7 +8,7 @@ export const SETTINGS_TAB_IDS: readonly SettingsSearchTab[] = [
   'account', 'general', 'notifications', 'appearance', 'accessibility',
   'message_list', 'reading', 'composing', 'vacation', 'filters', 'organize',
   'security', 'sharing', 'recovery', 'calendar', 'contacts', 'files',
-  'files_sync', 'addons', 'offline', 'privacy', 'backup', 'desktop',
+  'addons', 'offline', 'privacy', 'backup',
   'troubleshooting', 'about', 'office',
 ];
 
@@ -51,11 +51,6 @@ export const MOVED_SECTIONS: Record<string, { tab: SettingsSearchTab; section: s
   'message_list/senders': { tab: 'privacy', section: 'senders' },
   // Settings reorg 2026-11-05: General kept language, links and the tour.
   'general/app-lock': { tab: 'privacy', section: 'app-lock' },
-  'general/desktop-keystore': { tab: 'privacy', section: 'desktop-keystore' },
-  'general/desktop-app': { tab: 'desktop', section: 'desktop-app' },
-  'general/desktop-windows': { tab: 'desktop', section: 'desktop-windows' },
-  'general/desktop-updates': { tab: 'about', section: 'desktop-updates' },
-  'general/desktop-troubleshooting': { tab: 'troubleshooting', section: 'debug' },
   'backup/fix': { tab: 'troubleshooting', section: 'fix' },
   'backup/debug': { tab: 'troubleshooting', section: 'debug' },
   // XploreSuite global Settings (2026-12): "General" became "Language & region"; its mail and

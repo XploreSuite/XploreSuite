@@ -1,6 +1,5 @@
 import { configManager } from '@/lib/admin/config-manager';
 import { parseJmapServers } from '@/lib/admin/jmap-servers';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
 import type { IssuerRule } from '@/lib/oauth/discovery';
 
 /**
@@ -40,15 +39,13 @@ export function configuredServer(): { serverUrl: string | undefined; issuerUrl: 
 /**
  * Whether this instance signs users in at exactly one provider, from the
  * settings the login page offers servers by: the `jmapServers` list, the
- * configured server, `allowCustomJmapEndpoint`, and the desktop build (whose
- * users sign in to servers they typed). Each listed entry and the configured
+ * configured server and `allowCustomJmapEndpoint`. Each listed entry and the configured
  * server count by the address discovery runs against (their issuer URL, or
  * their own URL); entries that share it are one provider. The configured
  * server counts even beside a list, since the sign-in routes still accept it
  * without a server id. Typed servers make any number possible.
  */
 export function hasSingleSignInServer(): boolean {
-  if (IS_DESKTOP_BUILD) return false;
   if (configManager.get<boolean>('allowCustomJmapEndpoint', false)) return false;
   const bases = new Set<string>();
   for (const entry of parseJmapServers(configManager.get<unknown>('jmapServers', []))) {

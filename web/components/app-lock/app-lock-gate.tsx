@@ -3,9 +3,8 @@
 import { Activity, use, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { LockScreen } from "./lock-screen";
-import { appLockHold, bootAppLock, getAppLockPhase, recheckAppLockSetup, startAppLock, subscribeAppLockPhase, takeDraftsSavedNotice, type AppLockPhase } from "@/lib/app-lock/controller";
+import { appLockHold, bootAppLock, getAppLockPhase, startAppLock, subscribeAppLockPhase, takeDraftsSavedNotice, type AppLockPhase } from "@/lib/app-lock/controller";
 import { IS_LITE } from "@/lib/lite";
-import { useAccountStore } from "@/stores/account-store";
 import { toast } from "@/stores/toast-store";
 import { useTranslations } from "next-intl";
 
@@ -72,12 +71,6 @@ function LockLayer() {
   useEffect(() => {
     setMounted(true);
     return startAppLock();
-  }, []);
-
-  // Signing in while an organisation requires the lock: it's due now.
-  useEffect(() => {
-    recheckAppLockSetup();
-    return useAccountStore.subscribe(recheckAppLockSetup);
   }, []);
 
   useEffect(() => {

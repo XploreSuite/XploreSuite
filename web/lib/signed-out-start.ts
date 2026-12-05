@@ -109,8 +109,6 @@ export interface StartScriptConfig {
 export function applySignedOutStart(w: Window, d: Document, cfg: StartScriptConfig): void {
   var local = false;
   try {
-    // The desktop app restores its sign-ins its own way; it always starts the mail view.
-    if ((w as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop) local = true;
     var registry = JSON.parse(w.localStorage.getItem('account-registry') || 'null');
     var accounts = registry && registry.state && registry.state.accounts;
     // An entry that only waits for a sign-in has nothing to restore.

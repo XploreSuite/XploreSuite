@@ -10,7 +10,6 @@ import { buildMailPath } from "@/lib/deep-links";
 import { useCopyLink } from "@/hooks/use-copy-link";
 import { usePhishingReport } from "@/hooks/use-phishing-report";
 import type { Email } from "@/lib/jmap/types";
-import { nativeSaveAvailable } from "@/lib/desktop/save-as";
 import {
   Reply,
   ReplyAll,
@@ -40,7 +39,6 @@ import {
   FilePen,
   Filter,
   Download,
-  Save,
   Printer,
   Code,
   Fish,
@@ -150,7 +148,7 @@ export interface MessageActionOptions {
   onRescheduleScheduled?: () => void;
   onCancelScheduledForEdit?: () => void;
   onCancelScheduledSend?: () => void;
-  /** Opens the message in its own window (installed app, desktop app). */
+  /** Opens the message in its own window (installed app). */
   onOpenInWindow?: () => void;
   /** Save the message as .eml. */
   onExport?: () => void;
@@ -196,7 +194,6 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
   const tRecover = useTranslations("recover_deleted");
   const tActions = useTranslations("reader_actions");
   const tP3 = useTranslations("mail_p3_actions");
-  const tSave = useTranslations("desktopSaveOpen");
   const tEventFromMail = useTranslations("event_from_mail");
   const copyLink = useCopyLink();
   const archiveEnabled = useArchiveActionEnabled();
@@ -346,10 +343,7 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
     // How the host shows it, then Download/Export, Print, View source, at the end.
     const views = o.views ?? [];
     const file = [
-      // The desktop app saves through the OS's Save dialog (lib/desktop/save-as.ts): Save as…, as File > Save as….
-      ...(o.onExport ? [nativeSaveAvailable()
-        ? item("export", Save, tSave("menu_save_as"), o.onExport, { disabled: !email.blobId, testId: "ctx-export" })
-        : item("export", Download, tViewer("export_email"), o.onExport, { disabled: !email.blobId, testId: "ctx-export" })] : []),
+      ...(o.onExport ? [item("export", Download, tViewer("export_email"), o.onExport, { disabled: !email.blobId, testId: "ctx-export" })] : []),
       ...(o.onPrint ? [item("print", Printer, tViewer("print"), o.onPrint, { testId: "ctx-print" })] : []),
       ...(o.onViewSource ? [item("view_source", Code, tViewer("view_source"), o.onViewSource, { disabled: !email.blobId, testId: "ctx-view-source" })] : []),
     ];
@@ -385,8 +379,7 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
 }
 
 /**
- * What a message's right-click and long-press menu shows at its top level, in the
- * browser and in the desktop app alike: answer, file away, mark, spam, open. The rest
+ * What a message's right-click and long-press menu shows at its top level: answer, file away, mark, spam, open. The rest
  * goes under "More actions" (rowMenuSections). Restore in Trash, Not spam in Spam and a
  * draft's or a scheduled message's own entries stay at the top.
  */

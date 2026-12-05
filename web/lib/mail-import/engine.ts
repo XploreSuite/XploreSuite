@@ -1,10 +1,9 @@
 import type { IJMAPClient, UploadedEmailImport, UploadedEmailImportResult } from "@/lib/jmap/client-interface";
 import type { Mailbox } from "@/lib/jmap/types";
 import { checkpointKey, deleteCheckpoint, readCheckpoint, writeCheckpoint } from "./checkpoints";
-import type { ImportDedupe } from "./dedupe";
 import { isNetworkFailure } from "@/lib/jmap/offline-hooks";
 import { holdLock } from "./locks";
-import { emlSource, importedKeywords, maildirSource, mboxSource, zipSource, type ImportFormat, type ImportItem, type ItemSource, type MaildirFile, type SkipReason, type SourceOptions } from "./sources";
+import { emlSource, importedKeywords, mboxSource, zipSource, type ImportFormat, type ImportItem, type ItemSource, type SkipReason, type SourceOptions } from "./sources";
 
 /**
  * One engine for every mail import (EML, ZIP, mbox, PST): it reads messages
@@ -54,7 +53,6 @@ export interface ImportProgress {
 }
 
 export interface ImportFile {
-  /** A File, or something that reads like one (lib/desktop/local-import.ts). */
   file: File;
   format: ImportFormat;
   /** Where the file's messages belong, for formats with no folders of their own (a Thunderbird folder). */
@@ -80,11 +78,6 @@ export interface ImportOptions {
   signal: AbortSignal;
   onProgress: (progress: ImportProgress) => void;
   openPst?: PstOpener;
-  /**
-   * Skips what was imported before, whatever the file looks like now. Compacting a
-   * Thunderbird folder changes its size, so its checkpoint no longer applies.
-   */
-  dedupe?: ImportDedupe;
   /** Test seams. */
   now?: () => number;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -256,7 +249,6 @@ interface Uploaded {
   fileIndex: number;
   label: string;
   entry: UploadedEmailImport;
-  seenKey?: string;
 }
 
 /**
@@ -439,11 +431,6 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
       }
     }
     if (!results) return;
-    // Right after the answer, before the checkpoint: this is what a crash can't take back.
-    if (options.dedupe && options.signal.reason !== "signout") {
-      const imported = batch.flatMap((b, i) => (results![i] && "id" in results![i] && b.seenKey ? [b.seenKey] : []));
-      if (imported.length > 0) await options.dedupe.add(imported).catch(() => {});
-    }
     results.forEach((result, i) => {
       const item = batch[i];
       if ("id" in result) {
@@ -483,8 +470,6 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
   // ── Uploads, a few at a time ──
   const running = new Set<Promise<void>>();
   let networkErrors = 0;
-  // The same message twice in one run, before the first has been answered.
-  const inFlight = new Set<string>();
   const upload = async (item: Extract<ImportItem, { kind: "message" }>, fileIndex: number) => {
     const u = { fileIndex, index: item.index, label: item.label };
     let mailboxId: string;
@@ -506,22 +491,6 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
         return;
       }
     }
-    let seenKey: string | undefined;
-    if (options.dedupe) {
-      try {
-        const { key, seen } = await options.dedupe.check(item, mailboxId);
-        seenKey = key;
-        if (seen || inFlight.has(key)) {
-          skip("duplicate");
-          handled(u);
-          return;
-        }
-        inFlight.add(seenKey);
-      } catch {
-        // Can't tell: a duplicate is the smaller harm, a lost message the larger.
-        seenKey = undefined;
-      }
-    }
     const file = new File([item.data], "message.eml", { type: "message/rfc822" });
     for (let attempt = 0; ; attempt++) {
       await waitWhilePaused();
@@ -538,7 +507,6 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
           index: item.index,
           fileIndex,
           label: item.label,
-          seenKey,
           // Every source's messages, the PST's included, carry the import mark.
           entry: { blobId, mailboxIds: { [mailboxId]: true }, keywords: importedKeywords(item.keywords), receivedAt: item.receivedAt },
         });
@@ -628,7 +596,6 @@ export async function runImport(options: ImportOptions): Promise<ImportProgress>
         if (!options.openPst) throw new Error("PST import isn't available");
         source = options.openPst(file, sourceOptions);
       } else if (format === "mbox") source = mboxSource(file, sourceOptions, folder);
-      else if (format === "maildir") source = maildirSource(file as unknown as MaildirFile, sourceOptions, folder);
       else if (format === "zip") source = zipSource(file, sourceOptions);
       else source = emlSource(file, sourceOptions);
 

@@ -45,15 +45,15 @@ export type SettingsNavGroup = 'you' | 'apps' | 'more';
  */
 export const SETTINGS_NAV: readonly { group: SettingsNavGroup; entries: readonly (Tab | 'mail')[] }[] = [
   { group: 'you', entries: ['account', 'appearance', 'general', 'notifications', 'security'] },
-  { group: 'apps', entries: ['mail', ...MAIL_SETTINGS_PAGES, 'calendar', 'contacts', 'files', 'files_sync', 'office'] },
+  { group: 'apps', entries: ['mail', ...MAIL_SETTINGS_PAGES, 'calendar', 'contacts', 'files', 'office'] },
   {
     group: 'more',
-    entries: ['privacy', 'sharing', 'accessibility', 'desktop', 'offline', 'addons', 'backup', 'troubleshooting', 'about'],
+    entries: ['privacy', 'sharing', 'accessibility', 'offline', 'addons', 'backup', 'troubleshooting', 'about'],
   },
 ];
 
-/** Pages drawn indented under the entry before them (Mail's pages, Files on this computer). */
-export const SETTINGS_SUB_PAGES: ReadonlySet<Tab> = new Set<Tab>([...MAIL_SETTINGS_PAGES, 'files_sync']);
+/** Pages drawn indented under the entry before them (Mail's pages). */
+export const SETTINGS_SUB_PAGES: ReadonlySet<Tab> = new Set<Tab>([...MAIL_SETTINGS_PAGES]);
 
 const KNOWN = new Set<string>(SETTINGS_TAB_IDS);
 

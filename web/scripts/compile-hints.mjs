@@ -12,7 +12,7 @@
 // The code split off for later, the reader and the editor among it, is
 // compiled as it runs, so nothing is compiled ahead that may never run.
 //
-// Webpack builds (the Docker image, the desktop app): next.config.ts adds the
+// Webpack builds (the Docker image): next.config.ts adds the
 // plugin to the client build. Turbopack has no such hook, so Lite's static
 // export gets the comment afterwards (hintPageScripts, from
 // scripts/lite/postbuild.mjs): on every script an exported page names.

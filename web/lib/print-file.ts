@@ -9,14 +9,12 @@
  * image as a data: URL, so it needs no blob: URL of the preview and an SVG
  * stays a picture.
  *
- * In the desktop app it goes to the shell's print preview from a hidden print
- * window (lib/desktop/print.ts); in a browser it prints from a hidden frame,
- * like a plugin's page (lib/plugin-sandbox/host-api-print.ts).
+ * It prints from a hidden frame, like a plugin's page
+ * (lib/plugin-sandbox/host-api-print.ts).
  */
 
 import { emailIframeCsp, escapeHtml } from './email-sanitization';
 import { watermarkForPrint } from './watermark';
-import { desktopPrintPreviewAvailable, openPrintWindow, printPrintWindow } from './desktop/print';
 
 /** How long the frame stays when the browser never says printing ended. */
 const CLEANUP_MS = 60_000;
@@ -82,22 +80,11 @@ export function fileDocument(title: string, file: PrintableFile, watermark?: str
 }
 
 /**
- * Print `file` alone. Resolves to true once the print dialog or the desktop
- * app's preview was asked for (the user may still cancel it there).
+ * Print `file` alone. Resolves to true once the print dialog was asked for
+ * (the user may still cancel it there).
  */
 export async function printFile(title: string, file: PrintableFile, watermark?: string | null): Promise<boolean> {
   const doc = fileDocument(title, file, watermark);
-
-  if (desktopPrintPreviewAvailable()) {
-    const win = openPrintWindow();
-    if (!win) return false;
-    // A link in the page that navigates the window must not get the app as its opener.
-    win.opener = null;
-    win.document.write(doc);
-    win.document.close();
-    void printPrintWindow(win, title);
-    return true;
-  }
 
   const frame = document.createElement('iframe');
   // Same origin so print() can be called on it; no allow-scripts, so

@@ -3,15 +3,14 @@
  *
  * The token routes know a server only through `jmap_rts`, the id of an entry in
  * `jmapServers`, and otherwise fall back to the configured server. A sign-in to
- * a server that is neither (allowCustomJmapEndpoint, and every account of a
- * standalone desktop app) records that server here, so refresh, revocation and
+ * a server that is neither (allowCustomJmapEndpoint) records that server here, so refresh, revocation and
  * sign-out go there and nowhere else: never to the configured server, and never
  * with its client secret.
  *
  * The record is sealed so only this server can have written it. Whether the
  * address may be reached isn't stored: it is checked again on every read, by
- * the same rule as the sign-in routes. Outside the desktop build that includes
- * allowCustomJmapEndpoint still being on for a server that isn't configured.
+ * the same rule as the sign-in routes, which includes allowCustomJmapEndpoint
+ * still being on for a server that isn't configured.
  */
 
 import type { cookies } from 'next/headers';
@@ -20,8 +19,6 @@ import { parseJmapServers, resolveTrustedJmapUrl } from '@/lib/admin/jmap-server
 import { decryptPayload, encryptPayload } from '@/lib/auth/crypto';
 import { getSignInCookieOptions } from '@/lib/oauth/cookie-config';
 import { isPublicHttpUrl } from '@/lib/security/url-guard';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
-import { mailServerRefusedByDevicePolicy } from '@/lib/desktop/server-policy';
 
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 
@@ -39,17 +36,12 @@ export function customUpstreamCookieName(slot: number): string {
 }
 
 /** Null when the address isn't one the sign-in routes would accept right now. */
-export async function resolveCustomUpstream(serverUrl: unknown, clientId: unknown): Promise<CustomUpstream | null> {
-  if (mailServerRefusedByDevicePolicy(serverUrl)) return null;
-  return checkedUpstream(serverUrl, clientId);
-}
-
 async function checkedUpstream(serverUrl: unknown, clientId: unknown): Promise<CustomUpstream | null> {
   if (typeof serverUrl !== 'string' || !serverUrl || typeof clientId !== 'string' || !clientId) return null;
   await configManager.ensureLoaded();
   const servers = parseJmapServers(configManager.get<unknown>('jmapServers', []));
   const trusted = resolveTrustedJmapUrl(serverUrl, configManager.get<string>('jmapServerUrl', ''), servers) !== null;
-  if (!trusted && !IS_DESKTOP_BUILD && !configManager.get<boolean>('allowCustomJmapEndpoint', false)) return null;
+  if (!trusted && !configManager.get<boolean>('allowCustomJmapEndpoint', false)) return null;
   if (!trusted && !(await isPublicHttpUrl(serverUrl))) return null;
   return { serverUrl: serverUrl.replace(/\/+$/, ''), clientId, trusted };
 }
@@ -73,8 +65,6 @@ export async function readCustomUpstream(cookieStore: CookieStore, slot: number)
   } catch {
     return null;
   }
-  // Without the device's policy: a sign-out still has to revoke its token at a server
-  // that came off the list. A refresh checks the policy itself.
   return payload ? checkedUpstream(payload.s, payload.c) : null;
 }
 

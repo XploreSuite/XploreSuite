@@ -29,14 +29,10 @@ const OPTIONAL: Partial<Record<SettingsSearchTab, string>> = {
   files: "boot-no-files:hidden boot-no-settings-files:hidden",
   // Docs, Sheets & Slides: listed where Files is.
   office: "boot-no-files:hidden boot-no-settings-office:hidden",
-  // Desktop app only, while the files sync runs.
-  files_sync: "hidden boot-settings-files-sync:flex",
   addons: "boot-no-settings-addons:hidden",
   // Not in the static Lite build.
   offline: "boot-no-settings-offline:hidden",
-  // The desktop app only, and Troubleshooting only with advanced settings on:
-  // drawn when the last nav listed them.
-  desktop: "hidden boot-settings-desktop:flex",
+  // Troubleshooting only with advanced settings on: drawn when the last nav listed it.
   troubleshooting: "hidden boot-settings-troubleshooting:flex",
 };
 

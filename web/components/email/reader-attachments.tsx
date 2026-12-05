@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useState, type DragEvent, type ReactNode } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp, CloudUpload, Copy, Download, FolderInput, Paperclip, Eye, Pencil } from "@/components/icons";
+import { ChevronDown, ChevronUp, CloudUpload, Download, FolderInput, Paperclip, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AttachmentOpen, AttachmentTileButton } from "@/components/ui/reader";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
-import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
-import { useContextMenu } from "@/hooks/use-context-menu";
-import { isDesktopApp } from "@/lib/desktop/bridge";
 import { IconButton } from "@/components/ui/icon-button";
 import { getAttachmentDisplayName } from "@/lib/attachment-name";
 import { cn, formatFileSize } from "@/lib/utils";
 import { noMediaSavingProps } from "@/lib/device-frame";
 import { ROW_ITEM_ATTR, ROW_MORE_ATTR, useFirstRowLimit } from "@/hooks/use-first-row-limit";
-import { toast } from "@/stores/toast-store";
 import { attachmentIcon } from "./attachment-chips";
 
 export interface ReaderAttachmentItem {
@@ -31,8 +27,6 @@ export interface AttachmentDragProps {
   onPointerEnter: () => void;
   onDragStart: (e: DragEvent<HTMLDivElement>) => void;
   onDragEnd: (e: DragEvent<HTMLDivElement>) => void;
-  /** The desktop app only. */
-  onCopyAsFile?: () => Promise<boolean>;
 }
 
 /**
@@ -50,17 +44,6 @@ interface ReaderAttachmentsProps<T extends ReaderAttachmentItem> {
   attachments: T[];
   /** Object URLs of image attachments, keyed by attachment id. */
   thumbUrls: Record<string, string>;
-  /**
-   * Copies the file to the clipboard. Comes with the right-click menu the desktop app
-   * has on an attachment; a browser has its own menu there and never gets this one.
-   */
-  onCopyFile?: (attachment: T) => void;
-  /**
-   * The desktop app's Edit: opens the file in its program. `canEdit` says no where the file
-   * type or the organisation's rules keep it out.
-   */
-  onEdit?: (attachment: T) => void;
-  canEdit?: (attachment: T) => boolean;
   /** Whether a click on the attachment previews it instead of downloading it. */
   opensPreview: (attachment: T) => boolean;
   onOpen: (attachment: T) => void;
@@ -111,9 +94,6 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
   onDownload,
   onDownloadAll,
   onSaveAllToFolder,
-  onCopyFile,
-  onEdit,
-  canEdit,
   downloadingAll,
   downloadsOff = false,
   onSaveToFiles,
@@ -126,13 +106,7 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
   const tFiles = useTranslations("files");
   const tDevice = useTranslations("device_policy");
   const tWindows = useTranslations("pwaWindows");
-  const tDesktop = useTranslations("desktopUi.attachment");
-  const tEdit = useTranslations("desktopEdit");
   const tRename = useTranslations("attachment_rename");
-  const menu = useContextMenu<T>();
-  const [desktopMenu, setDesktopMenu] = useState(false);
-  useEffect(() => setDesktopMenu(isDesktopApp()), []);
-  const menuTarget = menu.contextMenu.data;
   // Opens nothing: no preview, and downloads are off.
   const locked = (attachment: T) => downloadsOff && !opensPreview(attachment);
   const openLabel = (attachment: T, name: string) =>
@@ -198,7 +172,6 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
               </IconButton>
             )}
             {pluginMenu?.(attachment)}
-            {!downloadsOff && drag.onCopyAsFile && <CopyAsFileButton copy={drag.onCopyAsFile} />}
           </div>
           {!downloadsOff && (
             <IconButton
@@ -265,7 +238,7 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
 
       <div ref={row.ref} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2" data-testid="reader-attachments-row">
         {shown.map((attachment) => (
-          <div key={attachment.id} {...{ [ROW_ITEM_ATTR]: "" }} className="flex min-w-0 flex-col gap-1" onContextMenu={desktopMenu ? (event) => menu.openContextMenu(event, attachment) : undefined}>
+          <div key={attachment.id} {...{ [ROW_ITEM_ATTR]: "" }} className="flex min-w-0 flex-col gap-1">
             {renderItem
               ? renderItem(attachment, (drag) => tile(attachment, drag))
               : tile(attachment, NO_DRAG)}
@@ -292,25 +265,6 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
           </AttachmentTileButton>
         )}
       </div>
-      {desktopMenu && menuTarget && (
-        <ContextMenu ref={menu.menuRef} isOpen={menu.contextMenu.isOpen} position={menu.contextMenu.position} onClose={menu.closeContextMenu}>
-          {!locked(menuTarget) && (
-            <ContextMenuItem icon={Eye} label={tDesktop("open")} onClick={() => { menu.closeContextMenu(); onOpen(menuTarget); }} />
-          )}
-          {!downloadsOff && (
-            <ContextMenuItem icon={Download} label={tDesktop("save_as")} onClick={() => { menu.closeContextMenu(); onDownload(menuTarget); }} />
-          )}
-          {!downloadsOff && onRename && (
-            <ContextMenuItem icon={Pencil} label={tRename("rename_menu")} onClick={() => { menu.closeContextMenu(); onRename(menuTarget); }} />
-          )}
-          {!downloadsOff && onEdit && canEdit?.(menuTarget) && (
-            <ContextMenuItem icon={Pencil} label={tEdit("edit")} onClick={() => { menu.closeContextMenu(); onEdit(menuTarget); }} />
-          )}
-          {!downloadsOff && onCopyFile && (
-            <ContextMenuItem icon={Copy} label={tDesktop("copy")} onClick={() => { menu.closeContextMenu(); onCopyFile(menuTarget); }} />
-          )}
-        </ContextMenu>
-      )}
     </section>
   );
 }
@@ -319,25 +273,6 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
  * The image itself when there is a thumbnail, else the file type's icon over
  * its extension, in the type's colour.
  */
-/** The desktop app's "Copy as file", for pasting the attachment into Explorer or Finder. */
-function CopyAsFileButton({ copy }: { copy: () => Promise<boolean> }) {
-  const t = useTranslations("desktopOs");
-  return (
-    <IconButton
-      label={t("copy_as_file")}
-     
-      onClick={() => {
-        void copy().then((ok) => {
-          if (ok) toast.success(t("copied"));
-          else toast.error(t("copy_failed"));
-        }, () => toast.error(t("copy_failed")));
-      }}
-    >
-      <Copy className="xs-ic" />
-    </IconButton>
-  );
-}
-
 function AttachmentThumb({ attachment, url, label }: { attachment: ReaderAttachmentItem; url?: string; label: string }) {
   if (url) {
     return <img src={url} alt="" loading="lazy" className="xs-att-thumb" />;

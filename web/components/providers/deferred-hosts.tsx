@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { isDesktopApp } from "@/lib/desktop/bridge";
 import { LEGACY_DB_NAME } from "@/lib/offline/legacy-db-name";
 import { OFFLINE_EVICTED_KEY, useOfflineStore } from "@/lib/offline/state";
 import { STORE_DB_NAME, STORE_OPENED_KEY } from "@/lib/store/client/keys";
@@ -12,9 +11,7 @@ import { afterSignInPage } from "@/lib/sign-in-hold";
 /**
  * The page-wide hosts the first screen doesn't need, out of the first script.
  *
- * Each is its own chunk. The desktop app's hosts load only in the desktop app:
- * a browser has no bridge for them to talk to, so it never fetches them. The
- * others load once the page has drawn and the browser is idle: what they do
+ * Each is its own chunk, loaded once the page has drawn and the browser is idle: what they do
  * (an import or export running in the background, offline mode, pop-out
  * windows, dropped files, notification buttons) can't be asked for before
  * then, and on a cold start their code held up the sign-in form and the
@@ -24,26 +21,12 @@ import { afterSignInPage } from "@/lib/sign-in-hold";
  * why and shows nothing, and the rest of the app goes on.
  */
 
-const DesktopOsHost = dynamic(() => import("@/components/desktop/desktop-os-host").then((m) => m.DesktopOsHost), { ssr: false });
-const EditedFilesHost = dynamic(() => import("@/components/desktop/edited-files-host").then((m) => m.EditedFilesHost), { ssr: false });
-const FilesSyncHost = dynamic(() => import("@/components/providers/files-sync-host").then((m) => m.FilesSyncHost), { ssr: false });
-const FilesSyncPrompts = dynamic(() => import("@/components/files-sync/files-sync-prompts").then((m) => m.FilesSyncPrompts), { ssr: false });
-const WindowMenuBar = dynamic(() => import("@/components/layout/window-menu-bar").then((m) => m.WindowMenuBar), { ssr: false });
-const DesktopHost = dynamic(() => import("@/components/desktop/desktop-host").then((m) => m.DesktopHost), { ssr: false });
-
 const MailTransferHost = dynamic(() => import("@/components/mail-transfer/mail-transfer-host").then((m) => m.MailTransferHost), { ssr: false });
 const OfflineHost = dynamic(() => import("@/components/offline/offline-host").then((m) => m.OfflineHost), { ssr: false });
 const PopoutHost = dynamic(() => import("@/components/popout/popout-host").then((m) => m.PopoutHost), { ssr: false });
 const FileDropHost = dynamic(() => import("@/components/file-drop/file-drop-host").then((m) => m.FileDropHost), { ssr: false });
 const NotificationActionsHost = dynamic(() => import("@/components/providers/notification-actions-host").then((m) => m.NotificationActionsHost), { ssr: false });
 const AccountArchiveRestorePrompt = dynamic(() => import("@/components/account-archive-prompt").then((m) => m.AccountArchiveRestorePrompt), { ssr: false });
-
-/** Renders its children only in the desktop app, after hydration. */
-function DesktopOnly({ name, children }: { name: string; children: React.ReactNode }) {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => setDesktop(isDesktopApp()), []);
-  return desktop ? <HostBoundary name={name}>{children}</HostBoundary> : null;
-}
 
 // One idle wait for every deferred host on the page.
 let booted = false;
@@ -81,17 +64,9 @@ function AfterBoot({ name, children }: { name: string; children: React.ReactNode
   return useAfterBoot() ? <HostBoundary name={name}>{children}</HostBoundary> : null;
 }
 
-export function DeferredDesktopOsHost() { return <DesktopOnly name="DesktopOsHost"><DesktopOsHost /></DesktopOnly>; }
-export function DeferredEditedFilesHost() { return <DesktopOnly name="EditedFilesHost"><EditedFilesHost /></DesktopOnly>; }
-export function DeferredFilesSyncHost() { return <DesktopOnly name="FilesSyncHost"><FilesSyncHost /></DesktopOnly>; }
-export function DeferredFilesSyncPrompts() { return <DesktopOnly name="FilesSyncPrompts"><FilesSyncPrompts /></DesktopOnly>; }
-export function DeferredWindowMenuBar() { return <DesktopOnly name="WindowMenuBar"><WindowMenuBar /></DesktopOnly>; }
-export function DeferredDesktopHost() { return <DesktopOnly name="DesktopHost"><DesktopHost /></DesktopOnly>; }
-
 export function DeferredMailTransferHost() { return <AfterBoot name="MailTransferHost"><MailTransferHost /></AfterBoot>; }
-/** Something stored says offline mode has been used here (or the desktop app, where it's on by default). */
+/** Something stored says offline mode has been used here. */
 function offlineUsedHere(): boolean {
-  if (isDesktopApp()) return true;
   const s = useOfflineStore.getState();
   if (s.enabled.length > 0 || Object.keys(s.choices).length > 0 || Object.keys(s.health).length > 0) return true;
   try {

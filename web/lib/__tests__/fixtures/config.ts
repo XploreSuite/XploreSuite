@@ -34,7 +34,6 @@ export function createConfig(overrides: Partial<ConfigData> = {}): ConfigData {
     loginShowSubtitle: true,
     loginShowTotp: true,
     loginShowTokenLogin: false,
-    desktopBrowserSignIn: true,
     loginShowRememberMe: false,
     browserSessionSignIn: false,
     loginShowVersion: true,

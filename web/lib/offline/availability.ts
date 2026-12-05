@@ -6,7 +6,6 @@
 
 import { IS_LITE } from '@/lib/lite';
 import { devicesForAccount } from '@/lib/device-policy';
-import { desktopOfflinePolicy } from '@/lib/desktop/policy';
 import { accountSubjectPending } from '@/lib/org/account-subjects';
 import { getStore } from '@/lib/store/client/api';
 import { useAuthStore } from '@/stores/auth-store';
@@ -34,7 +33,7 @@ export function offlineSupported(): boolean {
 
 /** The organisation allows this account to keep mail on the device. */
 export function offlineAllowed(account: string | null | undefined): boolean {
-  return offlineSupported() && !devicesForAccount(account ?? null).noOffline && !desktopOfflinePolicy().invalid;
+  return offlineSupported() && !devicesForAccount(account ?? null).noOffline;
 }
 
 /** "Keep mail on this device" is on for this account here, and allowed. */

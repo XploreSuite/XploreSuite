@@ -29,8 +29,8 @@ export interface ClientConfigOptions {
    */
   fallbackClientId?: string;
   /**
-   * The server this token belongs to when it's in no configured list: the
-   * desktop app's accounts (lib/oauth/custom-upstream.ts). Wins over `serverId`
+   * The server this token belongs to when it's in no configured list: a server
+   * the user typed (lib/oauth/custom-upstream.ts). Wins over `serverId`
    * and the global server, and the configured client secret is never sent to it.
    */
   upstream?: CustomUpstream | null;
@@ -139,15 +139,6 @@ export function getClientSecret(serverId?: string | null): string {
 }
 
 /**
- * Whether the server's client is confidential. Tokens minted for it can only
- * be refreshed with the secret, which never leaves this server - so a paired
- * phone renews them through the webmail (see lib/auth/pair-bundle.ts).
- */
-export function hasClientSecret(serverId?: string | null): boolean {
-  return getClientSecret(serverId) !== '';
-}
-
-/**
  * `issuerRule` (for a sign-in, lib/oauth/sign-in-servers.ts signInIssuerRule):
  * which metadata `issuer` counts (lib/oauth/discovery.ts). Without it the
  * issuer isn't checked, as for renewing and revoking tokens.
@@ -203,20 +194,17 @@ export async function exchangeCodeForTokens(
   codeVerifier: string,
   redirectUri: string,
   serverId?: string | null,
-  options?: ClientConfigOptions,
 ): Promise<TokenResult> {
   // A code goes only to the token endpoint of metadata whose issuer passes the
-  // sign-in rule: the issuer the callback was checked against. The desktop
-  // app's server of its own (`upstream`) is the one the user typed; it checks
-  // the answer itself.
-  const tokenEndpoint = await getTokenEndpoint(serverId, options, options?.upstream ? undefined : signInIssuerRule());
+  // sign-in rule: the issuer the callback was checked against.
+  const tokenEndpoint = await getTokenEndpoint(serverId, undefined, signInIssuerRule());
 
   const params = buildOAuthParams({
     grant_type: 'authorization_code',
     code,
     redirect_uri: redirectUri,
     code_verifier: codeVerifier,
-  }, serverId, options);
+  }, serverId);
 
   // The body carries the code, the PKCE verifier and the client secret. The
   // endpoint was validated; a redirect would re-send all of it to a host

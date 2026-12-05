@@ -11,8 +11,6 @@ import { ALL_PERMISSIONS, IMPLICIT_PERMISSIONS } from '../plugin-types';
  */
 export const HIGH_RISK_PERMISSIONS: ReadonlySet<string> = new Set([
   'crypto:full',
-  // Signs and decrypts in the user's name with their certificates.
-  'keystore',
   // email.get reads any message in the account, not only the open one.
   'email:read',
   'email:send',
@@ -48,12 +46,11 @@ export const HIGH_RISK_PERMISSIONS: ReadonlySet<string> = new Set([
  * Everything that shows permissions from a manifest goes through this.
  */
 export function declaredPermissions(manifest: unknown): string[] {
-  const m = (manifest ?? {}) as { permissions?: unknown; optionalPermissions?: unknown; tier?: unknown };
+  const m = (manifest ?? {}) as { permissions?: unknown; optionalPermissions?: unknown };
   const strings = (value: unknown) => (Array.isArray(value) ? value.filter((p): p is string => typeof p === 'string') : []);
   const known = new Set<string>(ALL_PERMISSIONS);
   return [...new Set([...strings(m.permissions), ...strings(m.optionalPermissions)])]
-    .filter((p) => known.has(p))
-    .filter((p) => p !== 'keystore' || m.tier === 'privileged');
+    .filter((p) => known.has(p));
 }
 
 /** Locale key segment for a permission: `email:read` → `email_read`. */

@@ -26,8 +26,6 @@ import { legacyStorageBootScript } from "@/lib/storage-rename";
 import { WindowControlsHost } from "@/components/layout/window-controls-host";
 import "../globals.css";
 import "../print.css";
-import "../desktop.css";
-import { desktopBootScript } from "@/lib/desktop/boot";
 import { appLockBootScript } from "@/lib/app-lock/state";
 import { signedOutStartScript } from "@/lib/signed-out-start";
 import "../app-lock.css";
@@ -366,7 +364,6 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {${legacyStorageBootScript()}${IS_LITE ? liteLocaleBootstrap() : ""}
-                ${desktopBootScript()}
                 ${IS_LITE ? "" : appLockBootScript()}
                 ${IS_LITE ? "" : signedOutStartScript(process.env.NEXT_PUBLIC_BASE_PATH ?? "")}
                 ${accessibilityBootScript()}

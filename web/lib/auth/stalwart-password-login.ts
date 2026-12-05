@@ -26,8 +26,7 @@ export { STALWART_LOOPBACK_REDIRECT_URI };
  *   2. POST {serverUrl}/auth/token (grant_type=authorization_code) -> exchange
  *      the code (with PKCE) for access/refresh tokens.
  *
- * Used by the password+TOTP login (/api/auth/totp-token-exchange) and by the
- * password step-up that mints a paired phone's own grant (/api/auth/pair).
+ * Used by the password+TOTP login (/api/auth/totp-token-exchange).
  * The request and answer differ between Stalwart 0.16 and 1.0, see
  * lib/auth/stalwart-login-request.ts.
  */

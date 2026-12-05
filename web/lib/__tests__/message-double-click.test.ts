@@ -3,19 +3,14 @@ import { doubleClickOpensWindow } from '../popout/double-click';
 import { adminPolicyPatch } from '@/stores/settings-store';
 
 // #1814: "Double-click a message" opens a new window where messages can
-// open in one; the desktop app keeps its own switch.
+// open in one.
 
-const base = { canOpenWindow: true, isMobile: false, desktopApp: false, desktopOpenOnDoubleClick: true, messageDoubleClick: 'reading-pane' as const };
+const base = { canOpenWindow: true, isMobile: false, messageDoubleClick: 'reading-pane' as const };
 
 describe('doubleClickOpensWindow', () => {
   it('follows the Reading setting in an installed app', () => {
     expect(doubleClickOpensWindow(base)).toBe(false);
     expect(doubleClickOpensWindow({ ...base, messageDoubleClick: 'new-window' })).toBe(true);
-  });
-
-  it('follows its own switch in the desktop app', () => {
-    expect(doubleClickOpensWindow({ ...base, desktopApp: true })).toBe(true);
-    expect(doubleClickOpensWindow({ ...base, desktopApp: true, desktopOpenOnDoubleClick: false, messageDoubleClick: 'new-window' })).toBe(false);
   });
 
   it('stays as today where no window can open, and on a phone', () => {

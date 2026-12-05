@@ -28,13 +28,6 @@ import {
 
 const CLIENT_ID = 'xploresuite-web';
 const CLIENT_DESCRIPTION = 'Bulwark Webmail (auto-configured)';
-// Bulwark Mobile's own client (#1459). The webmail's can't serve the app: it
-// has a secret, which Stalwart wants at the token endpoint and the app
-// doesn't have. The redirect is the app's App Store and Play id as a
-// private-use scheme (RFC 8252), which the iOS and Android apps register.
-const MOBILE_CLIENT_ID = 'bulwark-mobile';
-const MOBILE_CLIENT_DESCRIPTION = 'Bulwark Mobile (auto-configured)';
-const MOBILE_REDIRECT_URI = 'org.bulwarkmail.mobile:/auth/callback';
 const JMAP_TIMEOUT_MS = 10_000;
 
 interface JmapMethodCall {
@@ -304,55 +297,6 @@ async function serverScopePrefix(creds: ServerCreds): Promise<string | null> {
     return [XS_SCOPE_PREFIX, LEGACY_XS_SCOPE_PREFIX].find((prefix) => listed.includes(`${prefix}full`)) ?? null;
   } catch {
     return null;
-  }
-}
-
-/**
- * A public client for Bulwark Mobile with the webmail's access, so the app's
- * own sign-in reaches the account's Stalwart settings too. The client the
- * app registers for itself otherwise gets the data scopes only. An existing
- * one is taken over as the webmail's is, its secret dropped.
- */
-async function setUpMobileClient(
-  creds: ServerCreds,
-  accountId: string,
-  using: string[],
-  contact: string,
-  access: ClientAccess,
-): Promise<'created' | 'updated' | 'failed'> {
-  try {
-    const queryRes = await jmapCall(creds, {
-      using,
-      methodCalls: [['x:OAuthClient/query', { accountId, filter: { clientId: MOBILE_CLIENT_ID } }, '0']],
-    });
-    const queryEntry = queryRes.methodResponses?.[0];
-    if (!queryEntry || queryEntry[0] === 'error') return 'failed';
-    const existingId = ((queryEntry[1].ids as string[] | undefined) ?? [])[0];
-
-    const fields = {
-      description: MOBILE_CLIENT_DESCRIPTION,
-      redirectUris: { [MOBILE_REDIRECT_URI]: true },
-      ...access.fields,
-    };
-    const setRes = await jmapCall(creds, {
-      using,
-      methodCalls: [['x:OAuthClient/set', existingId
-        ? { accountId, update: { [existingId]: { ...fields, secret: null } } }
-        : { accountId, create: { mobile: { clientId: MOBILE_CLIENT_ID, contacts: { [contact]: true }, ...fields } } },
-      '0']],
-    });
-    const setEntry = setRes.methodResponses?.[0];
-    const setBody = setEntry?.[1] as { notCreated?: Record<string, unknown>; notUpdated?: Record<string, unknown> } | undefined;
-    if (!setEntry || setEntry[0] === 'error'
-      || Object.keys(setBody?.notCreated ?? {}).length > 0
-      || Object.keys(setBody?.notUpdated ?? {}).length > 0) {
-      logger.warn('Admin OAuth setup: mobile client refused', { detail: JSON.stringify(setEntry?.[1] ?? null).slice(0, 300) });
-      return 'failed';
-    }
-    return existingId ? 'updated' : 'created';
-  } catch (error) {
-    logger.warn('Admin OAuth setup: mobile client failed', { error: loggableError(error) });
-    return 'failed';
   }
 }
 
@@ -674,13 +618,6 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    // Only Stalwart 1.0 restricts clients, so 0.16 needs no mobile client. The
-    // webmail is set up by now, so a refused mobile client is reported, not
-    // an error.
-    const mobileClient = access !== NO_EXTRA_ACCESS
-      ? await setUpMobileClient(creds, accountId, using, owner, access)
-      : 'skipped';
-
     await auditLog('admin.oauth_setup', {
       action,
       clientId: CLIENT_ID,
@@ -688,7 +625,6 @@ export async function POST(request: NextRequest) {
       issuer: issuerUrl,
       redirectUriCount: localeList.length,
       oauthOnly,
-      mobileClient,
       stalwartScopes: access.request,
       postLogoutRedirect: postLogoutRedirectUri !== null,
       signIn: adminSecret ? (usesApiKey ? 'apiKey' : 'password') : 'session',
@@ -700,7 +636,6 @@ export async function POST(request: NextRequest) {
       origin,
       issuer: issuerUrl,
       locales: localeList.length,
-      mobileClient,
       stalwartScopes: access.request,
     });
 
@@ -711,9 +646,6 @@ export async function POST(request: NextRequest) {
       origin,
       issuerUrl,
       redirectUriCount: localeList.length,
-      mobileClient,
-      mobileClientId: MOBILE_CLIENT_ID,
-      mobileRedirectUri: MOBILE_REDIRECT_URI,
       stalwartScopes: access.request,
       ...(postLogoutRedirectUri ? { postLogoutRedirectUri } : {}),
     });

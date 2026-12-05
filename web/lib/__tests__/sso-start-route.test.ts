@@ -69,7 +69,7 @@ vi.mock('@/lib/auth/session-secret', () => ({
   hasSessionSecret: () => true,
 }));
 
-const configValues = vi.hoisted(() => ({ desktopBrowserSignIn: true } as Record<string, unknown>));
+const configValues = vi.hoisted(() => ({} as Record<string, unknown>));
 vi.mock('@/lib/admin/config-manager', () => ({
   configManager: { get: (key: string) => (key in configValues ? configValues[key] : '') },
 }));
@@ -100,18 +100,6 @@ describe('sso start route', () => {
     cookieValues.clear();
   });
 
-  it('re-authenticates against the paired slot\'s server', async () => {
-    cookieValues.set('jmap_rt_server_2', 'server-b');
-    const { status } = await callRoute({
-      redirect_uri: 'https://mail.example.com/auth/callback',
-      purpose: 'reauth',
-      slot: 2,
-    });
-
-    expect(status).toBe(200);
-    expect(getRequiredConfig).toHaveBeenCalledWith('server-b');
-  });
-
   it('ignores the slot cookie for a regular login', async () => {
     cookieValues.set('jmap_rt_server_0', 'server-b');
     await callRoute({ redirect_uri: 'https://mail.example.com/auth/callback' });
@@ -119,10 +107,10 @@ describe('sso start route', () => {
     expect(getRequiredConfig).toHaveBeenCalledWith(null);
   });
 
-  it('forces prompt=login without max_age for re-authentication', async () => {
+  it('forces prompt=login without max_age for a fresh login', async () => {
     const { status, body } = await callRoute({
       redirect_uri: 'https://mail.example.com/auth/callback',
-      purpose: 'reauth',
+      fresh_login: true,
     });
 
     expect(status).toBe(200);
@@ -194,84 +182,30 @@ describe('sso start route', () => {
   });
 });
 
-describe('sso start for the mobile app', () => {
-  const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
-  const mobile = (extra: Record<string, unknown> = {}) => callRoute({
-    redirect_uri: 'https://mail.example.com/auth/callback',
-    mobile_redirect_uri: 'bulwarkmobile://auth/callback',
-    mobile_state: 'm-1',
-    ...extra,
-  });
-
+describe('sso start without mobile or desktop app hand-offs', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    cookieValues.clear();
     encrypted.last = null;
   });
 
-  it('keeps the PKCE challenge of the app for the complete route', async () => {
-    const { status } = await mobile({ mobile_code_challenge: CHALLENGE });
-    expect(status).toBe(200);
-    expect(encrypted.last).toMatchObject({
-      mobile_redirect_uri: 'bulwarkmobile://auth/callback',
+  it('ignores the old hand-off and pairing fields: a plain web sign-in', async () => {
+    cookieValues.set('jmap_rt_server_2', 'server-b');
+    const { status, body } = await callRoute({
+      redirect_uri: 'https://mail.example.com/auth/callback',
+      mobile_redirect_uri: 'com.example.app:/auth/callback',
       mobile_state: 'm-1',
-      mobile_code_challenge: CHALLENGE,
+      mobile_code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      purpose: 'reauth',
+      slot: 2,
     });
-  });
 
-  it('refuses a malformed challenge instead of falling back to handing over tokens', async () => {
-    const { status } = await mobile({ mobile_code_challenge: 'plain-text' });
-    expect(status).toBe(400);
-    expect(encrypted.last).toBeNull();
-  });
-
-  it('starts as before without a challenge', async () => {
-    const { status } = await mobile();
     expect(status).toBe(200);
+    expect(getRequiredConfig).toHaveBeenCalledWith(null);
+    expect(encrypted.last).not.toHaveProperty('mobile_redirect_uri');
+    expect(encrypted.last).not.toHaveProperty('mobile_state');
     expect(encrypted.last).not.toHaveProperty('mobile_code_challenge');
-  });
-
-  it('drops a challenge sent without the app callback', async () => {
-    await callRoute({ redirect_uri: 'https://mail.example.com/auth/callback', mobile_code_challenge: CHALLENGE });
-    expect(encrypted.last).not.toHaveProperty('mobile_code_challenge');
-  });
-});
-
-describe('sso start for the desktop app', () => {
-  const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
-  const LISTENER = 'http://127.0.0.1:51234/bulwark-desktop/callback';
-  const desktop = (extra: Record<string, unknown> = {}) => callRoute({
-    redirect_uri: 'https://mail.example.com/auth/callback',
-    mobile_redirect_uri: LISTENER,
-    mobile_state: 'd-1',
-    ...extra,
-  });
-
-  beforeEach(() => {
-    encrypted.last = null;
-  });
-
-  it('keeps the loopback target and its challenge for the complete route', async () => {
-    const { status } = await desktop({ mobile_code_challenge: CHALLENGE });
-    expect(status).toBe(200);
-    expect(encrypted.last).toMatchObject({ mobile_redirect_uri: LISTENER, mobile_state: 'd-1', mobile_code_challenge: CHALLENGE });
-  });
-
-  it('refuses it when the instance\'s admin turned it off', async () => {
-    configValues.desktopBrowserSignIn = false;
-    const { status } = await desktop({ mobile_code_challenge: CHALLENGE });
-    configValues.desktopBrowserSignIn = true;
-    expect(status).toBe(403);
-    expect(encrypted.last).toBeNull();
-  });
-
-  it('refuses it without a challenge: tokens would come back for a link', async () => {
-    const { status } = await desktop();
-    expect(status).toBe(400);
-    expect(encrypted.last).toBeNull();
-  });
-
-  it.each(['http://127.0.0.1:51234/other', 'http://localhost:51234/bulwark-desktop/callback', 'http://evil.example/bulwark-desktop/callback'])('refuses %s as a target', async (target) => {
-    const { status } = await desktop({ mobile_code_challenge: CHALLENGE, mobile_redirect_uri: target });
-    expect(status).toBe(400);
-    expect(encrypted.last).toBeNull();
+    expect(encrypted.last).not.toHaveProperty('purpose');
+    expect(new URL(body.authorize_url).searchParams.has('prompt')).toBe(false);
   });
 });

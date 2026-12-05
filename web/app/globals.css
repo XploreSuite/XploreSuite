@@ -627,11 +627,11 @@ optgroup {
 /* Mobile Responsive Utilities */
 
 /*
- * An installed app or the desktop app with no native title bar. No row is kept
+ * An installed app with no native title bar. No row is kept
  * for it: --titlebar-inset is 0, and the app's columns run to the top of the
  * window. The window's controls sit in the top row of the column beneath them,
- * which leaves them their room. env() and not the display-mode media query,
- * which is false in Electron with titleBarOverlay. Set at the root, so it holds
+ * which leaves them their room. env() and not the display-mode media query.
+ * Set at the root, so it holds
  * from the first paint, for the boot skeletons too;
  * lib/window-controls-overlay.ts keeps it exact afterwards, and marks the rows.
  */
@@ -655,22 +655,21 @@ optgroup {
  * that from the overlay's rect, for each edge. Under the buttons at the right
  * (Windows, Linux, so a right-to-left page's drawer) it starts below their row.
  * Under the traffic lights at the left (macOS) it still runs from the top, as a
- * Finder or Mail sidebar does, and its content starts below them. The menu bar's
- * row holds the controls when it shows: the drawer starts below that.
+ * Finder or Mail sidebar does, and its content starts below them.
  */
-html[data-window-controls]:not([data-menu-bar]) {
+html[data-window-controls] {
   --drawer-top: var(--app-top-inset);
   --drawer-band: var(--titlebar-row-height);
 }
 
-html[data-window-controls]:not([data-menu-bar]):not([dir="rtl"])[data-left-drawer="below"],
-html[data-window-controls]:not([data-menu-bar])[dir="rtl"][data-right-drawer="below"] {
+html[data-window-controls]:not([dir="rtl"])[data-left-drawer="below"],
+html[data-window-controls][dir="rtl"][data-right-drawer="below"] {
   --drawer-top: max(var(--app-top-inset), var(--titlebar-row-height));
   --drawer-band: 0px;
 }
 
-html[data-window-controls]:not([data-menu-bar]):not([dir="rtl"])[data-left-drawer="inset"],
-html[data-window-controls]:not([data-menu-bar])[dir="rtl"][data-right-drawer="inset"] {
+html[data-window-controls]:not([dir="rtl"])[data-left-drawer="inset"],
+html[data-window-controls][dir="rtl"][data-right-drawer="inset"] {
   --drawer-inset: var(--titlebar-row-height);
 }
 
@@ -754,21 +753,6 @@ html[data-window-controls] [data-window-row-left] {
 }
 
 /*
- * The desktop app's menu bar while it takes its row (components/layout/window-menu-bar.tsx).
- * The app moves down under it, a page that fills the window starts below it, and the
- * window's controls sit in the bar's row, so no column below makes room for them.
- */
-html[data-menu-bar] {
-  --menu-bar-height: 2rem;
-  --app-top-inset: calc(env(safe-area-inset-top, 0px) + var(--menu-bar-height));
-  --titlebar-inset: var(--menu-bar-height);
-}
-
-html[data-menu-bar][data-window-controls] [data-window-end-column] {
-  padding-top: 0;
-}
-
-/*
  * The empty parts of the app's top rows are what the window is dragged by, and a
  * double-click there maximises. Anything to click stays clickable, and so does
  * whatever floats over a row: a region's drag wins over what's painted above it.
@@ -846,8 +830,7 @@ html[data-window-controls] :is(.fixed, [role="dialog"]) [data-window-row] {
  * page for a crash) draws the controls' band itself, first inside it: being
  * fixed, it cuts body::before out. What's clickable comes later and cuts itself
  * out of this one. No [data-window-controls] needed: the crash page has no JS
- * to set it, and without an overlay the height is 0. While the desktop menu bar
- * is there, that is the row the controls sit in, and it drags.
+ * to set it, and without an overlay the height is 0.
  */
 [data-window-drag-band] {
   position: absolute;
@@ -867,10 +850,6 @@ html[data-window-controls] :is(.fixed, [role="dialog"]) [data-window-row] {
 [data-window-drag-band] ~ * {
   app-region: initial;
   -webkit-app-region: initial;
-}
-
-html:has([data-window-menu-bar]) [data-window-drag-band] {
-  display: none;
 }
 
 /* macOS: the traffic lights sit at the top of the rail, with room there only. */

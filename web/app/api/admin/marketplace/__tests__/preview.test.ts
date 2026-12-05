@@ -148,22 +148,8 @@ describe('permissions in the preview', () => {
     return res.json();
   }
 
-  it('names an optional keystore with its own text and as high risk, even if the directory does not', async () => {
-    const body = await previewOf({ tier: 'privileged', permissions: ['crypto:full'], optionalPermissions: ['keystore'] });
-    const entry = body.extension.permissionDetails.find((p: { id: string }) => p.id === 'keystore');
-    expect(entry).toMatchObject({ highRisk: true });
-    expect(entry.title).toMatch(/certificates/i);
-    expect(body.extension.permissionDetails.filter((p: { id: string }) => p.id === 'crypto:full')).toHaveLength(1);
-  });
-
   it('says what this version adds to the installed one', async () => {
-    const body = await previewOf({ tier: 'privileged', permissions: ['crypto:full', 'email:read'], optionalPermissions: ['keystore'] });
-    expect(body.bundle.addedPermissions).toEqual(['crypto:full', 'keystore']);
-  });
-
-  it('adds nothing for an untrusted plugin, which can not get it', async () => {
-    const body = await previewOf({ permissions: ['email:read'], optionalPermissions: ['keystore'] });
-    expect(body.extension.permissionDetails.map((p: { id: string }) => p.id)).not.toContain('keystore');
-    expect(body.bundle.addedPermissions).toEqual([]);
+    const body = await previewOf({ tier: 'privileged', permissions: ['crypto:full', 'email:read'], optionalPermissions: ['email:raw-send'] });
+    expect(body.bundle.addedPermissions).toEqual(['crypto:full', 'email:raw-send']);
   });
 });

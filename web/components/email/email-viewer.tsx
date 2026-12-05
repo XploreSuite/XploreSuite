@@ -17,7 +17,6 @@ import { useReadAloud } from "@/hooks/use-read-aloud";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
 import { ReadAloudBar } from "./read-aloud-bar";
 import { ReaderAttachments, type AttachmentDragProps } from "./reader-attachments";
-import { editAccountOf, useEditAttachment } from "@/hooks/use-edit-attachment";
 import { ReaderViewDialog } from "./reader-view-dialog";
 import { MessagePrint, type MessagePrintFields } from "./message-print";
 import { ConversationMessageMenu, useConversationMessageSource } from "./conversation-message-menu";
@@ -194,7 +193,6 @@ import { requestInternalMailto } from "@/lib/protocol-handlers/mailto";
 import { imageBlobUrl, inertBlobType, isFilePreviewable, isMimeTypeSafeForInlinePreview, toInertBlob } from "@/lib/file-preview";
 import { openPreviewInNewWindow } from "@/lib/standalone-display";
 import { downloadAllowed, saveBlobAs } from "@/lib/download-guard";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { canPickFolder, createUniqueNamer, isPickerCancelled, pickFolder, saveFilesToFolder, type FolderHandle } from "@/lib/attachments/save-to-folder";
 import { useDevicePolicy } from "@/hooks/use-device-policy";
 import { Watermark, useWatermarkText } from "@/components/device/watermark";
@@ -771,7 +769,6 @@ interface DraggableAttachmentChipProps {
     onPointerEnter: () => void;
     onDragStart: (e: React.DragEvent<HTMLDivElement>) => void;
     onDragEnd: (e: React.DragEvent<HTMLDivElement>) => void;
-    onCopyAsFile?: () => Promise<boolean>;
   }) => React.ReactNode;
 }
 
@@ -779,19 +776,6 @@ function DraggableAttachmentChip({ attachment, client, accountId, enabled, downl
   const source = useMemo<AttachmentDragSource>(() => ({
     name: downloadName || attachment.name || 'download',
     type: attachment.type || 'application/octet-stream',
-    // A decrypted attachment doesn't go through the app's temporary folder or the clipboard: it
-    // stays with the browser's drag, which only writes it where the user drops it.
-    ...(attachment.decryptedAttachment ? {} : {
-      getBlob: async () => {
-        if (attachment.blobId && client) {
-          return client.fetchBlob(attachment.blobId, downloadName || attachment.name || undefined, attachment.type, accountId).catch(() => null);
-        }
-        const bytes = attachment.tnefData;
-        if (!bytes || bytes.byteLength === 0) return null;
-        const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-        return new Blob([buffer], { type: inertBlobType(attachment.type) });
-      },
-    }),
     getBlobUrl: async () => {
       if (attachment.blobId && client) {
         try {
@@ -3621,10 +3605,6 @@ export function EmailViewer({
   }, [isDownloadingAll, listedAttachments, readAttachmentContent, handleDownloadAllAttachments, email, tWindows]);
 
   // What the attachment bar and the attachment cards share.
-  const desktopClipboard = getDesktopBridge()?.clipboard;
-  const tDesktopUi = useTranslations('desktopUi.attachment');
-  const editAccount = editAccountOf(email);
-  const { canEdit: canEditAttachment, edit: editAttachment } = useEditAttachment(editAccount);
   const readerAttachmentProps = {
     attachments: listedAttachments,
     thumbUrls: imageThumbUrls,
@@ -3633,27 +3613,6 @@ export function EmailViewer({
     onDownload: handleEffectiveAttachmentDownload,
     onDownloadAll: handleDownloadAllAttachments,
     onSaveAllToFolder: canPickFolder() ? () => void handleSaveAllToFolder() : undefined,
-    onEdit: (attachment: EffectiveAttachment) => {
-      if (!attachment.blobId || !blobClient || !email) return;
-      const { blobId } = attachment;
-      void editAttachment({
-        key: `mail:${editAccount}:${email.id}:${blobId}`,
-        name: resolveAttachmentName(attachment),
-        type: attachment.type,
-        account: editAccount,
-        source: { kind: 'mail', emailId: email.id, ownerAccountId: blobAccountId },
-        load: () => blobClient.fetchBlobArrayBuffer(blobId, undefined, undefined, blobAccountId),
-      });
-    },
-    // Decrypted parts have no blob: they never go on disk this way. A message marked as phishing doesn't get opened in other programs.
-    canEdit: (attachment: EffectiveAttachment) => !!attachment.blobId && !!blobClient && !phishingMarked && canEditAttachment(resolveAttachmentName(attachment)),
-    onCopyFile: desktopClipboard && blobClient ? (attachment: EffectiveAttachment) => {
-      if (!attachment.blobId || !downloadAllowed('attachment', email)) return;
-      void blobClient.fetchBlobArrayBuffer(attachment.blobId, undefined, undefined, blobAccountId)
-        .then((data) => desktopClipboard.copyFile(resolveAttachmentName(attachment), data))
-        .then((copied) => { if (!copied) toast.error(tDesktopUi('copy_failed')); })
-        .catch(() => toast.error(tDesktopUi('copy_failed')));
-    } : undefined,
     downloadingAll: isDownloadingAll,
     downloadsOff,
     // Save to Files would get around the policy: Files downloads are off too, but the copy would stay.

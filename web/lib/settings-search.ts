@@ -20,14 +20,10 @@ export type SettingsSearchTab =
   | 'calendar'
   | 'contacts'
   | 'files'
-  /** Files on this computer, in the desktop app. */
-  | 'files_sync'
   | 'addons'
   | 'offline'
   | 'privacy'
   | 'backup'
-  /** The desktop app's own page: tray, start at sign-in, windows, shortcuts. */
-  | 'desktop'
   /** Listed only with advanced settings on: logging, developer tools, fixes. */
   | 'troubleshooting'
   | 'about'
@@ -46,17 +42,7 @@ export type SettingsSearchCondition =
   | 'notMountainView'
   /** More than one account signed in. */
   | 'multiAccount'
-  /** In the desktop app (its bridge is there). */
-  | 'desktop'
-  /** In the desktop app on Windows or Linux. */
-  | 'desktopNotMac'
-  /** In the desktop app on macOS. */
-  | 'desktopMac'
-  /** In the desktop app where its own menu bar can be pinned (not macOS). */
-  | 'desktopMenuBar'
-  /** In a browser, not the desktop app. */
-  | 'browser'
-  /** Messages can open in a window of their own (an installed app), outside the desktop app, which has its own switch. */
+  /** Messages can open in a window of their own (an installed app). */
   | 'messagePopouts';
 
 export interface SettingsSearchEntry {
@@ -115,25 +101,6 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'xs_settings.region.number_format.label' },
     { label: 'xs_settings.region.currency.label' },
   ],
-  // The desktop app's own page (settings reorg 2026-11-05): how it starts,
-  // closes, shows its windows and takes keys, and its mail links.
-  desktop: [
-    { label: 'settings_reorg.sections.start', when: 'desktop' },
-    { label: 'desktopOs.close_to_tray_label', when: 'desktop', synonyms: syn2('tray') },
-    { label: 'desktopOs.start_at_login_label', when: 'desktop', synonyms: syn2('autostart') },
-    { label: 'desktopOs.reopen_after_restart_label', when: 'desktop' },
-    { label: 'desktopUi.settings.title', when: 'desktop' },
-    { label: 'desktopUi.settings.double_click_label', when: 'desktop' },
-    { label: 'desktopUi.settings.compose_window_label', when: 'desktop' },
-    { label: 'desktopUi.settings.restore_label', when: 'desktop' },
-    { label: 'desktopMenuBar.always_show_label', when: 'desktopMenuBar', synonyms: syn2('menu_bar') },
-    { label: 'settings_reorg.sections.shortcuts', when: 'desktop' },
-    { label: 'desktopOs.show_shortcut_label', when: 'desktop' },
-    // Its switch is here, not on Composing (settings-p3-7).
-    { label: 'desktopQuickCompose.label', when: 'desktop', synonyms: syn3('quick_compose') },
-    { label: 'settings_reorg.sections.mail_links', when: 'desktop' },
-    { label: 'desktopOs.default_app_label', when: 'desktop', synonyms: syn2('default_app') },
-  ],
   notifications: [
     // Do not disturb with quiet hours, at the top of the page (settings-p3-6).
     { label: 'ux_p3_words.dnd_title', synonyms: syn2('do_not_disturb') },
@@ -147,13 +114,8 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.notifications.calendar.enabled' },
     { label: 'settings.notifications.sound_selection.title' },
     { label: 'settings.notifications.sound_selection.choose' },
-    { label: 'uxp2_settings.desktop_notifications.title', when: 'desktop' },
-    { label: 'desktopOs.attention_label', when: 'desktopNotMac', synonyms: syn2('taskbar') },
-    { label: 'desktopOs.attention_mac_label', when: 'desktopMac', synonyms: syn2('taskbar') },
-    { label: 'desktopOs.quiet_hours_label', when: 'desktop', synonyms: syn2('quiet_hours') },
-    { label: 'uxp2_settings.desktop_notifications.closed_label', when: 'desktop' },
-    { label: 'settings.notifications.push.title', when: 'browser' },
-    { label: 'settings.notifications.push.relay_label', advanced: true, when: 'browser' },
+    { label: 'settings.notifications.push.title' },
+    { label: 'settings.notifications.push.relay_label', advanced: true },
     { label: 'settings.notifications.push.devices_title', advanced: true },
     { label: 'xs_settings.notifications.contacts_title' },
     { label: 'xs_settings.notifications.contacts_share.label' },
@@ -316,11 +278,11 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.templates.title' },
     { label: 'settings.templates.export_import', advanced: true },
     { label: 'uxs2_ident.signatures.title', synonyms: 'uxs2_ident.search.signatures' },
-    // A browser's mail and calendar links; the desktop app sets its own on Desktop app.
-    { label: 'protocol_handlers.title', when: 'browser' },
-    { label: 'protocol_handlers.mailto_label', when: 'browser' },
-    { label: 'protocol_handlers.webcal_label', when: 'browser' },
-    { label: 'protocol_handlers.protocol_open_mode_label', advanced: true, when: 'browser' },
+    // The browser's mail and calendar links.
+    { label: 'protocol_handlers.title' },
+    { label: 'protocol_handlers.mailto_label' },
+    { label: 'protocol_handlers.webcal_label' },
+    { label: 'protocol_handlers.protocol_open_mode_label', advanced: true },
   ],
   vacation: [
     { label: 'uxs_vacation.from_label' },
@@ -360,7 +322,6 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.security.api_keys.title', advanced: true },
     { label: 'settings.security.encryption.section_title', advanced: true },
     { label: 'settings.security.email_client.title' },
-    { label: 'settings.security.link_device.title' },
     { label: 'xs_settings.security.title' },
     { label: 'xs_settings.security.passkeys.label' },
     { label: 'xs_settings.security.sessions.label' },
@@ -414,14 +375,6 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.files.behavior.title', advanced: true },
     { label: 'settings.files.show_hidden.label', advanced: true },
   ],
-  // Desktop app only; the page is in the nav only while the sync engine runs.
-  files_sync: [
-    { label: 'files_storage.title', when: 'desktop' },
-    { label: 'files_sync.drive.title', when: 'desktop' },
-    { label: 'files_sync.drive.label', when: 'desktop', synonyms: syn3('files_drive') },
-    { label: 'files_sync.folders.title', when: 'desktop' },
-    { label: 'files_sync.activity.title', when: 'desktop' },
-  ],
   addons: [
     { label: 'settings.sidebar_apps.title' },
     { label: 'settings.sidebar_apps.keep_loaded', advanced: true },
@@ -434,8 +387,7 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
   ],
   privacy: [
     { label: 'appLock.section_title' },
-    // Windows Hello and Touch ID are set up under the PIN lock, once it is on.
-    { label: 'appLock.enable_label', synonyms: [syn('app_lock'), syn3('app_lock_hello')] },
+    { label: 'appLock.enable_label', synonyms: [syn('app_lock')] },
     { label: 'settings.reading_page.sections.images', synonyms: syn('remote_content') },
     { label: 'settings.email_behavior.external_content.label', synonyms: syn2('block_images') },
     { label: 'settings.email_behavior.trusted_senders.label' },
@@ -448,11 +400,8 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'uxp2_settings.sender_favicons.label' },
     { label: 'settings.advanced.sender_favicons.refresh_label' },
     { label: 'settings.advanced.show_avatars_in_junk.label', advanced: true },
-    { label: 'desktopTelemetry.section_title', when: 'desktop' },
-    { label: 'desktopTelemetry.telemetry_label', when: 'desktop', synonyms: syn2('telemetry') },
-    { label: 'desktopTelemetry.crash_label', when: 'desktop', synonyms: syn2('crash') },
-    { label: 'uxs_structure.privacy.push_title', when: 'browser' },
-    { label: 'uxp2_settings.privacy_push.label', when: 'browser', synonyms: syn('push') },
+    { label: 'uxs_structure.privacy.push_title' },
+    { label: 'uxp2_settings.privacy_push.label', synonyms: syn('push') },
   ],
   backup: [
     { label: 'settings.advanced.sections.backup' },
@@ -469,14 +418,9 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
     { label: 'settings.advanced.refresh_cache.label', advanced: true },
     { label: 'settings.advanced.reset_settings.label', advanced: true },
     { label: 'settings.advanced.debug_mode.label', advanced: true },
-    { label: 'ux_p3_search.devtools_label', when: 'desktop', advanced: true, synonyms: syn2('devtools') },
   ],
   about: [
     { label: 'uxs_structure.about.title', synonyms: syn('version') },
-    // The desktop app's updates (settings reorg 2026-11-05). Results name the row, not its section (settings-p3-7).
-    { label: 'desktop_updates.title', when: 'desktop' },
-    { label: 'ux_p3_search.updates_label', when: 'desktop', synonyms: syn2('updates') },
-    { label: 'desktop_updates.channel_label', when: 'desktop' },
     { label: 'tour.settings_section' },
     { label: 'tour.restart_title' },
     { label: 'tour.show_on_new_devices_title', advanced: true },
@@ -495,23 +439,17 @@ const NEW_TAB_LABELS: Partial<Record<Tab, string>> = {
   general: 'xs_settings.tabs.language',
   office: 'xs_settings.tabs.office',
   offline: 'uxs_structure.tabs.offline',
-  files_sync: 'files_sync.title',
   privacy: 'settings_reorg.tabs.privacy',
   // XploreSuite: "Security" (password, two-step sign-in, passkeys, app passwords, signed-in apps),
   // the owner's name for the page; upstream's reorg called it "Password & sign-in".
   security: 'settings.tabs.security',
   backup: 'settings_reorg.tabs.backup',
-  desktop: 'desktopOs.section_title',
   troubleshooting: 'desktopDevTools.section_title',
   about: 'uxs_structure.tabs.about',
 };
 
-/**
- * Translation key of a settings page's name. About is "About & updates" in
- * the desktop app, which has updates to check; a browser has none to offer.
- */
-export function settingsTabLabelKey(tab: SettingsSearchTab, desktop = false): string {
-  if (tab === 'about' && desktop) return 'settings_reorg.tabs.about_updates';
+/** Translation key of a settings page's name. */
+export function settingsTabLabelKey(tab: SettingsSearchTab): string {
   return NEW_TAB_LABELS[tab] ?? `settings.tabs.${tab}`;
 }
 
@@ -534,25 +472,22 @@ export const tabKeywords: Record<Tab, string> = {
   accessibility: 'a11y accessible vision blind low vision screen reader contrast motion animation reduce zoom text size font dyslexia spacing keyboard shortcuts focus outline cursor pointer targets colour blind color sound visual alert hearing deaf simple plain language read aloud',
   message_list: 'inbox list preview thread conversation grouping sort order columns archive delete swipe hover favicon avatar tag color',
   reading: 'mark read attachment open monospace mono font plain text dark light download filename template eml save export',
-  // No "quick": Quick compose is on Desktop app, in the desktop app (settings-p3-7).
   composing: 'editor signature plain text reply forward draft compose template snippet mention undo send receipt attachment reminder mailto webcal links default app protocol handler',
   vacation: 'auto reply away out of office holiday responder',
   filters: 'sieve rules add create new block junk forward',
   organize: 'folders mailbox subscribe roles tags labels keywords colors nested',
-  security: 'security sign in login password 2fa two-factor passkey app password mfa api key token phone mobile app pair qr thunderbird outlook apple mail imap smtp caldav carddav server settings client encryption pgp smime',
+  security: 'security sign in login password 2fa two-factor passkey app password mfa api key token phone thunderbird outlook apple mail imap smtp caldav carddav server settings client encryption pgp smime',
   sharing: 'delegate delegation share access assistant permissions revoke folders calendars contacts colleague',
   recovery: 'recover restore undelete deleted trash emptied lost messages',
   calendar: 'event schedule appointment meeting timezone invitation ics ical webcal subscribe subscription tasks birthday working hours',
   contacts: 'address book contact',
   files: 'attachments cloud drive storage upload',
-  files_sync: 'sync synchronize folder drive explorer finder computer local disk letter',
   addons: 'apps webview iframe plugins extensions addons sidebar',
   offline: 'offline connection storage device sync outbox local kept',
-  privacy: 'privacy security lock pin passkey windows hello touch id fingerprint certificates smart card tracking remote images content read receipts favicons pictures telemetry crash reports',
+  privacy: 'privacy security lock pin passkey tracking remote images content read receipts favicons pictures',
   backup: 'export import backup sync mbox eml',
-  desktop: 'desktop app tray autostart startup login minimized shortcut hotkey keys quick compose default mail app mailto windows double click restore menu bar',
   troubleshooting: 'troubleshoot problem fix reset cache refresh debug logs logging developer tools devtools console diagnostic',
-  about: 'about version update updates channel beta stable check source code github license tour onboarding',
+  about: 'about version source code github license tour onboarding',
   office: 'docs sheets slides document spreadsheet presentation office font typeface units centimetres inches points',
 };
 

@@ -21,11 +21,6 @@ export interface ParsedMailto {
    */
   inApp?: boolean;
   /**
-   * Handed over by the OS in the desktop app: a link clicked in another program. It
-   * opens in a compose window of its own, and the main window stays where it was.
-   */
-  fromOs?: boolean;
-  /**
    * The link's `x-<plugin id>-<name>` parameters, for that plugin once the
    * composer is open (lib/plugin-link-params.ts). Not part of the message.
    */

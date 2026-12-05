@@ -130,7 +130,6 @@ import { useLiteLinkSegments } from "@/hooks/use-lite-link-segments";
 import { IS_LITE } from "@/lib/lite";
 import { findMeetingLink } from "@/lib/event-links";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
@@ -143,7 +142,6 @@ import { isAppShortcutBlocked, isArrowKeyWidgetTarget } from "@/lib/keyboard";
 import { isContextMenuOpen } from "@/components/ui/context-menu";
 import { useRegisterCommands } from "@/lib/command-registry";
 import { useAppCommands } from "@/lib/app-commands";
-import { useDesktopCommands } from "@/lib/desktop/commands";
 import { useConfig } from "@/hooks/use-config";
 import { CalendarPrint, type CalendarPrintContent } from "@/components/calendar/calendar-print";
 import { usePrintListener, usePrinting } from "@/components/print/print-root";
@@ -237,7 +235,6 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const tOffline = useTranslations("calendar_offline");
   const appName = tSidebar(tasksSurface ? "tasks" : "calendar");
   useDocumentTitle(appName);
-  useDesktopWindowName(appName, { withAccount: true });
   const skeletonLabels = useSkeletonLabels();
   const { demoMode } = useConfig();
   // Subscriptions fetch the feed through /api/fetch-ical, which the demo has no
@@ -2079,37 +2076,13 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
     { mode: "agenda", key: "a" },
     { mode: "tasks", key: "k" },
   ];
-  // File > New event and New task in the desktop app's menus, from any app.
+  // The command palette's New event and New task, from any app.
   useAppCommands(tasksSurface ? {
     "new-task": () => { if (enableCalendarTasks) openCreateTaskModal(); },
   } : {
     "new-event": () => openCreateModal(),
     "new-task": () => { if (enableCalendarTasks) openCreateTaskModal(); },
     "import-calendar": () => { if (!demoMode) setShowImportModal(true); },
-  }, tasksSurface ? inFront : true);
-  // Its View menu's Day, Week, Month and Agenda, Go's Today and periods, and Edit > Search events.
-  const viewFromMenu = (mode: CalendarViewMode) => () => { setMobileReturnToMonth(false); leaveSearch(); setViewMode(mode); };
-  useDesktopCommands({
-    "view.calendar.day": viewFromMenu("day"),
-    "view.calendar.week": viewFromMenu("week"),
-    "view.calendar.month": viewFromMenu("month"),
-    "view.calendar.agenda": viewFromMenu("agenda"),
-    "edit.search": openSearch,
-    // Go > Today, Next period and Previous period: the toolbar's arrows and T.
-    "go.today": () => { leaveSearch(); goToToday(); },
-    "go.nextPeriod": () => { leaveSearch(); navigateNext(); },
-    "go.previousPeriod": () => { leaveSearch(); navigatePrev(); },
-  }, {
-    "go.today": normalizedViewMode !== "tasks",
-    "go.nextPeriod": normalizedViewMode !== "tasks",
-    "go.previousPeriod": normalizedViewMode !== "tasks",
-    "view.calendar.day": { enabled: true, checked: normalizedViewMode === "day" },
-    "view.calendar.week": { enabled: true, checked: normalizedViewMode === "week" },
-    "view.calendar.month": { enabled: true, checked: normalizedViewMode === "month" },
-    "view.calendar.agenda": { enabled: true, checked: normalizedViewMode === "agenda" },
-    "edit.search": normalizedViewMode !== "tasks",
-    "file.newTask": enableCalendarTasks,
-    "file.importCalendar": !demoMode && !tasksSurface,
   }, tasksSurface ? inFront : true);
 
   useRegisterCommands(appName, tasksSurface ? [

@@ -9,7 +9,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import {
   A, B, C, HA, HA_USERS, SPREAD_MS,
-  adminClient, client, eventually, impersonationToken, json, pkce, pluginZip,
+  adminClient, client, eventually, impersonationToken, json, pluginZip,
   requireHaEnv, signIn, template, testIp, tinyPng, uniq,
 } from './helpers/ha';
 
@@ -229,61 +229,6 @@ test.describe('limits are counted across replicas', () => {
 });
 
 test.describe('sign-in hand-overs work from any replica', () => {
-  test('a QR pairing started on A completes on B, once', async () => {
-    const desktop = await client(A);
-    await signIn(desktop, HA_USERS.alice, A);
-    const phone = await client(B);
-    try {
-      const create = await desktop.post(`${A}/api/auth/pair/create`, {
-        headers: { Origin: A },
-        data: { webmail_base: A, password: HA.password },
-      });
-      expect(create.status(), await create.text()).toBe(200);
-      const { pairing_code, status_id } = await json<{ pairing_code: string; status_id: string }>(create);
-      expect((await json<{ status: string }>(await desktop.get(`${B}/api/auth/pair/status?id=${status_id}`))).status).toBe('pending');
-      const redeem = await phone.post(`${B}/api/auth/pair/redeem`, { data: { pairing_code } });
-      expect(redeem.status(), await redeem.text()).toBe(200);
-      expect((await json<{ server_url: string }>(redeem)).server_url).toBeTruthy();
-      expect((await json<{ status: string }>(await desktop.get(`${C}/api/auth/pair/status?id=${status_id}`))).status).toBe('redeemed');
-      const again = await phone.post(`${C}/api/auth/pair/redeem`, { data: { pairing_code } });
-      expect(again.status()).toBe(410);
-    } finally {
-      await desktop.dispose();
-      await phone.dispose();
-    }
-  });
-
-  test('a hand-off code issued on A is redeemed on B, and only once even when A, B and C race', async () => {
-    const issue = async () => {
-      const { verifier, challenge } = pkce();
-      const ctx = await client(A, testIp());
-      const res = await ctx.post(`${A}/api/auth/handoff/create`, {
-        data: { code_challenge: challenge, state: 'ha', server_url: HA.jmap, username: HA_USERS.dave, password: HA.password },
-      });
-      const status = res.status();
-      const body = await res.text();
-      await ctx.dispose();
-      expect(status, body).toBe(200);
-      return { code: (JSON.parse(body) as { code: string }).code, verifier };
-    };
-    const app = await client(B, testIp());
-    try {
-      const first = await issue();
-      const redeem = await app.post(`${B}/api/auth/handoff/redeem`, { data: { code: first.code, code_verifier: first.verifier } });
-      expect(redeem.status(), await redeem.text()).toBe(200);
-      expect((await json<{ username: string }>(redeem)).username).toBe(HA_USERS.dave);
-      expect((await app.post(`${C}/api/auth/handoff/redeem`, { data: { code: first.code, code_verifier: first.verifier } })).status()).toBe(400);
-
-      const second = await issue();
-      const raced = await Promise.all(HA.replicas.map((origin) =>
-        app.post(`${origin}/api/auth/handoff/redeem`, { data: { code: second.code, code_verifier: second.verifier } }).then((r) => r.status()),
-      ));
-      expect(raced.filter((s) => s === 200), `statuses ${raced.join(',')}`).toHaveLength(1);
-    } finally {
-      await app.dispose();
-    }
-  });
-
   test('an impersonation token used on A is refused on B', async () => {
     test.skip(!HA.jwtSecret, 'needs IT_HA_JWT_SECRET');
     const token = impersonationToken(HA_USERS.carol);

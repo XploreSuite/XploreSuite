@@ -146,13 +146,6 @@ describe('a start', () => {
     expect(order).toContain('gate');
   });
 
-  it('in the desktop app on an instance looks too', async () => {
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1, platform: 'win32', mode: 'instance' };
-    await useAuthStore.getState().checkAuth();
-    delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-    expect(order).toContain('gate');
-  });
-
   it('shows nothing of an account the check removed, and stops when none is left', async () => {
     useOfflineStore.setState({ enabled: [ALICE] });
     gate.run = async () => {

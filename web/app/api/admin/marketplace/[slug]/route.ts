@@ -24,20 +24,12 @@ import {
   type DirectoryVersion,
 } from '@/lib/admin/marketplace-directory';
 import { IMPLICIT_PERMISSIONS, MAX_PLUGIN_SIZE, MAX_THEME_SIZE } from '@/lib/plugin-types';
-import { declaredPermissions, HIGH_RISK_PERMISSIONS } from '@/lib/plugin-sandbox/permission-text';
+import { declaredPermissions } from '@/lib/plugin-sandbox/permission-text';
 import { getPluginRegistry } from '@/lib/admin/plugin-registry';
 import { productName } from '@/lib/product-name';
 import { withAppName } from '@/lib/settings-search';
 
 const MAX_PREVIEW_SOURCE_LEN = 100_000;
-
-/** For a directory that predates it. It only lists what it knows about, and admin pages are in English. */
-const LOCAL_PERMISSION_TEXT: Record<string, { title: string; body: string }> = {
-  keystore: {
-    title: 'Use certificates on this computer',
-    body: 'Ask to sign and decrypt messages with certificates on this computer or a smart card. The app asks each user first. The plugin never gets the private key, but while they allow it, it can sign in their name and read what it decrypts.',
-  },
-};
 
 /** A version row as the detail page renders it. */
 function versionRow(v: DirectoryVersion) {
@@ -188,12 +180,6 @@ export async function GET(
     const appName = productName(configManager.get<string>('appName'));
     // What the bundle itself declares, optional permissions too: the directory's list can leave some out.
     const declared = type === 'plugin' ? declaredPermissions(manifest) : [];
-    const listed = new Set((detail.permissions ?? []).map((p) => p.id));
-    const unlisted = declared.filter((id) => !listed.has(id) && LOCAL_PERMISSION_TEXT[id]).map((id) => ({
-      id,
-      ...LOCAL_PERMISSION_TEXT[id],
-      highRisk: HIGH_RISK_PERMISSIONS.has(id),
-    }));
     const installedPlugin = state.installed && type === 'plugin' ? (await getPluginRegistry()).plugins.find((p) => p.id === slug) : null;
     const implicit = new Set<string>(IMPLICIT_PERMISSIONS);
     const addedPermissions = installedPlugin ? declared.filter((p) => !installedPlugin.permissions?.includes(p) && !implicit.has(p)) : [];
@@ -210,7 +196,7 @@ export async function GET(
           themePreviews: detail.themePreviews ?? [],
           advisories: detail.advisories ?? [],
           // The directory ships the webmail's permission texts unfilled.
-          permissionDetails: [...(detail.permissions ?? []), ...unlisted].map((p) => withAppName(p, appName) as typeof p),
+          permissionDetails: (detail.permissions ?? []).map((p) => withAppName(p, appName) as typeof p),
           source: detail.source,
           createdAt: detail.createdAt ?? null,
           updatedAt: detail.updatedAt ?? null,

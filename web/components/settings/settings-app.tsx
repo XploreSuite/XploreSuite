@@ -43,7 +43,6 @@ import { CalendarManagementSettings } from '@/components/settings/calendar-manag
 import { AddressBookManagementSettings } from '@/components/settings/address-book-management-settings';
 import { FilterSettings } from '@/components/settings/filter-settings';
 import { AboutDataSettings, AboutSettings, TroubleshootingSettings } from '@/components/settings/about-data-settings';
-import { DesktopAppSettings } from '@/components/settings/desktop-app-settings';
 import { PrivacySettings } from '@/components/settings/privacy-settings';
 import { OfflineSettings } from '@/components/offline/offline-settings';
 import { IS_LITE, IS_LITE_STALWART } from '@/lib/lite';
@@ -52,8 +51,6 @@ import { OrganizeSettings } from '@/components/settings/organize-settings';
 import { AccountSecuritySettings } from '@/components/settings/account-security-settings';
 import { AccountSecurityLinks } from '@/components/settings/account-security-links';
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
-import { DesktopFilesSettings } from '@/components/settings/desktop-files-settings';
-import { useFilesSyncStore } from '@/stores/files-sync-store';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
 import { AddonsSettings } from '@/components/settings/addons-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
@@ -105,15 +102,11 @@ import {
   ADVANCED_ONLY_TABS,
   ARCHIVE_ACTION_SEARCH_PATHS,
 } from '@/lib/settings-search';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { useDesktopCommands } from '@/lib/desktop/commands';
-import { menuBarAvailable } from '@/lib/desktop/menu-bar';
 import { useAccountStore } from '@/stores/account-store';
 import { useMediaQuery, atLeast, PHONE_BELOW } from '@/hooks/use-media-query';
 import { usePopoutsAvailable } from '@/hooks/use-popouts-available';
 import { useLiteLinkSegments } from '@/hooks/use-lite-link-segments';
 import { useDocumentTitle } from '@/hooks/use-document-title';
-import { useDesktopWindowName } from '@/lib/desktop/window-name';
 import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { scrollBehavior } from '@/lib/reduced-motion';
@@ -158,12 +151,6 @@ export { LEGACY_TAB_MAP };
 
 /** Legacy ids, moved sections: lib/settings-routes.ts (shared with the proxy's redirects). */
 const migrateTarget = migrateSettingsTarget;
-
-/** Whether the desktop app's bridge is here; false on the server and in the first render. */
-const subscribeNever = () => () => {};
-function useInDesktopApp(): boolean {
-  return useSyncExternalStore(subscribeNever, () => !!getDesktopBridge(), () => false);
-}
 
 function hasOneShotDeepLink(): boolean {
   try { return !!sessionStorage.getItem('settings-deep-link-tab'); } catch { return false; }
@@ -367,14 +354,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       if (entry.when === 'mountainView') return mountainViewLayout;
       if (entry.when === 'notMountainView') return !mountainViewLayout;
       if (entry.when === 'multiAccount') return multiAccount;
-      // The desktop app's own rows (settings-p2-5), and the browser's that it hides.
-      const desktop = getDesktopBridge();
-      if (entry.when === 'desktop') return !!desktop;
-      if (entry.when === 'desktopMac') return desktop?.platform === 'darwin';
-      if (entry.when === 'desktopNotMac') return !!desktop && desktop.platform !== 'darwin';
-      if (entry.when === 'desktopMenuBar') return menuBarAvailable();
-      if (entry.when === 'browser') return !desktop;
-      if (entry.when === 'messagePopouts') return messagePopouts && !desktop;
+      if (entry.when === 'messagePopouts') return messagePopouts;
       return true;
     };
     for (const tabId of Object.keys(tabSearchEntries) as Tab[]) {
@@ -647,8 +627,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
 
   // "/" (the mail search's key) and Ctrl+F (Cmd+F) go to "Search settings" on any
   // settings page (settings-p3-18). "/" waits while someone types in a field; a
-  // second Ctrl+F in the search field is the browser's own find. In the desktop
-  // app the menu's Search and its Ctrl+F (edit.search) land here too.
+  // second Ctrl+F in the search field is the browser's own find.
   const searchFieldRef = useRef<HTMLInputElement>(null);
   const focusSettingsSearch = useCallback(() => {
     const field = searchFieldRef.current;
@@ -675,7 +654,6 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [searchKeysActive, focusSettingsSearch]);
-  useDesktopCommands({ 'edit.search': () => { focusSettingsSearch(); } }, { 'edit.search': true }, searchKeysActive);
 
   // Park the content-pane scroll offset when the Pro toggle flips (the flip
   // remounts this component - see parkedContentScroll above). The ref only
@@ -716,10 +694,6 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const supportsCalendar = client?.supportsCalendars() ?? false;
   const supportsSieve = client?.supportsSieve() ?? false;
   const supportsFiles = client?.supportsFiles() ?? false;
-  // Files on this computer: the desktop app's sync engine runs in this window.
-  // Nothing to set when the organisation turned off both the drive and synced folders and none is left (files-p3-18).
-  const inDesktopApp = useInDesktopApp();
-  const filesSyncAvailable = useFilesSyncStore((s) => s.available && !(s.folderSyncForcedOff && (!s.drive || s.drive.forcedOff || !s.drive.supported) && s.roots.length === 0));
   // Delegates (Settings > Sharing) needs someone to share with and something to share.
   const supportsSharing = !delegationHidden && !!client?.getShareTargets && (client?.supportsPrincipals() ?? false)
     && ((client?.supportsMailboxSharing?.() ?? false)
@@ -727,7 +701,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       || ((client?.supportsContacts() ?? false) && isFeatureEnabled('contactsEnabled')));
 
   const tXs = useTranslations('xs_settings');
-  const label = (tab: Tab) => tRoot(settingsTabLabelKey(tab, tab === 'about' && inDesktopApp));
+  const label = (tab: Tab) => tRoot(settingsTabLabelKey(tab));
   const page = (id: Tab, group: TabGroup, text = label(id)): TabDef => ({ id, label: text, icon: tabIcons[id], group, sub: SETTINGS_SUB_PAGES.has(id) || undefined });
   const mailPages: TabDef[] = [
     page('message_list', 'apps', t('tabs.message_list')),
@@ -754,15 +728,12 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     ...(supportsCalendar && isFeatureEnabled('calendarEnabled') ? [page('calendar', 'apps', t('tabs.calendar'))] : []),
     ...(isFeatureEnabled('contactsEnabled') ? [page('contacts', 'apps', t('tabs.contacts'))] : []),
     ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [page('files', 'apps', t('tabs.files'))] : []),
-    ...(filesSyncAvailable && supportsFiles && isFeatureEnabled('filesEnabled') ? [page('files_sync', 'apps')] : []),
     ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [page('office', 'apps')] : []),
 
-    // More: privacy, sharing, accessibility, the desktop app, offline, add-ons, backup, about.
+    // More: privacy, sharing, accessibility, offline, add-ons, backup, about.
     page('privacy', 'more'),
     ...(supportsSharing ? [page('sharing', 'more', tDelegates('tab'))] : []),
     page('accessibility', 'more', t('tabs.accessibility')),
-    // The desktop app's own page: tray, start at sign-in, windows, shortcuts, mail links.
-    ...(inDesktopApp ? [page('desktop', 'more')] : []),
     // Keeping mail on this device; the static Lite build has no offline mode.
     ...(!IS_LITE ? [page('offline', 'more')] : []),
     ...(isFeatureEnabled('sidebarAppsEnabled') || isFeatureEnabled('pluginsEnabled') ? [page('addons', 'more', t('tabs.addons'))] : []),
@@ -887,7 +858,6 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       ? `${activeTabLabel} - ${tSidebar('settings')}`
       : tSidebar('settings'),
   );
-  useDesktopWindowName(tSidebar('settings'), { withAccount: true });
 
   const handleTabSelect = (tabId: SettingsTabId) => {
     setActiveTab(tabId);
@@ -989,13 +959,11 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
           : <div className="xs-set-page-body"><ContactsSettings /><AddressBookManagementSettings /></div>
       )}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
-      {effectiveActiveTab === 'files_sync' && <DesktopFilesSettings />}
       {effectiveActiveTab === 'office' && <OfficeSettings />}
       {effectiveActiveTab === 'addons' && <AddonsSettings />}
       {effectiveActiveTab === 'privacy' && <PrivacySettings />}
       {effectiveActiveTab === 'offline' && <OfflineSettings />}
       {effectiveActiveTab === 'backup' && <AboutDataSettings />}
-      {effectiveActiveTab === 'desktop' && <DesktopAppSettings />}
       {effectiveActiveTab === 'troubleshooting' && <TroubleshootingSettings />}
       {effectiveActiveTab === 'about' && <AboutSettings />}
       {effectiveActiveTab.startsWith('plugin:') && (

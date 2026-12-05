@@ -103,8 +103,8 @@ describe('POST /api/errors', () => {
   });
 });
 
-describe('a desktop app\'s version', () => {
-  it.each(['0.3.0-beta.1+desktop', '1.20.0+desktop', '1.20.0-rc.2'])('keeps %s', async (version) => {
+describe('the version a tab reports', () => {
+  it.each(['0.3.0-beta.1+abc1234', '1.20.0+abc1234', '1.20.0-rc.2'])('keeps %s', async (version) => {
     config.errorReportingDsn = DSN;
     const res = await POST(post({ name: 'TypeError', frames: [], version }));
     expect(res.status).toBe(204);

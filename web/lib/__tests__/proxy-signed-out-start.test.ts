@@ -143,18 +143,3 @@ describe('proxy: the open-link page', () => {
     }
   });
 });
-
-describe('proxy: the desktop app', () => {
-  it('always starts the mail view: the app restores its sign-ins its own way', async () => {
-    vi.resetModules();
-    vi.doMock('@/lib/desktop/flag', () => ({ IS_DESKTOP_BUILD: true }));
-    try {
-      const { proxy: desktopProxy } = await import('@/proxy');
-      const response = await desktopProxy(new NextRequest('https://mail.example.com/', { headers: PAGE_LOAD }));
-      expect(response.headers.get('location')).toBeNull();
-    } finally {
-      vi.doUnmock('@/lib/desktop/flag');
-      vi.resetModules();
-    }
-  });
-});

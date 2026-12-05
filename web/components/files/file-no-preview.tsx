@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Download, ExternalLink } from "@/components/icons";
+import { Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { PreviewShell, type PreviewNeighbours } from "@/components/files/preview-shell";
 import { FileSize, ResourceIcon } from "@/components/files/file-item-parts";
@@ -13,18 +13,15 @@ const ICON_OPTIONS = { showIcons: true, coloredIcons: true };
 /**
  * A file the app can't show and no office editor opens (a spreadsheet with
  * no Collabora or ONLYOFFICE set up, a zip): its icon, name and size, with
- * Download and, in the desktop app, Open in the program the computer uses
- * for it (pim-16). It used to download at once, with no word. The header is
+ * Download (pim-16). It used to download at once, with no word. The header is
  * the preview's, with the folder's previous and next file; Download is in
  * the body only, once (pim-p2-18).
  */
-export function FileNoPreview({ resource, onClose, onDownload, onOpenInApp, appAction, neighbours }: {
+export function FileNoPreview({ resource, onClose, onDownload, appAction, neighbours }: {
   resource: FileResource;
   onClose: () => void;
   /** Left out when a device policy turned downloads off. */
   onDownload?: () => void;
-  /** Only in the desktop app, for a file it may open. */
-  onOpenInApp?: () => void;
   /** What the app itself does with this kind of file: "Import into contacts…" (pim-p2-7). */
   appAction?: { label: string; onRun: () => void };
   neighbours?: PreviewNeighbours;
@@ -50,14 +47,8 @@ export function FileNoPreview({ resource, onClose, onDownload, onOpenInApp, appA
                 {appAction.label}
               </Button>
             )}
-            {onOpenInApp && (
-              <Button size="sm" variant={appAction ? "outline" : "default"} onClick={onOpenInApp} className="gap-1.5">
-                <ExternalLink className="w-4 h-4" />
-                {tUx("open_in_app")}
-              </Button>
-            )}
             {onDownload && (
-              <Button size="sm" variant={onOpenInApp || appAction ? "outline" : "default"} onClick={onDownload} className="gap-1.5">
+              <Button size="sm" variant={appAction ? "outline" : "default"} onClick={onDownload} className="gap-1.5">
                 <Download className="w-4 h-4" />
                 {t("download")}
               </Button>

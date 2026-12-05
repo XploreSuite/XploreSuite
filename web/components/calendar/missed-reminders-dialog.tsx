@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { getPathPrefix } from "@/lib/browser-navigation";
 import { reminderTimeZone, useMissedReminders } from "@/lib/calendar-reminders/state";
-import { dismissReminders, joinLabel, joinMeeting } from "@/lib/desktop/reminder-notifications";
+import { dismissReminders, joinLabel, joinMeeting } from "@/lib/calendar-reminders/actions";
 import { useSettingsStore } from "@/stores/settings-store";
 import { collectionDisplayName } from "@/lib/default-collection-name";
 

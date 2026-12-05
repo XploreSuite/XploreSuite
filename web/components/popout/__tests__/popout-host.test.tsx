@@ -5,7 +5,6 @@ import { setLockedHere } from '@/lib/app-lock/state';
 import { announceMovedToMainWindow, openPopoutChannel, requestWindowSession, watchMainWindow, askRescuedDraftId, type PopoutMessage, type PopoutMovedNotice, type RescuedDraft } from '@/lib/popout/channel';
 import { clearUndoHistory, undoHistory, undoLatest } from '@/lib/undo-history';
 import { takeRescuedDraft } from '@/lib/popout/rescued-drafts';
-import { takeReturnedComposer } from '@/lib/popout/return-to-main';
 import { createSessionOpener, credentialFingerprint } from '@/lib/popout/sealed';
 import { useAccountStore } from '@/stores/account-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -58,8 +57,13 @@ function stubLocks() {
 beforeEach(() => {
   FakeBroadcastChannel.reset();
   vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
-  // The bridge makes pop-outs available without stubbing the display mode.
-  window.bulwarkDesktop = { version: 1, platform: 'win32', windows: {} };
+  // An installed app on a computer: pop-outs are on offer.
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: fine') || query.includes('display-mode: standalone'),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  window.matchMedia = globalThis.matchMedia;
   stubLocks();
   sessionStorage.clear();
   heard = [];
@@ -88,7 +92,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   popout.close();
-  delete window.bulwarkDesktop;
   useAuthStore.setState(original.auth);
   useEmailStore.setState(original.email);
   useAccountStore.setState(original.accounts);
@@ -100,7 +103,6 @@ const answers = () => heard.filter((message) => message.type === 'session-answer
 
 /** A browser tab: not installed, with or without a mouse. */
 function stubTab(fine: boolean) {
-  delete window.bulwarkDesktop;
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('pointer: fine') ? fine : false,
     addEventListener() {},
@@ -376,115 +378,6 @@ describe('PopoutHost', () => {
   });
 
   // desktop-p3-1: quick compose is used with this window in the tray, where its toast goes unseen.
-  describe('in the desktop app, a composer window thrown away', () => {
-    const RESTORE = {
-      mode: 'compose' as const,
-      initialData: { to: 'sam@example.test', cc: '', bcc: '', subject: 'Budget', body: '<p>Numbers</p>', showCc: false, showBcc: false, selectedIdentityId: null, subAddressTag: '', mode: 'compose' as const, draftId: 'd1', attachments: [{ blobId: 'b1', name: 'q3.pdf', size: 10 }] },
-    };
-    let notify: ReturnType<typeof vi.fn>;
-    let opened: { url: string; options: Record<string, unknown> }[];
-
-    beforeEach(() => {
-      opened = [];
-      notify = vi.fn(async () => ({ shown: true, playSound: false }));
-      window.bulwarkDesktop = {
-        version: 1,
-        platform: 'win32',
-        windows: { open: (url: string, options: Record<string, unknown>) => { opened.push({ url, options }); } },
-        os: { notify },
-      } as never;
-    });
-
-    it('moves the draft to Trash now and asks the OS for "Draft discarded" with Undo; the toast here has none', async () => {
-      render(<PopoutHost />);
-      await settle();
-      popout.post({ type: 'draft-kept', requestId: 'k3', notice: { draftId: 'd1', localAccountId: 'alice', discarded: true, restore: RESTORE } });
-      await settle();
-      expect(client.moveEmail).toHaveBeenCalledWith('d1', 'trash-box', undefined);
-      expect(client.deleteEmail).not.toHaveBeenCalled();
-      expect(notify).toHaveBeenCalledTimes(1);
-      const request = notify.mock.calls[0][0] as { title: string; body: string; kind: string; actions: { id: string; label: string }[]; context: string };
-      expect(request).toEqual(expect.objectContaining({ title: 'compose_ux.draft_discarded', body: 'Budget', kind: 'undo' }));
-      expect(request.actions).toEqual([{ id: 'undo', label: 'compose_ux.undo' }]);
-      expect(JSON.parse(request.context).discardedDraft).toEqual(expect.any(String));
-      const toasts = useToastStore.getState().toasts;
-      expect(toasts).toHaveLength(1);
-      expect(toasts[0].title).toBe('compose_ux.draft_discarded');
-      expect(toasts[0].action).toBeUndefined();
-    });
-
-    it('says it also for text never saved, and Undo opens quick compose with it, attachments included, as a new draft', async () => {
-      const { reopenDiscarded } = await import('@/lib/popout/discarded-undo');
-      render(<PopoutHost />);
-      await settle();
-      popout.post({ type: 'draft-kept', requestId: 'k4', notice: { localAccountId: 'alice', discarded: true, restore: { ...RESTORE, initialData: { ...RESTORE.initialData, draftId: null } } } });
-      await settle();
-      expect(client.deleteEmail).not.toHaveBeenCalled();
-      expect(notify).toHaveBeenCalledTimes(1);
-      const token = JSON.parse((notify.mock.calls[0][0] as { context: string }).context).discardedDraft as string;
-
-      await act(async () => { expect(await reopenDiscarded(token)).toBe(true); });
-      expect(opened).toHaveLength(1);
-      expect(opened[0].url).toContain('/popout/compose?handoff=');
-      expect(opened[0].options.quick).toBe(true);
-      // The new window asks for its draft, as a real one does.
-      const handoffId = new URL(opened[0].url, 'https://x.test').searchParams.get('handoff')!;
-      const got: PopoutMessage[] = [];
-      const window2 = openPopoutChannel((message) => got.push(message))!;
-      window2.post({ type: 'handoff-request', handoffId });
-      await settle();
-      const answer = got.find((message) => message.type === 'handoff-answer') as Extract<PopoutMessage, { type: 'handoff-answer' }>;
-      expect(answer.payload?.initialData).toEqual(expect.objectContaining({ subject: 'Budget', body: '<p>Numbers</p>', draftId: null, unsaved: true, attachments: [{ blobId: 'b1', name: 'q3.pdf', size: 10 }] }));
-      // On screen: the opening side lets go, as with a real window.
-      window2.post({ type: 'handoff-rendered', handoffId });
-      await settle();
-      window2.close();
-    });
-
-    it('Undo after a save moves the draft back to Drafts and opens it, attachments and all', async () => {
-      const { reopenDiscarded } = await import('@/lib/popout/discarded-undo');
-      render(<PopoutHost />);
-      await settle();
-      popout.post({ type: 'draft-kept', requestId: 'k6', notice: { draftId: 'd1', localAccountId: 'alice', discarded: true, restore: RESTORE } });
-      await settle();
-      const token = JSON.parse((notify.mock.calls[0][0] as { context: string }).context).discardedDraft as string;
-      await act(async () => { expect(await reopenDiscarded(token)).toBe(true); });
-      expect(client.moveEmail).toHaveBeenLastCalledWith('d1', 'drafts-box', undefined);
-      const handoffId = new URL(opened[0].url, 'https://x.test').searchParams.get('handoff')!;
-      const got: PopoutMessage[] = [];
-      const window2 = openPopoutChannel((message) => got.push(message))!;
-      window2.post({ type: 'handoff-request', handoffId });
-      await settle();
-      const answer = got.find((message) => message.type === 'handoff-answer') as Extract<PopoutMessage, { type: 'handoff-answer' }>;
-      expect(answer.payload?.initialData).toEqual(expect.objectContaining({ subject: 'Budget', draftId: 'd1', unsaved: true, attachments: [{ blobId: 'b1', name: 'q3.pdf', size: 10 }] }));
-      expect(client.deleteEmail).not.toHaveBeenCalled();
-      // On screen: the opening side lets go, as with a real window.
-      window2.post({ type: 'handoff-rendered', handoffId });
-      await settle();
-      window2.close();
-    });
-
-    it('destroys the draft in Trash when the page goes before an Undo', async () => {
-      render(<PopoutHost />);
-      await settle();
-      popout.post({ type: 'draft-kept', requestId: 'k7', notice: { draftId: 'd7', localAccountId: 'alice', discarded: true, restore: RESTORE } });
-      await settle();
-      await act(async () => { window.dispatchEvent(new Event('pagehide')); });
-      expect(client.deleteEmail).toHaveBeenCalledWith('d7', undefined);
-    });
-
-    it('offers Undo here when the OS did not show it', async () => {
-      notify.mockResolvedValue({ shown: false, reason: 'failed', playSound: false });
-      render(<PopoutHost />);
-      await settle();
-      popout.post({ type: 'draft-kept', requestId: 'k5', notice: { draftId: 'd1', localAccountId: 'alice', discarded: true, restore: RESTORE } });
-      await settle();
-      const toasts = useToastStore.getState().toasts;
-      expect(toasts).toHaveLength(1);
-      expect(toasts[0].action?.label).toBe('compose_ux.undo');
-    });
-  });
-
   it('refreshes the list and counts when a pop-out changed mail, once for a burst', async () => {
     render(<PopoutHost />);
     await settle();
@@ -589,73 +482,6 @@ describe('sealed answers', () => {
     if (answer.type !== 'session-answer') throw new Error('unreachable');
     await expect(mine.open(answer.sealed)).resolves.toMatchObject({ activeAccountId: 'alice' });
     await expect(other.open(answer.sealed)).rejects.toThrow();
-  });
-});
-
-describe('a composer coming back', () => {
-  const PAYLOAD = { mode: 'compose' as const, initialData: { subject: 'Back' } as never };
-
-  afterEach(() => {
-    takeReturnedComposer();
-  });
-
-  it('is taken once, and the answer goes back to the window that sent it', async () => {
-    render(<PopoutHost />);
-    await settle();
-    popout.post({ type: 'composer-return', returnId: 'r1', accountId: 'alice', payload: PAYLOAD });
-    await settle();
-    const returned = takeReturnedComposer();
-    expect(returned?.payload).toEqual(PAYLOAD);
-    expect(lockRequests).toContain('xploresuite-popout-return:r1');
-    const claim = returned!.claim();
-    await settle();
-    expect(heard).toContainEqual({ type: 'composer-return-ready', returnId: 'r1' });
-    popout.post({ type: 'composer-return-commit', returnId: 'r1' });
-    await expect(claim).resolves.toBe(true);
-    returned?.answer('shown');
-    await settle();
-    expect(heard).toContainEqual({ type: 'composer-return-answer', returnId: 'r1', status: 'shown' });
-  });
-
-  it('is left to a window holding its login', async () => {
-    render(<PopoutHost />);
-    await settle();
-    popout.post({ type: 'composer-return', returnId: 'r1', accountId: 'bob', payload: PAYLOAD });
-    await settle();
-    expect(takeReturnedComposer()).toBeNull();
-  });
-
-  it('is refused while locked: nothing of it goes on screen', async () => {
-    render(<PopoutHost />);
-    await settle();
-    setLockedHere(true);
-    try {
-      popout.post({ type: 'composer-return', returnId: 'r1', accountId: 'alice', payload: PAYLOAD });
-      await settle();
-      expect(takeReturnedComposer()).toBeNull();
-    } finally {
-      setLockedHere(false);
-    }
-  });
-
-  it('a call-off after the mail page took it stops the page opening it', async () => {
-    render(<PopoutHost />);
-    await settle();
-    popout.post({ type: 'composer-return', returnId: 'r1', accountId: 'alice', payload: PAYLOAD });
-    await settle();
-    const claim = takeReturnedComposer()!.claim();
-    popout.post({ type: 'composer-return-cancel', returnId: 'r1' });
-    await expect(claim).resolves.toBe(false);
-  });
-
-  it('goes when the pop-out calls it off', async () => {
-    render(<PopoutHost />);
-    await settle();
-    popout.post({ type: 'composer-return', returnId: 'r1', accountId: 'alice', payload: PAYLOAD });
-    await settle();
-    popout.post({ type: 'composer-return-cancel', returnId: 'r1' });
-    await settle();
-    expect(takeReturnedComposer()).toBeNull();
   });
 });
 

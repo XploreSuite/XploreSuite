@@ -90,14 +90,10 @@ ALLOW = [
     # -- Protocol and storage identifiers kept for compatibility with data already on servers.
     (r"org\.bulwarkmail\.(?:desktop|mobile)\b[\w.-]*", "desktop-app bundle id (policy profiles) and the mobile app's redirect URI "
                                                       "scheme, registered by the separate apps (not ours to rename)"),
-    (r"bulwarkmail://", "mobile-app pairing URL scheme inside a QR code"),
-    (r"Software\\\\+Policies\\\\+Bulwark\\\\+Desktop", "Windows registry path of desktop-app policies"),
     (r"urn:stalwart:jmap", "alias: remove after XploreSuite 0.2.0. The JMAP session (live section) lists the server's "
                            "capability under its old name too, next to urn:xploresuite:jmap, for clients written "
                            "before the rename (server/crates/jmap-proto/src/request/capability.rs "
                            "LEGACY_XS_JMAP_CAPABILITY). No bundle carries it: web/lib/protocol-names.ts turns it at run time"),
-    (r"bulwarkmobile://auth/callback", "redirect URI registered by the separate mobile app (not ours to rename)"),
-    (r"/bulwark-desktop\\?/callback", "loopback redirect URI registered by the separate desktop app (not ours to rename)"),
     (r"\(\?:Stalwart\|", "regex: also recognises Received lines written by the upstream server before "
                          "the rebrand (web/lib/email-headers.ts)"),
     (r"\(\?:Stalwart \|", "regex: default collection names from before the rebrand "

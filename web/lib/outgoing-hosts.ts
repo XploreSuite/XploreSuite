@@ -16,7 +16,6 @@ export const BUILT_IN_HOSTNAMES: readonly string[] = [
   'icons.duckduckgo.com',
   'api.mymemory.translated.net',
   'www.google.com',
-  'redirector.gvt1.com',
 ];
 
 function hostnameOf(url: string): string | null {

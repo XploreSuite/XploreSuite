@@ -58,7 +58,6 @@ const configValidators = {
   loginShowSubtitle: isBoolean,
   loginShowTotp: isBoolean,
   loginShowTokenLogin: isBoolean,
-  desktopBrowserSignIn: isBoolean,
   loginShowRememberMe: isBoolean,
   browserSessionSignIn: isBoolean,
   loginShowVersion: isBoolean,

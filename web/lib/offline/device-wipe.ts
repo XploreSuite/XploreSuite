@@ -17,10 +17,6 @@
  *
  * Only a clear word wipes. An outage, a 500, an unknown answer: nothing happens.
  *
- * The desktop app's `WipeOfflineData` policy isn't here: its main process clears
- * every partition itself (repos/desktop, src/main/features/local-wipe.ts), with no
- * page taking part, so nothing a page runs could say it was done without doing it.
- *
  * Why a device id doesn't survive a wipe: the row keeps the history at the
  * instance, and after a sign-in this is a device starting over, which the admin
  * can wipe again. Keeping the id here would leave something of the account on a
@@ -45,13 +41,9 @@ import { sweepPrivateExports } from '@/lib/mail-export/sinks';
 import { clearAllPluginStorage, clearPluginStorageForAccount } from '@/lib/plugin-sandbox/storage-scope';
 import { fileStorage } from '@/lib/plugin-storage';
 import { clearHandoffs } from '@/lib/launch-handoff';
-import { apiFetch } from '@/lib/browser-navigation';
 import { markSignedOut } from '@/lib/auto-sso-guards';
 import { SW_SCOPE } from '@/lib/app-update';
 import { devicesForAccount, devicesForNoOne } from '@/lib/device-policy';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
-import { shellControls } from '@/lib/app-lock/shell';
 import { forgetAppLockAtSignOut } from '@/lib/app-lock/sign-out';
 import { isAppLockedNow, readAppLockFile } from '@/lib/app-lock/state';
 import { clearSealed, VAULT_DB } from '@/lib/app-lock/vault';
@@ -93,13 +85,11 @@ import { onAccountRemoved, useAccountStore, type AccountEntry } from '@/stores/a
 import { useAuthStore } from '@/stores/auth-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { onCredentialsRejected, type ForcedSignOutKind } from './credentials-rejected';
-import { forgetEvictedSecrets } from './evicted-secrets';
 // Offline mode itself only when a wipe runs: the check that runs on every start
 // (startDeviceWipe) doesn't need it, and it's a big module.
 const offlineMode = () => import('./offline-mode');
-import { clearEvicted, forgetMailSnapshot, isEvicted, readEvicted, readEvictedOwners, serverKey, useOfflineStore } from './state';
+import { clearEvicted, forgetMailSnapshot, isEvicted, readEvicted, serverKey, useOfflineStore } from './state';
 import { runWipeCleaners } from './wipe-registry';
-import { forgetLocalImportOf } from '@/lib/desktop/local-import';
 
 /** How long a start holds the local copy back for the instance's answer. Offline, it doesn't wait at all. */
 export const BOOT_CHECK_IN_BUDGET_MS = 1_000;
@@ -109,10 +99,6 @@ export const CHECK_IN_EVERY_MS = 60 * 60 * 1000;
 const TICK_MS = 60 * 1000;
 /** How long a wipe waits to tell the instance before it goes on: it tries again at the next contact. */
 const REPORT_BUDGET_MS = 3_000;
-/** How long a wipe waits for the desktop app's main process: the keys come after this. */
-const SHELL_FILES_BUDGET_MS = 10_000;
-/** How long a wipe waits for main's own steps. Past that they count as not done. */
-export const MAIN_WIPE_BUDGET_MS = 60_000;
 /** How long a wipe waits for one database a running plugin frame holds open. */
 const DATABASE_BUDGET_MS = 2_000;
 
@@ -204,42 +190,9 @@ async function deletePluginDatabases(): Promise<void> {
   writeBlockedDatabases(blocked);
 }
 
-/**
- * What the desktop app keeps outside this page's storage: attachment copies, files
- * on the clipboard, toasts, tray and jump list. Each is feature detected, since an
- * older shell has none of them and a browser no bridge.
- */
-async function clearShellFiles(): Promise<void> {
-  const bridge = getDesktopBridge() as unknown as {
-    os?: { clearSurfaces?: () => void };
-    clipboard?: { clearFiles?: () => void | Promise<void> };
-    httpCache?: { clear?: () => Promise<void> };
-  } | null;
-  bridge?.os?.clearSurfaces?.();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    Promise.all([bridge?.clipboard?.clearFiles?.(), bridge?.httpCache?.clear?.()]),
-    new Promise((resolve) => { timer = setTimeout(resolve, SHELL_FILES_BUDGET_MS); }),
-  ]).finally(() => clearTimeout(timer));
-}
-
 /** A running frame is gone at the next load. Before any plugin starts again. */
 async function retryBlockedDatabases(): Promise<void> {
   if (Object.keys(readBlockedDatabases()).length > 0) await deletePluginDatabases();
-}
-
-/** The accounts' connected plugin accounts, which only sit on this device in the desktop app's own server. */
-async function forgetPluginAccounts(account: string | null): Promise<void> {
-  if (!IS_DESKTOP_BUILD) return;
-  const accounts = useAccountStore.getState().accounts;
-  const slots = (account === null ? accounts : accounts.filter((entry) => entry.id === account)).map((entry) => entry.cookieSlot ?? 0);
-  await Promise.all(slots.map((slot) => apiFetch('/api/plugin-secrets?all=true', {
-    method: 'DELETE',
-    headers: { 'X-JMAP-Cookie-Slot': String(slot) },
-    signal: AbortSignal.timeout(REPORT_BUDGET_MS),
-  }).catch(() => {})));
-  // An account dropped earlier has no cookie left to ask with.
-  await forgetEvictedSecrets(account);
 }
 
 async function forgetPluginSettings(): Promise<void> {
@@ -288,8 +241,6 @@ async function forgetLockIfNobodyStays(leaving: string | null): Promise<void> {
 /** What's the account's own: a deletion after a refused login goes no further than this. */
 async function scrubAccount(account: string): Promise<boolean> {
   const complete = await runWipeCleaners(account);
-  await forgetLocalImportOf(account).catch(() => {});
-  await forgetPluginAccounts(account).catch(() => {});
   clearPluginStorageForAccount(account);
   forgetMailSnapshot(account);
   return complete;
@@ -302,14 +253,12 @@ interface LeavingLogin {
 
 /**
  * Who an account was, also when it's no longer in the account store (dropped after a
- * refused login, its row wiped later): what the eviction kept, else its id, which is
- * `username@host` (lib/account-utils.ts generateAccountId).
+ * refused login, its row wiped later): its id, which is `username@host`
+ * (lib/account-utils.ts generateAccountId).
  */
 function leavingLoginOf(account: string): LeavingLogin | undefined {
   const entry = useAccountStore.getState().getAccountById(account);
   if (entry) return { username: entry.username, serverUrl: entry.serverUrl };
-  const owner = readEvictedOwners()[account];
-  if (owner?.username && owner.serverUrl) return owner;
   const at = account.lastIndexOf('@');
   if (at <= 0 || at === account.length - 1) return undefined;
   return { username: account.slice(0, at), serverUrl: `https://${account.slice(at + 1)}` };
@@ -400,9 +349,6 @@ function tellWorkerAppLock(): void {
  * wipe of one account takes, null for everyone.
  */
 async function scrubShared(account: string | null, leaving?: LeavingLogin): Promise<void> {
-  await clearShellFiles().catch(() => {});
-  // Before clearAllCheckpoints takes the job records: they're how the shell's paths get named.
-  await forgetLocalImportOf('all').catch(() => {});
   await deletePluginDatabases();
   await forgetPluginSettings().catch(() => {});
   await fileStorage.clearFiles().catch(() => {});
@@ -441,34 +387,6 @@ async function flushConfirmations(finished?: string): Promise<void> {
   await Promise.all(ready.map(async (entry) => {
     if (await reportWipeToInstance(entry, AbortSignal.timeout(REPORT_BUDGET_MS))) dropWipeConfirmation(entry.id);
   }));
-}
-
-/**
- * The desktop app's main process deletes what no page can reach: every partition, the HTTP cache,
- * copies of edited files, crash files, import jobs, the servers it knows and its copy of the lock
- * key. `account`: that account's part only. False when a step didn't finish, and then the wipe is
- * neither reported nor over: it's tried again at the next start. An older shell has none of it.
- */
-async function wipeInMain(reason: WipeReason, account: string | null): Promise<boolean> {
-  const run = shellControls()?.localWipe;
-  if (!run) return true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const answer = await Promise.race([
-      run({ reason: reason === 'user' ? 'settings' : 'remote', account }),
-      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), MAIN_WIPE_BUDGET_MS); }),
-    ]);
-    return answer !== null && answer.failed.length === 0;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** The last of it: this page goes, and the app starts anew. A confirmation still queued has to outlive that. */
-async function finishInMain(): Promise<void> {
-  await shellControls()?.finishLocalWipe?.({ keepLocalStorage: readWipeConfirmations().length > 0 }).catch(() => {});
 }
 
 function signalSignedOut(): void {
@@ -572,9 +490,6 @@ async function eraseAccount(account: string, reason: WipeReason, options: WipeAc
   await deleteDeviceRecord(account).catch(() => {});
   await putRowsBack(records, account);
 
-  // A refused login takes what's the account's own, also when it was the last one.
-  const nobodyLeft = !ownOnly && !useAccountStore.getState().accounts.some((entry) => entry.id !== account && isSignedIn(entry));
-  if (!(await wipeInMain(reason, nobodyLeft ? null : account))) deleted = false;
   await flushConfirmations(deleted ? account : undefined);
   const wasLocked = isAppLockedNow();
   if (!ownOnly) {
@@ -585,10 +500,6 @@ async function eraseAccount(account: string, reason: WipeReason, options: WipeAc
   tellWorkerAppLock();
   if (deleted) clearWipePending(account);
   tellOtherWindows(account, 'end');
-  if (deleted && nobodyLeft && shellControls()?.finishLocalWipe) {
-    await finishInMain();
-    return;
-  }
   // Heard at the lock screen: signing out may have started the next account here, and with
   // nobody left a new page is what takes the lock screen away.
   if (wasLocked && !ownOnly) reloadPage();
@@ -645,14 +556,12 @@ async function eraseDevice(reason: WipeReason): Promise<void> {
 
   (await offlineMode()).confirmLoss('all');
   const cleaned = await runWipeCleaners(null);
-  await forgetPluginAccounts(null).catch(() => {});
   clearAllPluginStorage();
   await scrubShared(null).catch(() => {});
   let deleted = cleaned;
   await (await offlineMode()).wipeEverything().catch(() => { deleted = false; });
   for (const account of Object.keys(readEvicted())) clearEvicted(account);
   for (const account of Object.keys(readRefusedLogins())) dropRefusedLogin(account);
-  if (!(await wipeInMain(reason, null))) deleted = false;
   await flushConfirmations(deleted ? WHOLE_DEVICE : undefined);
   signalSignedOut();
   await forgetLockIfNobodyStays(null).catch(() => {});
@@ -661,7 +570,6 @@ async function eraseDevice(reason: WipeReason): Promise<void> {
   tellWorkerAppLock();
   if (deleted) clearWipePending(WHOLE_DEVICE);
   tellOtherWindows(null, 'end');
-  if (deleted) await finishInMain();
 }
 
 // ---- A sign-out: the row has nothing left to look after ----
@@ -691,15 +599,9 @@ async function dropRows(scope: string): Promise<void> {
 
 // ---- Hearing about it ----
 
-/** Whether this device has an instance to talk to. The desktop app's own server has no admin to ask. */
-function hasInstance(): boolean {
-  if (IS_DESKTOP_BUILD) return false;
-  return getDesktopBridge()?.mode !== 'standalone';
-}
-
 function wantsRow(account: { id: string; awaitingSignIn?: boolean; impersonated?: boolean }): boolean {
   if (account.awaitingSignIn || account.impersonated) return false;
-  return getDesktopBridge()?.mode === 'instance' || useOfflineStore.getState().enabled.includes(account.id);
+  return useOfflineStore.getState().enabled.includes(account.id);
 }
 
 const lastCheckIn = new Map<string, number>();
@@ -770,7 +672,6 @@ export function checkInDue(force = false, now = Date.now()): Promise<void> {
 }
 
 async function runCheckIns(force: boolean, now: number): Promise<void> {
-  if (!hasInstance()) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   void flushConfirmations();
   const accounts = useAccountStore.getState().accounts;

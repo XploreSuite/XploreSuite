@@ -17,7 +17,7 @@
  */
 import { request as pwRequest, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -216,12 +216,6 @@ export function impersonationToken(mailbox: string, jti = randomUUID()): string 
   const body = enc({ iss: 'platform-api/webmail', iat: now, exp: now + 120, jti, mailbox });
   const sig = createHmac('sha256', HA.jwtSecret).update(`${head}.${body}`).digest('base64url');
   return `${head}.${body}.${sig}`;
-}
-
-/** PKCE pair for the mobile hand-off. */
-export function pkce(): { verifier: string; challenge: string } {
-  const verifier = randomBytes(32).toString('base64url');
-  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
 }
 
 export function template(name: string): Record<string, unknown> {

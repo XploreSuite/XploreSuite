@@ -9,9 +9,6 @@ import { useIdentityStore } from '@/stores/identity-store';
 import { usePluginStore } from '@/stores/plugin-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { emailHooks } from '@/lib/plugin-hooks';
-import { useDocumentTitle } from '@/hooks/use-document-title';
-import { usePolicyStore } from '@/stores/policy-store';
-import { useAccountStore } from '@/stores/account-store';
 
 // The composer's window: when it tells the opening window to let go, and what
 // happens on a reload. The composer itself is stubbed; its own tests cover it.
@@ -29,12 +26,8 @@ vi.mock('@/components/email/email-composer', () => ({
   },
 }));
 vi.mock('@/components/error', () => ({ ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>, ComposerErrorFallback: () => null }));
-let shellAccount: string | undefined;
 vi.mock('../popout-shell', () => ({
-  PopoutShell: ({ children, accountId }: { children: React.ReactNode; accountId?: string }) => {
-    shellAccount = accountId;
-    return <>{children}</>;
-  },
+  PopoutShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   PopoutSkeleton: () => <div data-testid="skeleton" />,
   PopoutNotice: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
 }));
@@ -100,7 +93,6 @@ function openAt(handoffId: string) {
 
 describe('a composer coming back on its draft', () => {
   const closeSelf = vi.fn();
-  const setRestore = vi.fn();
   const LOGIN = 'alice@example.org@mail.example.org';
   const MAILBOXES = [
     { id: 'mDrafts', role: 'drafts' },
@@ -111,14 +103,13 @@ describe('a composer coming back on its draft', () => {
 
   beforeEach(() => {
     closeSelf.mockClear();
-    setRestore.mockClear();
     identityMocks.multi = { enabled: false, allIdentities: [], groups: [] };
     useIdentityStore.setState({ identities: [{ id: 'id-1', email: 'me@example.org', name: 'Me' }] } as never);
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { closeSelf, setRestore } } as never;
+    vi.spyOn(window, 'close').mockImplementation(closeSelf);
   });
 
   afterEach(() => {
-    window.bulwarkDesktop = undefined;
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -188,8 +179,6 @@ describe('a composer coming back on its draft', () => {
     openDraft(getEmail);
     await screen.findByText('unavailable_title');
     expect(closeSelf).not.toHaveBeenCalled();
-    // On the list for next time.
-    expect(setRestore.mock.lastCall![0]).toEqual([expect.stringContaining('draft=d1')]);
     up = true;
     fireEvent.click(screen.getByText('try_again'));
     await waitFor(() => expect(screen.getByTestId('composer')).toBeTruthy());
@@ -257,67 +246,17 @@ describe('PopoutComposeApp', () => {
     expect(screen.getByTestId('composer').textContent).toBe('Moving');
   });
 
-  // desktop-p2-5: the taskbar and Alt+Tab named a composer "New message - <account> - Bulwark" whatever it held.
-  it('in the desktop app, takes the subject for its title, without the account', async () => {
-    const title = vi.mocked(useDocumentTitle);
-    const policyBefore = usePolicyStore.getState();
-    usePolicyStore.setState({ loaded: true, isFeatureEnabled: () => true } as never);
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: {} } as never;
-    try {
-      const handoff = createComposeHandoff()!;
-      openAt(handoff.id);
-      await settle();
-      await Promise.all([handoff.complete(PAYLOAD), settle()]);
-      expect(title.mock.calls.at(-1)).toEqual(['Moving', { showAccount: false }]);
-    } finally {
-      usePolicyStore.setState(policyBefore, true);
-      delete window.bulwarkDesktop;
-    }
-  });
-
-  // desktop-p3-12: quick compose wrote from the account in front, a mail link from the default one.
-  it('in the desktop app, a new message from outside writes from the default account; a browser keeps the one in use', async () => {
-    const accountsBefore = useAccountStore.getState();
-    useAccountStore.setState({
-      accounts: [{ id: 'alice', isConnected: true }, { id: 'work', isConnected: true }] as never,
-      defaultAccountId: 'work',
-    });
-    try {
-      window.history.replaceState(null, '', '/en/popout/compose');
-      render(<PopoutComposeApp />);
-      await settle();
-      expect(shellAccount).toBeUndefined();
-      cleanup();
-      window.bulwarkDesktop = { version: 1, platform: 'win32', windows: {} } as never;
-      render(<PopoutComposeApp />);
-      await settle();
-      expect(shellAccount).toBe('work');
-      cleanup();
-      // An address that names its account keeps it.
-      window.history.replaceState(null, '', '/en/popout/compose?account=alice');
-      render(<PopoutComposeApp />);
-      await settle();
-      expect(shellAccount).toBe('alice');
-    } finally {
-      delete window.bulwarkDesktop;
-      useAccountStore.setState(accountsBefore, true);
-    }
-  });
-
-  // desktop-p3-1: the bin in a window of its own hands the main window what Undo brings back.
-  it('the bin hands the main window the composer as it was, also before the first save', async () => {
+  it('the bin tells the main window the draft was discarded', async () => {
     const handoff = createComposeHandoff()!;
     openAt(handoff.id);
     await settle();
     await Promise.all([handoff.complete(PAYLOAD), settle()]);
-    const own = (composer as unknown as { ownWindow: { onDraftDiscarded: (id: string | null, where: object, state: object) => void } }).ownWindow;
-    const state = { subject: 'Moving', body: '<p>Typed</p>', mode: 'compose', draftId: null };
-    act(() => own.onDraftDiscarded(null, {}, state));
+    const own = (composer as unknown as { ownWindow: { onDraftDiscarded: (id: string | null, where: object) => void } }).ownWindow;
+    act(() => own.onDraftDiscarded(null, {}));
     await settle();
     const kept = heard.find((message) => message.type === 'draft-kept') as Extract<PopoutMessage, { type: 'draft-kept' }>;
     expect(kept.notice).toEqual(expect.objectContaining({ discarded: true, localAccountId: 'alice' }));
     expect(kept.notice.draftId).toBeUndefined();
-    expect(kept.notice.restore).toEqual(expect.objectContaining({ mode: 'compose', initialData: state }));
   });
 
   it('does not while it has no session, so the opening window keeps its copy', async () => {
@@ -384,103 +323,6 @@ describe('PopoutComposeApp', () => {
   });
 });
 
-describe('back into the main window', () => {
-  const focus = vi.fn();
-
-  beforeEach(() => {
-    focus.mockClear();
-    window.history.replaceState(null, '', '/en/popout/compose');
-  });
-
-  afterEach(() => {
-    window.bulwarkDesktop = undefined;
-  });
-
-  /** A main window that holds these logins, and answers a move as told. */
-  function mainWindowAnswers(status: 'shown' | 'busy' | null, accountIds = ['alice']) {
-    const channel = openPopoutChannel((message) => {
-      if (message.type === 'main-ping') channel?.post({ type: 'main-pong', windowId: 'main', accountIds });
-      if (message.type === 'composer-return' && status === 'busy') channel?.post({ type: 'composer-return-answer', returnId: message.returnId, status });
-      if (message.type === 'composer-return' && status === 'shown') channel?.post({ type: 'composer-return-ready', returnId: message.returnId });
-      if (message.type === 'composer-return-commit' && status) channel?.post({ type: 'composer-return-answer', returnId: message.returnId, status });
-    })!;
-    return channel;
-  }
-
-  const openComposer = async () => {
-    render(<PopoutComposeApp />);
-    await settle();
-    return composer as unknown as {
-      popOut?: () => { handOver: (state: object) => Promise<boolean>; notShownMessage: () => string };
-      popOutToMainLabel?: string;
-    };
-  };
-
-  it('is offered while a main window holds the login', async () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { focus } } as never;
-    const main = mainWindowAnswers('shown');
-    const props = await openComposer();
-    await waitFor(() => expect((composer as unknown as { popOut?: unknown }).popOut).toBeTruthy(), { timeout: 5000 });
-    expect((composer as unknown as { popOutToMainLabel: string }).popOutToMainLabel).toBe('back_to_main');
-    expect(props).toBeTruthy();
-    main.close();
-  });
-
-  it('is not offered with no main window, or one holding another login', async () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { focus } } as never;
-    await openComposer();
-    await settle(250);
-    expect((composer as unknown as { popOut?: unknown }).popOut).toBeUndefined();
-    cleanup();
-    const main = mainWindowAnswers('shown', ['bob']);
-    await openComposer();
-    await settle(250);
-    expect((composer as unknown as { popOut?: unknown }).popOut).toBeUndefined();
-    main.close();
-  });
-
-  it('is not offered in a browser, which behaves as it did', async () => {
-    const main = mainWindowAnswers('shown');
-    await openComposer();
-    await settle(250);
-    expect((composer as unknown as { popOut?: unknown }).popOut).toBeUndefined();
-    main.close();
-  });
-
-  it('hands over what the composer holds, and brings the main window up once it is there', async () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { focus } } as never;
-    const main = mainWindowAnswers('shown');
-    await openComposer();
-    await waitFor(() => expect((composer as unknown as { popOut?: unknown }).popOut).toBeTruthy(), { timeout: 5000 });
-    const target = (composer as unknown as { popOut: () => { handOver: (state: object) => Promise<boolean> } }).popOut();
-    const state = { mode: 'reply', subject: 'Back', draftId: 'd9', draftLocalAccountId: 'carol' };
-    await act(async () => {
-      await expect(target.handOver(state)).resolves.toBe(true);
-    });
-    expect(heard.map((message) => message.type)).toContain('composer-return-commit');
-    const sent = heard.find((message) => message.type === 'composer-return') as Extract<PopoutMessage, { type: 'composer-return' }>;
-    expect(sent.payload).toMatchObject({ mode: 'reply', initialData: state });
-    // The draft's own login, which isn't always the window's.
-    expect(sent.accountId).toBe('carol');
-    expect(focus).toHaveBeenCalledOnce();
-    main.close();
-  });
-
-  it('a busy main window keeps the text here, says why, and stays out of sight', async () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { focus } } as never;
-    const main = mainWindowAnswers('busy');
-    await openComposer();
-    await waitFor(() => expect((composer as unknown as { popOut?: unknown }).popOut).toBeTruthy(), { timeout: 5000 });
-    const target = (composer as unknown as { popOut: () => { handOver: (state: object) => Promise<boolean>; notShownMessage: () => string } }).popOut();
-    await act(async () => {
-      await expect(target.handOver({ mode: 'compose' })).resolves.toBe(false);
-    });
-    expect(target.notShownMessage()).toBe('back_busy');
-    expect(focus).not.toHaveBeenCalled();
-    main.close();
-  });
-});
-
 describe('a new message, with nothing handed over', () => {
   const hooks: Array<() => void> = [];
   const listen = (handler: (...args: never[]) => unknown) => {
@@ -496,7 +338,7 @@ describe('a new message, with nothing handed over', () => {
 
   afterEach(() => {
     for (const stop of hooks.splice(0)) stop();
-    window.bulwarkDesktop = undefined;
+    vi.restoreAllMocks();
   });
 
   type Prefill = { prefill?: { to?: string[]; subject?: string } | null };
@@ -521,7 +363,7 @@ describe('a new message, with nothing handed over', () => {
 
   it('a plugin that stops it stops it: no composer, and the window goes', async () => {
     const closeSelf = vi.fn();
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { closeSelf } } as never;
+    vi.spyOn(window, 'close').mockImplementation(closeSelf);
     listen(() => false);
     render(<PopoutComposeApp />);
     await waitFor(() => expect(closeSelf).toHaveBeenCalled());
@@ -536,7 +378,7 @@ describe('a new message, with nothing handed over', () => {
     expect(screen.queryByTestId('composer')).toBeNull();
     listen(() => false);
     const closeSelf = vi.fn();
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { closeSelf } } as never;
+    vi.spyOn(window, 'close').mockImplementation(closeSelf);
     await act(async () => started());
     await waitFor(() => expect(closeSelf).toHaveBeenCalled());
     expect(screen.queryByTestId('composer')).toBeNull();
@@ -640,7 +482,7 @@ describe('a send held for undo', () => {
   beforeEach(() => {
     closeSelf.mockClear();
     originalEmail = useEmailStore.getState();
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { closeSelf, setRestore: vi.fn() } } as never;
+    vi.spyOn(window, 'close').mockImplementation(closeSelf);
     useIdentityStore.setState({ identities: [{ id: 'id-1', email: 'me@example.org', name: 'Me' }] } as never);
     identityMocks.multi = { enabled: false, allIdentities: [], groups: [] };
     const client = { getEmail: vi.fn(async (id: string) => (id === 'e1' ? restoredDraft : startDraft)), getMailboxes: vi.fn(async () => MAILBOXES) };
@@ -657,7 +499,7 @@ describe('a send held for undo', () => {
 
   afterEach(() => {
     useEmailStore.setState(originalEmail);
-    window.bulwarkDesktop = undefined;
+    vi.restoreAllMocks();
   });
 
   type Sending = { onSend: (data: object) => Promise<unknown>; onClose: () => void };

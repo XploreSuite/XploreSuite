@@ -19,9 +19,6 @@ import { LOGIN_BUDGET_RETRY_AFTER_SECONDS, reserveLoginAttempt } from '@/lib/aut
 import { isStoreUnavailable, storeUnavailableResponse } from '@/lib/auth/store-unavailable';
 import { writeSignInStamp } from '@/lib/auth/session-age';
 import { hasSessionSecret } from '@/lib/auth/session-secret';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
-import { isDesktopTrustedServer } from '@/lib/desktop/trusted-servers';
-import { devicePolicyServerRefusal } from '@/lib/desktop/server-policy';
 import { stalwartDefaultClientId } from '@/lib/auth/stalwart-password-login';
 import { writeCustomUpstream } from '@/lib/oauth/custom-upstream';
 import { accountSlotFromBody } from '@/lib/stalwart/credentials';
@@ -124,14 +121,13 @@ async function attemptLogin(
 
   logger.info('TOTP login succeeded');
   void recordLogin(username, base);
-  // A server the user typed (and every server of the desktop app) is in no
-  // configured list, so the refresh has to be told where this token belongs
-  // and which client it was issued to (lib/oauth/custom-upstream.ts). That
-  // record is sealed: without a session secret the refresh token isn't kept,
-  // or its renewal would go to the configured server.
-  const typed = (IS_DESKTOP_BUILD && !serverId) || typedServer;
-  const tokens = typed && !hasSessionSecret() ? { ...result.tokens, refresh_token: undefined } : result.tokens;
-  const upstream = typed && tokens.refresh_token
+  // A server the user typed is in no configured list, so the refresh has to be
+  // told where this token belongs and which client it was issued to
+  // (lib/oauth/custom-upstream.ts). That record is sealed: without a session
+  // secret the refresh token isn't kept, or its renewal would go to the
+  // configured server.
+  const tokens = typedServer && !hasSessionSecret() ? { ...result.tokens, refresh_token: undefined } : result.tokens;
+  const upstream = typedServer && tokens.refresh_token
     ? { serverUrl: base, clientId: await stalwartDefaultClientId(base, clientId, upstreamTrusted) }
     : null;
   return await storeAndRespond(tokens, slot, serverId, rememberMe, upstream);
@@ -182,9 +178,6 @@ export async function POST(request: NextRequest) {
     const serverList = parseJmapServers(configManager.get<unknown>('jmapServers', []));
 
     let upstreamUrl: string;
-    const refusedByDevice = devicePolicyServerRefusal(serverUrl);
-    if (refusedByDevice) return refusedByDevice;
-
     let upstreamTrusted = true;
     // A server the user typed rather than one configured here.
     let typedServer = false;
@@ -198,10 +191,6 @@ export async function POST(request: NextRequest) {
       resolvedServerId = matchedEntry.id;
     } else if (configuredServerUrl && !customRequested) {
       upstreamUrl = configuredServerUrl;
-    // Spelled out as in lib/admin/jmap-servers.ts, so other builds don't hold it.
-    } else if (process.env.NEXT_PUBLIC_BULWARK_DESKTOP === '1' && isDesktopTrustedServer(serverUrl)) {
-      upstreamUrl = serverUrl;
-      typedServer = true;
     } else if (allowCustomEndpoint) {
       if (!(await isPublicHttpUrl(serverUrl))) {
         logger.warn('TOTP login: rejected non-public server URL');
@@ -232,7 +221,7 @@ export async function POST(request: NextRequest) {
       slot,
       resolvedServerId,
       upstreamTrusted,
-      loginClientAddress(request, upstreamUrl),
+      loginClientAddress(request),
       // Clients from before the flag remembered every sign-in.
       rememberMe !== false,
       typedServer,

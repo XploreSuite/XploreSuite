@@ -41,7 +41,6 @@ const USER_AGENTS = {
   chrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
   edge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
   androidChrome: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
-  desktopApp: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) bulwark-desktop/1.0.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36',
   firefox: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0',
   safari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
   iosChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1',
@@ -126,7 +125,7 @@ describe('blob: URLs made for a download', () => {
     expect(anchors).toEqual([{ href: minted[0].url, download: 'drawing.svg' }]);
   });
 
-  it.each(['chrome', 'edge', 'androidChrome', 'desktopApp', 'firefox'] as const)('revokes the URL in the task after the click in %s', (browser) => {
+  it.each(['chrome', 'edge', 'androidChrome', 'firefox'] as const)('revokes the URL in the task after the click in %s', (browser) => {
     vi.useFakeTimers();
     asBrowser(USER_AGENTS[browser]);
     saveBlobAs(new Blob(['x'], { type: 'image/png' }), 'photo.png', { kind: 'attachment' });

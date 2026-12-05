@@ -7,23 +7,14 @@
  * after a wrong one gains nothing. This slows guessing through the app. Someone
  * with the disk can skip it, and then only the PIN's length and PBKDF2 stand in the
  * way, which is why a PIN has a minimum length, letters are allowed and the obvious
- * ones are refused.
- *
- * In the desktop app the PIN's wrap goes through main's safeStorage as well, and the key under
- * the PIN takes a secret only main has, one counted trip per guess. So neither a copy of the disk
- * without this user's OS login nor script in this page's storage can guess at it elsewhere. A
- * browser has nothing like that, and the settings page says so. A shell whose storage only
- * obfuscates (Linux with no secret service) says no, and the wrap stays as it is, which settings
- * say too. Main refusing is another thing: that stops the setup rather than go on without.
+ * ones are refused. The settings page says what this protects against and what it doesn't.
  */
 
 import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
 import { legacyName } from '@/lib/legacy-names';
 import { VAULT_DB } from './state';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { shellControls, shellHasWrap, shellUnwrapCall, shellWrapCall } from './shell';
 import { sealFor, createSessionOpener, type SealedAnswer } from '@/lib/popout/sealed';
-import { bitsFromPin, keyFromHello, keyFromPin, keyFromPinStep, keyFromPrf, mainProof, ObviousPinError, open, PBKDF2_ITERATIONS, pinIsObvious, randomBytes, seal, type WrappedBytes } from './crypto';
+import { keyFromPin, keyFromPrf, ObviousPinError, open, PBKDF2_ITERATIONS, pinIsObvious, randomBytes, seal, type WrappedBytes } from './crypto';
 
 export { VAULT_DB };
 const DB_VERSION = 1;
@@ -35,10 +26,6 @@ const ATTEMPTS_ID = 'attempts';
 export interface PinWrap extends WrappedBytes {
   salt: Uint8Array;
   iterations: number;
-  /** `data` is wrapped once more by the desktop app's main process. */
-  shell?: true;
-  /** The key takes main's secret as well: each guess is a trip through main. */
-  pepper?: true;
 }
 
 export interface PrfWrap extends WrappedBytes {
@@ -47,19 +34,10 @@ export interface PrfWrap extends WrappedBytes {
   salt: Uint8Array;
 }
 
-/** Windows Hello's way in: under a key from the key credential's signature over main's challenge. */
-export interface HelloWrap extends WrappedBytes {
-  /** What main's challenge takes from here. New with every wrap. */
-  salt: Uint8Array;
-  /** `data` is wrapped once more by the desktop app's main process, as the PIN's is. */
-  shell?: true;
-}
-
 export interface VaultRecord {
   id: typeof VAULT_ID;
   pin: PinWrap;
   prf?: PrfWrap;
-  hello?: HelloWrap;
   /** For sealing drafts in tabs with no key: anyone may seal, only the lock key opens. */
   sealing: { publicKey: JsonWebKey; privateKey: WrappedBytes };
   /**
@@ -144,49 +122,10 @@ export class VaultExistsError extends Error {
   }
 }
 
-/** Main didn't open the PIN's wrap: another user, or a copied profile. Says nothing about the PIN. */
-export class VaultShellError extends Error {
-  constructor() {
-    super('The desktop app could not open the PIN record');
-    this.name = 'VaultShellError';
-  }
-}
-
-async function hasShell(): Promise<boolean> {
-  return shellHasWrap().catch(() => {
-    throw new VaultShellError();
-  });
-}
-
-/** With no key store on this computer it stays as it is. A store that's there and says no stops here. */
-async function throughShell(data: Uint8Array): Promise<{ data: Uint8Array; shell?: true }> {
-  if (!(await hasShell())) return { data };
-  const wrapped = await shellWrapCall()?.(data).catch(() => null);
-  if (!wrapped) throw new VaultShellError();
-  return { data: wrapped, shell: true };
-}
-
-/** One guess at the PIN through main, which counts it. */
-async function keyThroughMain(pin: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
-  const answer = await shellControls()?.pinStep?.(await bitsFromPin(pin, salt, iterations)).catch(() => null);
-  if (answer?.ok) return keyFromPinStep(answer.bytes);
-  if (answer?.blockedUntil) throw new PinBlockedError(answer.blockedUntil);
-  throw new VaultShellError();
-}
-
-async function outOfShell(pin: { data: Uint8Array; shell?: true }): Promise<Uint8Array> {
-  if (!pin.shell) return pin.data;
-  const data = await shellUnwrapCall()?.(pin.data).catch(() => null);
-  if (!data) throw new VaultShellError();
-  return data;
-}
-
 async function pinWrapOf(pin: string, raw: Uint8Array): Promise<PinWrap> {
   const salt = randomBytes(32);
-  const pepper = Boolean(shellControls()?.pinStep) && await hasShell();
-  const key = pepper ? await keyThroughMain(pin, salt, PBKDF2_ITERATIONS) : await keyFromPin(pin, salt, PBKDF2_ITERATIONS);
-  const sealed = await seal(key, raw);
-  return { salt, iterations: PBKDF2_ITERATIONS, iv: sealed.iv, ...(await throughShell(sealed.data)), ...(pepper ? { pepper: true as const } : {}) };
+  const sealed = await seal(await keyFromPin(pin, salt, PBKDF2_ITERATIONS), raw);
+  return { salt, iterations: PBKDF2_ITERATIONS, ...sealed };
 }
 
 /** A new lock key under this PIN. The caller holds the bytes only long enough to use them. */
@@ -247,41 +186,24 @@ export async function openVaultWithPin(pin: string, now = Date.now()): Promise<U
   if (!vault) throw new WrongPinError();
   const attempts = (await readRecord<AttemptsRecord>(ATTEMPTS_ID)) ?? { id: ATTEMPTS_ID, failures: 0, blockedUntil: 0 };
   if (attempts.blockedUntil > now) throw new PinBlockedError(attempts.blockedUntil);
-  // Before the count: main saying no costs nobody a try. With main's secret it counts there too.
-  const data = await outOfShell(vault.pin);
-  const fromMain = vault.pin.pepper ? await keyThroughMain(pin, vault.pin.salt, vault.pin.iterations) : null;
   const failures = attempts.failures + 1;
   await writeRecord({ id: ATTEMPTS_ID, failures, blockedUntil: now + waitAfter(failures) });
   let raw: Uint8Array;
   try {
-    const key = fromMain ?? await keyFromPin(pin, vault.pin.salt, vault.pin.iterations);
-    raw = await open(key, { iv: vault.pin.iv, data });
+    const key = await keyFromPin(pin, vault.pin.salt, vault.pin.iterations);
+    raw = await open(key, { iv: vault.pin.iv, data: vault.pin.data });
   } catch {
     throw new WrongPinError();
   }
   await writeRecord({ id: ATTEMPTS_ID, failures: 0, blockedUntil: 0 });
-  await peppered(vault, pin, raw);
   return raw;
-}
-
-/** Main clears its count on the proof, and a record from before gets its secret now. */
-async function peppered(vault: VaultRecord, pin: string, raw: Uint8Array): Promise<void> {
-  if (!shellControls()?.pinStep) return;
-  if (!vault.pin.pepper) {
-    try {
-      await writeRecord({ ...vault, pin: await pinWrapOf(pin, raw) });
-    } catch {
-      // Tried again at the next right PIN.
-    }
-  }
-  await getDesktopBridge()?.appLock?.prove(await mainProof(raw)).catch(() => false);
 }
 
 /**
  * A new PIN takes a new lock key. The record under the old PIN can stay in the browser's own files
  * long after it was overwritten, and with the same key under it the old PIN would go on opening
  * everything. A passkey's wrap is under the old key and only its authenticator could make a new
- * one, so it goes. So does Windows Hello's: the caller asks Hello for a new one. The old key waits
+ * one, so it goes. The old key waits
  * under the new one for the store keys to move over.
  */
 export async function rotateVaultKey(newPin: string, oldRaw: Uint8Array, newRaw: Uint8Array = randomBytes(32)): Promise<Uint8Array> {
@@ -291,7 +213,7 @@ export async function rotateVaultKey(newPin: string, oldRaw: Uint8Array, newRaw:
   const importAes = (raw: Uint8Array) => crypto.subtle.importKey('raw', raw.slice().buffer as ArrayBuffer, 'AES-GCM', false, ['encrypt', 'decrypt']);
   const oldKey = await importAes(oldRaw);
   const newKey = await importAes(newRaw);
-  const { prf: _gone, hello: _helloGone, ...rest } = vault;
+  const { prf: _gone, ...rest } = vault;
   await writeRecord({
     ...rest,
     pin: await pinWrapOf(newPin, newRaw),
@@ -332,32 +254,6 @@ export async function openVaultWithPrf(prfOutput: ArrayBuffer | Uint8Array): Pro
   const vault = await readVault();
   if (!vault?.prf) throw new WrongPinError();
   return open(await keyFromPrf(prfOutput), vault.prf);
-}
-
-/**
- * Windows Hello's way in. `signature` is what the key credential gave for main's challenge with
- * this salt. The lock key goes under a key from it, and through main's safeStorage as the PIN's does.
- */
-export async function addVaultHello(raw: Uint8Array, salt: Uint8Array, signature: Uint8Array): Promise<void> {
-  const vault = await readVault();
-  if (!vault) throw new Error('The app lock is not set up');
-  const sealed = await seal(await keyFromHello(signature, salt), raw);
-  await writeRecord({ ...vault, hello: { salt, iv: sealed.iv, ...(await throughShell(sealed.data)) } });
-}
-
-export async function removeVaultHello(): Promise<void> {
-  const vault = await readVault();
-  if (!vault?.hello) return;
-  const { hello: _gone, ...rest } = vault;
-  await writeRecord(rest);
-}
-
-/** Throws when the signature isn't the one the wrap was made with. Costs no PIN try. */
-export async function openVaultWithHello(signature: Uint8Array): Promise<Uint8Array> {
-  const vault = await readVault();
-  if (!vault?.hello) throw new WrongPinError();
-  const data = await outOfShell(vault.hello);
-  return open(await keyFromHello(signature, vault.hello.salt), { iv: vault.hello.iv, data });
 }
 
 /** Deleted at sign-out and when the lock goes off. The store's keys can't depend on it then. */

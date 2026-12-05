@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   Upload, FolderPlus, Download, Trash2, Pencil, Copy, Clipboard, Scissors, Info, Pin, PinOff,
   FilePlus, CopyPlus, AlertCircle, FolderUp, Share2, SquarePen, Eye, FolderOpen,
-  RefreshCw, Star, StarOff, Plus, CheckSquare, File, RotateCcw, FolderInput, ExternalLink, Inbox, Calendar, UserPlus,
+  RefreshCw, Star, StarOff, Plus, CheckSquare, File, RotateCcw, FolderInput, Inbox, Calendar, UserPlus,
 } from "@/components/icons";
 import { useIsFullDesktop, useIsMobile, useMediaQuery } from "@/hooks/use-media-query";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -39,7 +39,6 @@ import { getFilePreviewKind } from "@/lib/file-preview";
 import type { FileAppAction } from "@/lib/files-app-actions";
 import { useAppSidePanel } from "@/components/plugins/app-side-panel";
 import { MAX_SIDE_PANEL_FILES } from "@/lib/plugin-sandbox/assistant/f.types";
-import { KeepOnDeviceMenuItem, ShowInFolderMenuItem } from "@/components/files-sync/files-sync-item";
 import { resourceToView, useFileStore, isSharedFilesPage, sharedFilePages, type FileResource } from "@/stores/file-store";
 import { TRASH_LOCATION, TRASH_PATH, isTrashLocation } from "@/lib/files-trash";
 import { PluginActions, usePluginActions } from "@/components/plugins/plugin-actions";
@@ -50,7 +49,6 @@ import type { FileNodeRights } from "@/lib/jmap/types";
 import type { FileResourceView } from "@/lib/plugin-types";
 import { isAppShortcutBlocked, isArrowKeyWidgetTarget } from "@/lib/keyboard";
 import { isSingleKeyShortcutOff } from "@/lib/single-key-shortcuts";
-import { useDesktopCommands } from "@/lib/desktop/commands";
 import { FilesListingSkeleton } from "@/components/boot-skeleton/files-skeleton";
 
 const NO_FORMATS: string[] = [];
@@ -155,9 +153,6 @@ interface FileBrowserProps {
   onShare?: (id: string, principalId: string, rights: FileNodeRights | null) => Promise<void>;
   /** A file with no preview and no editor: shows its icon, size and Download (pim-16). Left out: it downloads. */
   onShowFileInfo?: (name: string) => void;
-  /** The desktop app can open this file in its program. */
-  canOpenInApp?: (resource: FileResource) => boolean;
-  onOpenInApp?: (resource: FileResource) => void;
   /** A principal was given access to a node they couldn't see before. */
   onShared?: (resource: FileResource, principalId: string) => void;
 }
@@ -245,14 +240,11 @@ export function FileBrowser({
   sharingEnabled,
   onShare,
   onShowFileInfo,
-  canOpenInApp,
-  onOpenInApp,
   appActionFor,
   onShared,
 }: FileBrowserProps) {
   const t = useTranslations("files");
   const tMenu = useTranslations("menuAudit");
-  const tUx = useTranslations("ux_pim_files");
   // Menu entries that open a dialog end in "…".
   const newFileLabel = newFileFormats.length > 0 ? tMenu("files_new_file") : tMenu("files_new_text_file");
   const fileNameRules = useMemo(() => client?.getFileNameRules?.() ?? null, [client]);
@@ -833,13 +825,6 @@ export function FileBrowser({
     return Math.max(1, tops.filter((top) => top === tops[0]).length);
   }, [focusedName]);
 
-  // Edit > Search files in the desktop app's menus, and File > New folder… and Upload files… (pim-p3-18).
-  useDesktopCommands({
-    "edit.search": () => searchInputRef.current?.focus(),
-    "file.newFolder": () => { if (canCreate) setShowNewFolder(true); },
-    "file.uploadFiles": () => { if (canCreate) fileInputRef.current?.click(); },
-  }, { "edit.search": !accountPickerMode, "file.newFolder": canCreate, "file.uploadFiles": canCreate });
-
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || isAppShortcutBlocked(e)) return;
@@ -1048,9 +1033,6 @@ export function FileBrowser({
             {!isPreviewable(resource.name) && !(isOfficeEditable?.(resource.name) && onEditFile) && onShowFileInfo && (
               <ContextMenuItem icon={File} label={t("open")} onClick={() => { closeMenu(); onShowFileInfo(resource.name); }} />
             )}
-            {canOpenInApp?.(resource) && onOpenInApp && (
-              <ContextMenuItem icon={ExternalLink} label={tUx("open_in_app")} onClick={() => { closeMenu(); onOpenInApp(resource); }} />
-            )}
             {(() => {
               const action = appActionFor?.(resource);
               if (!action) return null;
@@ -1059,17 +1041,13 @@ export function FileBrowser({
             })()}
           </>
         )}
-        <KeepOnDeviceMenuItem
-          nodeId={resource.id}
-          onRan={closeMenu}
-          fallback={canKeepOffline(resource) && (
-            <ContextMenuItem
-              icon={keptOffline.has(resource.id) ? PinOff : Pin}
-              label={keptOffline.has(resource.id) ? tOffline("unpin") : tOffline("keep_offline")}
-              onClick={() => { closeMenu(); void toggleKeptOffline(resource); }}
-            />
-          )}
-        />
+        {canKeepOffline(resource) && (
+          <ContextMenuItem
+            icon={keptOffline.has(resource.id) ? PinOff : Pin}
+            label={keptOffline.has(resource.id) ? tOffline("unpin") : tOffline("keep_offline")}
+            onClick={() => { closeMenu(); void toggleKeptOffline(resource); }}
+          />
+        )}
         {(canShare(resource) || (resource.isDirectory && !resource.isShared)) && <ContextMenuSeparator />}
         {canShare(resource) && (
           <ContextMenuItem icon={Share2} label={tMenu("files_share")} onClick={() => { closeMenu(); setShareTargetId(resource.id); }} />
@@ -1103,7 +1081,6 @@ export function FileBrowser({
           <ContextMenuItem icon={Download} label={t("download")} onClick={() => { closeMenu(); void onDownload(resource.name); }} />
         )}
         <ContextMenuItem icon={Info} label={t("details")} onClick={() => { closeMenu(); toggleDetails(true); }} />
-        <ShowInFolderMenuItem nodeId={resource.id} onRan={closeMenu} />
         <ContextMenuSeparator />
         <ContextMenuItem icon={Trash2} label={t("delete")} shortcut="Del" destructive onClick={() => { closeMenu(); deleteNames([resource.name]); }} />
         <FilePluginMenuEntries

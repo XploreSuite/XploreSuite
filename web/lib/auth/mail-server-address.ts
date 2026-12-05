@@ -45,7 +45,7 @@ export function unsupportedProvider(domain: string): string | null {
 /**
  * A server address as people type it, as a URL: "mail.example.org",
  * "mail.example.org:8443" and "https://mail.example.org/" all work. http:// stays
- * http:// when typed (the desktop app asks before it uses one). Null when it
+ * http:// when typed. Null when it
  * isn't a server address at all.
  */
 export function normalizeServerInput(input: string): string | null {

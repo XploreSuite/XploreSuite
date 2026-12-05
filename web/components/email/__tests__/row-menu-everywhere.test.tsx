@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Email, Mailbox } from '@/lib/jmap/types';
 
@@ -11,9 +11,7 @@ vi.mock('../rules-menu', () => ({
 
 import { EmailContextMenu } from '../email-context-menu';
 
-// The message's right-click menu is short everywhere: the browser and the desktop app
-// show the same HTML menu (the desktop app had a native copy, without icons and with
-// Chromium's key names), and the rarely used entries are under More actions. A
+// The message's right-click menu is short everywhere, and the rarely used entries are under More actions. A
 // selection gets the same structure without what needs one message.
 
 const email = {
@@ -81,7 +79,6 @@ function labels(menu: HTMLElement): string[] {
 const ROW_TOP = ['reply', 'reply_all', 'forward', 'archive', 'delete', 'move_to', 'mark_unread', 'star', 'tag', 'mark_as_spam', 'open_in_window', 'more_actions'];
 
 afterEach(() => {
-  window.bulwarkDesktop = undefined;
   localStorage.clear();
 });
 
@@ -89,18 +86,6 @@ describe("a message row's right-click menu", () => {
   it('has the short list at the top in the browser', () => {
     renderMenu();
     expect(labels(screen.getAllByRole('menu')[0])).toEqual(ROW_TOP);
-  });
-
-  it('is the same HTML menu in the desktop app, on screen, with no native copy', async () => {
-    const popup = vi.fn(async () => null);
-    window.bulwarkDesktop = { version: 1, platform: 'win32', menu: { setState: () => {}, popup } } as never;
-    renderMenu();
-    const menu = screen.getAllByRole('menu')[0];
-    await waitFor(() => expect(menu.style.visibility).toBe('visible'));
-    expect(labels(menu)).toEqual(ROW_TOP);
-    // Icons on the rows, as in the browser.
-    expect(within(menu).getByTestId('ctx-delete').querySelector('svg')).not.toBeNull();
-    expect(popup).not.toHaveBeenCalled();
   });
 
   it('keeps the rest under More actions, in the order asked for', () => {

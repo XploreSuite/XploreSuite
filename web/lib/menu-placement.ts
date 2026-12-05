@@ -10,7 +10,7 @@
  *   the OS does with its own menus.
  *
  * Whatever is left over is clamped into the window. A menu taller than the window
- * gets a max height and scrolls inside. In the desktop app the window starts below
+ * gets a max height and scrolls inside. In the installed app the window starts below
  * its title row (windowTopEdge). Submenus: placeSubmenu.
  */
 
@@ -34,7 +34,7 @@ export interface MenuPlacementInput {
   margin?: number;
   /** Between the anchor and the menu. */
   gap?: number;
-  /** Where the window's usable part starts: below the desktop app's title row (windowTopEdge). */
+  /** Where the window's usable part starts: below the installed app's title row (windowTopEdge). */
   topEdge?: number;
 }
 
@@ -52,15 +52,14 @@ function clamp(value: number, size: number, room: number, margin: number): numbe
   return Math.max(margin, Math.min(value, room - size - margin));
 }
 
-/** The highest a menu may go: the window's top, or below the desktop app's title row. */
+/** The highest a menu may go: the window's top, or below the installed app's title row. */
 function topLimit(margin: number, gap: number, topEdge: number): number {
   return topEdge > 0 ? Math.max(margin, topEdge + gap) : margin;
 }
 
 /**
- * The bottom of what covers the window's top in the desktop app: its menu bar
- * (z-[100002], over every menu), or the row the window's own buttons sit over.
- * 0 in a browser.
+ * The bottom of what covers the window's top: the row the installed app's window
+ * buttons sit over (Window Controls Overlay). 0 otherwise.
  */
 export function windowTopEdge(doc: Document = document): number {
   let edge = 0;
@@ -70,8 +69,6 @@ export function windowTopEdge(doc: Document = document): number {
     const row = parseFloat(root.style.getPropertyValue("--titlebar-row-height"));
     if (row > 0) edge = row;
   }
-  const bar = doc.querySelector("[data-window-menu-bar]");
-  if (bar) edge = Math.max(edge, bar.getBoundingClientRect().bottom);
   return edge;
 }
 

@@ -1,7 +1,4 @@
 import { recordJmapCall, reportJmapFailure } from "@/lib/error-reporting/client";
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { onConnectionsReset } from '@/lib/desktop/connections-reset';
-import { desktopJmapBase, desktopJmapOrigin, isDesktopProxiedServer, withDesktopBlobType } from '@/lib/desktop/jmap-route';
 import { advertisesMailboxMetadata, advertisesPrivateMailboxMetadata, type BulwarkMetadataChange, bulwarkEntries, legacyMetadataMove, metadataChangePath,escapeMetadataPathSegment, MAX_METADATA_ENTRY_BYTES, METADATA_CAPABILITY, MetadataPatchError, MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, metadataValueBytes, namespaceFor } from "./bulwark-metadata";
 import { IncompleteDeleteError } from "./delete-error";
 import { downloadAllowed, saveBlobAs, type DownloadKind } from "@/lib/download-guard";
@@ -2076,18 +2073,11 @@ export class JMAPClient implements IJMAPClient {
       controller.abort(new RequestTimeoutError(timeoutMs));
     };
     const timer = setTimeout(giveUp, timeoutMs);
-    // The desktop app closed its connections, so this will never settle by itself. It's what a
-    // deadline running out means: the request may have reached the server, only the answer is
-    // lost, and it isn't replayed (authenticatedFetch).
-    const stopWatching = onConnectionsReset(giveUp);
 
     try {
       // The browser's cache isn't encrypted, and Stalwart lets it keep a download for a year.
-      const response = await fetch(url, { ...withJmapCredentials(init), cache: 'no-store', headers, signal: controller.signal });
-      if (stopWatching) setTimeout(stopWatching, timeoutMs);
-      return response;
+      return await fetch(url, { ...withJmapCredentials(init), cache: 'no-store', headers, signal: controller.signal });
     } catch (error) {
-      stopWatching?.();
       if (timedOut) throw new RequestTimeoutError(timeoutMs);
       throw error;
     } finally {
@@ -2477,15 +2467,14 @@ export class JMAPClient implements IJMAPClient {
     this.capabilities = {};
   }
 
-  /** Same as serverUrl, except for a plain http server in the desktop app (lib/desktop/jmap-route.ts). */
   private discoveryUrl(): string {
-    return `${desktopJmapBase(this.serverUrl)}/.well-known/jmap`;
+    return `${this.serverUrl}/.well-known/jmap`;
   }
 
   private rewriteSessionUrl(url: string): string {
     if (!url) return url;
     try {
-      const origin = desktopJmapOrigin(this.serverUrl);
+      const origin = new URL(this.serverUrl).origin;
       if (!/^(https?:)?\/\//i.test(url)) {
         return origin + (url.startsWith('/') ? url : '/' + url);
       }
@@ -2518,14 +2507,6 @@ export class JMAPClient implements IJMAPClient {
     if (session.eventSourceUrl) {
       session.eventSourceUrl = rewrite(session.eventSourceUrl);
     }
-    // A download or upload origin of its own needs the CORS headers the desktop
-    // app adds for this account's servers.
-    getDesktopBridge()?.servers?.noteSession(this.serverUrl, {
-      apiUrl: session.apiUrl,
-      downloadUrl: session.downloadUrl,
-      uploadUrl: session.uploadUrl,
-      eventSourceUrl: session.eventSourceUrl,
-    });
   }
 
   /**
@@ -6895,7 +6876,6 @@ export class JMAPClient implements IJMAPClient {
       const cleanup = () => {
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
-        stopWatchingConnections?.();
         xhr.onload = xhr.onerror = xhr.onabort = xhr.ontimeout = null;
         xhr.upload.onprogress = null;
       };
@@ -6912,7 +6892,6 @@ export class JMAPClient implements IJMAPClient {
       };
       const onAbort = () => abortWith(new DOMException('Upload aborted', 'AbortError'));
       const onTimeout = () => abortWith(new RequestTimeoutError(JMAPClient.TRANSFER_TIMEOUT_MS));
-      const stopWatchingConnections = onConnectionsReset(onTimeout);
       const resetWatchdog = () => {
         clearTimeout(timer);
         // XHR uses this budget for inactivity, unlike fetch's deadline until
@@ -7202,7 +7181,7 @@ export class JMAPClient implements IJMAPClient {
     if (!response.ok) {
       throw new Error(`Failed to fetch blob: ${response.status}`);
     }
-    const blob = withDesktopBlobType(await response.blob(), this.serverUrl, type);
+    const blob = await response.blob();
     getOfflineHooks()?.recordBlob(this, blobId, accountId || this.accountId, blob);
     return blob;
   }
@@ -7697,10 +7676,6 @@ export class JMAPClient implements IJMAPClient {
 
   getEventSourceUrl(): string | null {
     if (!this.session) return null;
-    // A plain http server in the desktop app shares the app's own origin, on
-    // http/1.1 and six sockets, with every window. Push streams pinning those
-    // would stall the app, so these accounts poll (setupPushNotifications).
-    if (isDesktopProxiedServer(this.serverUrl)) return null;
 
     // RFC 8620: session root level, with fallback to capabilities for some servers
     const coreCapability = this.session.capabilities?.["urn:ietf:params:jmap:core"] as { eventSourceUrl?: string } | undefined;
@@ -12519,7 +12494,6 @@ export class JMAPClient implements IJMAPClient {
    * Checking on the way back in makes the recovery immediate rather than
    * leaving the app on a socket that will never deliver another byte.
    */
-  private stopWatchingConnections: (() => void) | null = null;
 
   private recycleStaleSSE(): void {
     if (this.intentionallyDisconnected) return;
@@ -12555,14 +12529,6 @@ export class JMAPClient implements IJMAPClient {
         }
       };
       window.addEventListener('online', this.onlineHandler);
-      // A stream under way when the desktop app closes its connections would stay silent.
-      this.stopWatchingConnections = onConnectionsReset(() => {
-        if (this.intentionallyDisconnected || !this.sseAbortController) return;
-        this.stopSSEPingMonitor();
-        this.sseAbortController.abort();
-        this.sseAbortController = null;
-        this.scheduleSSEReconnect();
-      });
     }
   }
 
@@ -12575,8 +12541,6 @@ export class JMAPClient implements IJMAPClient {
       window.removeEventListener('online', this.onlineHandler);
       this.onlineHandler = null;
     }
-    this.stopWatchingConnections?.();
-    this.stopWatchingConnections = null;
   }
 
   onConnectionChange(callback: (connected: boolean) => void): void {

@@ -1,6 +1,5 @@
 /**
- * Window Controls Overlay: an installed app (and the desktop app's
- * titleBarOverlay window) draws the page up to the top of the window and lays
+ * Window Controls Overlay: an installed app draws the page up to the top of the window and lays
  * the native minimise, maximise and close buttons over it.
  *
  * There's no title bar row. The app's own columns run to the top of the window,
@@ -14,9 +13,7 @@
  * app/globals.css does the rest. A row that starts the window's top row is an h-14
  * (or h-12, h-16) box all over the app; anything else says `data-window-top-row`.
  *
- * Asks navigator.windowControlsOverlay, never the media query:
- * `(display-mode: window-controls-overlay)` is false in Electron with
- * titleBarOverlay, while the API and env(titlebar-area-*) work there.
+ * Asks navigator.windowControlsOverlay, not the media query.
  */
 
 export interface TitlebarArea {

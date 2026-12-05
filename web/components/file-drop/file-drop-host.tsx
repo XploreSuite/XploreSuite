@@ -9,10 +9,9 @@ import { Upload } from "@/components/icons";
 import { announce } from "@/lib/announce";
 import { flushComposers } from "@/lib/compose-flush-registry";
 import { matchSurface } from "@/lib/deep-links";
-import { isAppLocked } from "@/lib/desktop/app-lock-state";
-import { pasteTarget, visibleComposer } from "@/lib/desktop/window-files";
+import { isAppLockedNow } from "@/lib/app-lock/state";
+import { pasteTarget, visibleComposer } from "@/lib/file-drop/window-files";
 import { runFileDropZone, type FileDropEnv } from "@/lib/file-drop/actions";
-import { listenForFileChoices, type FileChoiceRequest } from "@/lib/file-drop/choice";
 import { importKeywords } from "@/lib/file-drop/import-keywords";
 import { startDragWatch } from "@/lib/file-drop/drag-watch";
 import { filesDropTarget } from "@/lib/file-drop/files-target";
@@ -67,7 +66,7 @@ function importFolder(pathname: string, translate: (key: string) => string): { i
 
 /** Whatever would stop a drop now. A dialog of its own (an import, a picker) keeps its own drop zone. */
 function overlayBlocked(): boolean {
-  if (isAppLocked() || !useAuthStore.getState().isAuthenticated) return true;
+  if (isAppLockedNow() || !useAuthStore.getState().isAuthenticated) return true;
   const modal = document.querySelector('[aria-modal="true"]');
   return !!modal && !modal.querySelector('[data-testid="email-composer"]');
 }
@@ -103,6 +102,13 @@ interface DragState {
   zones: FileDropZone[];
   place: DropPlace;
   folder: ReturnType<typeof importFolder>;
+}
+
+/** Files pasted outside a text field: the overlay's choices, as a dialog. */
+interface FileChoiceRequest {
+  files: File[];
+  /** Where the focus starts, if that choice is there. */
+  preferred?: FileDropZoneId;
 }
 
 interface ChoiceState extends DragState {
@@ -229,12 +235,9 @@ export function FileDropHost() {
     return () => window.removeEventListener("paste", onPaste);
   }, []);
 
-  // Files opened with the desktop app.
-  useEffect(() => listenForFileChoices((request) => setPendingChoices((list) => [...list, request])), []);
-
   // One question at a time, and none while signed out or locked.
   useEffect(() => {
-    if (choice || pendingChoices.length === 0 || !isAuthenticated || isAppLocked()) return;
+    if (choice || pendingChoices.length === 0 || !isAuthenticated || isAppLockedNow()) return;
     const [next, ...rest] = pendingChoices;
     setPendingChoices(rest);
     const { place, folder } = currentPlace(ctx.current.pathname, translateMailbox);

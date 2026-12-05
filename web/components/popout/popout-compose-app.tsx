@@ -5,13 +5,10 @@ import { useTranslations } from "next-intl";
 import { EmailComposer, type ComposerDraftData } from "@/components/email/email-composer";
 import { ErrorBoundary, ComposerErrorFallback } from "@/components/error";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
 import { useAccountStore } from "@/stores/account-store";
-import { mailLinkAccountId } from "@/lib/protocol-handlers/session";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { usePluginStore } from "@/stores/plugin-store";
-import { usePolicyStore } from "@/stores/policy-store";
 import { toast } from "@/stores/toast-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { secondsUntilSend, undoEndsAt } from "@/lib/outgoing/send-progress-toast";
@@ -23,15 +20,11 @@ import { cancelFailureToast } from "@/lib/send-failure-message";
 import { announceDraftKept, announceMailChanged, announceSentToMainWindow, askRescuedDraftId, watchMainWindow, type PopoutSentNotice, type RescuedDraft } from "@/lib/popout/channel";
 import { acknowledgeComposeHandoff, forgetComposePayload, receiveComposeHandoff, rememberComposePayload, rememberedComposePayload, watchHandoffCancel } from "@/lib/popout/compose-handoff";
 import type { ComposePopoutPayload } from "@/lib/popout/compose-payload";
-import { returnComposerToMain, type ReturnResult } from "@/lib/popout/return-to-main";
 import { closePopoutWindow } from "@/lib/popout/window-role";
-import { hasDesktopWindows } from "@/lib/popout/support";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { composeOptionsFor, runBeforeCompose } from "@/lib/plugin-compose-gate";
 import { composerDataFromDraft, isRestorableDraft } from "@/lib/draft-composer-data";
-import { noteOpenDraft } from "@/lib/desktop/window-restore";
 import { findDraftIdentityIdForLogin } from "@/lib/draft-source";
 import { emailHooks } from "@/lib/plugin-hooks";
 import { useProMultiAccountIdentities } from "@/hooks/use-pro-multi-account-identities";
@@ -50,9 +43,6 @@ const EMPTY_PAYLOAD: ComposePopoutPayload = { mode: "compose" };
 
 /** How long a new message waits for plugins to start, so that their onBeforeCompose gets its say. */
 const PLUGINS_WAIT_MS = 5000;
-
-/** How often the window looks whether a main window holding its login is still there. */
-const MAIN_CHECK_MS = 1000;
 
 /** How long a reloaded window waits to hear what became of the text it handed over on the way out. */
 const RESCUE_ANSWER_MS = 2000;
@@ -170,24 +160,12 @@ function readLaunch(): { handoffId: string | null; accountId?: string; draftId?:
   };
 }
 
-/**
- * The login a new message from outside the main window writes from, in the desktop app:
- * quick compose (the tray, the shortcut, the jump list) goes out from the default
- * account, as a mail link does (desktop-p2-8), not from whichever account is in front
- * (desktop-p3-12). A browser keeps the account in use.
- */
-function newMessageLogin(): string | undefined {
-  if (!getDesktopBridge()?.windows) return undefined;
-  const { accounts, defaultAccountId } = useAccountStore.getState();
-  return mailLinkAccountId(accounts.filter((account) => account.isConnected), defaultAccountId, useAuthStore.getState().activeAccountId) ?? undefined;
-}
-
 /** How long a restored draft waits for the identity that wrote it to load. */
 const IDENTITY_WAIT_MS = 4000;
 
 /**
- * The composer that was open when the desktop app quit, back on its draft. A draft
- * that has gone since (sent or deleted elsewhere) means there's nothing to show.
+ * A composer window on a saved draft, from its address. A draft that has gone since
+ * (sent or deleted elsewhere) means there's nothing to show.
  * A server that doesn't answer says nothing about it: the window stays, offers to try
  * again, and the draft stays on the list for the next start.
  *
@@ -214,13 +192,6 @@ function RestoredDraft({ draftId, accountId, ownerAccountId, onReady }: {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [waitOver, setWaitOver] = useState(false);
-
-  // Until the composer takes over, this window still stands for the draft.
-  useEffect(() => {
-    const key = `restored-${draftId}`;
-    noteOpenDraft(key, { draftId, localAccountId: accountId, ownerAccountId });
-    return () => noteOpenDraft(key, null);
-  }, [draftId, accountId, ownerAccountId]);
 
   useEffect(() => {
     if (!accountId) {
@@ -294,8 +265,8 @@ function RestoredDraft({ draftId, accountId, ownerAccountId, onReady }: {
 }
 
 /**
- * A new message with nothing handed over, from the desktop app's shortcut or File menu. Plugins
- * get the same say as in the main window: stop it, and nothing opens; or fill in fields.
+ * A new message with nothing handed over. Plugins get the same say as in the main
+ * window: stop it, and nothing opens; or fill in fields.
  */
 function NewMessageGate({ onReady }: { onReady: (payload: ComposePopoutPayload) => void }) {
   const t = useTranslations();
@@ -343,27 +314,15 @@ function PopoutComposer({ payload, handoffId, onReopen }: {
   onReopen: (target: ReopenTarget) => void;
 }) {
   const t = useTranslations();
-  const tQuick = useTranslations("desktopQuickCompose");
   const client = useAuthStore((s) => s.client);
   const [sessionKey] = useState(() => `popout-${handoffId ?? Date.now().toString(36)}`);
 
   const mode = payload.initialData?.mode ?? payload.mode;
-  // The Window menu names a composer by its subject, or "New message" before there is one.
-  const [subject, setSubject] = useState(payload.initialData?.subject ?? "");
-  useDesktopWindowName(subject.trim() || t("email_composer.new_message"));
   const modeLabel = mode === "reply" ? t("email_composer.reply")
     : mode === "replyAll" ? t("email_composer.reply_all")
     : mode === "forward" ? t("email_composer.forward")
     : t("email_composer.new_message");
-  // The desktop app's taskbar and Alt+Tab: "<subject or New message> - Bulwark", as its
-  // Window menu names it (desktop-p2-5). Where the organisation keeps subjects out of
-  // titles, the kind of message instead.
-  const inDesktopApp = !!getDesktopBridge()?.windows;
-  const subjectInTitle = usePolicyStore((s) => s.loaded && s.isFeatureEnabled("tabTitleSubjectEnabled"));
-  useDocumentTitle(
-    inDesktopApp && subjectInTitle ? subject.trim() || t("email_composer.new_message") : modeLabel,
-    { showAccount: !inDesktopApp },
-  );
+  useDocumentTitle(modeLabel, { showAccount: true });
 
   // "Sending…" from the moment Send goes through, as the main window says it
   // (compose-24); the composer waited greyed out for the server before. It
@@ -508,33 +467,6 @@ function PopoutComposer({ payload, handoffId, onReopen }: {
   const [mainWindow] = useState(watchMainWindow);
   useEffect(() => () => mainWindow.stop(), [mainWindow]);
 
-  // The way back into the main window, in the desktop app, while one holds this login.
-  const [mainHoldsLogin, setMainHoldsLogin] = useState(false);
-  useEffect(() => {
-    if (!hasDesktopWindows()) return;
-    const check = () => setMainHoldsLogin(mainWindow.alive(useAuthStore.getState().activeAccountId ?? undefined));
-    check();
-    const timer = setInterval(check, MAIN_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [mainWindow]);
-
-  const backToMain = useCallback(() => {
-    let result: ReturnResult = "no-answer";
-    return {
-      cancel: () => {},
-      notShownMessage: () => tQuick(result === "busy" ? "back_busy" : "back_no_answer"),
-      handOver: async (state: ComposerDraftData) => {
-        result = await returnComposerToMain(
-          { ...payload, mode: state.mode, replyTo: state.replyTo, initialData: state, initialDraftText: undefined, prefill: null },
-          state.draftLocalAccountId ?? useAuthStore.getState().activeAccountId,
-          () => mainWindow.alive(),
-        );
-        if (result === "shown") getDesktopBridge()?.windows?.focus?.();
-        return result === "shown";
-      },
-    };
-  }, [mainWindow, payload, tQuick]);
-
   // The window that opened this one lets go of its copy now. Not without a
   // session: this one couldn't save or send the text.
   useEffect(() => {
@@ -559,14 +491,12 @@ function PopoutComposer({ payload, handoffId, onReopen }: {
     onDraftKept: (draftId: string, where: { accountId?: string; localAccountId?: string }) => {
       announceDraftKept({ draftId, ...where, localAccountId: where.localAccountId ?? useAuthStore.getState().activeAccountId ?? undefined });
     },
-    onDraftDiscarded: (draftId: string | null, where: { accountId?: string; localAccountId?: string }, state?: ComposerDraftData) => {
+    onDraftDiscarded: (draftId: string | null, where: { accountId?: string; localAccountId?: string }) => {
       announceDraftKept({
         ...(draftId ? { draftId } : {}),
         ...where,
         localAccountId: where.localAccountId ?? useAuthStore.getState().activeAccountId ?? undefined,
         discarded: true,
-        // What Undo brings back in a new window, saved or not (desktop-p3-1).
-        ...(state ? { restore: { ...payload, mode: state.mode, replyTo: state.replyTo, initialData: state, initialDraftText: undefined, prefill: null, initialFiles: undefined } } : {}),
       });
     },
     onDraftSaved: (draftId: string, where: { accountId?: string; localAccountId?: string } = {}) => {
@@ -607,9 +537,6 @@ function PopoutComposer({ payload, handoffId, onReopen }: {
         onClose={handleClose}
         onDiscardDraft={handleDiscardDraft}
         ownWindow={ownWindow}
-        popOut={mainHoldsLogin ? backToMain : undefined}
-        popOutToMainLabel={mainHoldsLogin ? tQuick("back_to_main") : undefined}
-        onSubjectChange={setSubject}
         className="min-h-0 flex-1"
       />
     </ErrorBoundary>
@@ -621,8 +548,7 @@ function PopoutComposer({ payload, handoffId, onReopen }: {
 /** `/popout/compose`: a draft handed over by another window, or a new message. */
 export function PopoutComposeApp() {
   const t = useTranslations("pwaWindows");
-  const [{ handoffId: named, accountId: given, draftId, ownerAccountId }] = useState(readLaunch);
-  const [accountId] = useState(() => given ?? (!named && !draftId ? newMessageLogin() : undefined));
+  const [{ handoffId: named, accountId, draftId, ownerAccountId }] = useState(readLaunch);
   // Saved on the server and nothing remembered: this page crashed or was killed, and the
   // draft is the newest there is. An ordinary reload remembers as it unloads.
   const [handoffId] = useState(() => (named && draftId && !rememberedComposePayload(named) ? null : named));

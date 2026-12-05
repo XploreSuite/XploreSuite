@@ -55,20 +55,15 @@ describe('the pane for a file with no preview (pim-16)', () => {
     contentLength: 1600, lastModified: '', blobId: 'b', parentId: null,
   } as FileResource;
 
-  it('shows the name, size and Download, and Open in default app only when the desktop app can', () => {
+  it('shows the name, size and Download', () => {
     const onDownload = vi.fn();
-    const onOpenInApp = vi.fn();
-    const { rerender } = render(<FileNoPreview resource={budget} onClose={vi.fn()} onDownload={onDownload} />);
+    render(<FileNoPreview resource={budget} onClose={vi.fn()} onDownload={onDownload} />);
     const pane = screen.getByTestId('file-no-preview');
     expect(pane).toHaveTextContent('budget-2026.xlsx');
     expect(pane).toHaveTextContent('1.6 KB');
     expect(screen.queryByRole('button', { name: 'open_in_app' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'download' }).at(-1)!);
     expect(onDownload).toHaveBeenCalled();
-
-    rerender(<FileNoPreview resource={budget} onClose={vi.fn()} onDownload={onDownload} onOpenInApp={onOpenInApp} />);
-    fireEvent.click(screen.getByRole('button', { name: 'open_in_app' }));
-    expect(onOpenInApp).toHaveBeenCalled();
   });
 });
 

@@ -196,7 +196,7 @@ describe('{appName} in the index (#1314)', () => {
 describe('settings search: more words people use', () => {
   const everywhere = (query: string, shown?: (when: string | undefined) => boolean) =>
     (Object.keys(tabSearchEntries) as SettingsSearchTab[]).flatMap((tab) =>
-      settingsSubResults(en, tab, 'Bulwark', (entry) => (shown ? shown(entry.when) : !entry.when?.startsWith('desktop')))
+      settingsSubResults(en, tab, 'Bulwark', (entry) => (shown ? shown(entry.when) : true))
         .filter((r) => matchesSubResult(r, query))
         .map((r) => `${tab}: ${r.label}`));
 
@@ -231,91 +231,27 @@ describe('settings search: more words people use', () => {
   });
 });
 
-// settings-p2-5 (2026-11-04): in the desktop app the app's own rows were
-// missing from the search; "tray" found an unread count instead.
-// Settings reorg 2026-11-05: the app's rows moved from General to Desktop app, Privacy &
-// security (app lock), About & updates and Troubleshooting; the expected pages follow.
-describe('settings search in the desktop app', () => {
-  const inApp = (when: string | undefined, mac = false) => {
-    if (when === 'browser') return false;
-    if (when === 'desktopMac') return mac;
-    if (when === 'desktopNotMac' || when === 'desktopMenuBar') return !mac;
-    return when !== 'touch' && when !== 'mountainView' && when !== 'multiAccount';
-  };
-  const inAppResults = (query: string, mac = false) => (Object.keys(tabSearchEntries) as SettingsSearchTab[]).flatMap((tab) =>
-    settingsSubResults(en, tab, 'Bulwark', (entry) => inApp(entry.when, mac))
-      .filter((r) => matchesSubResult(r, query))
-      .map((r) => `${tab}: ${r.label}`));
+// settings-p3-20: words people searched for that found nothing, or a page without its row.
+describe('settings search in a browser', () => {
   const inBrowser = (query: string) => (Object.keys(tabSearchEntries) as SettingsSearchTab[]).flatMap((tab) =>
-    settingsSubResults(en, tab, 'Bulwark', (entry) => !entry.when?.startsWith('desktop'))
+    settingsSubResults(en, tab, 'Bulwark', (entry) => entry.when !== 'touch' && entry.when !== 'mountainView' && entry.when !== 'multiAccount')
       .filter((r) => matchesSubResult(r, query))
       .map((r) => `${tab}: ${r.label}`));
-
-  it.each([
-    ['tray', 'desktop: Keep running in the tray when closed'],
-    ['quiet hours', 'notifications: Quiet hours'],
-    ['do not disturb', 'notifications: Quiet hours'],
-    ['autostart', 'desktop: Start when you sign in to your computer'],
-    ['start with windows', 'desktop: Start when you sign in to your computer'],
-    ['startup', 'desktop: Start when you sign in to your computer'],
-    ['menu bar', 'desktop: Always show the menu bar'],
-    ['taskbar', 'notifications: Flash the taskbar on new mail'],
-    // settings-p3-7: the row, not its section.
-    ['developer tools', 'troubleshooting: Developer tools'],
-    ['updates', 'about: Check for updates'],
-    ['quick compose', 'desktop: Quick compose'],
-    ['usage', 'privacy: Send usage info'],
-    ['crash', 'privacy: Send crash reports'],
-    ['default mail app', 'desktop: Default mail app'],
-  ])('finds "%s"', (query, row) => {
-    expect(inAppResults(query)).toContain(row);
-  });
-
-  it('lists "tray" first for the tray row, and the Dock row on a Mac', () => {
-    expect(inAppResults('tray')[0]).toBe('desktop: Keep running in the tray when closed');
-    expect(inAppResults('taskbar', true)).toContain('notifications: Bounce the Dock icon on new mail');
-    expect(inAppResults('menu bar', true)).not.toContain('desktop: Always show the menu bar');
-  });
-
-  it('marks developer tools as an advanced row', () => {
-    const devTools = settingsSubResults(en, 'troubleshooting', 'Bulwark').find((r) => r.label === 'Developer tools');
-    expect(devTools?.advanced).toBe(true);
-  });
-
-  // settings-p3-7: the results name the row, so the section isn't offered for its words.
-  it('names the row for developer tools, not its section', () => {
-    expect(inAppResults('developer tools')).not.toContain('troubleshooting: Debug mode');
-  });
-
-  it('finds quick compose on Desktop app, where its switch is, not on Composing', () => {
-    expect(inAppResults('quick compose')).toEqual(['desktop: Quick compose']);
-    expect(matchesAllWords(`composing ${tabKeywords.composing}`, 'quick compose')).toBe(false);
-  });
-
-  // settings-p3-20: words people searched for that found nothing, or a page without its row.
-  it.each([
-    ['free up space', 'files_sync: Show Files as a drive'],
-    ['onedrive', 'files_sync: Show Files as a drive'],
-    ['drive letter', 'files_sync: Show Files as a drive'],
-    ['pst', 'backup: Import mail'],
-    ['windows hello', 'privacy: Lock with a PIN'],
-    ['touch id', 'privacy: Lock with a PIN'],
-  ])('finds "%s" on its row', (query, row) => {
-    expect(inAppResults(query)).toContain(row);
-  });
 
   it.each([
     ['free up space', 'offline: Keep mail on this device'],
     ['pst', 'backup: Import mail'],
     ['outlook', 'backup: Import mail'],
-  ])('in a browser too: finds "%s" on its row', (query, row) => {
+    ['quiet hours', 'notifications: Pause notifications'],
+    ['relay', 'privacy: Relay for notifications'],
+  ])('finds "%s" on its row', (query, row) => {
     expect(inBrowser(query)).toContain(row);
   });
 
-  it('keeps the app rows out of a browser, and the browser push rows out of the app', () => {
-    expect(inBrowser('tray')).not.toContain('desktop: Keep running in the tray when closed');
-    expect(inBrowser('quiet hours')).not.toContain('notifications: Quiet hours');
-    expect(inAppResults('relay')).toEqual([]);
-    expect(inBrowser('relay')).toContain('privacy: Relay for notifications');
+  it('has no desktop app rows', () => {
+    for (const query of ['tray', 'taskbar', 'menu bar', 'quick compose', 'developer tools', 'check for updates', 'onedrive', 'windows hello']) {
+      expect(inBrowser(query).filter((row) => /^(desktop|files_sync):/.test(row))).toEqual([]);
+    }
+    expect(inBrowser('developer tools')).not.toContain('troubleshooting: Developer tools');
   });
 });

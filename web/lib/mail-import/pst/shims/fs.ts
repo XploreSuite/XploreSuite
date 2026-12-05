@@ -2,9 +2,7 @@
  * `fs` for pst-extractor inside the PST worker: random access into a File
  * without loading it whole. pst-extractor only calls openSync, readSync and
  * closeSync. Reads go through FileReaderSync (workers only) in 64 KB pages
- * with a small cache, since the library reads a few bytes at a time. A file
- * the desktop app reads from disk has no Blob: there the pages come through a
- * synchronous XHR with a Range header, which a worker may still do.
+ * with a small cache, since the library reads a few bytes at a time.
  *
  * Register the file first: `registerPstFile(name, file)`.
  */
@@ -15,7 +13,7 @@ const PAGE = 64 * 1024;
 const MAX_PAGES = 128; // 8 MB
 
 /** Where the pages come from. */
-export interface PstBacking {
+interface PstBacking {
   size: number;
   read(start: number, end: number): Uint8Array;
 }
@@ -31,26 +29,8 @@ function blobBacking(blob: Blob): PstBacking {
   };
 }
 
-/** A file behind a URL that answers Range requests. */
-export function rangeBacking(url: string, size: number): PstBacking {
-  return {
-    size,
-    read(start, end) {
-      const xhr = new XMLHttpRequest();
-      xhr.open("GET", url, false);
-      xhr.responseType = "arraybuffer";
-      xhr.setRequestHeader("Range", `bytes=${start}-${end - 1}`);
-      xhr.send();
-      const bytes = xhr.status === 206 ? new Uint8Array(xhr.response as ArrayBuffer) : null;
-      // A short answer would be read as data further on, so it counts as a failure here.
-      if (!bytes || bytes.length !== end - start) throw new Error(`read failed: ${xhr.status}`);
-      return bytes;
-    },
-  };
-}
-
-export function registerPstFile(name: string, file: Blob | PstBacking): void {
-  files.set(name, "read" in file ? file : blobBacking(file));
+export function registerPstFile(name: string, file: Blob): void {
+  files.set(name, blobBacking(file));
 }
 
 export function openSync(name: string): number {

@@ -28,12 +28,10 @@ import { revokeImpersonationGrant } from '@/lib/impersonation/revoke-grant';
 import { discardRestore } from '@/lib/impersonation/restore';
 import { IMPERSONATION_GRANT_COOKIE, openImpersonationGrant } from '@/lib/impersonation/grant-cookie';
 import { revokeWopiTokens, type WopiSignIn } from '@/lib/wopi/revocation';
-import { clearPairReauthInStore } from '@/lib/auth/pair-reauth';
 import { loginClientAddress } from '@/lib/auth/client-address';
 import { LOGIN_BUDGET_RETRY_AFTER_SECONDS, reserveLoginAttempt } from '@/lib/auth/verify-budget';
 import { isStoreUnavailable, storeUnavailableResponse } from '@/lib/auth/store-unavailable';
 import { isPastMaxAge, limitsEnforcedSince, maxSessionHoursFor, SESSION_TOO_OLD } from '@/lib/auth/session-age';
-import { devicePolicyServerRefusal } from '@/lib/desktop/server-policy';
 import { endAdminSessionOfSlots, getClientIP } from '@/lib/admin/session';
 import { auditLog } from '@/lib/admin/audit';
 
@@ -210,9 +208,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const refusedByDevice = devicePolicyServerRefusal(serverUrl);
-    if (refusedByDevice) return refusedByDevice;
-
     // Pin the upstream URL to a configured JMAP server so an unauthenticated
     // caller cannot point this route at internal hosts. We accept the global
     // `jmapServerUrl` and any entry from `jmapServers`. When neither matches,
@@ -259,7 +254,7 @@ export async function POST(request: NextRequest) {
     // password. `trusted` only relaxes the public-address requirement.
     // Wrong credentials tried from here count against this server's address
     // upstream, so each client gets a failure budget (lib/auth/verify-budget.ts).
-    const clientIp = loginClientAddress(request, upstreamUrl);
+    const clientIp = loginClientAddress(request);
     const refund = await reserveLoginAttempt(clientIp);
     if (!refund) {
       return NextResponse.json(
@@ -391,11 +386,6 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
     }
 
-    // The device's OS policy refuses this server for now: nothing restores, and the
-    // cookie stays, so the account comes back with no sign-in if the policy does.
-    const refusedByDevice = devicePolicyServerRefusal(credentials.serverUrl);
-    if (refusedByDevice) return refusedByDevice;
-
     const age = await checkSessionAge(cookieStore, slot, credentials);
     if ('maxHours' in age) return sessionTooOld(age.maxHours);
 
@@ -452,9 +442,6 @@ export async function DELETE(request: NextRequest) {
       }
       await revokeImpersonationGrant(cookieStore);
       await discardRestore(cookieStore);
-      // A phone that already paired keeps its own sign-in; a QR still on
-      // screen stops working.
-      await clearPairReauthInStore(cookieStore);
     } else {
       const slot = getSlot(request);
       cookieStore.delete(sessionCookieName(slot));
@@ -464,7 +451,6 @@ export async function DELETE(request: NextRequest) {
         // Signing out of the impersonation gives up the way back too.
         await discardRestore(cookieStore);
       }
-      await clearPairReauthInStore(cookieStore, slot);
     }
 
     return NextResponse.json({ ok: true });

@@ -11,7 +11,7 @@ import { useToastStore } from '@/stores/toast-store';
 import { DEFAULT_SEARCH_FILTERS } from '@/lib/jmap/search-utils';
 import { clearAllHooks } from '@/lib/plugin-hooks';
 import { resetOpenEmail } from '@/lib/plugin-sandbox/open-email';
-import { openMailLink, resetMailLinks } from '@/lib/desktop/mail-links';
+import { openMailLink, resetMailLinks } from '@/lib/mail-links';
 import { EmbeddedContext } from '@/hooks/use-is-embedded';
 import { useProTabStore } from '@/stores/pro-tab-store';
 

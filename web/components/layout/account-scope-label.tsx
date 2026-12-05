@@ -6,8 +6,6 @@ import { Check, ChevronDown } from "@/components/icons";
 import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { sortDefaultFirst } from "@/lib/account-utils";
-import { useDesktopPolicy } from "@/lib/desktop/policy";
-import { accountRefusedByDesktopPolicy } from "@/lib/desktop/refused-accounts";
 import { toUnicodeEmail } from "@/lib/idn";
 import { cn } from "@/lib/utils";
 import { useAccountStore, type AccountEntry } from "@/stores/account-store";
@@ -23,11 +21,7 @@ const addressOf = (account: AccountEntry) => toUnicodeEmail(account.email || acc
 export function AccountScopeLabel({ className }: { className?: string }) {
   const t = useTranslations("ux_p2_pim_cm");
   const storedAccounts = useAccountStore((s) => s.accounts);
-  const devicePolicy = useDesktopPolicy();
-  const accounts = useMemo(
-    () => sortDefaultFirst(devicePolicy.AllowedJmapServers.value ? storedAccounts.filter((account) => !accountRefusedByDesktopPolicy(account, devicePolicy)) : storedAccounts),
-    [storedAccounts, devicePolicy],
-  );
+  const accounts = useMemo(() => sortDefaultFirst(storedAccounts), [storedAccounts]);
   const activeAccountId = useAuthStore((s) => s.activeAccountId);
   const switchAccount = useAuthStore((s) => s.switchAccount);
   const menu = useContextMenu<null>();

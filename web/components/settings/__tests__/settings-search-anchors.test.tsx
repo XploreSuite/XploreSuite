@@ -12,8 +12,6 @@ import en from '@/locales/en/common.json';
 // row marked with its label, and is advanced exactly when the page says so.
 // settings-8 (2026-11-04): and that every section a page draws can be found,
 // so a new section (offline, app lock) can't be left out of the index.
-// settings-p2-5 (2026-11-04): and in the desktop app, with its bridge
-// there, so the app's own rows (tray, quiet hours, menu bar) are found too.
 
 vi.unmock('next-intl');
 vi.mock('@/components/plugins/plugin-iframe-slot', () => ({ PluginIframeSlot: () => null }));
@@ -49,7 +47,6 @@ const { useCalendarStore } = await import('@/stores/calendar-store');
 const { useContactStore } = await import('@/stores/contact-store');
 const { useEmailStore } = await import('@/stores/email-store');
 const { useAccountStore } = await import('@/stores/account-store');
-const { useFilesSyncStore } = await import('@/stores/files-sync-store');
 const { TourProvider } = await import('@/components/tour/tour-provider');
 const { SETTINGS_TAB_IDS } = await import('@/lib/settings-tabs');
 const { AdvancedSettingsProvider } = await import('../settings-section');
@@ -75,14 +72,12 @@ const pages: Record<string, ComponentType<{ supportsCalendar?: boolean }>> = {
   contacts: (await import('../contacts-settings')).ContactsSettings,
   contacts2: (await import('../address-book-management-settings')).AddressBookManagementSettings,
   files: (await import('../files-settings')).FilesSettingsComponent,
-  files_sync: (await import('../desktop-files-settings')).DesktopFilesSettings,
   office: (await import('../office-settings')).OfficeSettings,
   addons: (await import('../addons-settings')).AddonsSettings,
   backup: (await import('../about-data-settings')).AboutDataSettings,
   offline: (await import('@/components/offline/offline-settings')).OfflineSettings,
   privacy: (await import('../privacy-settings')).PrivacySettings,
   about: (await import('../about-data-settings')).AboutSettings,
-  desktop: (await import('../desktop-app-settings')).DesktopAppSettings,
   troubleshooting: (await import('../about-data-settings')).TroubleshootingSettings,
 };
 
@@ -96,43 +91,6 @@ const OVERRIDES: Record<string, () => unknown> = {
   getShareTargets: async () => ({ targets: [], failed: [] }), listPrincipals: async () => ({ principals: [], status: 'ok' }),
   getPrincipals: async () => [], listArchivedEmails: async () => ({ items: [], nextPosition: null }),
 };
-/** Pages with rows of the desktop app's own, or browser rows it hides. */
-const DESKTOP_PAGES = new Set(['general', 'composing', 'notifications', 'privacy', 'backup', 'files_sync', 'desktop', 'troubleshooting', 'about']);
-
-/** The desktop app's bridge, answering as Windows does, with every switch off. */
-const DESKTOP_BRIDGE = {
-  version: 1,
-  platform: 'win32',
-  mode: 'standalone',
-  windows: {},
-  menu: { bar: { setPinned: () => {}, onEvent: () => () => {} } },
-  os: {
-    getStatus: async () => ({
-      settings: {
-        closeToTray: false, startAtLogin: false, startMinimized: false, reopenAfterRestart: false, attentionOnNewMail: false,
-        quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', showShortcut: null,
-      },
-      pausedUntil: null,
-      shortcutActive: false,
-      quickCompose: { shortcut: null, active: false, locked: false, builtIn: 'Ctrl+Alt+M' },
-    }),
-    defaultAppStatus: async () => ({ registered: true, mailto: false, webcal: false }),
-    onStatusChange: () => () => {},
-    setSettings: async () => { throw new Error('not here'); },
-    openDefaultAppSettings: async () => ({ registered: true, mailto: false, webcal: false }),
-  },
-  updates: {
-    state: async () => ({ version: '1.0.0', channel: 'stable', channelLocked: false, allowed: true, ability: 'install', perMachine: false, status: 'idle' }),
-    onChanged: () => () => {},
-  },
-  devTools: { get: async () => ({ on: false, forcedOff: false, locked: false }), set: async () => ({ on: false, forcedOff: false, locked: false }), onChange: () => () => {} },
-  privacy: {
-    get: async () => ({ telemetry: { on: false, forcedOff: false }, crashReports: { on: false, forcedOff: false, uploadUrl: '' } }),
-    listCrashes: async () => [],
-    onChange: () => () => {},
-  },
-};
-
 const CLIENT = new Proxy({}, {
   get: (_t, prop) => (prop === 'then' ? undefined : (OVERRIDES[String(prop)] ?? (() => null))),
 });
@@ -143,8 +101,8 @@ const TAB_PAGES: Record<string, string[]> = {
   accessibility: ['accessibility'],
   message_list: ['message_list'], reading: ['reading'], composing: ['composing'], vacation: ['vacation'],
   filters: ['filters'], organize: ['organize'], security: ['security'], sharing: ['sharing'], recovery: ['recovery'], calendar: ['calendar', 'calendar2'],
-  contacts: ['contacts', 'contacts2'], files: ['files'], files_sync: ['files_sync'], office: ['office'], addons: ['addons'], backup: ['backup'],
-  offline: ['offline'], privacy: ['privacy'], about: ['about'], desktop: ['desktop'], troubleshooting: ['troubleshooting'],
+  contacts: ['contacts', 'contacts2'], files: ['files'], office: ['office'], addons: ['addons'], backup: ['backup'],
+  offline: ['offline'], privacy: ['privacy'], about: ['about'], troubleshooting: ['troubleshooting'],
 };
 
 /** The stores every page reads, answering as a signed-in account with every feature. */
@@ -161,16 +119,6 @@ function setUpStores() {
     setStoreBackend({ supported: () => true } as never);
 }
 
-/** The desktop app's variant: its bridge, and the Files engine running on Windows. */
-function applyDesktopBridge() {
-  window.bulwarkDesktop = DESKTOP_BRIDGE as never;
-  useFilesSyncStore.setState({
-    available: true,
-    account: 'acc',
-    drive: { supported: true, forcedOff: false, wanted: [], letter: { letter: null, chosen: null, locked: false, available: ['Z'] } },
-  });
-}
-
 describe('settings search index', () => {
   it('has a row for every entry on its page', { timeout: 180_000 }, async () => {
     setUpStores();
@@ -178,8 +126,6 @@ describe('settings search index', () => {
     const realMatchMedia = window.matchMedia;
     const variants: Record<string, () => void> = {
       base: () => {},
-      // Files on this computer: the engine runs, on Windows, with the drive on offer.
-      desktop: applyDesktopBridge,
       touch: () => {
         window.matchMedia = ((q: string) => ({ ...realMatchMedia(q), matches: q.includes('coarse') })) as typeof window.matchMedia;
       },
@@ -198,17 +144,10 @@ describe('settings search index', () => {
     useSettingsStore.setState(settingsInitial, true);
     useAccountStore.setState(accountsInitial, true);
     window.matchMedia = realMatchMedia;
-    window.bulwarkDesktop = undefined;
     popouts.on = false;
-    useFilesSyncStore.getState().reset();
     apply();
     out[variant] = {};
     for (const [tab, Page] of Object.entries(pages)) {
-      // The desktop app changes only these pages; the others are the browser's.
-      if (variant === 'desktop' && !DESKTOP_PAGES.has(tab)) {
-        out[variant][tab] = out.base[tab];
-        continue;
-      }
       const draw = (adv: boolean) => {
         useSettingsStore.setState({ showAdvancedSettings: adv });
         return render(
@@ -227,16 +166,10 @@ describe('settings search index', () => {
         unmount();
         return { found, sections };
       };
-      // The desktop rows draw once the bridge has answered. Elsewhere nothing
-      // waits: the pages' own loads would answer from the stub client.
-      const labels = async (adv: boolean) => {
-        const view = draw(adv);
-        if (variant === 'desktop') await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-        return read(view);
-      };
+      // Nothing waits: the pages' own loads would answer from the stub client.
       try {
-        const on = variant === 'desktop' ? await labels(true) : read(draw(true));
-        const off = variant === 'desktop' ? await labels(false) : read(draw(false));
+        const on = read(draw(true));
+        const off = read(draw(false));
         out[variant][tab] = { on: on.found, off: off.found, sections: on.sections };
       } catch (e) {
         out[variant][tab] = { on: [], off: [], sections: [], error: String(e) };
@@ -244,16 +177,13 @@ describe('settings search index', () => {
     }
     }
     window.matchMedia = realMatchMedia;
-    window.bulwarkDesktop = undefined;
 
     const problems: string[] = [];
     for (const [tab, entries] of Object.entries(tabSearchEntries)) {
       for (const entry of entries) {
         // Rows that name the app show the stock name, as the index does.
         const text = withAppName(getByPath(en, entry.label), 'XploreSuite Mail') as string;
-        // The desktop app's rows are all drawn in the Windows variant; a Mac row there is the Dock's.
-        const variantName = entry.when?.startsWith('desktop') ? 'desktop' : entry.when === 'browser' || entry.when === 'notMountainView' ? 'base' : (entry.when ?? 'base');
-        if (entry.when === 'desktopMac') continue;
+        const variantName = entry.when === 'notMountainView' ? 'base' : (entry.when ?? 'base');
         const variant = out[variantName];
         const parts = TAB_PAGES[tab].map((page) => variant[page]);
         const errors = parts.filter((part) => part.error).map((part) => part.error);
@@ -264,13 +194,6 @@ describe('settings search index', () => {
         else if (!!entry.advanced === withoutAdvanced) {
           problems.push(`${tab}: ${entry.label} is ${withoutAdvanced ? 'not ' : ''}an advanced row`);
         }
-      }
-    }
-    // A browser's row isn't in the desktop app (the push section, the browser's mail links).
-    for (const [tab, entries] of Object.entries(tabSearchEntries)) {
-      for (const entry of entries.filter((e) => e.when === 'browser')) {
-        const text = withAppName(getByPath(en, entry.label), 'XploreSuite Mail') as string;
-        if (TAB_PAGES[tab].some((page) => out.desktop[page].on.includes(text))) problems.push(`${tab}: ${entry.label} is drawn in the desktop app`);
       }
     }
     // The search offers a row without a condition in Mountain View too, so
@@ -292,7 +215,7 @@ describe('settings search index', () => {
       // A section named like its page is the page itself, which the search lists anyway.
       indexed.add(getByPath(en, settingsTabLabelKey(tab as never)) as string);
       for (const page of TAB_PAGES[tab]) {
-        for (const section of [...out.base[page].sections, ...out.desktop[page].sections]) {
+        for (const section of out.base[page].sections) {
           if (!indexed.has(section)) problems.push(`${tab}: section "${section}" has no search entry`);
         }
       }
@@ -302,8 +225,7 @@ describe('settings search index', () => {
 });
 
 // settings-p3-7: a result for an advanced row opens that row with "Show advanced
-// settings" off, alone, and leaves the switch off. Every advanced entry, on its own
-// page, in the browser and in the desktop app.
+// settings" off, alone, and leaves the switch off. Every advanced entry, on its own page.
 describe('settings search results for advanced rows', () => {
   it('every one lands on its row without turning the Advanced switch on', { timeout: 300_000 }, async () => {
     setUpStores();
@@ -315,13 +237,10 @@ describe('settings search results for advanced rows', () => {
     }
     const settingsInitial = useSettingsStore.getState();
     for (const [tab, entries] of Object.entries(tabSearchEntries)) {
-      const advanced = entries.filter((entry) => entry.advanced && entry.when !== 'desktopMac' && entry.when !== 'touch' && entry.when !== 'mountainView' && entry.when !== 'multiAccount');
+      const advanced = entries.filter((entry) => entry.advanced && entry.when !== 'touch' && entry.when !== 'mountainView' && entry.when !== 'multiAccount');
       for (const entry of advanced) {
         useSettingsStore.setState(settingsInitial, true);
         useSettingsStore.setState({ showAdvancedSettings: false });
-        window.bulwarkDesktop = undefined;
-        useFilesSyncStore.getState().reset();
-        if (entry.when?.startsWith('desktop')) applyDesktopBridge();
         const text = withAppName(getByPath(en, entry.label), 'XploreSuite Mail') as string;
         const others = advanced
           .filter((other) => other !== entry)
@@ -348,8 +267,8 @@ describe('settings search results for advanced rows', () => {
           await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
           found = document.querySelector(selector);
         }
-        // A row the page loads first (the desktop app's developer tools) can turn up while every
-        // advanced block still draws to look for it: give the page one more look to settle.
+        // A row the page loads first can turn up while every advanced block still draws to
+        // look for it: give the page one more look to settle.
         await act(async () => { await new Promise((resolve) => setTimeout(resolve, 200)); });
         found = document.querySelector(selector);
         if (before) problems.push(`${tab}: ${entry.label} shows with Advanced off`);
@@ -368,18 +287,18 @@ describe('settings search results for advanced rows', () => {
         views.forEach((view) => view.unmount());
       }
     }
-    window.bulwarkDesktop = undefined;
     expect([...new Set(problems)]).toEqual([]);
   });
 });
 
-// Rows only a browser draws are not in the desktop app, and the other way round.
-describe('settings search index, browser and desktop app', () => {
-  it('marks the rows each draws', () => {
-    const when = (label: string) => Object.values(tabSearchEntries).flat().find((entry) => entry.label === label)?.when;
-    expect(when('settings.notifications.push.title')).toBe('browser');
-    expect(when('desktopOs.close_to_tray_label')).toBe('desktop');
-    expect(when('desktopOs.quiet_hours_label')).toBe('desktop');
-    expect(when('desktopMenuBar.always_show_label')).toBe('desktopMenuBar');
+// No entry of the index is for a desktop app any more.
+describe('settings search index without a desktop app', () => {
+  it('has no desktop page, row or condition', () => {
+    const tabs = Object.keys(tabSearchEntries);
+    expect(tabs).not.toContain('desktop');
+    expect(tabs).not.toContain('files_sync');
+    const entries = Object.values(tabSearchEntries).flat();
+    expect(entries.filter((entry) => /^(desktop|files_sync)/i.test(entry.label)).map((entry) => entry.label)).toEqual([]);
+    expect(entries.filter((entry) => String(entry.when ?? '').startsWith('desktop') || entry.when === ('browser' as never)).map((entry) => entry.label)).toEqual([]);
   });
 });

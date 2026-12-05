@@ -1,6 +1,5 @@
 import { logger } from '@/lib/logger';
 import { readErrors, utcDay } from '@/lib/error-reporting/aggregate';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
 import { effectiveConsent, effectiveErrorsConsent, endpointEnabled, getInstanceId, telemetryEndpoint } from './state';
 import { errorsForDay } from './payload';
 import { fetchTelemetryTarget, resolveEndpointAllowed } from './endpoint-guard';
@@ -82,9 +81,7 @@ async function tick(now: number): Promise<void> {
   if (!res.ok) {
     // Not marked as sent: the next tick tries them again.
     logger.warn('telemetry: instant error counts rejected', { status: res.status });
-    // A 4xx from the collector stays a 4xx. A desktop app, often a beta on a collector
-    // that doesn't know its version yet, shouldn't knock on the door every minute.
-    if (!IS_DESKTOP_BUILD || res.status < 400 || res.status >= 500 || res.status === 429) return;
+    return;
   }
   for (const error of changed) s.sent.set(`${error.fingerprint}|${error.version}`, error.count);
 }

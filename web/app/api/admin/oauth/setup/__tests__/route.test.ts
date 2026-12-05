@@ -8,7 +8,6 @@ let readOnly = false;
 let saveError: Error | null = null;
 let stalwart016 = false;
 let signedIn = true;
-let mobileRefused = false;
 // Stalwart 1.0.3: lists its own scopes in discovery and has no firstParty.
 let stalwart103 = false;
 let superuser = true;
@@ -106,9 +105,6 @@ vi.mock('@/lib/stalwart/server-fetch', () => ({
     if (noPostLogout && JSON.stringify(args).includes('postLogoutRedirectUris')) {
       return Response.json({ methodResponses: [[name, { notCreated: { new: { type: 'invalidPatch', description: 'Invalid property', properties: ['postLogoutRedirectUris'] } } }, '0']] });
     }
-    if (mobileRefused && JSON.stringify(args).includes('bulwark-mobile')) {
-      return Response.json({ methodResponses: [[name, { notCreated: { mobile: { type: 'invalidProperties', properties: ['redirectUris'] } } }, '0']] });
-    }
     // Stalwart 0.16 has no firstParty and refuses it (answer seen in its source:
     // PatchError "Invalid property" -> invalidPatch naming the path).
     if (stalwart016 && JSON.stringify(args).includes('firstParty')) {
@@ -160,7 +156,6 @@ beforeEach(() => {
   saveError = null;
   stalwart016 = false;
   signedIn = true;
-  mobileRefused = false;
   stalwart103 = false;
   superuser = true;
   savedConfig = null;
@@ -194,39 +189,11 @@ describe('POST /api/admin/oauth/setup', () => {
     expect((setCalls()[0].create as Record<string, Record<string, unknown>>).new.clientId).toBe('xploresuite-web');
   });
 
-  it('registers a public first-party client for Bulwark Mobile on Stalwart 1.0 (#1459)', async () => {
+  it('registers only the webmail client, with only its own redirect URIs: no mobile or desktop app client', async () => {
     const res = await setup();
-    expect(res.status).toBe(200);
-    expect((await res.json()).mobileClient).toBe('created');
-    const mobile = (setCalls()[1].create as Record<string, Record<string, unknown>>).mobile;
-    expect(mobile).toMatchObject({
-      clientId: 'bulwark-mobile',
-      firstParty: true,
-      redirectUris: { 'org.bulwarkmail.mobile:/auth/callback': true },
-    });
-    // The app has no secret to send; a client with one fails its token exchange.
-    expect(mobile).not.toHaveProperty('secret');
-  });
-
-  it('takes over an existing Bulwark Mobile client and drops its secret', async () => {
-    existing = { 'bulwark-mobile': 'm' };
-    const res = await setup();
-    expect((await res.json()).mobileClient).toBe('updated');
-    const update = (setCalls()[1].update as Record<string, Record<string, unknown>>).m;
-    expect(update).toMatchObject({ secret: null, firstParty: true, redirectUris: { 'org.bulwarkmail.mobile:/auth/callback': true } });
-  });
-
-  it('still sets up the webmail when Stalwart refuses the mobile client', async () => {
-    mobileRefused = true;
-    const res = await setup();
-    expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.ok).toBe(true);
-    expect(body.mobileClient).toBe('failed');
-  });
-
-  it('never adds the mobile redirect URI to the webmail client', async () => {
-    await setup();
+    expect(body).not.toHaveProperty('mobileClient');
+    expect(setCalls()).toHaveLength(1);
     const webmail = (setCalls()[0].create as Record<string, Record<string, unknown>>).new;
     expect(Object.keys(webmail.redirectUris as object).every((uri) => uri.startsWith('https://webmail.example.org/'))).toBe(true);
   });
@@ -295,11 +262,6 @@ describe('POST /api/admin/oauth/setup', () => {
         expect(await res.json()).not.toHaveProperty('postLogoutRedirectUri');
       }
     });
-
-    it('gives the mobile client none: the app does not end the provider session', async () => {
-      await setup();
-      expect((setCalls()[1].create as Record<string, Record<string, unknown>>).mobile).not.toHaveProperty('postLogoutRedirectUris');
-    });
   });
 
   it('registers a first-party client, which Stalwart 1.0 gives full access', async () => {
@@ -313,12 +275,10 @@ describe('POST /api/admin/oauth/setup', () => {
     stalwart016 = true;
     const res = await setup();
     expect(res.status).toBe(200);
-    // No mobile client either: first-party clients are a 1.0 thing.
     expect(jmapCalls.map(([name]) => name)).toEqual(['x:OAuthClient/query', 'x:OAuthClient/set', 'x:OAuthClient/set']);
     const create = (jmapCalls[2][1].create as Record<string, Record<string, unknown>>).new;
     expect(create.clientId).toBe('xploresuite-web');
     expect(create).not.toHaveProperty('firstParty');
-    expect((await res.json()).mobileClient).toBe('skipped');
   });
 
   it('leaves the requested scopes alone before Stalwart 1.0.3', async () => {
@@ -353,15 +313,11 @@ describe('POST /api/admin/oauth/setup', () => {
       expect(savedConfig).not.toHaveProperty('oauthExtraScopes');
     });
 
-    it('updates an existing client with the scopes and gives the mobile client the same', async () => {
-      existing = { 'xploresuite-web': 'w', 'bulwark-mobile': 'm' };
-      const res = await setup();
-      expect((await res.json()).mobileClient).toBe('updated');
-      const [webmail, mobile] = setCalls();
+    it('updates an existing client with the scopes', async () => {
+      existing = { 'xploresuite-web': 'w' };
+      await setup();
+      const [webmail] = setCalls();
       expect((webmail.update as Record<string, Record<string, unknown>>).w.scopes).toEqual({ ...DATA_SCOPES, full: true });
-      const mobileUpdate = (mobile.update as Record<string, Record<string, unknown>>).m;
-      expect(mobileUpdate.scopes).toEqual({ ...DATA_SCOPES, full: true });
-      expect(mobileUpdate).not.toHaveProperty('firstParty');
     });
 
     it('falls back to security and settings when the admin may not allow full access', async () => {
@@ -369,11 +325,9 @@ describe('POST /api/admin/oauth/setup', () => {
       storedConfig = { oauthExtraScopes: 'urn:stalwart:oauth:scope:full' };
       const res = await setup();
       expect(res.status).toBe(200);
-      const [refused, webmail, mobile] = setCalls();
+      const [refused, webmail] = setCalls();
       expect((refused.create as Record<string, Record<string, unknown>>).new.scopes).toEqual({ ...DATA_SCOPES, full: true });
       expect((webmail.create as Record<string, Record<string, unknown>>).new.scopes)
-        .toEqual({ ...DATA_SCOPES, security: true, settings: true });
-      expect((mobile.create as Record<string, Record<string, unknown>>).mobile.scopes)
         .toEqual({ ...DATA_SCOPES, security: true, settings: true });
       // Asking for full now would fail every sign-in with invalid_scope.
       expect(savedConfig?.oauthExtraScopes).toBe('urn:stalwart:oauth:scope:security urn:stalwart:oauth:scope:settings');

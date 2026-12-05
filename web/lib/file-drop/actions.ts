@@ -4,7 +4,7 @@
  * launch handoff for a new draft and for .ics, .vcf and .eml, the Files screen's upload.
  */
 
-import { visibleComposer } from '@/lib/desktop/window-files';
+import { visibleComposer } from './window-files';
 import { handOffDraft, handOffFiles } from '@/lib/launch-handoff';
 import { filesDropTarget, queueFilesUpload, type FilesUpload } from './files-target';
 import type { FileDropZoneId } from './zones';

@@ -232,13 +232,11 @@
   [data-boot-settings-tab="calendar"] [data-sk-settings-tab="calendar"],
   [data-boot-settings-tab="contacts"] [data-sk-settings-tab="contacts"],
   [data-boot-settings-tab="files"] [data-sk-settings-tab="files"],
-  [data-boot-settings-tab="files_sync"] [data-sk-settings-tab="files_sync"],
   [data-boot-settings-tab="office"] [data-sk-settings-tab="office"],
   [data-boot-settings-tab="addons"] [data-sk-settings-tab="addons"],
   [data-boot-settings-tab="offline"] [data-sk-settings-tab="offline"],
   [data-boot-settings-tab="privacy"] [data-sk-settings-tab="privacy"],
   [data-boot-settings-tab="backup"] [data-sk-settings-tab="backup"],
-  [data-boot-settings-tab="desktop"] [data-sk-settings-tab="desktop"],
   [data-boot-settings-tab="troubleshooting"] [data-sk-settings-tab="troubleshooting"],
   [data-boot-settings-tab="about"] [data-sk-settings-tab="about"]
 ));
@@ -256,9 +254,7 @@
 @custom-variant boot-no-settings-addons (&:where([data-boot-settings-tabs]:not([data-boot-settings-tabs~="addons"]) *));
 @custom-variant boot-no-settings-offline (&:where([data-boot-settings-tabs]:not([data-boot-settings-tabs~="offline"]) *));
 @custom-variant boot-settings-recovery (&:where([data-boot-settings-tabs~="recovery"] *));
-@custom-variant boot-settings-files-sync (&:where([data-boot-settings-tabs~="files_sync"] *));
-/* The desktop app's own page; Troubleshooting, listed with advanced settings on or while open. */
-@custom-variant boot-settings-desktop (&:where([data-boot-settings-tabs~="desktop"] *));
+/* Troubleshooting, listed with advanced settings on or while open. */
 @custom-variant boot-settings-troubleshooting (&:where([data-boot-settings-tabs~="troubleshooting"] *, [data-boot-settings-tab="troubleshooting"] *));
 
 /* Settings pages with one section have no section jump row (SectionNav). */

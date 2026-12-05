@@ -53,7 +53,6 @@ import { switchableSharedStore } from './helpers/shared-store-down';
 
 const SERVER = 'https://mail.example.org';
 const HOST = 'webmail.example';
-const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 
 function request(body: unknown) {
   const headers: Record<string, string> = {
@@ -121,50 +120,11 @@ describe('sign-in routes while the shared store is down', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('the mobile hand-off neither parks nor redeems a sign-in', async () => {
-    const created = await post('@/app/api/auth/handoff/create/route', {
-      code_challenge: CHALLENGE,
-      state: 's',
-      server_url: SERVER,
-      username: 'alice@example.org',
-      password: 'secret',
-    });
-    expect(created.status).toBe(503);
-    const redeemed = await post('@/app/api/auth/handoff/redeem/route', { code: 'a'.repeat(64), code_verifier: 'v'.repeat(43) });
-    expect(redeemed.status).toBe(503);
-  });
-
-  it('QR pairing answers 503 to the phone and the desktop, not an expired code', async () => {
-    vi.stubEnv('SESSION_SECRET', 'a-test-session-secret-of-at-least-32-chars');
-    const redeemed = await post('@/app/api/auth/pair/redeem/route', { pairing_code: 'a'.repeat(64) });
-    expect(redeemed.status).toBe(503);
-    const { GET } = await import('@/app/api/auth/pair/status/route');
-    const status = (await GET({ nextUrl: { searchParams: new URLSearchParams({ id: 'b'.repeat(32) }) } } as never)) as unknown as RouteResponse;
-    expect(status.status).toBe(503);
-    vi.unstubAllEnvs();
-  });
-
   it('signs in again once the store is back', async () => {
     store.down = false;
     const res = await post('@/app/api/auth/session/route', { serverUrl: SERVER, username: 'alice@example.org', password: 'secret' });
     // The fake mail server refuses every password: the attempt got through to it.
     expect(res.status).toBe(401);
     expect(fetchSpy).toHaveBeenCalled();
-  });
-});
-
-describe('mobile hand-off redeem when the store fails after the budget was counted', () => {
-  it('gives the attempt back, so outages do not lock the app out', async () => {
-    store.down = false;
-    vi.stubEnv('SESSION_SECRET', 'a-test-session-secret-of-at-least-32-chars');
-    const take = vi.spyOn(store.kv, 'take').mockRejectedValue(Object.assign(new Error('down (test)'), { name: 'StoreUnavailableError' }));
-    for (let i = 0; i < 12; i++) {
-      expect((await post('@/app/api/auth/handoff/redeem/route', { code: 'a'.repeat(64), code_verifier: 'v'.repeat(43) })).status).toBe(503);
-    }
-    take.mockRestore();
-    const res = await post('@/app/api/auth/handoff/redeem/route', { code: 'a'.repeat(64), code_verifier: 'v'.repeat(43) });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe('invalid_code');
-    vi.unstubAllEnvs();
   });
 });

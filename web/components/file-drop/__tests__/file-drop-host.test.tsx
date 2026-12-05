@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The overlay on every screen: what shows for a drag from outside, where a drop goes, and
-// the same choices as a dialog for a pasted file or one opened with the desktop app.
+// the same choices as a dialog for a pasted file.
 
 const hoisted = vi.hoisted(() => ({
   push: vi.fn(),
@@ -23,13 +23,12 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 vi.mock('@/stores/toast-store', () => ({ toast: { error: hoisted.toastError, info: hoisted.toastInfo, success: hoisted.toastSuccess } }));
 vi.mock('@/lib/compose-flush-registry', () => ({ flushComposers: hoisted.flushComposers }));
-vi.mock('@/lib/desktop/app-lock-state', () => ({ isAppLocked: () => hoisted.locked.current }));
+vi.mock('@/lib/app-lock/state', async (original) => ({ ...await original<object>(), isAppLockedNow: () => hoisted.locked.current }));
 
 const { useAuthStore } = await import('@/stores/auth-store');
 const { clearHandoffs, takeHandoff } = await import('@/lib/launch-handoff');
-const { setComposerFileTarget, setOwnDragActive } = await import('@/lib/desktop/window-files');
+const { setComposerFileTarget } = await import('@/lib/file-drop/window-files');
 const { setFilesDropTarget, takeQueuedFilesUpload } = await import('@/lib/file-drop/files-target');
-const { requestFileChoice } = await import('@/lib/file-drop/choice');
 const { FileDropHost } = await import('../file-drop-host');
 
 interface FakeClient {
@@ -94,7 +93,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setOwnDragActive(false);
   useAuthStore.setState({ isAuthenticated: false, client: null });
 });
 
@@ -155,7 +153,9 @@ describe('a drag from outside', () => {
       render(<FileDropHost />);
       dragIn([file]);
       expect(screen.queryByTestId('file-drop-overlay')).toBeNull();
-      act(() => requestFileChoice({ files: [file] }));
+      const pasted = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(pasted, 'clipboardData', { value: { files: [file], types: ['Files'] } });
+      act(() => { document.body.dispatchEvent(pasted); });
       await flush();
       expect(screen.queryByTestId('file-drop-choice')).toBeNull();
       expect(take).toHaveBeenCalledWith({ files: [file], asFolder: false });
@@ -198,12 +198,6 @@ describe('a drag from outside', () => {
     act(() => {
       document.body.dispatchEvent(new Event('dragstart', { bubbles: true }));
     });
-    dragIn([file]);
-    expect(screen.queryByTestId('file-drop-overlay')).toBeNull();
-    act(() => {
-      document.body.dispatchEvent(new Event('pointermove', { bubbles: true }));
-    });
-    setOwnDragActive(true);
     dragIn([file]);
     expect(screen.queryByTestId('file-drop-overlay')).toBeNull();
   });
@@ -305,15 +299,6 @@ describe('the same choices without a drag', () => {
     expect(take).toHaveBeenCalledWith([file]);
     composer.remove();
     clear();
-  });
-
-  it('a file opened with the desktop app gets the dialog, and waits for a sign-in', async () => {
-    useAuthStore.setState({ isAuthenticated: false });
-    render(<FileDropHost />);
-    act(() => requestFileChoice({ files: [file], preferred: 'new-message' }));
-    expect(screen.queryByTestId('file-drop-choice')).toBeNull();
-    act(() => signIn());
-    expect(await screen.findByTestId('file-drop-choice')).toBeTruthy();
   });
 });
 

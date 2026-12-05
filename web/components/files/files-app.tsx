@@ -9,8 +9,6 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from '@/stores/auth-store';
 import { useAccountStore } from "@/stores/account-store";
 import { useEmailStore } from "@/stores/email-store";
-import { useFilesSyncStore } from "@/stores/files-sync-store";
-import { filesRingQuota } from "@/lib/files-sync/drive-status";
 import { useFileStore, deletesToTrash, isSharedFilesPage, isSharedLocation, linkedPreviewResource, resourceServerRef, resourceToView, type FileResource, type UploadReport } from "@/stores/file-store";
 import { filesDropTarget, hasQueuedFilesUpload, setFilesDropTarget, subscribeQueuedFilesUpload, takeQueuedFilesUpload } from "@/lib/file-drop/files-target";
 import { getDroppedFilesAndFolders } from "@/lib/webdav/drop-utils";
@@ -43,7 +41,6 @@ import { loadScopedPrincipalDirectory } from "@/lib/directory-scope";
 import { savePendingMailto } from "@/lib/protocol-handlers/session";
 import { formatRecipient } from "@/lib/email-composer-utils";
 import { useRouter } from "@/i18n/navigation";
-import { useEditAttachment } from "@/hooks/use-edit-attachment";
 import { fileAppAction, type FileAppAction } from "@/lib/files-app-actions";
 import { handOffFiles } from "@/lib/launch-handoff";
 import { ImportEmlDialog } from "@/components/files/import-eml-dialog";
@@ -68,7 +65,6 @@ import { useDeepLinkUrl } from "@/hooks/use-deep-link-url";
 import { useProInterfaceActive } from "@/components/pro/pro-interface-redirect";
 import { useLiteLinkSegments } from "@/hooks/use-lite-link-segments";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
 import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { FilesSkeleton, FilesSkeletonBody } from "@/components/boot-skeleton/files-skeleton";
@@ -89,7 +85,6 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const tSidebar = useTranslations("sidebar");
   const tShell = useTranslations("shell");
   useDocumentTitle(tSidebar("files"));
-  useDesktopWindowName(tSidebar("files"), { withAccount: true });
   const tDeepLink = useTranslations("deep_link");
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled('filesEnabled'));
   const { isAuthenticated, logout, checkAuth, isLoading: authLoading, client } = useAuthStore();
@@ -98,11 +93,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const accounts = useAccountStore((s) => s.accounts);
   const { showAppsModal, inlineApp, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } = useSidebarApps();
   const [initialCheckDone, setInitialCheckDone] = useState(() => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client);
-  const { quota: mailQuota, isPushConnected } = useEmailStore();
-  // In the desktop app the engine keeps the storage Files counts against: the ring shows the
-  // same numbers as Settings > Files on this computer and Explorer.
-  const filesQuota = useFilesSyncStore((s) => s.quota);
-  const quota = useMemo(() => filesRingQuota(filesQuota) ?? mailQuota, [filesQuota, mailQuota]);
+  const { quota, isPushConnected } = useEmailStore();
   const {
     currentPath,
     resources,
@@ -764,25 +755,6 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
     addRecentFile(name, findResourceId(name));
   }, [addRecentFile, findResourceId]);
 
-  // The desktop app opens a file in the program the computer uses for it,
-  // the way Edit opens an attachment (pim-16). Nothing in a browser.
-  const filesLocalAccount = useFileStore((s) => s.currentAccountId) ?? activeAccountId ?? "";
-  const { canEdit: canOpenNameInApp, edit: openInDesktopApp } = useEditAttachment(filesLocalAccount);
-  const canOpenInApp = useCallback((r: FileResource) => !r.isDirectory && !r.isSymlink && canOpenNameInApp(r.name), [canOpenNameInApp]);
-  const handleOpenInApp = useCallback((r: FileResource) => {
-    void openInDesktopApp({
-      key: `files:${filesLocalAccount}:${r.id}`,
-      name: r.name,
-      type: r.contentType || "application/octet-stream",
-      account: filesLocalAccount,
-      // Saved in its program, it goes back into this node (pim-p2-1).
-      source: { kind: "node", nodeId: r.id, blobId: r.blobId ?? null, parentId: r.parentId ?? null, size: r.contentLength, modified: r.lastModified },
-      load: async () => (await getFileContent(r.name)).blob,
-    });
-    // The program has it now: the pane has nothing more to offer (pim-p2-18).
-    setInfoFile((open) => (open === r.name ? null : open));
-  }, [openInDesktopApp, filesLocalAccount, getFileContent]);
-
   // What the app itself does with a file kept here (pim-p2-7).
   const tFiles2 = useTranslations("ux_p2_pim_files");
   const calendarSupported = useCalendarStore((s) => s.supportsCalendar);
@@ -1205,8 +1177,6 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                   sharingEnabled={sharingEnabled}
                   onShare={handleShare}
                   onShowFileInfo={handleShowFileInfo}
-                  canOpenInApp={canOpenInApp}
-                  onOpenInApp={handleOpenInApp}
                   appActionFor={appActionFor}
                   onShared={handleShared}
                 />
@@ -1265,7 +1235,6 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
             resource={resource}
             onClose={() => setInfoFile(null)}
             onDownload={filesDownloadsOff ? undefined : () => void handleDownload(infoFile)}
-            onOpenInApp={canOpenInApp(resource) ? () => handleOpenInApp(resource) : undefined}
             appAction={appActionFor(resource) ?? undefined}
             neighbours={previewNeighbours}
           />

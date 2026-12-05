@@ -10,7 +10,6 @@ lite-image
 !.env.dev.example
 scripts/
 !scripts/lite/
-!scripts/desktop-build-flag.mjs
 !scripts/lite-intl-assets.mjs
 !scripts/compile-hints.mjs
 !scripts/build-plugin-sandbox.mjs

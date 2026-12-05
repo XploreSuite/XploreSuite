@@ -9,22 +9,10 @@ import { claimKey, firedWithoutStore, noteStoreFired } from '@/lib/calendar-remi
 import { createReminderRunner } from '@/lib/calendar-reminders/runner';
 import { reminderTimeZone, setReminderPoke, useMissedReminders, useReminderSource } from '@/lib/calendar-reminders/state';
 import { closeSystemReminders, showSystemReminder } from '@/lib/calendar-reminders/system-notification';
-import { isAppLocked } from '@/lib/desktop/app-lock-state';
+import { isAppLockedNow } from '@/lib/app-lock/state';
 import { goInApp } from '@/lib/plugin-sandbox/page-navigation';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { contentHiddenFor } from '@/lib/desktop/mail-notifications';
-import {
-  buildMissedNotification,
-  buildReminderNotification,
-  dismissReminders,
-  joinLabel,
-  joinMeeting,
-  missedBody,
-  SNOOZE_MINUTES,
-  snoozeReminder,
-  type ReminderLabels,
-} from '@/lib/desktop/reminder-notifications';
-import { addWakeHandler } from '@/lib/desktop/system-events';
+import { contentHiddenFor } from '@/lib/notifications/content-hidden';
+import { dismissReminders, missedBody, type ReminderLabels } from '@/lib/calendar-reminders/actions';
 import { playNotificationSound } from '@/lib/notification-sound';
 import { offlineActive } from '@/lib/offline/availability';
 import { visibleAccounts, useOfflineStore } from '@/lib/offline/state';
@@ -57,8 +45,8 @@ function acknowledgeView(alert: ReminderAlert) {
 }
 
 /**
- * Reminders from the local store: on time with no network, and in the desktop app with
- * the window hidden. For accounts without a store useCalendarAlerts carries on as before.
+ * Reminders from the local store: on time with no network. For accounts without a store
+ * useCalendarAlerts carries on as before.
  */
 export function useStoreReminders(): void {
   const signedIn = useAuthStore((s) => s.isAuthenticated);
@@ -79,11 +67,6 @@ export function useStoreReminders(): void {
         : minutes <= 0 ? tAlert('alert_now') : tAlert('alert_in_minutes', { count: minutes });
       return alert.calendarName ? `${time} · ${alert.calendarName}` : time;
     },
-    snooze: (minutes) => t('snooze', { count: minutes }),
-    snoozeShort: (minutes) => t('snooze_short', { count: minutes }),
-    open: t('open'),
-    join: t('join'),
-    joinHost: (host) => t('join_host', { host }),
     missedTitle: (count) => t('missed_title', { count }),
     missedMore: (count) => t('missed_more', { count }),
   };
@@ -101,17 +84,6 @@ export function useStoreReminders(): void {
 
     const inAppReminder = (account: string, alert: ReminderAlert) => {
       const current = labelsRef.current;
-      const desktop = !!getDesktopBridge()?.os;
-      // Set when a button says what happens next, so closing the toast doesn't undo it.
-      let handled = false;
-      const snoozeAction = (minutes: number) => ({
-        label: current.snooze(minutes),
-        onClick: () => {
-          handled = true;
-          void snoozeReminder(account, alert.key, minutes).catch(() => {});
-        },
-      });
-      const [five, ten, fifteen] = SNOOZE_MINUTES.map(snoozeAction);
       const id = addToast({
         type: 'info',
         title: alert.title || current.untitled,
@@ -123,26 +95,8 @@ export function useStoreReminders(): void {
         onDismiss: () => {
           toastsByKey.delete(alert.key);
           void calendarHooks.onCalendarAlertAcknowledge.emit(acknowledgeView(alert));
-          if (!handled) dismissReminders(account, [alert.key]);
+          dismissReminders(account, [alert.key]);
         },
-        ...(desktop ? {
-          tertiaryAction: five,
-          secondaryAction: ten,
-          action: fifteen,
-          extraActions: [
-            ...(alert.joinUrl ? [{
-              label: joinLabel(alert, current),
-              onClick: () => {
-                handled = true;
-                // Nothing opened, say a plugin stopped it: the reminder stands.
-                void joinMeeting(alert.joinUrl!).then((opened) => {
-                  if (opened) dismissReminders(account, [alert.key]);
-                });
-              },
-            }] : []),
-            { label: current.open, onClick: () => { goInApp('/calendar', calendarUrlRef.current); } },
-          ],
-        } : {}),
       });
       toastsByKey.set(alert.key, id);
     };
@@ -150,22 +104,6 @@ export function useStoreReminders(): void {
     const showReminder = async (account: string, alert: ReminderAlert) => {
       const settings = useSettingsStore.getState();
       const sound = reminderSoundOn(settings.calendarNotificationSound);
-      const os = getDesktopBridge()?.os;
-      const hold = () => getStore().area(account, 'reminders.hold', { keys: [alert.key] }).catch(() => {});
-      if (os) {
-        const locked = isAppLocked();
-        const result = await os.notify(await buildReminderNotification(account, alert, labelsRef.current, sound)).catch(() => null);
-        // Paused, quiet hours, a toast that failed, or nothing may be said now: the summary says it later.
-        if (!result || locked || result.reason === 'paused' || result.reason === 'quiet-hours' || result.reason === 'failed') {
-          await hold();
-          return;
-        }
-        if (result.reason === 'duplicate') return;
-        if (result.playSound) playNotificationSound(settings.notificationSoundChoice);
-        if (result.shown) return;
-        inAppReminder(account, alert);
-        return;
-      }
       if (sound) playNotificationSound(settings.notificationSoundChoice);
       reminderTitleAlert(tAlert('title_alert', { title: alert.title || labelsRef.current.untitled }));
       inAppReminder(account, alert);
@@ -179,7 +117,7 @@ export function useStoreReminders(): void {
     };
 
     const showMissed = async (account: string) => {
-      if (isAppLocked()) return;
+      if (isAppLockedNow()) return;
       const timeZone = reminderTimeZone(useSettingsStore.getState().timeZone);
       const taken = await getStore().area<MissedBatch | null>(account, 'reminders.takeMissed', { timeZone });
       if (!taken) return;
@@ -189,20 +127,6 @@ export function useStoreReminders(): void {
       const batch: MissedBatch = { batch: taken.batch, alerts: taken.alerts.filter((alert) => !rung.includes(alert)) };
       if (batch.alerts.length === 0) return;
       const current = labelsRef.current;
-      const os = getDesktopBridge()?.os;
-      if (os) {
-        const release = () => getStore().area(account, 'reminders.releaseMissed', { batch: batch.batch });
-        const result = await os.notify(await buildMissedNotification(account, batch, current)).catch(() => null);
-        // Told nobody, so it has to wait for a time when it can.
-        if (!result || result.reason === 'paused' || result.reason === 'quiet-hours' || result.reason === 'duplicate' || result.reason === 'failed') {
-          await release();
-          return;
-        }
-        if (result.shown) {
-          await getStore().area(account, 'reminders.settleMissed', { batch: batch.batch });
-          return;
-        }
-      }
       const keys = batch.alerts.map((alert) => alert.key);
       let opened = false;
       const body = missedBody(batch.alerts, current);
@@ -225,15 +149,13 @@ export function useStoreReminders(): void {
       });
       for (const key of keys) toastsByKey.set(key, id);
       keepOnLoan(account, batch.batch, id, keys);
-      if (!os) {
-        void showSystemReminder({
-          key: `missed:${batch.batch}`,
-          title: current.missedTitle(batch.alerts.length),
-          body,
-          silent: true,
-          hidden: contentHiddenFor(account) ? { title: current.missedTitle(batch.alerts.length) } : undefined,
-        }, calendarUrlRef.current);
-      }
+      void showSystemReminder({
+        key: `missed:${batch.batch}`,
+        title: current.missedTitle(batch.alerts.length),
+        body,
+        silent: true,
+        hidden: contentHiddenFor(account) ? { title: current.missedTitle(batch.alerts.length) } : undefined,
+      }, calendarUrlRef.current);
     };
 
     // Stays with this window while it's on screen here. A reload loses the toast, the
@@ -289,7 +211,6 @@ export function useStoreReminders(): void {
       if (event.type === 'synced') runner.synced(event.account);
       else if (event.type === 'changed' && event.collections.some((name) => name === 'CalendarEvent' || name === 'Calendar')) runner.poke();
     });
-    const stopWake = addWakeHandler(() => runner.wake());
     const onOnline = () => runner.wake();
     const onVisible = () => {
       if (document.visibilityState === 'visible') runner.poke();
@@ -311,7 +232,6 @@ export function useStoreReminders(): void {
       runnerRef.current = null;
       setReminderPoke(null);
       stopEvents();
-      stopWake();
       stopAcks();
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);

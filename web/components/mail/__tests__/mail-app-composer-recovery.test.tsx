@@ -18,7 +18,6 @@ import { handOffComposeTab, takeHandedOffComposeDraft, useProTabStore } from '@/
 import { DEFAULT_SEARCH_FILTERS } from '@/lib/jmap/search-utils';
 import { resetComposerSessions } from '@/lib/plugin-composer-hooks';
 import { clearRescuedDrafts, keepRescuedDraft } from '@/lib/popout/rescued-drafts';
-import { commitReturnedComposer, offerReturnedComposer, takeReturnedComposer } from '@/lib/popout/return-to-main';
 
 // Real MailApp, EmailComposer, stores, responsive hooks and composer hosts.
 // Only surrounding UI and external services are replaced. In particular, no
@@ -140,7 +139,7 @@ beforeEach(() => {
   vi.stubGlobal('XMLHttpRequest', class { constructor() { throw new Error('Unexpected XHR'); } });
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   submit.mockClear(); popout.handOver.mockClear(); popout.cancel.mockClear();
-  resetComposerSessions(); clearRescuedDrafts(); takeReturnedComposer(); takeHandedOffComposeDraft();
+  resetComposerSessions(); clearRescuedDrafts(); takeHandedOffComposeDraft();
   usePluginStore.setState({ initializePlugins: vi.fn().mockResolvedValue(undefined) });
   useThemeStore.setState({ syncServerThemes: vi.fn().mockResolvedValue(undefined) });
   client = makeClient();
@@ -175,7 +174,7 @@ afterEach(() => {
   if (vi.isFakeTimers()) vi.clearAllTimers();
   vi.useRealTimers();
   expect(submit).not.toHaveBeenCalled();
-  resetComposerSessions(); clearRescuedDrafts(); takeReturnedComposer(); takeHandedOffComposeDraft();
+  resetComposerSessions(); clearRescuedDrafts(); takeHandedOffComposeDraft();
   useAuthStore.setState(original.auth); useEmailStore.setState(original.email); useSettingsStore.setState(original.settings);
   useIdentityStore.setState(original.identity); useUIStore.setState(original.ui); useProTabStore.setState(original.pro);
   usePluginStore.setState(original.plugins); useThemeStore.setState(original.theme);
@@ -357,17 +356,4 @@ it('moves the authoritative snapshot to a pop-out without resurrecting inline re
     attachments: [expect.objectContaining({ blobId: 'B-existing-blob' })] });
   await waitFor(() => expect(screen.queryByTestId('composer-subject')).toBeNull());
   expect(screen.queryByTestId('continue-draft-bar')).toBeNull();
-});
-it('accepts a deliberate pop-out return and retains it through responsive recovery', async () => {
-  render(<MailApp />);
-  const answer = vi.fn();
-  act(() => offerReturnedComposer({ returnId: 'return-B', answer, payload: { mode: 'compose', initialData: recoveryData('Returned B') },
-    sendReady: () => commitReturnedComposer('return-B') }));
-  await waitFor(() => expect(subject()).toHaveValue('Returned B'));
-  await waitFor(() => expect(answer).toHaveBeenCalledWith('shown'));
-  for (const width of [500, 1200]) {
-    resize(width);
-    await waitFor(() => expect(subject()).toHaveValue('Returned B'));
-    expect(body()).toHaveValue('Returned B body');
-  }
 });

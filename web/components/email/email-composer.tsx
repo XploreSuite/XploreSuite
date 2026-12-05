@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import {
   X,
   Paperclip,
-  FilePen,
   Send,
   Save,
   Check,
@@ -216,18 +215,9 @@ import { fileStorage } from "@/lib/plugin-storage";
 import { usePolicyStore } from "@/stores/policy-store";
 import { isAppLockedNow } from "@/lib/app-lock/state";
 import { registerComposeFlush, registerComposeSnapshot } from "@/lib/compose-flush-registry";
-import { getDesktopBridge, isDesktopApp } from "@/lib/desktop/bridge";
-import { askInWindow } from "@/lib/desktop/dialog-window";
-import { readRecentFile, RECENT_FILE_MAX_BYTES, useRecentFilesOffered } from "@/lib/desktop/recent-files";
-import type { DesktopRecentFile } from "@/lib/desktop/types";
-import { RecentFilesMenuSection } from "@/components/email/recent-files-menu-section";
-import { useDesktopCommands } from "@/lib/desktop/commands";
-import { noteComposerLanguage } from "@/lib/desktop/languages";
-import { noteOpenDraft } from "@/lib/desktop/window-restore";
 import type { RescuedDraft } from "@/lib/popout/channel";
 import { toUnicodeEmail } from "@/lib/idn";
-import { setComposerFileTarget } from "@/lib/desktop/window-files";
-import { useComposerEdits } from "@/hooks/use-composer-edits";
+import { setComposerFileTarget } from "@/lib/file-drop/window-files";
 import { useUploadRateLimitText } from "@/hooks/use-upload-rate-limit-text";
 
 // A Pro tab, message or folder dragged across a composer tab is on its way to
@@ -293,7 +283,7 @@ const attachedInitialFiles = new WeakSet<File[]>();
 
 export interface ComposerDraftData {
   /**
-   * Handed in from outside (a share, the desktop app) and not touched yet.
+   * Handed in from outside (a share) and not touched yet.
    * It is only where the composer starts: no draft on the server until the
    * user's first real edit.
    */
@@ -337,7 +327,7 @@ export interface ComposerDraftData {
    * File). Without these the composer starts with zero attachments and the
    * next save/send rebuilds the draft without them - silent data loss (#849).
    */
-  attachments?: Array<{ blobId: string; name?: string; type?: string; size: number; cid?: string; disposition?: string; sourceAccountId?: string; sourceJmapAccountId?: string; editBlocked?: boolean }>;
+  attachments?: Array<{ blobId: string; name?: string; type?: string; size: number; cid?: string; disposition?: string; sourceAccountId?: string; sourceJmapAccountId?: string }>;
   /** The send options picked so far; absent, the defaults. Carried to another window. */
   requestReadReceipt?: boolean;
   requestDsn?: boolean;
@@ -524,9 +514,9 @@ interface EmailComposerProps {
     onDraftKept?: (draftId: string, where: { accountId?: string; localAccountId?: string }) => void;
     /**
      * The bin closed the window: another window says "Draft discarded" with Undo. `draftId` is
-     * null before the first save; `state` is the composer as it was, for Undo to bring back.
+     * null before the first save.
      */
-    onDraftDiscarded?: (draftId: string | null, where: { accountId?: string; localAccountId?: string }, state: ComposerDraftData) => void;
+    onDraftDiscarded?: (draftId: string | null, where: { accountId?: string; localAccountId?: string }) => void;
   };
   /** The subject as typed, for a host that shows it (a Pro compose tab's title). */
   onSubjectChange?: (subject: string) => void;
@@ -602,8 +592,6 @@ interface EmailComposerProps {
     quoteWrapInBlockquote?: boolean;
     /** The original's headers: a reply or forward starts with its classification label. */
     headers?: Record<string, string | string[]>;
-    /** The original carries the phishing mark: its forwarded parts stay out of the desktop app's Edit. */
-    phishingMarked?: boolean;
     /** The original's From, when `from` is left out (a forward as attachment): whether its label counts. */
     originalFrom?: { email?: string; name?: string }[];
     /** Keywords on the source email: replies/forwards inherit its tags. */
@@ -615,16 +603,12 @@ interface EmailComposerProps {
 
 type ComposerAttachment = {
   file?: File;
-  // The desktop app's Edit: which session's file this is. See useComposerEdits.
-  editSessionId?: string;
   // Login whose server holds `blobId`, set for parts of the original message
   // on a forward - the message may go out through another account, which
   // cannot resolve them. See rehomeForeignBlobs.
   sourceAccountId?: string;
   // JMAP owner of a forwarded part within that login.
   sourceJmapAccountId?: string;
-  // From a message marked as phishing: stays out of the desktop app's Edit.
-  editBlocked?: boolean;
   name: string;
   type: string;
   size: number;
@@ -731,12 +715,10 @@ export function EmailComposer({
   const tViewer = useTranslations('email_viewer');
   const uploadRateLimitText = useUploadRateLimitText();
   const tClassification = useTranslations('classification');
-  const tEdit = useTranslations('desktopEdit');
   const tFiles = useTranslations('files');
   const tRename = useTranslations('attachment_rename');
   const tOfflineDrafts = useTranslations('offlineDrafts');
   const tOffline = useTranslations('offline');
-  const tRecent = useTranslations('desktopAttachRecent');
   const tOfflineNotes = useTranslations('offlineConflicts');
   const tSendGuards = useTranslations('send_guards');
   const tWords = useTranslations('compose_words');
@@ -1312,7 +1294,6 @@ export function EmailComposer({
           // account's blobs: keep the tag so they are copied before saving.
           ...(att.sourceAccountId ? { sourceAccountId: att.sourceAccountId } : {}),
           ...(att.sourceJmapAccountId ? { sourceJmapAccountId: att.sourceJmapAccountId } : {}),
-          ...(att.editBlocked ? { editBlocked: true } : {}),
           fromDraftPart: true,
         }));
     }
@@ -1345,7 +1326,6 @@ export function EmailComposer({
           sourceJmapAccountId: !att.sourceAccountId || att.sourceAccountId === sourceLogin
             ? sourceOwner
             : undefined,
-          ...(replyTo.phishingMarked ? { editBlocked: true } : {}),
         }));
     }
     return [];
@@ -2374,14 +2354,6 @@ export function EmailComposer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A composer that comes back with the app: a draft it opened on counts from the start.
-  // Gone with the composer: sent, discarded or closed.
-  useEffect(() => {
-    if (draftIdRef.current) noteOpenDraft(effectiveSessionKey, { draftId: draftIdRef.current, localAccountId: draftLocalAccountIdRef.current ?? useAuthStore.getState().activeAccountId, ownerAccountId: draftAccountIdRef.current });
-    return () => noteOpenDraft(effectiveSessionKey, null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveSessionKey]);
-
   // The header's close goes to its start when the window's own close is at its end.
   const [composerHeader, setComposerHeader] = useState<HTMLDivElement | null>(null);
   const closeBesideControls = useCloseBesideControls(composerHeader);
@@ -3177,26 +3149,6 @@ export function EmailComposer({
     void addFiles(initialFiles, { handedIn: true });
   }, [client, initialFiles, addFiles]);
 
-  // The Attach menu's recent files, in the desktop app (lib/desktop/recent-files.ts). The
-  // shell reads the file; from there it's a file like one from the file dialog.
-  const recentOffered = useRecentFilesOffered();
-  // The largest recent file worth offering: what the server takes per file,
-  // and what the app reads (compose-p3-18).
-  const recentFileLimit = () => {
-    const serverMax = composerClientRef.current?.getMaxSizeUpload?.() ?? 0;
-    return serverMax > 0 ? Math.min(serverMax, RECENT_FILE_MAX_BYTES) : RECENT_FILE_MAX_BYTES;
-  };
-  const attachRecentFile = useCallback(async (file: DesktopRecentFile) => {
-    const result = await readRecentFile(file.id);
-    if (result.ok) {
-      await addFiles([result.file]);
-      return;
-    }
-    if (result.reason === 'missing') toast.error(tRecent('missing', { name: file.name }));
-    else if (result.reason === 'too-large') toast.error(tRecent('too_large', { name: file.name, max: formatFileSize(RECENT_FILE_MAX_BYTES) }));
-    else if (result.reason === 'failed') toast.error(tRecent('failed', { name: file.name }));
-  }, [addFiles, tRecent]);
-
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!event.target.files) return;
     await addFiles(Array.from(event.target.files));
@@ -3314,27 +3266,6 @@ export function EmailComposer({
   // The plugin side panels fold when the composer gets too narrow for them.
   const [composerRootEl, setComposerRootEl] = useState<HTMLDivElement | null>(null);
 
-  // The desktop app: files dropped or pasted anywhere on the window come here, if this one's on screen.
-  const loadAttachmentForEdit = useCallback(async (att: ComposerAttachment): Promise<Blob> => {
-    if (att.file) return att.file;
-    // A forwarded part lives in its own login until the draft is saved through another.
-    const owner = att.sourceAccountId && att.sourceAccountId !== composerAccountId
-      ? useAuthStore.getState().getClientForAccount(att.sourceAccountId)
-      : composerClient;
-    if (!owner || !att.blobId) throw new Error('No content for this attachment');
-    return owner.fetchBlob(att.blobId, att.name, att.type);
-  }, [composerClient, composerAccountId]);
-  const composerEdits = useComposerEdits<ComposerAttachment>({
-    attachments,
-    setAttachments,
-    addFiles,
-    load: loadAttachmentForEdit,
-    account: composerAccountId ?? '',
-    draftId,
-    ownerAccountId: draftAccountId,
-    repliesTo: mode === 'reply' || mode === 'replyAll' ? sourceEmailId : undefined,
-    ready: !!client,
-  });
   useEffect(() => setComposerFileTarget(
     (files) => void addFiles(files),
     () => !!composerRootEl?.isConnected && composerRootEl.getClientRects().length > 0,
@@ -3714,8 +3645,6 @@ export function EmailComposer({
       draftIdRef.current = savedDraftId;
       draftAccountIdRef.current = draftAccountId;
       draftLocalAccountIdRef.current = savingLogin;
-      // Before a save's promise settles: quitting waits for it, then keeps this list.
-      noteOpenDraft(effectiveSessionKey, { draftId: savedDraftId, localAccountId: savingLogin ?? useAuthStore.getState().activeAccountId, ownerAccountId: draftAccountId });
       setDraftId(savedDraftId);
       setDraftAccountId(draftAccountId);
       setDraftLocalAccountId(savingLogin);
@@ -4108,11 +4037,6 @@ export function EmailComposer({
   const uiLocale = useLocale();
   const writingLanguage = useSettingsStore((s) => s.writingLanguage);
   const textLang = writingLanguage && writingLanguage !== 'auto' ? writingLanguage : uiLocale;
-  // The desktop app's spellcheck follows what's being written.
-  useEffect(() => {
-    noteComposerLanguage(effectiveSessionKey, textLang);
-    return () => noteComposerLanguage(effectiveSessionKey, null);
-  }, [effectiveSessionKey, textLang]);
   const proofreading = useProofreading({
     composerId: pluginComposerId,
     sessionKey: effectiveSessionKey,
@@ -4378,7 +4302,6 @@ export function EmailComposer({
   useEffect(() => () => {
     if (sendUploadWaitRef.current) sendUploadWaitRef.current.cancelled = true;
   }, []);
-  const confirmingSendRef = useRef(false);
   // The user confirmed sending without a subject for this message.
   const emptySubjectConfirmedRef = useRef(false);
   // ... and without text.
@@ -4436,18 +4359,6 @@ export function EmailComposer({
   } = {}) => {
     if (isSendingRef.current) return;
 
-    // Saved in another program and not on this message yet: not silently the older one.
-    // The wait lets a second click in, so that one goes no further.
-    if (composerEdits.holdsEdits()) {
-      if (confirmingSendRef.current) return;
-      confirmingSendRef.current = true;
-      try {
-        if (!(await composerEdits.confirmSend())) return;
-      } finally {
-        confirmingSendRef.current = false;
-      }
-      if (isSendingRef.current) return;
-    }
 
     if (attachmentsRef.current.some(att => att.uploading)) {
       const attempt = { cancelled: false };
@@ -5050,7 +4961,6 @@ export function EmailComposer({
         }
       }
 
-      composerEdits.finish();
       setTo([]);
       setCc([]);
       setBcc([]);
@@ -5492,7 +5402,6 @@ export function EmailComposer({
       attachment.abortController?.abort();
     }
     setShowCloseDialog(false);
-    composerEdits.finish();
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
@@ -5510,51 +5419,10 @@ export function EmailComposer({
     emitClose();
   };
 
-  /**
-   * The question before closing or discarding. In the desktop app it is a window of its
-   * own; an older shell asks with the OS's message box.
-   */
+  /** The question before closing or discarding. */
   const openCloseDialog = (kind: 'discard' | 'close') => {
-    const inPage = () => {
-      setCloseDialogKind(kind);
-      setShowCloseDialog(true);
-    };
-    const discarding = kind === 'discard';
-    const asked = askInWindow({
-      title: discarding ? t('discard_draft_title') : t('close_draft_title'),
-      message: discarding ? t('discard_draft_message') : tUx('save_failed_close'),
-      buttons: discarding
-        ? [{ label: t('cancel'), variant: 'secondary' }, { label: t('discard'), variant: 'destructive' }]
-        : [{ label: t('cancel'), variant: 'secondary' }, { label: t('discard'), variant: 'destructive' }, { label: tUx('try_again') }],
-      defaultIndex: discarding ? 0 : 2,
-    });
-    if (asked) {
-      void asked.answer.then((answer) => {
-        const button = answer && answer !== 'failed' && 'button' in answer ? answer.button : -1;
-        if (answer === 'failed') inPage();
-        else if (button === 1) handleDiscardAndClose();
-        else if (button === 2) void handleSaveDraftAndClose({ fromClose: true });
-        else afterCloseRef.current = null;
-      });
-      return;
-    }
-    const dialogs = getDesktopBridge()?.dialogs;
-    if (!dialogs) {
-      inPage();
-      return;
-    }
-    const buttons = discarding ? [t('discard'), t('cancel')] : [tUx('try_again'), t('discard'), t('cancel')];
-    void dialogs.confirm({
-      type: 'warning',
-      message: discarding ? t('discard_draft_title') : t('close_draft_title'),
-      detail: discarding ? t('discard_draft_message') : tUx('save_failed_close'),
-      buttons,
-      defaultId: discarding ? 1 : 0,
-    }).then((choice) => {
-      if (buttons[choice] === t('discard')) handleDiscardAndClose();
-      else if (!discarding && choice === 0) void handleSaveDraftAndClose({ fromClose: true });
-      else afterCloseRef.current = null;
-    });
+    setCloseDialogKind(kind);
+    setShowCloseDialog(true);
   };
 
   // Discard deletes the draft, also one that has no unsaved changes, such as
@@ -5581,9 +5449,8 @@ export function EmailComposer({
     const windowDiscarded = ownWindowRef.current?.onDraftDiscarded;
     if (draftId && !windowDiscarded) onDiscardStarted?.(draftId);
     handleDiscardAndClose({ keepDraft: true });
-    // Also before the first save: the text must not go without an Undo (desktop-p3-1).
     if (windowDiscarded) {
-      windowDiscarded(draftId, where, snapshot);
+      windowDiscarded(draftId, where);
       return;
     }
     discardWithUndo(
@@ -5776,18 +5643,6 @@ export function EmailComposer({
     }
   };
 
-  // The desktop app's Message menu while this composer is open: the same handlers as
-  // its buttons and keys (lib/desktop/commands.ts). Nothing in a browser.
-  useDesktopCommands({
-    'compose.send': () => { if (!isSavingAndClosing) void handleSend(); },
-    'compose.saveDraft': () => { void saveDraft({ announce: true }); },
-    'compose.attach': () => fileInputRef.current?.click(),
-  }, {
-    'compose.send': !!canSend && !isSending && !isSavingAndClosing,
-    'compose.saveDraft': !isSavingAndClosing,
-    'compose.attach': !isSavingAndClosing,
-  });
-
   return (
     <ComposerBarCompactContext.Provider value={dockCompact}>
     <div
@@ -5801,11 +5656,8 @@ export function EmailComposer({
       className={cn(
         "xs-compose flex flex-col h-full relative",
         className,
-        // Over everything but dialogs (z-60) and toasts; below the desktop app's window controls.
+        // Over everything but dialogs (z-60) and toasts.
         // At the folder sidebar's z-50 and after it in the page, so over it (compose-p2-5).
-        // Its header is the window's top row, beside the controls, as the inline composer's
-        // is: an empty band for the controls stood above it (compose-p3-16). Below the
-        // desktop app's menu bar when that shows.
         maximized && "fixed inset-0 top-[var(--titlebar-inset)] z-50 h-auto",
       )}
       data-maximized={maximized || undefined}
@@ -6588,18 +6440,6 @@ export function EmailComposer({
                     ) : (
                       <div className="flex items-center gap-2 min-w-0">{label}</div>
                     )}
-                    {composerEdits.hasUpdate(att) && !att.uploading && (
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        onClick={() => void composerEdits.update(att)}
-                        className="whitespace-nowrap"
-                        data-testid="composer-edit-update"
-                      >
-                        {tEdit('update')}
-                      </Button>
-                    )}
                     {canRenameChip(att) && (
                       <IconButton
                         onClick={() => setRenameIndex(index)}
@@ -6610,18 +6450,6 @@ export function EmailComposer({
                         data-testid="composer-rename"
                       >
                         <Pencil className="xs-ic" />
-                      </IconButton>
-                    )}
-                    {!att.uploading && !att.error && composerEdits.canEditChip(att) && (
-                      <IconButton
-                        onClick={() => void composerEdits.startEdit(att)}
-                        tone="muted"
-                        className="xs-compose-mini"
-                        title={tEdit('edit')}
-                        label={tEdit('edit_named', { name: att.name })}
-                        data-testid="composer-edit"
-                      >
-                        <FilePen className="xs-ic" />
                       </IconButton>
                     )}
                     <IconButton
@@ -6700,22 +6528,15 @@ export function EmailComposer({
               className="hidden"
               accept="*/*"
             />
-            {recentOffered || (filesEnabled && composerClient?.supportsFiles?.()) || hasAttachMenuActions ? (
+            {(filesEnabled && composerClient?.supportsFiles?.()) || hasAttachMenuActions ? (
               <ComposerToolbarMenu icon={Paperclip} label={t('attach')} testId="composer-attach-menu">
                 {(close) => <>
-                  {/* As Outlook's: the recent files first, one click attaches one and closes. */}
-                  {recentOffered && (
-                    <RecentFilesMenuSection
-                      onPick={(file) => { close(); void attachRecentFile(file); }}
-                      maxBytes={recentFileLimit()}
-                    />
-                  )}
                   <ComposerToolbarMenuItem
                     icon={Upload}
                     onSelect={() => { close(); fileInputRef.current?.click(); }}
                     testId="composer-attach-from-device"
                   >
-                    {isDesktopApp() ? tRecent('browse') : t('attach_from_device')}
+                    {t('attach_from_device')}
                   </ComposerToolbarMenuItem>
                   {filesEnabled && composerClient?.supportsFiles?.() && (
                     <ComposerToolbarMenuItem
@@ -6723,7 +6544,7 @@ export function EmailComposer({
                       onSelect={() => { close(); setFilesPicker({ client: composerClient, accountId: composerAccountId }); }}
                       testId="composer-attach-from-files"
                     >
-                      {isDesktopApp() ? tRecent('from_files') : t('attach_from_files')}
+                      {t('attach_from_files')}
                     </ComposerToolbarMenuItem>
                   )}
                   <ComposerPluginMenuItems surface="composer-attach-menu" context={composerActionContext} onSelect={close} separator />
@@ -7138,9 +6959,6 @@ export function EmailComposer({
           <ContextMenu ref={attachmentMenu.menuRef} isOpen={attachmentMenu.contextMenu.isOpen} position={attachmentMenu.contextMenu.position} onClose={attachmentMenu.closeContextMenu}>
             {canPreviewChip(att) && <ContextMenuItem icon={Eye} label={tFiles('preview')} onClick={pick(() => setPreviewAttachment(att))} />}
             {canRenameChip(att) && <ContextMenuItem icon={Pencil} label={tRename('rename_menu')} onClick={pick(() => setRenameIndex(index))} />}
-            {canRenameChip(att) && composerEdits.canEditChip(att) && (
-              <ContextMenuItem icon={FilePen} label={tEdit('edit')} onClick={pick(() => void composerEdits.startEdit(att))} />
-            )}
             <ContextMenuItem icon={X} label={att.uploading ? t('upload_cancel') : t('recipient_remove')} onClick={pick(() => removeAttachment(index))} />
           </ContextMenu>
         );

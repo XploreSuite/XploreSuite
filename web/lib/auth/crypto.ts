@@ -110,7 +110,7 @@ export function decryptSession(token: string): SessionCredentials | null {
  *
  * Several unrelated things travel as AES-256-GCM blobs under the same
  * SESSION_SECRET-derived key: the session context cookie, the OAuth pending
- * state, the pairing step-up proof, the office editor token. The purpose is
+ * state, the office editor token. The purpose is
  * bound into the GCM tag as additional authenticated data, so a blob minted
  * for one of them cannot be opened on the path of another - the confusion
  * fails as a decryption error rather than as a validation check somebody has
@@ -121,10 +121,6 @@ export type PayloadPurpose =
   | 'session-context'
   /** OAuth state + PKCE verifier, held between /sso/start and /sso/complete. */
   | 'sso-pending'
-  /** Fresh-IdP-login proof required before a device pairing code is issued. */
-  | 'pair-reauth'
-  /** A paired phone's refresh token, renewed through the webmail's token proxy. */
-  | 'pair-refresh'
   /** WOPI access token, scoped to one file node and a six-hour expiry. */
   | 'wopi-token'
   /** The app password an impersonation handoff minted, kept for revocation. */
@@ -135,14 +131,8 @@ export type PayloadPurpose =
   | 'plugin-secrets'
   /** When a token sign-in happened, for the maximum session length (lib/auth/session-age.ts). */
   | 'session-age'
-  /** A pairing grant or code record in the shared store (lib/auth/pairing-store.ts). */
-  | 'pairing-store'
-  /** A parked mobile hand-off sign-in in the shared store (lib/auth/handoff-store.ts). */
-  | 'handoff-store'
-  /** Which server a desktop account's refresh token belongs to (lib/oauth/custom-upstream.ts). */
-  | 'custom-upstream'
-  /** Proof of an earlier session, for wiping a dropped account's plugin secrets (lib/plugin-secrets/wipe-proof.ts). */
-  | 'plugin-wipe-proof';
+  /** Which typed server an account's refresh token belongs to (lib/oauth/custom-upstream.ts). */
+  | 'custom-upstream';
 
 /**
  * Whether a blob minted before purposes were bound may be re-admitted for
@@ -155,20 +145,13 @@ export type PayloadPurpose =
  */
 const LEGACY_PAYLOAD_MARKERS: Record<PayloadPurpose, (payload: Record<string, unknown>) => boolean> = {
   'session-context': (p) => p.t === undefined && p.purpose === undefined,
-  // `purpose: 'reauth'` distinguishes step-up from plain login within the SSO
-  // flow; it predates these envelope purposes and is unrelated to them.
-  'sso-pending': (p) => p.t === undefined && (p.purpose === undefined || p.purpose === 'reauth'),
-  'pair-reauth': (p) => p.purpose === 'pair',
-  'pair-refresh': () => false,
+  'sso-pending': (p) => p.t === undefined && p.purpose === undefined,
   'wopi-token': (p) => p.t === 'wopi',
   'impersonation-grant': () => false,
   'impersonation-restore': () => false,
   'plugin-secrets': () => false,
   'session-age': () => false,
-  'pairing-store': () => false,
-  'handoff-store': () => false,
   'custom-upstream': () => false,
-  'plugin-wipe-proof': () => false,
 };
 
 export function encryptPayload(payload: Record<string, unknown>, purpose: PayloadPurpose): string {

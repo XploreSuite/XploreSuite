@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import enCommon from '@/locales/en/common.json';
 import enPlain from '@/locales/en/plain.json';
 import { withPlainLanguage } from '@/i18n/plain-language';
@@ -7,14 +7,12 @@ import { useAuthStore } from '@/stores/auth-store';
 import { usePolicyStore } from '@/stores/policy-store';
 
 // Usability pass 2026-11-04: General and Notifications (settings-23, -27,
-// -29, -30, desktop-13, -19, -25). Labels are keys here (next-intl mock);
+// -29, -30). Labels are keys here (next-intl mock);
 // the wording itself is checked on the English catalog below.
 
 vi.mock('@/components/tour/tour-provider', () => ({
   useTour: () => ({ startTour: vi.fn(), resetTourCompletion: vi.fn() }),
 }));
-// A marker, so the test sees whether General still renders it at all.
-vi.mock('../desktop-telemetry-settings', () => ({ DesktopTelemetrySettings: () => <div data-testid="telemetry-section" /> }));
 vi.mock('@/lib/web-push', () => ({
   WebPushUnsupportedError: class WebPushUnsupportedError extends Error {},
   isWebPushSupported: () => false,
@@ -31,32 +29,8 @@ const { GeneralSettings } = await import('../general-settings');
 const { ProtocolHandlerSettings } = await import('../protocol-handler-settings');
 const { NotificationSettings } = await import('../notification-settings');
 const { AppLockSettings } = await import('../app-lock-settings');
-const { DesktopWindowSettings } = await import('../desktop-window-settings');
 
 const en = withPlainLanguage(enCommon as Record<string, unknown>, enPlain as Record<string, unknown>) as typeof enCommon;
-
-const osStatus = {
-  settings: {
-    closeToTray: true, startAtLogin: false, startMinimized: false, attentionOnNewMail: true,
-    quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', showShortcut: null,
-  },
-  pausedUntil: null,
-  shortcutActive: false,
-};
-
-function installBridge() {
-  (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = {
-    version: 1,
-    platform: 'win32',
-    os: {
-      getStatus: vi.fn(async () => osStatus),
-      defaultAppStatus: vi.fn(async () => ({ mailto: false })),
-      onStatusChange: vi.fn(() => () => {}),
-      setSettings: vi.fn(async () => osStatus),
-      openDefaultAppSettings: vi.fn(),
-    },
-  };
-}
 
 async function settle() {
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -74,7 +48,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 });
 
 describe('General page', () => {
@@ -87,45 +60,10 @@ describe('General page', () => {
     await settle();
     expect(screen.queryByText('mailto_label')).toBeNull();
   });
-
-  it('has no browser link handlers and no usage info in the desktop app', async () => {
-    installBridge();
-    render(<GeneralSettings />);
-    await settle();
-    // The app's own "Default mail app" row is on the Desktop app page instead (settings reorg 2026-11-05).
-    expect(screen.queryByText('default_app_label')).toBeNull();
-    expect(screen.queryByText('mailto_label')).toBeNull();
-    expect(screen.queryByText('register_mailto')).toBeNull();
-    // Usage info and crash reports moved to the Privacy page.
-    expect(screen.queryByTestId('telemetry-section')).toBeNull();
-  });
-
-  it('keeps taskbar flashing and quiet hours off the General page', async () => {
-    installBridge();
-    render(<GeneralSettings />);
-    await settle();
-    expect(screen.queryByText('attention_label')).toBeNull();
-    expect(screen.queryByText('quiet_hours_label')).toBeNull();
-  });
-
-  it('describes the time zone for the desktop app without the browser', async () => {
-    installBridge();
-    render(<GeneralSettings />);
-    await settle();
-    expect(screen.getByText('time_zone_desktop_description')).toBeTruthy();
-  });
 });
 
 describe('Notifications page', () => {
-  it('has taskbar flashing and quiet hours in the desktop app', async () => {
-    installBridge();
-    render(<NotificationSettings />);
-    await settle();
-    expect(screen.getByText('attention_label')).toBeTruthy();
-    expect(screen.getByText('quiet_hours_label')).toBeTruthy();
-  });
-
-  it('shows none of that in a browser', async () => {
+  it('has no taskbar flashing in a browser', async () => {
     render(<NotificationSettings />);
     await settle();
     expect(screen.queryByText('attention_label')).toBeNull();
@@ -157,53 +95,6 @@ describe('App lock', () => {
     } finally {
       localStorage.removeItem(APP_LOCK_KEY);
     }
-  });
-
-  it('offers the desktop events instead of a timeout only in the desktop app, and keeps the choice', async () => {
-    const { APP_LOCK_KEY } = await import('@/lib/app-lock/state');
-    localStorage.setItem(APP_LOCK_KEY, JSON.stringify({ on: true, locked: false, timeoutMinutes: 15 }));
-    try {
-      const { unmount } = render(<AppLockSettings />);
-      await settle();
-      const values = () => Array.from(screen.getByTestId('app-lock-timeout').querySelectorAll('option')).map((o) => o.value);
-      expect(values()).not.toContain('screen');
-      unmount();
-
-      installBridge();
-      const setScreenLock = vi.fn(async () => true);
-      (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.appLock = {
-        status: vi.fn(async () => ({ locked: false, enrolled: true, os: null, osEnrolled: false })),
-        claim: vi.fn(() => ({ lock: vi.fn(), osUnlock: vi.fn(), setScreenLock })),
-        onLockRequest: vi.fn(() => () => {}),
-      };
-      render(<AppLockSettings />);
-      await settle();
-      const select = screen.getByTestId('app-lock-timeout') as HTMLSelectElement;
-      expect(values().slice(-2)).toEqual(['screen', 'session']);
-      expect(screen.getByText('app_lock_until_session')).toBeTruthy();
-      fireEvent.change(select, { target: { value: 'session' } });
-      await settle();
-      expect(setScreenLock).toHaveBeenLastCalledWith(false);
-      expect(JSON.parse(localStorage.getItem(APP_LOCK_KEY)!).until).toBe('session');
-      expect((screen.getByTestId('app-lock-timeout') as HTMLSelectElement).value).toBe('session');
-    } finally {
-      localStorage.removeItem(APP_LOCK_KEY);
-    }
-  });
-
-  it('speaks of windows, not tabs, in the desktop app', async () => {
-    installBridge();
-    render(<AppLockSettings />);
-    await settle();
-    expect(screen.getByText('app_lock_desc_desktop')).toBeTruthy();
-    expect(screen.queryByText('section_desc')).toBeNull();
-  });
-});
-
-describe('Desktop app windows section', () => {
-  it('is not called just "Windows"', () => {
-    expect(en.desktopUi.settings.title).toBe('App windows');
-    expect(DesktopWindowSettings).toBeTypeOf('function');
   });
 });
 
@@ -241,9 +132,5 @@ describe('English wording', () => {
 
   it('says what the first day of the week is for', () => {
     expect(en.settings.language_region.first_day.description).toBe('First day of the week in calendars');
-  });
-
-  it("doesn't name the Node version in the usage info", () => {
-    expect(en.desktopTelemetry.telemetry_description).not.toMatch(/Node/);
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEmailStore } from '../email-store';
-import { applyDesktopServerPolicy, useAuthStore } from '../auth-store';
+import { useAuthStore } from '../auth-store';
 import { useSettingsStore } from '../settings-store';
 import { emailKeyFor } from '@/lib/thread-utils';
 import type { Email, Mailbox } from '@/lib/jmap/types';
@@ -9,7 +9,6 @@ import type { IJMAPClient } from '@/lib/jmap/client-interface';
 /**
  * The Pro sidebar shows login B's folder (`viewingAccountId` is B, the rows
  * carry no source stamps), and B's client goes away without B being removed:
- * the desktop server policy refuses its server (applyDesktopServerPolicy), or
  * the device-only clients are swapped for real ones after a start without the
  * server (reconnectOfflineClients drops every one of them first). Every action
  * on its rows and folders is refused then: folder ids (`a`, `b`) and message
@@ -19,12 +18,6 @@ import type { IJMAPClient } from '@/lib/jmap/client-interface';
  * Two fake logins whose ids collide. Nothing may be written through the
  * active login for a row or a folder of the viewed login.
  */
-
-const refusal = vi.hoisted(() => ({ stop: [] as string[] }));
-vi.mock('@/lib/desktop/refused-accounts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/desktop/refused-accounts')>()),
-  planForRefusedAccounts: () => ({ refused: refusal.stop, stop: refusal.stop, activeRefused: false, next: null }),
-}));
 
 const folders = (accountId: string): Mailbox[] => [
   { id: 'a', name: 'Inbox', role: 'inbox', accountId },
@@ -144,37 +137,5 @@ describe('the folder of a login whose client is gone stays open in the sidebar',
     useEmailStore.setState({ expandedThreadIds: new Set() } as never);
     await attempt(() => useEmailStore.getState().fetchThreadEmails(asClient(), 't'));
     expect(getThreadEmails).not.toHaveBeenCalled();
-  });
-
-  it('when the desktop policy refuses its server, its folder and rows leave the screen', () => {
-    refusal.stop = ['login-b'];
-    try {
-      applyDesktopServerPolicy();
-    } finally {
-      refusal.stop = [];
-    }
-    const state = useEmailStore.getState();
-    expect(state.viewingAccountId).toBeNull();
-    expect(state.emails).toEqual([]);
-    expect(writes(active)).toEqual([]);
-  });
-
-  it('when the desktop policy refuses a login, its rows in a list of several logins go', () => {
-    const mine = { ...row, subject: 'A note', sourceClientAccountId: 'login-a', sourceAccountId: 'br' } as Email;
-    const theirs = { ...row, sourceClientAccountId: 'login-b', sourceAccountId: 'bs' } as Email;
-    useEmailStore.setState({
-      viewingAccountId: null, isUnifiedView: true, selectedMailbox: null,
-      emails: [mine, theirs], selectedEmail: theirs, selectedEmailKeys: new Set([emailKeyFor(mine), emailKeyFor(theirs)]),
-    } as never);
-    refusal.stop = ['login-b'];
-    try {
-      applyDesktopServerPolicy();
-    } finally {
-      refusal.stop = [];
-    }
-    const state = useEmailStore.getState();
-    expect(state.emails.map((e) => e.subject)).toEqual(['A note']);
-    expect(state.selectedEmail).toBeNull();
-    expect([...state.selectedEmailKeys]).toEqual([emailKeyFor(mine)]);
   });
 });

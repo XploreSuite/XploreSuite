@@ -10,7 +10,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatFileSize } from '@/lib/utils';
 import { chooseScope, clearAccount, disableOffline, dismissStoreReset, enableOffline, scopeForAccount, unsentCount } from '@/lib/offline/offline-mode';
 import { attachmentCapOptions, maxAttachmentMb, totalCapOptions, windowOptions } from '@/lib/offline/scope';
-import { isDesktopApp } from '@/lib/desktop/bridge';
 import { NO_TOTAL_LIMIT } from '@/lib/store/area';
 import { isOfflineNow, useOfflineStore } from '@/lib/offline/state';
 import { minutesLeft, progressWorthShowing, type SyncProgress } from '@/lib/offline/sync-progress';
@@ -138,11 +137,10 @@ export function AccountStorage({ account, primary, heading }: { account: string;
   };
   const caps = attachmentCapOptions(devices.offlineMaxAttachmentMb);
   const currentCap = maxAttachmentMb(scope);
-  const desktop = isDesktopApp();
-  const totals = totalCapOptions(devices.offlineMaxTotalMb, desktop);
+  const totals: (number | null)[] = totalCapOptions(devices.offlineMaxTotalMb);
   // The organisation's total is only news when it takes something away: a
   // browser stops at 2 GB whatever the cap above that.
-  const totalCapped = locked.maxTotal && totals.join() !== totalCapOptions(0, desktop).join();
+  const totalCapped = locked.maxTotal && totals.join() !== totalCapOptions(0).join();
   const unlimited = scope.maxTotalBytes >= NO_TOTAL_LIMIT;
   const currentTotal = unlimited ? null : Math.round(scope.maxTotalBytes / MB);
   // An odd cap still shows what's in force; no limit sorts last.
@@ -169,9 +167,7 @@ export function AccountStorage({ account, primary, heading }: { account: string;
       data-testid={testId('offline-account')}
     >
       {heading && <p className="pt-3 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{heading}</p>}
-      {/* "the files you keep offline in Files", not "chosen files": Files on this computer
-          has copies of its own (settings-p3-20). */}
-      <SettingItem label={t('keep_label')} description={tWords('keep_description')} locked={locked.forced}>
+      <SettingItem label={t('keep_label')} description={tWords('keep_description')}>
         <ToggleSwitch
           checked={enabled}
           testId={testId('offline-switch')}

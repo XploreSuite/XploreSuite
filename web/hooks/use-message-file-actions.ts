@@ -15,8 +15,6 @@ import type { CopyTargetAccount } from "@/components/email/email-context-menu";
 import { DOWNLOAD_BLOCKED_EVENT, downloadAllowed } from "@/lib/download-guard";
 import { canCopyBetween, canPrint, deviceSubjectOf, type DeviceSubject } from "@/lib/device-policy";
 import { usePolicyStore } from "@/stores/policy-store";
-import { openPrintWindow } from "@/lib/desktop/print";
-import { nativeSaveAvailable, saveMessagesNatively } from "@/lib/desktop/save-as";
 
 /** What follows an export, by the "After export" setting. */
 export interface ExportFollowUp {
@@ -39,15 +37,12 @@ function exportName(email: Email): string {
 }
 
 /**
- * Saves messages as .eml files: in the desktop app through the OS's Save dialog (one
- * message) or into a folder the user picks (several), each named by the file name
- * settings; in a browser as downloads. A single message is then archived or deleted as
+ * Saves messages as .eml files, as downloads named by the file name settings. A single message is then archived or deleted as
  * the "After export" setting says. Nothing is saved when the device policy of any of the
  * messages' accounts forbids exporting.
  */
 export function useSaveEmails(): (emails: Email[], followUp?: ExportFollowUp, source?: EmailBlobContext) => Promise<void> {
   const tNotifications = useTranslations("notifications");
-  const tSave = useTranslations("desktopSaveOpen");
   return useCallback(async (emails, followUp = {}, source) => {
     const client = useAuthStore.getState().client;
     const items = emails
@@ -57,40 +52,25 @@ export function useSaveEmails(): (emails: Email[], followUp?: ExportFollowUp, so
     // The device policy of each message's account (Organisation > Devices); refused,
     // nothing is saved, and the message is not archived or deleted either.
     if (items.some(({ email }) => !downloadAllowed("export", email))) return;
-    // Decided before anything is awaited: in a browser the download starts in the click's
-    // own task, as it did before the desktop app's Save dialog existed.
-    const native = nativeSaveAvailable() ? await saveMessagesNatively(items.map(({ email, context }) => ({
-      name: exportName(email),
-      load: () => context.client!.fetchBlob(email.blobId!, exportName(email), "message/rfc822", context.accountId),
-    }))).catch(() => ({ status: "saved" as const, saved: 0, failed: items.length })) : null;
-    if (native) {
-      if (native.status !== "saved") return;
-      if (native.failed > 0) {
-        toast.error(items.length === 1 ? tNotifications("export_email_error") : tSave("save_failed", { count: native.failed }));
-        return;
+    // The download starts in the click's own task: nothing is awaited before it.
+    try {
+      for (const { email, context } of items) {
+        await context.client!.downloadBlob(email.blobId!, exportName(email), "message/rfc822", context.accountId, { kind: "export" });
       }
-      if (items.length > 1) toast.success(tSave("saved_many", { count: native.saved }));
-    } else {
-      try {
-        for (const { email, context } of items) {
-          await context.client!.downloadBlob(email.blobId!, exportName(email), "message/rfc822", context.accountId, { kind: "export" });
-        }
-      } catch {
-        toast.error(tNotifications("export_email_error"));
-        return;
-      }
+    } catch {
+      toast.error(tNotifications("export_email_error"));
+      return;
     }
     if (items.length !== 1) return;
     const action = useSettingsStore.getState().postExportAction;
     if (action === "archive" && followUp.archiveEnabled !== false) followUp.onArchive?.();
     else if (action === "trash") followUp.onDelete?.();
-  }, [tNotifications, tSave]);
+  }, [tNotifications]);
 }
 
 /**
  * Saves a message as .eml, from the reader or straight from its row in the
  * list (R6), then archives or deletes it as the "After export" setting says.
- * In the desktop app this is Save as…, with the OS's Save dialog.
  */
 export function useEmailExport(): (email: Email, followUp?: ExportFollowUp, source?: EmailBlobContext) => Promise<void> {
   const saveEmails = useSaveEmails();
@@ -123,8 +103,7 @@ export const usePrintRequestStore = create<{
 export function requestPrint(key: string, subject?: DeviceSubject): boolean {
   // Not under the device policy "No printing".
   if (!canPrint(subject)) return false;
-  // In the desktop app a hidden window, shown in the app's own print preview.
-  const win = openPrintWindow();
+  const win = window.open('', '_blank');
   if (!win) return false;
   // See the reader's print: no opener for a document the sender shaped.
   win.opener = null;

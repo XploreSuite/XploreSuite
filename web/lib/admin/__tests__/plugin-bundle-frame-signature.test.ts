@@ -28,7 +28,6 @@ vi.mock('@/lib/admin/plugin-signing', () => ({
   signPrivilegedFrameBundle: (code: string) => mocks.signForFrame(code),
 }));
 vi.mock('@/lib/auth/instance-details', () => ({ canSeeInstanceDetails: vi.fn(async () => true) }));
-vi.mock('@/lib/desktop/server-policy', () => ({ devicePolicyPluginRefusal: () => null }));
 
 import { GET } from '@/app/api/admin/plugins/[id]/bundle/route';
 

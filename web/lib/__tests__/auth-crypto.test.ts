@@ -107,7 +107,6 @@ describe('encryptPayload / decryptPayload', () => {
     );
     expect(decryptPayload(editorToken, 'wopi-token')).not.toBeNull();
     expect(decryptPayload(editorToken, 'session-context')).toBeNull();
-    expect(decryptPayload(editorToken, 'pair-reauth')).toBeNull();
     expect(decryptPayload(editorToken, 'sso-pending')).toBeNull();
   });
 
@@ -117,7 +116,7 @@ describe('encryptPayload / decryptPayload', () => {
       'session-context',
     );
     expect(decryptPayload(session, 'wopi-token')).toBeNull();
-    expect(decryptPayload(session, 'pair-reauth')).toBeNull();
+    expect(decryptPayload(session, 'sso-pending')).toBeNull();
   });
 
   describe('payloads minted before purposes were bound', () => {
@@ -136,10 +135,9 @@ describe('encryptPayload / decryptPayload', () => {
       expect(decryptPayload(legacy, 'session-context')).toMatchObject({ username: 'alice' });
     });
 
-    it('still opens a legacy pairing proof and SSO pending state', () => {
-      expect(decryptPayload(mintLegacy({ purpose: 'pair', created_at: 1 }), 'pair-reauth')).toMatchObject({ purpose: 'pair' });
+    it('still opens a legacy SSO pending state, but not one of the old pairing re-authentications', () => {
       expect(decryptPayload(mintLegacy({ state: 's', code_verifier: 'v' }), 'sso-pending')).toMatchObject({ state: 's' });
-      expect(decryptPayload(mintLegacy({ state: 's', purpose: 'reauth' }), 'sso-pending')).toMatchObject({ purpose: 'reauth' });
+      expect(decryptPayload(mintLegacy({ state: 's', purpose: 'reauth' }), 'sso-pending')).toBeNull();
     });
 
     it('does not let a legacy editor token in through the session path', () => {

@@ -1,8 +1,7 @@
 "use client";
 
 // A mail search asked for from outside the mail page's search box: "Find
-// emails from …" on an address in a message, "Search mail for …" on selected
-// text in the desktop app. Through a window event, like lib/app-commands,
+// emails from …" on an address in a message. Through a window event, like lib/app-commands,
 // since the search state lives deep inside the mail page. A request nobody
 // takes waits for the next mail page that mounts.
 

@@ -1,7 +1,6 @@
 import type { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { isPastMaxAge, maxSessionHoursFor, tokenSignedInAt } from '@/lib/auth/session-age';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
 import { redeemRefreshToken, refreshTokenServer, storeRenewedTokens, wasSignedOut } from '@/lib/oauth/slot-renewal';
 import { accessTokenCookieName, decodeCachedAccessToken, refreshTokenCookieName } from '@/lib/oauth/tokens';
 import type { StalwartAuthContext } from '@/lib/stalwart/auth-context';
@@ -36,8 +35,6 @@ export async function renewPushAuthHeader(
   basePath: string | undefined,
 ): Promise<string | null> {
   if (!/^Bearer\s/i.test(context.authHeader)) return null;
-  // The desktop app's sign-ins go to servers it registered with itself.
-  if (IS_DESKTOP_BUILD) return null;
 
   const cached = decodeCachedAccessToken(cookieStore.get(accessTokenCookieName(slot))?.value);
   if (cached && `Bearer ${cached.accessToken}` !== context.authHeader) return `Bearer ${cached.accessToken}`;

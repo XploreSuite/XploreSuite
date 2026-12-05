@@ -6,9 +6,8 @@
  * the team account and reports notes (kind `note`) that mention the user's
  * own principal id and that someone else wrote. Nothing for anybody else.
  *
- * Listeners: the in-app toast and notification centre
- * (components/team-mailboxes/team-mention-host.tsx) and the desktop app's OS
- * notification (lib/desktop/mention-notifications.ts).
+ * Listener: the in-app toast and notification centre
+ * (components/team-mailboxes/team-mention-host.tsx).
  */
 
 import type { IJMAPClient } from '@/lib/jmap/client-interface';

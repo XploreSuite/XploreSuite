@@ -54,7 +54,7 @@ describe('FilePreviewModal printing a PDF', () => {
     await renderPdf();
     fireEvent.click(screen.getByTestId('preview-print'));
     // With the PDF's Blob: the desktop app can't fetch the blob: URL (CSP connect-src).
-    expect(hoisted.printPdfUrl).toHaveBeenCalledWith('blob:test-pdf', undefined, expect.any(Blob));
+    expect(hoisted.printPdfUrl).toHaveBeenCalledWith('blob:test-pdf');
   });
 
   it('prints once by itself when asked to', async () => {

@@ -46,7 +46,6 @@ import { hookArgsFor, hookResultFor } from './hook-payload';
 import { rememberDeclaredHooks } from '../plugin-send-guards';
 import type { SlotName } from '../plugin-types';
 import { PLUGIN_REFUSED_ERROR, pluginAllowed } from '../outgoing-hosts';
-import { PLUGIN_POLICY_REFUSED_ERROR, pluginMayRunByDesktopPolicy } from '../desktop/policy';
 
 // ─── Hook-bus lookup (one flat map for name → bus) ────────────
 
@@ -284,12 +283,6 @@ function stopCancelledStart(pluginId: string, background: { destroy(): void } | 
 }
 
 async function startSandboxedPlugin(plugin: InstalledPlugin, retried = false): Promise<void> {
-  // The device's OS policy. On an instance this is the only gate there is: the
-  // instance's server knows nothing of this device's policy.
-  if (!pluginMayRunByDesktopPolicy(plugin)) {
-    storeAccessor?.setPluginStatus(plugin.id, 'error', PLUGIN_POLICY_REFUSED_ERROR);
-    return;
-  }
   // A plugin that declares network access doesn't start while third-party
   // traffic is off; the rest run (#903).
   if (!pluginAllowed(plugin)) {

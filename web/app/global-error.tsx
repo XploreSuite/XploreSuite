@@ -36,7 +36,7 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="bg-muted">
-        {/* The desktop app's window is dragged by its top row: this page has no host to mark one. */}
+        {/* An installed app's window is dragged by its top row: this page has no host to mark one. */}
         <div aria-hidden="true" data-window-drag-band="" />
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center max-w-md px-4">

@@ -5,7 +5,6 @@
  */
 
 import { apiFetch } from '@/lib/browser-navigation';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { writeAppLockFile } from './state';
 import { deleteVault } from './vault';
 
@@ -16,23 +15,10 @@ export const FRESH_LOGIN_KEY = 'xploresuite-fresh-login';
 
 const COOKIE_CLEAR_MS = 3_000;
 
-/** What shows main the tab really holds the key, in this tab's memory for as long as it does. */
-let heldProof: Uint8Array | null = null;
-
-export function rememberMainProof(proof: Uint8Array | null): void {
-  heldProof = proof;
-}
-
-/**
- * Nobody is left to lock for. The tab with the key shows main its proof. Any other tab has
- * none, and main asks the user natively: a word from a page can't take a lock away.
- */
+/** Nobody is left to lock for. */
 export async function forgetAppLockAtSignOut(): Promise<void> {
   const gone = deleteVault();
   writeAppLockFile({ on: false, locked: false });
-  const proof = heldProof;
-  heldProof = null;
-  void getDesktopBridge()?.appLock?.forget(proof ?? undefined).catch(() => false);
   await gone;
 }
 

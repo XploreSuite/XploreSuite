@@ -1,6 +1,5 @@
 /**
- * The address someone already typed elsewhere: the desktop app's first screen, or a link
- * that names the account. The sign-in page starts with it and asks only for what's
+ * The address someone already typed elsewhere: a link that names the account. The sign-in page starts with it and asks only for what's
  * missing; a browser sign-in passes it on as OIDC's login_hint.
  *
  * Only something shaped like an address: anything else is ignored, not shown.

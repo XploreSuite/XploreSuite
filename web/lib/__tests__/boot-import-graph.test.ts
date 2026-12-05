@@ -83,19 +83,6 @@ describe('what a cold start imports', () => {
     expect(modules.has('components/admin/admin-page-icons.ts')).toBe(false);
   });
 
-  it('loads the desktop app hosts only in the desktop app', () => {
-    for (const host of [
-      'components/desktop/desktop-host.tsx',
-      'components/desktop/desktop-os-host.tsx',
-      'components/desktop/edited-files-host.tsx',
-      'components/providers/files-sync-host.tsx',
-      'components/files-sync/files-sync-prompts.tsx',
-      'components/layout/window-menu-bar.tsx',
-    ]) expect(modules.has(host), host).toBe(false);
-    // The sync engine; its small flags and notices are shared with the page.
-    for (const engine of ['lib/files-sync/engine.ts', 'lib/files-sync/host.ts', 'lib/files-sync/root-sync.ts']) expect(modules.has(engine), engine).toBe(false);
-  });
-
   it('leaves the plugin runtime to the first plugin that starts', () => {
     for (const runtime of ['lib/plugin-loader.ts', 'lib/plugin-sandbox/host-bridge.ts', 'lib/plugin-sandbox/loader.ts', 'lib/plugin-sandbox/host-api.ts']) {
       expect(modules.has(runtime), runtime).toBe(false);

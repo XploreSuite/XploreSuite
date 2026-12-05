@@ -65,7 +65,6 @@ web/lib/image-shrink.ts # white canvas behind transparent images when re-encodin
 web/lib/watermark.ts # canvas watermark
 web/lib/animated-images.ts # canvas frame clearing
 web/lib/read-aloud.ts # read-aloud highlight must be visible on the sender's own email colours
-web/lib/desktop/system-accent.ts # black/white picked by contrast against the OS accent colour
 web/lib/list-motion.ts # Web Animations API easing strings (no CSS variables there)
 web/app/manifest.ts # PWA manifest colours (admin setting; fallback must be a literal)
 web/app/(main)/layout.tsx:/themeColor/ # PWA theme-color meta (admin setting; fallback must be a literal)

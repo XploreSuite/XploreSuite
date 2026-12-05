@@ -62,7 +62,6 @@ vi.mock('@/lib/admin/csp-frame-origins', async (orig) => ({
   ...(await orig<typeof import('@/lib/admin/csp-frame-origins')>()),
   invalidateFrameOriginsCache: vi.fn(),
 }));
-vi.mock('@/lib/desktop/server-policy', () => ({ devicePolicyPluginRefusal: () => null }));
 vi.mock('@/lib/admin/plugin-dev', () => ({ getDevPlugin: vi.fn(async () => null), listDevPlugins: vi.fn(async () => []) }));
 vi.mock('@/lib/admin/plugin-approvals', () => ({ listApprovals: vi.fn(async () => []) }));
 vi.mock('@/lib/stalwart/credentials', () => ({

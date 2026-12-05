@@ -9,7 +9,6 @@ import { addSignOutGate } from '@/lib/sign-out-cleanup';
 import { reloadToNewBuild } from '@/lib/app-update';
 import { buildSettingsPath } from '@/lib/deep-links';
 import { confirmLoss, setOfflineNotifier, startOfflineMode, unsentCount, type OfflineNotice } from '@/lib/offline/offline-mode';
-import { showFirstStartNotice } from '@/lib/first-start-notices';
 import { toast } from '@/stores/toast-store';
 
 /**
@@ -28,9 +27,6 @@ export function OfflineHost() {
   const tStorage = useTranslations('offlineStorage');
   const tStorageRef = useRef(tStorage);
   tStorageRef.current = tStorage;
-  const tNotice = useTranslations('mail_p2_desk');
-  const tNoticeRef = useRef(tNotice);
-  tNoticeRef.current = tNotice;
   const tKey = useTranslations('keyProtection');
   const tKeyRef = useRef(tKey);
   tKeyRef.current = tKey;
@@ -79,11 +75,6 @@ export function OfflineHost() {
           break;
         case 'storage-failed':
           toast.warning(tStorageRef.current('storage_full_title'), { message: tStorageRef.current('storage_full_text'), duration: 0, action: openStorage });
-          break;
-        case 'default-on':
-          // A first-start notice, not a toast: it stays until closed, and covers nothing.
-          // One line in the bar; its button says where to change it.
-          showFirstStartNotice({ id: 'offline-default-on', text: tNoticeRef.current('offline_default_on'), action: openStorage });
           break;
         case 'legacy-stranded':
           toast.warning(tConflictsRef.current('legacy_stranded'), { duration: 0 });

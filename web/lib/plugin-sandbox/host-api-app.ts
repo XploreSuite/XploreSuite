@@ -15,7 +15,6 @@ import { usePolicyStore } from '@/stores/policy-store';
 import { fetchConfig, type ConfigData } from '@/hooks/use-config';
 import { productName } from '@/lib/product-name';
 import { IS_LITE } from '@/lib/lite';
-import { isDesktopApp } from '@/lib/desktop/bridge';
 import {
   getByPath, settingsSubResults, settingsTabLabelKey, tabKeywords, tabSearchEntries, type SettingsSearchTab,
 } from '@/lib/settings-search';
@@ -47,7 +46,6 @@ function availablePages(config: ConfigData | null): Set<SettingsSearchTab> {
   };
   const stalwart = config?.stalwartFeaturesEnabled ?? true;
   const pages = new Set<SettingsSearchTab>(['account', 'privacy', 'notifications', 'general', 'appearance', 'message_list', 'reading', 'composing', 'organize', 'backup', 'troubleshooting', 'about']);
-  if (isDesktopApp()) pages.add('desktop');
   if (!IS_LITE) pages.add('offline');
   if (stalwart) pages.add('security');
   if (client?.supportsSieve?.()) pages.add('filters');
@@ -60,7 +58,7 @@ function availablePages(config: ConfigData | null): Set<SettingsSearchTab> {
 }
 
 function pageName(messages: Messages, tab: SettingsSearchTab): string {
-  const name = getByPath(messages, settingsTabLabelKey(tab, isDesktopApp()));
+  const name = getByPath(messages, settingsTabLabelKey(tab));
   return typeof name === 'string' ? name : tab;
 }
 

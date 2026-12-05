@@ -159,13 +159,6 @@ describe('what an account keeps', () => {
     expect(screen.queryByTestId('offline-total-cap')).toBeNull();
   });
 
-  it('locks the switch when the desktop policy forces it', () => {
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1, policy: { get: () => ({ OfflineEnabled: { value: true, locked: true, source: 'machine' } }) } };
-    render(<OfflineSettings />);
-    expect(screen.getByTestId('offline-switch').closest('[inert]')).not.toBeNull();
-    delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-  });
-
   it('shows nothing of this with offline off', () => {
     useOfflineStore.setState({ enabled: [] });
     render(<OfflineSettings />);
@@ -376,49 +369,10 @@ describe('for screen readers', () => {
   });
 });
 
-describe('in the desktop app', () => {
-  afterEach(() => { delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop; });
-
-  it('says what the risk is there, and only there', () => {
+describe('the warning', () => {
+  it('says what the risk is', () => {
     render(<OfflineSettings />);
     expect(screen.getByTestId('offline-warning').textContent).toBe('warning');
-    cleanup();
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1 };
-    render(<OfflineSettings />);
-    expect(screen.getAllByTestId('offline-warning').map((node) => node.textContent)).toEqual(['warning_desktop']);
-  });
-});
-
-describe('the total in the desktop app', () => {
-  beforeEach(() => { (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1 }; });
-  afterEach(() => { delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop; });
-
-  it('goes higher, up to no limit, with 2 GB first', () => {
-    render(<OfflineSettings />);
-    expect([...totalSelect().options].map((o) => o.textContent)).toEqual(['1 GB', '2 GB', '5 GB', '10 GB', '25 GB', 'total_cap_unlimited']);
-    expect(totalSelect().value).toBe('2048');
-    fireEvent.change(totalSelect(), { target: { value: '5120' } });
-    expect(offline.chooseScope).toHaveBeenCalledWith('acc', { maxTotalBytes: 5 * 1024 ** 3 });
-    fireEvent.change(totalSelect(), { target: { value: 'all' } });
-    expect(offline.chooseScope).toHaveBeenCalledWith('acc', { maxTotalBytes: null });
-  });
-
-  it('with no limit, the attachments line names no total', () => {
-    useOfflineStore.setState({ choices: { acc: { on: true, maxTotalBytes: null } } });
-    render(<OfflineSettings />);
-    expect(totalSelect().value).toBe('all');
-    expect(screen.getByText('attachments_description_unlimited')).toBeInTheDocument();
-    expect(screen.queryByText('attachments_description')).toBeNull();
-  });
-
-  it('under a cap offers what fits and the cap, without no limit, and says who set it', () => {
-    setDevices({ offlineMaxTotalMb: 3000 });
-    useOfflineStore.setState({ choices: { acc: { on: true, maxTotalBytes: null } } });
-    render(<OfflineSettings />);
-    expect([...totalSelect().options].map((o) => o.value)).toEqual(['1024', '2048', '3000']);
-    expect(totalSelect().value).toBe('3000');
-    expect(within(screen.getByTestId('offline-total-cap')).getByText('org_locked')).toBeInTheDocument();
-    expect(screen.queryByTestId('offline-total-locked')).toBeNull();
   });
 });
 

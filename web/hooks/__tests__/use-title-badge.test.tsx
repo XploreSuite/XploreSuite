@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
-const where = vi.hoisted(() => ({ popout: false, desktop: false }));
+const where = vi.hoisted(() => ({ popout: false }));
 vi.mock('@/lib/popout/window-role', async (original) => ({
   ...(await original<typeof import('@/lib/popout/window-role')>()),
   isPopoutWindow: () => where.popout,
-}));
-vi.mock('@/lib/desktop/bridge', async (original) => ({
-  ...(await original<typeof import('@/lib/desktop/bridge')>()),
-  getDesktopBridge: () => (where.desktop ? ({ version: 1 } as never) : null),
 }));
 
 import { useTitleBadge } from '@/hooks/use-title-badge';
@@ -20,7 +16,6 @@ const rambox = () => {
 
 afterEach(() => {
   where.popout = false;
-  where.desktop = false;
   delete (window as { rambox?: unknown }).rambox;
   setTitleBadge(null);
 });
@@ -63,12 +58,5 @@ describe('useTitleBadge', () => {
       renderHook(() => useTitleBadge(7, true));
       expect(getTitleBadge()).toBeNull();
     });
-  });
-
-  it('keeps it out of the desktop app, which badges its own taskbar icon', () => {
-    rambox();
-    where.desktop = true;
-    renderHook(() => useTitleBadge(7, true));
-    expect(getTitleBadge()).toBeNull();
   });
 });

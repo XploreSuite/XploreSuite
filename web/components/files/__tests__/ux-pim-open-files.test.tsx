@@ -187,15 +187,11 @@ describe('a file with no preview and no editor (pim-16)', () => {
     expect(h.onPreviewFile).toHaveBeenCalledWith('notes.txt');
   });
 
-  it('has Open in its menu, and in the desktop app Open in default app', () => {
-    const onOpenInApp = vi.fn();
-    const h = renderBrowser({ canOpenInApp: (r) => r.name === 'budget.xlsx', onOpenInApp });
+  it('has Open in its menu', () => {
+    const h = renderBrowser();
     fireEvent.contextMenu(screen.getByTitle('budget.xlsx'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'open' }));
     expect(h.onShowFileInfo).toHaveBeenCalledWith('budget.xlsx');
-    fireEvent.contextMenu(screen.getByTitle('budget.xlsx'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'open_in_app' }));
-    expect(onOpenInApp).toHaveBeenCalledWith(expect.objectContaining({ name: 'budget.xlsx' }));
     // A text file previews: no extra Open there.
     fireEvent.contextMenu(screen.getByTitle('notes.txt'));
     expect(screen.queryByRole('menuitem', { name: 'open' })).toBeNull();

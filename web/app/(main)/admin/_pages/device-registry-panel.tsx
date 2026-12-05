@@ -22,7 +22,7 @@ function when(iso: string | null): string {
 }
 
 /**
- * Browsers with offline mode on and desktop apps. A wipe waits for the device's
+ * Browsers with offline mode on. A wipe waits for the device's
  * next contact, and the row says so until the device confirms. Its own section,
  * with no draft and no save bar: each action happens when it's confirmed.
  */
@@ -97,7 +97,7 @@ export function DeviceRegistryPanel() {
     <SettingsSection
       id="registered"
       title="Registered devices"
-      description="Browsers with offline mode on and desktop apps. A wipe deletes the mail, keys and files kept on the device and signs the account out the next time the device reaches this instance. A device that was signed out or had its browser data cleared has nothing left, and can't confirm: its row keeps saying the wipe is waiting."
+      description="Browsers with offline mode on. A wipe deletes the mail, keys and files kept on the device and signs the account out the next time the device reaches this instance. A device that was signed out or had its browser data cleared has nothing left, and can't confirm: its row keeps saying the wipe is waiting."
     >
       <form
         className="flex flex-wrap items-center gap-2 pb-3"

@@ -6,13 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 import { ProEmailView } from "@/components/pro/pro-email-tab-body";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
 import { loginFingerprint } from "@/lib/pwa-notify/login-fingerprint";
 import { severalLogins } from "@/lib/sole-login";
 import { useAccountStore } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { usePolicyStore } from "@/stores/policy-store";
 import { toast } from "@/stores/toast-store";
 import type { Email } from "@/lib/jmap/types";
@@ -68,8 +66,8 @@ const LOGIN_FINGERPRINT = /^[0-9a-f]{32}$/;
 
 /**
  * The login a window's address names in `account=`. A login id is taken as
- * it is. A login fingerprint, which is how a notification's or the desktop
- * tray's context names a login, is matched against this browser's logins;
+ * it is. A login fingerprint, which is how a notification's context names a
+ * login, is matched against this browser's logins;
  * one that matches none stays as it is, so the window says it is signed
  * out, as for any login this browser doesn't hold. `pending` while a
  * fingerprint is being matched.
@@ -194,10 +192,7 @@ function PopoutMessage({ emailId, accountId, ownerAccountId, fromLink }: { email
   const mailboxes = useEmailStore((s) => s.mailboxes);
   const [subject, setSubject] = useState<string | null>(null);
   const subjectInTitle = usePolicyStore((s) => s.loaded && s.isFeatureEnabled("tabTitleSubjectEnabled"));
-  // In the desktop app, "<subject> - Bulwark" in the taskbar: the main window is the one with the account (desktop-p2-5).
-  useDocumentTitle(subjectInTitle ? subject : null, { showAccount: !getDesktopBridge()?.windows });
-  // Kept out where the organisation keeps subjects out of titles: the shell then says "Message".
-  useDesktopWindowName(subjectInTitle ? subject : null);
+  useDocumentTitle(subjectInTitle ? subject : null, { showAccount: true });
 
   // Folders first: without them Delete has no Trash to move to, Archive has no
   // button yet, and the toolbar moves under the pointer once they arrive.

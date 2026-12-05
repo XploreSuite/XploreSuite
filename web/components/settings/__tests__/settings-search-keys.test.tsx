@@ -1,11 +1,10 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/locales/en/common.json';
 
 // settings-p3-18: "/" (the mail search's key) and Ctrl+F did nothing on a settings
-// page, or opened the browser's find bar. They go to "Search settings" now, and so
-// does the desktop app's Edit > Search (edit.search), which used to leave for mail.
+// page, or opened the browser's find bar. They go to "Search settings" now.
 
 vi.mock('next-intl', () => ({
   useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
@@ -31,7 +30,6 @@ const { SettingsApp } = await import('../settings-app');
 const { useAuthStore } = await import('@/stores/auth-store');
 const { usePluginStore } = await import('@/stores/plugin-store');
 const { useThemeStore } = await import('@/stores/theme-store');
-const { runDesktopCommand, resetDesktopCommands } = await import('@/lib/desktop/commands');
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Unexpected network request')));
@@ -45,8 +43,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  window.bulwarkDesktop = undefined;
-  resetDesktopCommands();
 });
 
 const searchField = () => screen.getByRole('searchbox');
@@ -72,12 +68,5 @@ describe('keys for the settings search', () => {
     expect(document.activeElement).toBe(searchField());
     // Already there: the browser's find bar may have it.
     expect(fireEvent.keyDown(searchField(), { key: 'f', ctrlKey: true })).toBe(true);
-  });
-
-  it('in the desktop app, Edit > Search and its Ctrl+F search the settings, not the mail', () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', menu: { setState: vi.fn(), onCommand: () => () => {} } } as never;
-    render(<SettingsApp linkSegments={[]} />);
-    act(() => { expect(runDesktopCommand('edit.search')).toBe(true); });
-    expect(document.activeElement).toBe(searchField());
   });
 });

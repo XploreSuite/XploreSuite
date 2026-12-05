@@ -9,7 +9,6 @@ import { getPluginConfig, sealPluginSecrets } from '@/lib/admin/plugin-config';
 import { CREDENTIAL_HEADER_NAMES, unlistedCredentialHeaders } from '@/lib/plugin-secrets/credentials';
 import { configReadOnlyResponse } from '@/lib/admin/config-read-only-response';
 import { EXTENSION_ID_RE } from '@/lib/extension-package';
-import { devicePolicyPluginRefusal } from '@/lib/desktop/server-policy';
 import {
   anyGrants,
   compactGrants,
@@ -53,10 +52,6 @@ export async function POST(
       return NextResponse.json({ error: 'Unknown extension kind' }, { status: 400 });
     }
     if (!EXTENSION_ID_RE.test(id)) return NextResponse.json({ error: 'Invalid extension id' }, { status: 400 });
-    if (kind === 'plugin') {
-      const refused = devicePolicyPluginRefusal(id);
-      if (refused) return refused;
-    }
 
     const body = await request.json().catch(() => ({}));
     const version = typeof body?.version === 'string' ? body.version.trim() : '';

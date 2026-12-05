@@ -15,16 +15,14 @@ import { getPendingAlerts, getPendingTaskAlerts, getNextAlertFireTime, buildAler
 import { claimAlert, claimKey } from '@/lib/calendar-reminders/claims';
 import { useReminderSource } from '@/lib/calendar-reminders/state';
 import { showSystemReminder } from '@/lib/calendar-reminders/system-notification';
-import { notifyWithoutStore } from '@/lib/desktop/reminder-notifications';
 import { expandRecurringEvents } from '@/lib/recurrence-expansion';
 import { playNotificationSound } from '@/lib/notification-sound';
 import { lastingToastDuration } from '@/lib/toast-duration';
 import { startTitleAlert } from '@/lib/title-alert';
 import { getPathPrefix } from '@/lib/browser-navigation';
 import { goInApp } from '@/lib/plugin-sandbox/page-navigation';
-import { isAppLocked } from '@/lib/desktop/app-lock-state';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { contentHiddenFor } from '@/lib/desktop/mail-notifications';
+import { isAppLockedNow } from '@/lib/app-lock/state';
+import { contentHiddenFor } from '@/lib/notifications/content-hidden';
 import type { CalendarEvent } from '@/lib/jmap/types';
 import type { CalendarAlertView } from '@/lib/plugin-types';
 import { calendarHooks } from '@/lib/plugin-hooks';
@@ -106,17 +104,10 @@ export function useCalendarAlerts() {
   const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkAlertsRef = useRef<() => void>(() => {});
 
-  // Beside the toast: the desktop app's native notification, a browser's system one.
-  const tellOutsideTheWindow = useCallback((key: string, fireTimeMs: number, title: string, body: string, wantsSound: boolean) => {
+  // Beside the toast: the browser's system notification.
+  const tellOutsideTheWindow = useCallback((key: string, title: string, body: string, wantsSound: boolean) => {
     const sound = reminderSoundOn(wantsSound);
     const { notificationSoundChoice: choice } = useSettingsStore.getState();
-    if (getDesktopBridge()?.os) {
-      // Main knows about pauses and quiet hours, and says whether a sound is in order.
-      void notifyWithoutStore({ key, fireTimeMs, title, body, sound }, { generic: t('alert_title') }, activeAccountId).then((result) => {
-        if (result?.playSound) playNotificationSound(choice);
-      });
-      return;
-    }
     if (sound) playNotificationSound(choice);
     void showSystemReminder({
       key,
@@ -134,7 +125,7 @@ export function useCalendarAlerts() {
     }
     if (!calendarNotificationsEnabled || !isAuthenticated) return;
     // Nothing may show now, so nothing is used up: the periodic check comes back to it.
-    if (isAppLocked()) return;
+    if (isAppLockedNow()) return;
 
     try {
       const now = Date.now();
@@ -187,7 +178,7 @@ export function useCalendarAlerts() {
                 void calendarHooks.onCalendarAlertAcknowledge.emit({ alertId: alert.alertId, eventId: alert.eventId });
               },
             });
-            tellOutsideTheWindow(key, alert.fireTimeMs, title, message, calendarNotificationSound);
+            tellOutsideTheWindow(key, title, message, calendarNotificationSound);
           });
         });
       }
@@ -228,7 +219,7 @@ export function useCalendarAlerts() {
                   void calendarHooks.onCalendarAlertAcknowledge.emit({ alertId: taskAlert.alertId, taskId: taskAlert.taskId });
                 },
               });
-              tellOutsideTheWindow(key, taskAlert.fireTimeMs, title, taskMsg, calendarNotificationSound);
+              tellOutsideTheWindow(key, title, taskMsg, calendarNotificationSound);
             });
           });
         }

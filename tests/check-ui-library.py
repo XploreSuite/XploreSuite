@@ -172,13 +172,12 @@ AREAS = [
     ("calendar", ("web/components/calendar/", L + "calendar/", L + "tasks/",
                   "web/components/boot-skeleton/calendar-skeleton.tsx", "web/components/boot-skeleton/tasks-skeleton.tsx")),
     ("contacts", ("web/components/contacts/", L + "contacts/", "web/components/boot-skeleton/contacts-skeleton.tsx")),
-    ("files", ("web/components/files/", "web/components/files-sync/", "web/components/file-drop/", L + "files/",
+    ("files", ("web/components/files/", "web/components/file-drop/", L + "files/",
                "web/components/boot-skeleton/files-skeleton.tsx")),
     ("settings", ("web/components/settings/", L + "settings/", L + "account/",
                   "web/components/boot-skeleton/settings-skeleton.tsx")),
     ("layout", ("web/components/layout/", "web/components/boot-skeleton/", "web/app/(main)/layout.tsx",
-                L + "layout.tsx", "web/app/xs-layout.css", "web/app/desktop.css", "web/app/boot-skeleton.css",
-                "web/components/desktop/")),
+                L + "layout.tsx", "web/app/xs-layout.css", "web/app/boot-skeleton.css")),
 ]
 AREA_IDS = [a for a, _ in AREAS] + ["shared"]
 AREA_TITLE = {"mail": "mail", "calendar": "calendar (+ tasks)", "contacts": "contacts", "files": "files",

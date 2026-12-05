@@ -43,19 +43,13 @@ import { FreeBusyAutoShare } from "@/components/calendar/free-busy-auto-share";
 import { MainWindowOnly } from "@/components/popout/main-window-only";
 import { WindowSyncHost } from "@/components/popout/window-sync-host";
 import {
-  DeferredDesktopHost,
   DeferredAccountArchiveRestorePrompt,
   DeferredSettingsSyncOffer,
-  DeferredDesktopOsHost,
-  DeferredEditedFilesHost,
   DeferredFileDropHost,
-  DeferredFilesSyncHost,
-  DeferredFilesSyncPrompts,
   DeferredMailTransferHost,
   DeferredNotificationActionsHost,
   DeferredOfflineHost,
   DeferredPopoutHost,
-  DeferredWindowMenuBar,
 } from "@/components/providers/deferred-hosts";
 import { IS_LITE } from "@/lib/lite";
 import { setRequestLocale } from "next-intl/server";
@@ -113,16 +107,10 @@ export default async function LocaleLayout({
                   <MainWindowOnly>
                     <ImpersonationReconciler />
                     <PushBindingsHost />
-                    <DeferredDesktopOsHost />
-                    {!IS_LITE && <DeferredEditedFilesHost />}
-                    {!IS_LITE && <DeferredFilesSyncHost />}
                     <FreeBusyAutoShare />
                     {!IS_LITE && <DeferredPopoutHost />}
-                    {!IS_LITE && <DeferredFilesSyncPrompts />}
                   </MainWindowOnly>
                   {!IS_LITE && <WindowSyncHost />}
-                  {!IS_LITE && <DeferredWindowMenuBar />}
-                  {!IS_LITE && <DeferredDesktopHost />}
                   <SessionTimeoutGuard />
                   <AccountTemplateSync />
                   {children}

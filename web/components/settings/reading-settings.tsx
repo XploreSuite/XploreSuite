@@ -9,7 +9,6 @@ import { ChevronRight } from '@/components/icons';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useReturnToListAfterAction } from '@/hooks/use-return-to-list';
 import { usePopoutsAvailable } from '@/hooks/use-popouts-available';
-import { hasDesktopWindows } from '@/lib/popout/support';
 import type { MessageDoubleClick } from '@/stores/settings-store';
 
 /**
@@ -25,10 +24,9 @@ export function ReadingSettings() {
   // As it applies in this layout: left alone, it follows the layout.
   const returnToList = useReturnToListAfterAction();
   const { isSettingLocked, isSettingHidden } = usePolicyStore();
-  // Only where a message can open in a window of its own; the desktop app
-  // has its own switch under its window settings (#1814).
+  // Only where a message can open in a window of its own (#1814).
   const messagePopouts = usePopoutsAvailable('message');
-  const offerDoubleClick = messagePopouts && !hasDesktopWindows() && !isSettingHidden('messageDoubleClick');
+  const offerDoubleClick = messagePopouts && !isSettingHidden('messageDoubleClick');
 
   const {
     markAsReadDelay,

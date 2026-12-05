@@ -89,7 +89,7 @@ interface Fake {
   writes: string[];
 }
 
-function fakePage(path: string, storage: Record<string, string>, cookies: Record<string, string> = {}, extra: Record<string, unknown> = {}): Fake {
+function fakePage(path: string, storage: Record<string, string>, cookies: Record<string, string> = {}): Fake {
   const jar = new Map(Object.entries(cookies));
   const replaced: string[] = [];
   const writes: string[] = [];
@@ -108,7 +108,6 @@ function fakePage(path: string, storage: Record<string, string>, cookies: Record
   const w = {
     localStorage: { getItem: (key: string) => storage[key] ?? null },
     location: { pathname: path, protocol: 'https:', replace: (to: string) => replaced.push(to) },
-    ...extra,
   } as unknown as Window;
   return { w, d, cookies: jar, replaced, writes };
 }
@@ -123,11 +122,10 @@ describe('applySignedOutStart', () => {
     expect(page.cookies.get(LOCAL_COOKIE)).toBe('1');
   });
 
-  it('counts a pending cookie clear, a stored sign-in and the desktop app as something to restore', () => {
+  it('counts a pending cookie clear and a stored sign-in as something to restore', () => {
     for (const page of [
       fakePage('/', { [COOKIES_TO_CLEAR_KEY]: '1' }),
       fakePage('/', { 'auth-storage': JSON.stringify({ state: { isAuthenticated: true } }) }),
-      fakePage('/', {}, {}, { bulwarkDesktop: {} }),
     ]) {
       applySignedOutStart(page.w, page.d, CFG);
       expect(page.cookies.get(LOCAL_COOKIE)).toBe('1');

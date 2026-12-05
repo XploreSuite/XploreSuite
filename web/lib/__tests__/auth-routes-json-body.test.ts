@@ -42,9 +42,6 @@ const ROUTES: Array<[string, Record<string, unknown>]> = [
   ['totp-token-exchange', { serverUrl: 'https://mail.example.org', username: 'u@example.org', password: 'pw', totp: '123456' }],
   ['sso/start', { redirect_uri: 'https://webmail.example/en/auth/callback' }],
   ['sso/complete', { code: 'c', state: 's' }],
-  ['reauth/sso/complete', { code: 'c', state: 's' }],
-  ['pair/create', { webmail_base: 'https://webmail.example' }],
-  ['desktop-handoff/redeem', { code: 'c'.repeat(64), code_verifier: 'v'.repeat(64) }],
 ];
 
 async function post(route: string, body: Record<string, unknown>, contentType: string) {

@@ -6,7 +6,6 @@ import { getCookieOptions, getSignInCookieOptions } from '@/lib/oauth/cookie-con
 import { clearStalwartAuthContextInStore } from '@/lib/stalwart/auth-context';
 import { rejectCrossOriginRequest } from '@/lib/security/same-origin';
 import { isStoreUnavailable, storeUnavailableResponse } from '@/lib/auth/store-unavailable';
-import { clearPairReauthInStore } from '@/lib/auth/pair-reauth';
 import { revokeWopiTokens } from '@/lib/wopi/revocation';
 import { readImpersonationConfig } from '@/lib/impersonation/master-config';
 import { IMPERSONATION_MARKER_COOKIE } from '@/lib/impersonation/marker-cookie';
@@ -113,7 +112,6 @@ export async function POST(request: NextRequest) {
   cookieStore.delete(sessionCookieName(0));
   clearStalwartAuthContextInStore(cookieStore, 0);
   await revokeImpersonationGrant(cookieStore);
-  await clearPairReauthInStore(cookieStore, 0);
   cookieStore.delete(IMPERSONATION_MARKER_COOKIE);
 
   // The parked cookie is the one POST /api/auth/session wrote, sealed as it

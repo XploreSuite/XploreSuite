@@ -10,7 +10,6 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useDragDropContext } from "@/contexts/drag-drop-context";
 import { useUIStore } from "@/stores/ui-store";
 import { isDragOutSupported } from "@/hooks/use-attachment-drag";
-import { canDragNativeFiles, forgetDragBlob, keepDragBlob, keptDragBlob, startNativeFileDrag } from "@/lib/desktop/file-drag";
 import { canExport } from "@/lib/device-policy";
 import { appUrl, buildMailPath } from "@/lib/deep-links";
 import {
@@ -107,7 +106,6 @@ function revokeLater(url: string): void {
   // Chromium may read the URL asynchronously after the drop completes.
   setTimeout(() => {
     URL.revokeObjectURL(url);
-    forgetDragBlob(url);
   }, 60_000);
 }
 
@@ -131,7 +129,7 @@ async function buildEmailZip(emails: RoutedEmail[]): Promise<string> {
     }),
   );
   const zipBlob = await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
-  return keepDragBlob(URL.createObjectURL(zipBlob), zipBlob);
+  return URL.createObjectURL(zipBlob);
 }
 
 function prefetchEmailBundle(
@@ -229,11 +227,7 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails }: UseEmailD
     if (previous?.url) revokeLater(previous.url);
     const entry: BundleEntry = { key: route.key, name: route.name, url: null, promise: null };
     singleRef.current = entry;
-    // The desktop app's native drag needs the bytes as well as the address.
-    const fetched = canDragNativeFiles()
-      ? route.client.fetchBlob(target.blobId, route.name, "message/rfc822", route.accountId).then((blob) => keepDragBlob(URL.createObjectURL(blob), blob))
-      : route.client.fetchBlobAsObjectUrl(target.blobId, route.name, "message/rfc822", route.accountId);
-    entry.promise = fetched
+    entry.promise = route.client.fetchBlobAsObjectUrl(target.blobId, route.name, "message/rfc822", route.accountId)
       .then((url) => {
         if (url) {
           if (singleRef.current === entry && routeEmail(target, filenameOptions).key === entry.key) entry.url = url;
@@ -311,14 +305,6 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails }: UseEmailD
         const url = singleRef.current?.key === route.key ? singleRef.current.url : null;
         if (url) {
           const name = emailExportFilename(emailsToDrag[0], filenameOptions);
-          // Desktop app, Alt held: the OS's own drag with the real file. A plain drag has
-          // to stay the page's, because it also moves the message to a folder.
-          const blob = e.altKey ? keptDragBlob(url) : undefined;
-          if (blob) {
-            e.preventDefault();
-            void startNativeFileDrag([{ name, blob }]);
-            return;
-          }
           // `DownloadURL` format: <mime>:<filename>:<url>. Chromium expects
           // the filename raw - URL-encoding it ends up literally on disk
           // (e.g. `%20` instead of a space). The sanitiser already removed
@@ -337,12 +323,6 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails }: UseEmailD
         const routed = emailsToDrag.map((em) => routeEmail(em, filenameOptions));
         const ready = getReadyBundle(routed, bundleOptions);
         if (ready) {
-          const blob = e.altKey ? keptDragBlob(ready.url) : undefined;
-          if (blob) {
-            e.preventDefault();
-            void startNativeFileDrag([{ name: ready.name, blob }]);
-            return;
-          }
           e.dataTransfer.setData(
             "DownloadURL",
             `application/zip:${ready.name}:${ready.url}`,

@@ -50,12 +50,12 @@ describe('installVersion', () => {
   });
 
   it('says what an update adds, and repeats with what the admin saw', async () => {
-    responses = [json({ error: 'adds', permissionsAdded: ['keystore'] }, 409), json({ warnings: [] })];
+    responses = [json({ error: 'adds', permissionsAdded: ['email:raw-send'] }, 409), json({ warnings: [] })];
     const asked: string[] = [];
     const result = await installVersion(BODY, (q) => { asked.push(`${q.title} ${q.message}`); return true; });
     expect(asked[0]).toContain('new permissions');
-    expect(asked[0]).toContain('keystore');
-    expect(calls.map((c) => c.body.acceptPermissions)).toEqual([undefined, ['keystore']]);
+    expect(asked[0]).toContain('email:raw-send');
+    expect(calls.map((c) => c.body.acceptPermissions)).toEqual([undefined, ['email:raw-send']]);
     expect(calls.map((c) => c.body.force), 'not the same as forcing it').toEqual([undefined, undefined]);
     expect(result.ok).toBe(true);
   });
@@ -139,8 +139,8 @@ describe('installVersion', () => {
 
   it('asks only once about permissions, and shows a second refusal as an error', async () => {
     responses = [
-      json({ error: 'adds', permissionsAdded: ['keystore'] }, 409),
-      json({ error: 'adds more', permissionsAdded: ['keystore', 'email:send'] }, 409),
+      json({ error: 'adds', permissionsAdded: ['email:raw-send'] }, 409),
+      json({ error: 'adds more', permissionsAdded: ['email:raw-send', 'email:send'] }, 409),
     ];
     const result = await installVersion(BODY, () => true);
     expect(result).toEqual({ ok: false, error: 'adds more' });
@@ -148,7 +148,7 @@ describe('installVersion', () => {
   });
 
   it('does not update past new permissions the admin declined', async () => {
-    responses = [json({ error: 'adds', permissionsAdded: ['keystore'] }, 409)];
+    responses = [json({ error: 'adds', permissionsAdded: ['email:raw-send'] }, 409)];
     expect(await installVersion(BODY, () => false)).toEqual({ ok: false, error: 'Not installed.' });
     expect(calls).toHaveLength(1);
   });
@@ -156,13 +156,13 @@ describe('installVersion', () => {
   it('asks about both when a withdrawn version also adds permissions, and keeps both answers', async () => {
     responses = [
       json({ error: 'withdrawn', yanked: { reason: null } }, 409),
-      json({ error: 'adds', permissionsAdded: ['keystore'] }, 409),
+      json({ error: 'adds', permissionsAdded: ['email:raw-send'] }, 409),
       json({ warnings: [] }),
     ];
     const asked: string[] = [];
     const result = await installVersion(BODY, (q) => { asked.push(q.title); return true; });
     expect(asked).toHaveLength(2);
-    expect(calls.at(-1)!.body).toMatchObject({ force: true, acceptPermissions: ['keystore'] });
+    expect(calls.at(-1)!.body).toMatchObject({ force: true, acceptPermissions: ['email:raw-send'] });
     expect(result.ok).toBe(true);
   });
 

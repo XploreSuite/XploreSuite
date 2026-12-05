@@ -11,8 +11,7 @@
  */
 
 import type { ComposerDraftData } from '@/components/email/email-composer';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import type { OpenDraft } from '@/lib/desktop/window-restore';
+import type { OpenDraft } from '@/lib/popout/open';
 
 export type ComposeFlush = () => Promise<void>;
 
@@ -31,40 +30,18 @@ export function onComposerOpened(listener: () => void): () => void {
   };
 }
 
-/** Less than the desktop shell waits for a closing window. */
-const DESKTOP_FLUSH_MS = 3000;
-
 let nextId = 1;
 const flushes = new Map<number, ComposeFlush>();
 const waiters = new Set<(flush: ComposeFlush) => void>();
-
-let stopDesktopFlush: (() => void) | null = null;
-
-/**
- * In the desktop app, closing a window or quitting saves the open drafts first. The
- * shell only waits while a composer is here, so a window without one closes at once.
- */
-function syncDesktopFlush(): void {
-  if (flushes.size === 0) {
-    stopDesktopFlush?.();
-    stopDesktopFlush = null;
-    return;
-  }
-  if (stopDesktopFlush) return;
-  const lifecycle = getDesktopBridge()?.lifecycle;
-  if (lifecycle) stopDesktopFlush = lifecycle.onFlushRequest(() => flushComposers(DESKTOP_FLUSH_MS));
-}
 
 /** Register a composer's flush; returns the unregister function. */
 export function registerComposeFlush(flush: ComposeFlush): () => void {
   const id = nextId++;
   flushes.set(id, flush);
   for (const waiter of [...waiters]) waiter(flush);
-  syncDesktopFlush();
   for (const listener of [...openedListeners]) listener();
   return () => {
     flushes.delete(id);
-    syncDesktopFlush();
   };
 }
 

@@ -5,8 +5,6 @@ import { ToastContainer } from '@/components/ui/toast';
 import { useCalendarAlerts } from '../use-calendar-alerts';
 import { useStoreReminders } from '../use-store-reminders';
 import { useMissedReminders, useReminderSource } from '@/lib/calendar-reminders/state';
-import { setAppLockCheck } from '@/lib/desktop/app-lock-state';
-import type { BulwarkDesktopBridge, DesktopOsNotification, DesktopOsNotifyResult } from '@/lib/desktop/types';
 import { calendarHooks, clearAllHooks } from '@/lib/plugin-hooks';
 import { useOfflineStore } from '@/lib/offline/state';
 import { emitStoreEvent } from '@/lib/offline/store-events';
@@ -44,13 +42,6 @@ function event(partial: Record<string, unknown> = {}) {
 
 let store: InProcessStore;
 let server: FakeCalendarJmap;
-let notifyResult: DesktopOsNotifyResult;
-const notify = vi.fn(async (_notification: DesktopOsNotification) => notifyResult);
-const openExternal = vi.fn();
-
-function desktop() {
-  window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { focus: vi.fn() }, shell: { openExternal }, os: { notify } } as unknown as BulwarkDesktopBridge;
-}
 
 function setVisibility(state: 'visible' | 'hidden') {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
@@ -81,9 +72,7 @@ beforeEach(() => {
   popout.value = false;
   clearAllHooks();
   localStorage.clear();
-  setAppLockCheck(null);
   setVisibility('visible');
-  notifyResult = { shown: true, playSound: false };
   useToastStore.setState({ toasts: [] });
   useReminderSource.setState({ driven: {} });
   useMissedReminders.getState().close();
@@ -102,145 +91,13 @@ beforeEach(() => {
 
 afterEach(() => {
   setStoreBackend(null);
-  window.bulwarkDesktop = undefined;
-  setAppLockCheck(null);
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-describe('in the desktop app', () => {
-  beforeEach(desktop);
-
-  it('fires a native notification with the window hidden, at the time, with the network gone', async () => {
-    await syncedWith(event(LINK));
-    await store.setOnline(false);
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now() - 1000);
-    expect(notify).not.toHaveBeenCalled();
-    await advance(1000);
-    expect(notify).toHaveBeenCalledTimes(1);
-    const sent = notify.mock.calls[0][0];
-    expect(sent.title).toBe('Standup');
-    expect(sent.actions!.map((action) => action.id)).toEqual(['join', 'open', 'snooze-5', 'snooze-10', 'snooze-15']);
-    expect(toastTitles()).toEqual([]);
-  });
-
-  it('shows no Join for an event without a link', async () => {
-    await syncedWith(event());
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    expect(notify.mock.calls[0][0].actions!.map((action) => action.id)).not.toContain('join');
-  });
-
-  it('plays the sound main asks for, and asks for none in Do not disturb', async () => {
-    await syncedWith(event());
-    notifyResult = { shown: true, playSound: true };
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    expect(notify.mock.calls[0][0].sound).toBe(true);
-    expect(sounds.play).toHaveBeenCalledTimes(1);
-
-    useSettingsStore.setState({ doNotDisturb: true });
-    await syncedWith(event({ id: 'e2', uid: 'uid-2', start: '2026-11-10T10:01:00' }));
-    emitStoreEvent({ type: 'changed', account: ACCOUNT, collections: ['CalendarEvent'] });
-    await advance(MIN);
-    expect(notify.mock.calls[1][0].sound).toBe(false);
-  });
-
-  it('shows it in the app when the window is in front, with the same choices', async () => {
-    await syncedWith(event(LINK));
-    notifyResult = { shown: false, reason: 'focused', playSound: true };
-    render(<Toasts />);
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    expect(toastTitles()).toEqual(['Standup']);
-    expect(sounds.play).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole('button').map((button) => button.textContent).filter(Boolean)).toEqual(['snooze', 'snooze', 'snooze', 'join', 'open']);
-    fireEvent.click(screen.getByText('join'));
-    await advance(0);
-    expect(openExternal).toHaveBeenCalledWith('https://meet.jit.si/standup');
-  });
-
-  it('snoozing from the in-app toast brings it back, and closing it does not', async () => {
-    await syncedWith(event());
-    notifyResult = { shown: false, reason: 'focused', playSound: false };
-    render(<Toasts />);
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    fireEvent.click(screen.getAllByText('snooze')[0]);
-    await advance(5 * MIN);
-    expect(notify).toHaveBeenCalledTimes(2);
-
-    await advance(1000);
-    const again = useToastStore.getState().toasts.at(-1)!;
-    act(() => again.onDismiss!());
-    await advance(60 * MIN);
-    expect(notify).toHaveBeenCalledTimes(2);
-  });
-
-  it('holds what fires while paused or in quiet hours for the summary afterwards', async () => {
-    await syncedWith(event());
-    notifyResult = { shown: false, reason: 'quiet-hours', playSound: false };
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    expect(notify).toHaveBeenCalledTimes(1);
-    expect(toastTitles()).toEqual([]);
-
-    // Still quiet: the summary is tried and put back.
-    await advance(5 * MIN);
-    const tried = notify.mock.calls.length;
-    expect(notify.mock.calls.at(-1)![0].id).toMatch(/^reminder-missed:/);
-
-    notifyResult = { shown: true, playSound: false };
-    await advance(5 * MIN);
-    expect(notify.mock.calls.length).toBe(tried + 1);
-    expect(notify.mock.calls.at(-1)![0].body).toBe('Standup');
-
-    await advance(30 * MIN);
-    expect(notify.mock.calls.length).toBe(tried + 1);
-  });
-
-  it('says nothing of the event while locked, and tells afterwards', async () => {
-    await syncedWith(event());
-    let locked = true;
-    setAppLockCheck(() => locked);
-    renderHook(() => useStoreReminders());
-    await advance(FIRE - Date.now());
-    expect(notify).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(notify.mock.calls[0][0])).not.toContain('Standup');
-    expect(notify.mock.calls[0][0].actions).toBeUndefined();
-    expect(toastTitles()).toEqual([]);
-
-    await advance(10 * MIN);
-    expect(notify).toHaveBeenCalledTimes(1);
-
-    locked = false;
-    await advance(5 * MIN);
-    expect(notify).toHaveBeenCalledTimes(2);
-    expect(notify.mock.calls[1][0].body).toBe('Standup');
-  });
-
-  it('summarises what was missed once, with a native notification, across a restart', async () => {
-    await syncedWith(event(), event({ id: 'e2', uid: 'uid-2', title: 'Review' }));
-    const before = renderHook(() => useStoreReminders());
-    await advance(0);
-    before.unmount();
-    vi.setSystemTime(FIRE + 3 * 60 * MIN);
-
-    const after = renderHook(() => useStoreReminders());
-    await advance(20_000);
-    expect(notify).toHaveBeenCalledTimes(1);
-    expect(notify.mock.calls[0][0]).toMatchObject({ title: 'missed_title', body: 'Standup, Review' });
-    after.unmount();
-
-    renderHook(() => useStoreReminders());
-    await advance(60 * MIN);
-    expect(notify).toHaveBeenCalledTimes(1);
-  });
-
-  it('summarises in the app when the window is in front, and the dialog lists them', async () => {
+describe('the store path', () => {
+  it('summarises what was missed in the app, and the dialog lists them', async () => {
     await syncedWith(event(LINK), event({ id: 'e2', uid: 'uid-2', title: 'Review' }));
-    notifyResult = { shown: false, reason: 'focused', playSound: false };
     const before = renderHook(() => useStoreReminders());
     await advance(0);
     before.unmount();
@@ -268,7 +125,7 @@ describe('in the desktop app', () => {
     renderHook(() => useStoreReminders());
     await advance(FIRE - Date.now());
     expect(fired).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', eventId: 'e1', eventTitle: 'Standup' }));
-    expect(notify).not.toHaveBeenCalled();
+    expect(toastTitles()).toEqual([]);
   });
 
   function calendarStoreHas(uid: string, title: string) {
@@ -286,8 +143,7 @@ describe('in the desktop app', () => {
       useStoreReminders();
     });
     await advance(FIRE - Date.now() + 2 * MIN);
-    expect(notify).toHaveBeenCalledTimes(1);
-    expect(toastTitles()).toEqual([]);
+    expect(toastTitles()).toEqual(['Standup']);
   });
 
   it('lets the two paths tell each other what fired, for the moment the store takes over', async () => {
@@ -298,7 +154,7 @@ describe('in the desktop app', () => {
     expect(claimNow(claimKey(ACCOUNT, 'uid-1', 'a', FIRE), FIRE)).toBe(true);
     renderHook(() => useStoreReminders());
     await advance(FIRE - Date.now() + 2 * MIN);
-    expect(notify).not.toHaveBeenCalled();
+    expect(toastTitles()).toEqual([]);
   });
 });
 
@@ -316,7 +172,7 @@ describe('in a browser', () => {
     Reflect.deleteProperty(navigator, 'serviceWorker');
   });
 
-  it('keeps the in-app toast, without desktop buttons', async () => {
+  it('shows an in-app toast with no buttons of its own', async () => {
     await syncedWith(event(LINK));
     render(<Toasts />);
     renderHook(() => useStoreReminders());

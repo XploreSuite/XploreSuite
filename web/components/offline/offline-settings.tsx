@@ -6,7 +6,6 @@ import { AlertTriangle } from '@/components/icons';
 import { SettingsSection } from '@/components/settings/settings-section';
 import { Button } from '@/components/ui/button';
 import { IS_LITE } from '@/lib/lite';
-import { isDesktopApp } from '@/lib/desktop/bridge';
 import { signedInAccountIds } from '@/lib/device-policy';
 import { offlineAllowed, offlineSupported, readPersistence, refreshUsage, requestPersistence, safariMayDelete } from '@/lib/offline/offline-mode';
 import { useOfflineStore } from '@/lib/offline/state';
@@ -66,7 +65,7 @@ export function OfflineSettings() {
           <>
             <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <p data-testid="offline-warning">{isDesktopApp() ? tStorage('warning_desktop') : t('warning')}</p>
+              <p data-testid="offline-warning">{t('warning')}</p>
             </div>
             {/* The warning above already says "use disk encryption"; the browser note said it again (settings-p2-18). */}
             <KeyProtectionNotes />

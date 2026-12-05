@@ -67,7 +67,6 @@ beforeEach(async () => {
     if (url.endsWith('/api/devices/wiped')) return json(200, { ok: true });
     return json(200, { wipe: null });
   }));
-  delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 
   ({ useAuthStore } = await import('@/stores/auth-store'));
   ({ useAccountStore } = await import('@/stores/account-store'));
@@ -151,16 +150,6 @@ describe("what of the wiped login goes from the worker's store", () => {
     expect(await stored('notified/alice/a')).toBeUndefined();
     expect(await stored('notified/bob/b')).toEqual({ ids: ['m2'] });
     expect(await stored('pending-reply')).toBeUndefined();
-  });
-
-  it('the same through what its eviction kept, when its server address says more than its id', async () => {
-    const server = 'https://mail.example.test:8443/jmap';
-    useAccountStore.setState({ accounts: [entry(BOB, 1)], activeAccountId: BOB, defaultAccountId: BOB } as never);
-    state.rememberEvictedOwner(ALICE, { username: 'alice', serverUrl: server });
-    const evictedLogin = await loginFingerprint(server, 'alice');
-    await put('client-logins', { 'tab-1': [evictedLogin, bobLogin] });
-    await wipe.wipeAccountFromDevice(ALICE, 'admin');
-    expect(await stored('client-logins')).toEqual({ 'tab-1': [bobLogin] });
   });
 });
 

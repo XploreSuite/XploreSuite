@@ -19,9 +19,6 @@ import { toast } from '@/stores/toast-store';
 import { DebugSettings } from './debug-settings';
 import { MailBackupSettings } from '@/components/mail-transfer/mail-backup-settings';
 import { productName } from '@/lib/product-name';
-import { isDesktopApp } from '@/lib/desktop/bridge';
-import { IS_LITE } from '@/lib/lite';
-import { DesktopUpdateSettings } from './desktop-update-settings';
 import { XsAbout } from '@/components/xploresuite/xs-about'; // XploreSuite
 import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 import { ReleaseStageBadge } from '@/components/xploresuite/release-stage-badge';
@@ -135,9 +132,7 @@ export function AboutFooter() {
 /**
  * Settings > About, the last entry of the page list: the About card with the
  * version and the source link. It was in the sidebar's footer, where it took
- * room from the page list on short screens. In the desktop app it is "About &
- * updates": the app's version, update check and channel follow the card
- * (on General until the settings reorg of 2026-11-05).
+ * room from the page list on short screens.
  */
 export function AboutSettings() {
   const t = useTranslations('uxs_structure.about');
@@ -149,7 +144,6 @@ export function AboutSettings() {
           <XsAbout />{/* XploreSuite: was <AboutFooter /> */}
         </div>
       </SettingsSection>
-      {!IS_LITE && <DesktopUpdateSettings />}
       {/* XploreSuite: the getting-started tour (was on General). */}
       <TourSettings />
     </div>
@@ -168,11 +162,6 @@ export function AboutDataSettings() {
   const { settingsSyncDisabled, updateSetting, exportSettings, importSettings } =
     useSettingsStore();
   const { settingsSyncEnabled } = useConfig();
-  const tWords = useTranslations('ux_p3_words');
-  // The app has no "other browsers" (settings-p2-4), and its Backup says only what it
-  // does: a settings file to export and import (settings-p3-9).
-  const [inApp, setInApp] = useState(false);
-  useEffect(() => setInApp(isDesktopApp()), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { isFeatureEnabled } = usePolicyStore();
   const handleExport = () => {
@@ -213,9 +202,9 @@ export function AboutDataSettings() {
 
   return (
     <div className="space-y-8">
-      <SettingsSection id="backup" title={t('sections.backup')} description={inApp ? tWords('backup_app') : t('sections.backup_description')}>
+      <SettingsSection id="backup" title={t('sections.backup')} description={t('sections.backup_description')}>
         {settingsSyncEnabled && (
-          <SettingItem label={t('settings_sync.label')} description={inApp ? tWords('sync_app') : t('settings_sync.description')} term="sync">
+          <SettingItem label={t('settings_sync.label')} description={t('settings_sync.description')} term="sync">
             <ToggleSwitch checked={!settingsSyncDisabled} onChange={(checked) => updateSetting('settingsSyncDisabled', !checked)} />
           </SettingItem>
         )}
@@ -254,7 +243,7 @@ export function AboutDataSettings() {
 /**
  * Settings > Troubleshooting, listed only with "Show advanced settings" on
  * (settings reorg 2026-11-05): fix a stale view or start over, and debugging
- * (detailed logging, the desktop app's developer tools). Every section is
+ * (detailed logging). Every section is
  * advanced, so a search result or link shows its row alone with the switch
  * off. These were on Backup & reset and General.
  */

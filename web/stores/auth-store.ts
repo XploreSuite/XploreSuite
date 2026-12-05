@@ -18,15 +18,8 @@ import { setServerAuthIssue } from '@/lib/server-auth-status';
 import { generateAccountId, MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 import { replaceWindowLocation, getPathPrefix, getLocaleFromPath, apiFetch } from '@/lib/browser-navigation';
 import { loginHintFrom } from '@/lib/auth/login-hint';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { clearDesktopCertificateChoices, clearDesktopCrashFiles, clearKeystoreGrants, noteDesktopCertificateAccount } from '@/lib/desktop/keystore-grants';
-import { onConnectionsReset } from '@/lib/desktop/connections-reset';
-import { DESKTOP_CLIENT_ID_KEY } from '@/lib/desktop/browser-sign-in';
 import { isEmbedded, notifyParent } from '@/lib/iframe-bridge';
 import { snapshotAccount, restoreAccount, clearAllStores, evictAccount, evictAll, forgetAccountRows } from '@/lib/account-state-manager';
-import { getDesktopPolicy, onDesktopPolicyChange } from '@/lib/desktop/policy';
-import { accountRefusedByDesktopPolicy, planForRefusedAccounts } from '@/lib/desktop/refused-accounts';
 import { clearAllPluginStorage, clearPluginStorageForAccount } from '@/lib/plugin-sandbox/storage-scope';
 import { clearPendingCookies, freshLoginDone } from '@/lib/app-lock/sign-out';
 import { isAppLockedNow, isAppLockOn } from '@/lib/app-lock/state';
@@ -46,7 +39,7 @@ import { requestWindowSession, type SharedAccountSession } from '@/lib/popout/ch
 import { closePopoutWindow, isPopoutWindow, mainWindowStorage } from '@/lib/popout/window-role';
 import { noteCredentialsRejected, type ForcedSignOutKind } from '@/lib/offline/credentials-rejected';
 import { CREDENTIALS_REFUSED_CONFIRM_MS, markLoginRefused, wipeWorkWaiting } from '@/lib/devices/wipe-state';
-import { checkStoreOwner, clearEvicted, dropEvictedOwner, markEvicted, readEvicted, useOfflineStore } from '@/lib/offline/state';
+import { checkStoreOwner, clearEvicted, markEvicted, readEvicted, useOfflineStore } from '@/lib/offline/state';
 import { toAsciiEmail } from '@/lib/idn';
 import { flushComposers } from '@/lib/compose-flush-registry';
 import { sortIdentities } from '@/lib/identity-order';
@@ -117,11 +110,6 @@ interface AuthState {
   loginWithToken: (serverUrl: string, token: string, rememberMe?: boolean, accountId?: string) => Promise<boolean>;
   loginWithOAuth: (serverUrl: string, code: string, codeVerifier: string, redirectUri: string, serverId?: string, iss?: string) => Promise<boolean>;
   loginWithServerSso: (code: string, state: string, iss?: string) => Promise<boolean>;
-  /**
-   * The desktop app on an instance: the one-time code from its browser sign-in, with the
-   * verifier it kept. `blocked` is the device's own list of servers saying no.
-   */
-  loginWithDesktopHandoff: (code: string, verifier: string, options: { remember: boolean; rememberPassword: boolean; allowedServers: string[] | null; customServersAllowed: boolean }) => Promise<'ok' | 'blocked' | 'failed'>;
   loginDemo: () => Promise<boolean>;
   /**
    * Obtain a usable access token for `accountId`, or the active account.
@@ -426,13 +414,11 @@ function renewalSignal(outer: AbortSignal): { signal: AbortSignal; done: () => v
   if (outer.aborted) stop();
   else outer.addEventListener('abort', stop, { once: true });
   const timer = setTimeout(stop, TOKEN_RENEWAL_TIMEOUT_MS);
-  const stopWatching = onConnectionsReset(stop);
   return {
     signal: controller.signal,
     done: () => {
       clearTimeout(timer);
       outer.removeEventListener('abort', stop);
-      stopWatching?.();
     },
   };
 }
@@ -587,8 +573,6 @@ async function exchangeOAuthCode(params: {
         ...(serverId ? { server_id: serverId } : {}),
         ...(iss ? { iss } : {}),
         remember,
-        // The desktop app signs in to a server only it knows about.
-        ...(IS_DESKTOP_BUILD ? { custom_server_url: serverUrl, client_id: sessionStorage.getItem(DESKTOP_CLIENT_ID_KEY) } : {}),
       }),
     }).then((res) => noteSessionAnswer(res, slot));
   }
@@ -1322,14 +1306,6 @@ export { consumeSignedOut };
 function finishSignOut(endSessionUrl: string | null, userInitiated: boolean): void {
   if (userInitiated) markSignedOut();
   if (endSessionUrl) {
-    // The desktop build signs in through the system browser, so the provider's
-    // session lives there. The window itself goes straight to the login page.
-    const desktopShell = IS_DESKTOP_BUILD ? getDesktopBridge()?.shell : undefined;
-    if (desktopShell) {
-      desktopShell.openExternal(endSessionUrl);
-      navigateToLogin();
-      return;
-    }
     leavingForProviderLogout = true;
     replaceWindowLocation(endSessionUrl);
     return;
@@ -1861,7 +1837,7 @@ function notifySignedIn(state: { activeAccountId: string | null; username: strin
 
 /**
  * A provider's tokens are in, with the refresh token already in the slot's cookie: the
- * rest of a sign-in. Server-side SSO, and the desktop app's sign-in on an instance.
+ * rest of a sign-in: server-side SSO.
  */
 async function adoptProviderSession(
   set: (state: Partial<AuthState>) => void,
@@ -2742,55 +2718,6 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      loginWithDesktopHandoff: async (code, verifier, { remember, rememberPassword, allowedServers, customServersAllowed }) => {
-        if (IS_LITE) return 'failed';
-        set({ isLoading: true, error: null, isRateLimited: false, rateLimitUntil: null });
-        try {
-          const targetId = sessionStorage.getItem('oauth_reauthenticate_account');
-          const target = targetId ? useAccountStore.getState().getAccountById(targetId) : undefined;
-          if (targetId && !target?.awaitingSignIn) throw new Error('Invalid username or password');
-          const slot = target?.cookieSlot ?? useAccountStore.getState().getNextCookieSlot();
-          await waitForCredentialCleanup(slot);
-          const res = await apiFetch('/api/auth/desktop-handoff/redeem', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code, code_verifier: verifier, slot, remember, allowed_servers: allowedServers, custom_servers_allowed: customServersAllowed }),
-          }).then((answer) => noteSessionAnswer(answer, slot));
-          if (!res.ok) {
-            const refusal = (await res.json().catch(() => null)) as { error?: string } | null;
-            set({ isLoading: false, error: null });
-            return refusal?.error === 'blocked_by_policy' ? 'blocked' : 'failed';
-          }
-          const parked = await res.json();
-          if (parked.flow === 'password') {
-            // A password the browser checked a moment ago, down the same path as a typed one.
-            return (await get().login(parked.server_url, parked.username, parked.password, undefined, rememberPassword, ...(targetId ? [targetId] as const : []))) ? 'ok' : 'failed';
-          }
-          await adoptProviderSession(set, get, {
-            serverUrl: parked.server_url,
-            accessToken: parked.access_token,
-            expiresIn: parked.expires_in,
-            remember: parked.remember,
-            slot,
-            ...(parked.password_login ? { typedUsername: parked.username } : {}),
-          });
-          return 'ok';
-        } catch (error) {
-          debug.error('Desktop hand-off login error:', error);
-          set({
-            isLoading: false,
-            error: error instanceof Error ? error.message : 'generic',
-            isAuthenticated: false,
-            isRateLimited: false,
-            rateLimitUntil: null,
-            client: null,
-          });
-          return 'failed';
-        } finally {
-          sessionStorage.removeItem('oauth_reauthenticate_account');
-        }
-      },
-
       refreshAccessToken: async (options) => {
         // Every multi-account client and timer passes its own account: renewing
         // the active slot on a background account's behalf would hand that
@@ -2979,9 +2906,6 @@ export const useAuthStore = create<AuthState>()(
         await useSettingsStore.getState().flushSync();
         useSettingsStore.getState().disableSync();
 
-        clearKeystoreGrants();
-        clearDesktopCertificateChoices({ account: accountId ?? undefined, last: useAccountStore.getState().accounts.length === 0 });
-        clearDesktopCrashFiles();
         void authHooks.onAfterLogout.emit({
           accountId: accountId ?? 'all',
         });
@@ -2992,7 +2916,7 @@ export const useAuthStore = create<AuthState>()(
         // account list backup (or otherwise not connected) has no client, and
         // picking it signs out every account left.
         const remainingAccounts = useAccountStore.getState().accounts.filter(
-          (account) => account.id !== accountId && !account.awaitingSignIn && !accountRefusedByDesktopPolicy(account),
+          (account) => account.id !== accountId && !account.awaitingSignIn,
         );
         const nextAccount = wasDemoMode
           ? undefined
@@ -3075,7 +2999,6 @@ export const useAuthStore = create<AuthState>()(
             // mail never passed a question, so it waits for their next sign-in.
             accountStore.requireSignIn(remaining.id);
           }
-          clearDesktopCertificateChoices({ last: true });
         }
 
         // Full logout. The credentials are cleared before the page state:
@@ -3123,7 +3046,6 @@ export const useAuthStore = create<AuthState>()(
         evictAccount(accountId);
         forgetLoginRows(accountId, get().client);
         accountStore.removeAccount(accountId, reason);
-        clearDesktopCertificateChoices({ account: accountId });
         forgetPrincipals(accountId);
         clearPluginStorageForAccount(accountId);
       },
@@ -3180,9 +3102,6 @@ export const useAuthStore = create<AuthState>()(
         }
         performFullLogout(set, { keepLocalStore: keepLocalData, activeAccountId: signedOutActiveId });
 
-        clearKeystoreGrants();
-        clearDesktopCertificateChoices({ last: true });
-        clearDesktopCrashFiles();
         void authHooks.onAfterLogout.emit({
           accountId: 'all'
         });
@@ -3200,7 +3119,7 @@ export const useAuthStore = create<AuthState>()(
 
         const accountStore = useAccountStore.getState();
         const targetAccount = accountStore.getAccountById(accountId);
-        if (!targetAccount || accountRefusedByDesktopPolicy(targetAccount)) return;
+        if (!targetAccount) return;
         // Restored from the account list backup and never signed in here:
         // there is no session to resume, so ask for the password instead.
         if (targetAccount.awaitingSignIn && !clients.has(accountId)) {
@@ -3444,15 +3363,7 @@ export const useAuthStore = create<AuthState>()(
 
       checkAuth: async () => {
         const accountStore = useAccountStore.getState();
-        // An account on a server the device's OS policy refuses stays stored, with its
-        // cookies and local data, and stays out of everything until it's allowed again.
-        const everyAccount = accountStore.accounts;
-        let accounts = everyAccount.filter((account) => !accountRefusedByDesktopPolicy(account));
-        if (everyAccount.length > 0 && accounts.length === 0) {
-          set({ isLoading: false, isAuthenticated: false, client: null, activeAccountId: null });
-          if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) leaveForRefusedServer();
-          return;
-        }
+        let accounts = accountStore.accounts;
 
         // If every account is a demo account, re-initialize demo mode
         // instead of trying to restore a server session (which doesn't exist).
@@ -3518,7 +3429,7 @@ export const useAuthStore = create<AuthState>()(
 
           // A wipe comes before anything from this device is shown: one a closed
           // window cut short, and what the instance has to say, briefly.
-          if (!IS_LITE && (useOfflineStore.getState().enabled.length > 0 || getDesktopBridge()?.mode === 'instance' || wipeWorkWaiting())) {
+          if (!IS_LITE && (useOfflineStore.getState().enabled.length > 0 || wipeWorkWaiting())) {
             await import('@/lib/offline/device-wipe').then((wipe) => wipe.runDeviceGate()).catch(() => {});
             accounts = useAccountStore.getState().accounts;
             if (accounts.length === 0) {
@@ -4075,7 +3986,6 @@ export const useAuthStore = create<AuthState>()(
           return false;
         }
         clearEvicted(accountId);
-        dropEvictedOwner(accountId);
         holdClient(accountId, client);
         bindClientStatusHandlers(client, set, get, accountId);
         accountStore.updateAccount(accountId, {
@@ -4303,63 +4213,6 @@ useAuthStore.subscribe((state, prev) => {
   });
 });
 
-/** Off to the login page, which says why. The account stays, for when the policy allows it again. */
-function leaveForRefusedServer(): void {
-  if (isPopoutWindow()) {
-    closePopoutWindow();
-    return;
-  }
-  replaceWindowLocation(getLocaleLoginPath());
-}
-
-// What's refused now, as of this page's start too: a reload to the login page mustn't
-// forget that an account is waiting, or it wouldn't come back when it's allowed again.
-let refusedAccounts = new Set<string>();
-
-/**
- * The device's OS policy took a server off its list, or put one back. A refused account
- * stops: no client, no push, no renewals, and with no client its store has nothing to
- * sync through. It isn't signed out: cookies, outbox and mail stay. The active one moves
- * to the next allowed account, or to the login page.
- */
-export function applyDesktopServerPolicy(): void {
-  const auth = useAuthStore.getState();
-  const accounts = useAccountStore.getState().accounts;
-  const plan = planForRefusedAccounts(accounts, auth.activeAccountId, getDesktopPolicy());
-  for (const id of plan.stop) {
-    clearRefreshTimer(id);
-    const client = clients.get(id);
-    if (client) {
-      forgetCalendarSubscriptions(client);
-      try { client.disconnect(); } catch { /* noop */ }
-      clients.delete(id);
-    }
-    useAccountStore.getState().updateAccount(id, { isConnected: false });
-    // Its rows and its folder on screen go, as when it is removed: with no
-    // client, nothing done to them could reach its server.
-    if (id !== auth.activeAccountId) forgetLoginRows(id, auth.client);
-  }
-  const returned = [...refusedAccounts].filter((id) => !plan.refused.includes(id));
-  refusedAccounts = new Set(plan.refused);
-
-  if (plan.activeRefused) {
-    if (plan.next) void auth.switchAccount(plan.next);
-    else {
-      useAuthStore.setState({ client: null, isAuthenticated: false });
-      leaveForRefusedServer();
-    }
-    return;
-  }
-  // Allowed again. With nobody signed in the start-up path restores it from its cookies;
-  // otherwise it shows in the switcher again and connects when switched to.
-  if (returned.length > 0 && !auth.client) window.location.replace('/');
-}
-
-if (typeof window !== 'undefined') {
-  refusedAccounts = new Set(planForRefusedAccounts(useAccountStore.getState().accounts, null, getDesktopPolicy()).refused);
-  onDesktopPolicyChange(applyDesktopServerPolicy);
-}
-
 // See canEnterLoginInPlace. A page that starts behind the app lock has shown nothing yet,
 // whatever the stored state says, and a page load here would ask for the PIN again.
 let signedInSincePageLoad = !isAppLockOn() && useAuthStore.getState().isAuthenticated;
@@ -4386,12 +4239,7 @@ useAuthStore.subscribe((state, prev) => {
   const ready = state.isAuthenticated && !!state.client && !!state.activeAccountId;
   const wasReady = prev.isAuthenticated && !!prev.client && !!prev.activeAccountId;
   if (ready && !wasReady) void authHooks.onAuthReady.emit({ accountId: state.activeAccountId });
-  if (state.activeAccountId !== prev.activeAccountId) noteDesktopCertificateAccount(state.activeAccountId);
-  // Whenever the account in use goes, not only at a sign-out: an expired or refused session
-  // ends with no account, and the next person at this computer has to be asked.
-  if (prev.activeAccountId && state.activeAccountId !== prev.activeAccountId) clearKeystoreGrants();
   if (state.activeAccountId && prev.activeAccountId && state.activeAccountId !== prev.activeAccountId) {
-    clearDesktopCrashFiles();
     void authHooks.onAccountSwitch.emit({ accountId: state.activeAccountId, previousAccountId: prev.activeAccountId });
   }
 });

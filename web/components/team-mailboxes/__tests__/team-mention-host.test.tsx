@@ -15,8 +15,8 @@ vi.mock('@/stores/toast-store', async (importOriginal) => ({
 const recorded = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/notification-center-store', () => ({ recordNotification: recorded }));
 const opened = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/desktop/mail-links', () => ({ openMailLink: opened }));
-vi.mock('@/lib/desktop/mention-notifications', () => ({ messageOfNote: async () => 'e7' }));
+vi.mock('@/lib/mail-links', () => ({ openMailLink: opened }));
+vi.mock('@/lib/team-mailboxes/note-message', () => ({ messageOfNote: async () => 'e7' }));
 const watcher = vi.hoisted(() => ({ listeners: new Set<(e: unknown) => void>(), watched: [] as unknown[] }));
 vi.mock('@/lib/team-mailboxes/mention-watcher', () => ({
   onMention: (l: (e: unknown) => void) => { watcher.listeners.add(l); return () => watcher.listeners.delete(l); },

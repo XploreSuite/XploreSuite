@@ -2,11 +2,10 @@ import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Settings reorg 2026-11-05: every setting where people look first. The desktop
-// app's updates are on About & updates, its developer tools on Troubleshooting
-// (listed only with advanced settings on), the app lock on Privacy & security,
-// the app's own rows on a Desktop app page that only the app has, and old links
-// to the sections that moved land on their new page.
+// Settings reorg 2026-11-05: every setting where people look first. Troubleshooting
+// is listed only with advanced settings on, the app lock is on Privacy & security,
+// and old links to the sections that moved land on their new page. There is no
+// desktop app: no page or section of one is left.
 
 vi.mock('next-intl', () => ({
   useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
@@ -38,13 +37,14 @@ vi.mock('@/components/settings/about-data-settings', async (importOriginal) => (
 const { SettingsApp } = await import('../settings-app');
 const { GeneralSettings } = await import('../general-settings');
 const { PrivacySettings } = await import('../privacy-settings');
-const { DesktopAppSettings } = await import('../desktop-app-settings');
 const aboutModule = await vi.importActual<typeof import('../about-data-settings')>('../about-data-settings');
 const { AdvancedSettingsProvider } = await import('../settings-section');
 const { useAuthStore } = await import('@/stores/auth-store');
 const { usePluginStore } = await import('@/stores/plugin-store');
 const { useThemeStore } = await import('@/stores/theme-store');
 const { useSettingsStore } = await import('@/stores/settings-store');
+const { SETTINGS_NAV } = await import('@/lib/settings-routes');
+const { SETTINGS_TAB_IDS } = await import('@/lib/settings-tabs');
 const { usePolicyStore } = await import('@/stores/policy-store');
 
 /** A client that supports everything it is asked about. */
@@ -57,40 +57,6 @@ const fullClient = new Proxy({}, {
     return () => null;
   },
 });
-
-const osStatus = {
-  settings: {
-    closeToTray: true, startAtLogin: false, startMinimized: false, attentionOnNewMail: true,
-    quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', showShortcut: null,
-  },
-  pausedUntil: null,
-  shortcutActive: false,
-};
-
-function installBridge() {
-  (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = {
-    version: 1,
-    platform: 'win32',
-    mode: 'standalone',
-    windows: {},
-    os: {
-      getStatus: vi.fn(async () => osStatus),
-      defaultAppStatus: vi.fn(async () => ({ mailto: false })),
-      onStatusChange: vi.fn(() => () => {}),
-      setSettings: vi.fn(async () => osStatus),
-      openDefaultAppSettings: vi.fn(),
-    },
-    updates: {
-      state: vi.fn(async () => ({ version: '1.0.0', channel: 'stable', channelLocked: false, allowed: true, ability: 'install', perMachine: false, status: 'idle' })),
-      onChanged: vi.fn(() => () => {}),
-    },
-    devTools: {
-      get: vi.fn(async () => ({ on: false, forcedOff: false, locked: false })),
-      set: vi.fn(),
-      onChange: vi.fn(() => () => {}),
-    },
-  };
-}
 
 async function settle() {
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -113,43 +79,19 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
   vi.unstubAllGlobals();
 });
 
-describe('About & updates', () => {
-  it('has the desktop app\'s updates; General has none', async () => {
-    installBridge();
-    render(<aboutModule.AboutSettings />);
-    await settle();
-    expect(screen.getByText('ux_p3_search.updates_label')).toBeTruthy();
-    expect(screen.getByText('desktop_updates.channel_label')).toBeTruthy();
-    cleanup();
-
-    render(<GeneralSettings />);
-    await settle();
-    expect(screen.queryByText('ux_p3_search.updates_label')).toBeNull();
-  });
-
-  it('is called "About & updates" in the desktop app and "About" in a browser', async () => {
+describe('About', () => {
+  it('is called "About"', () => {
     render(<SettingsApp linkSegments={[]} />);
     expect(screen.getByTestId('settings-tab-about').textContent).toBe('uxs_structure.tabs.about');
-    cleanup();
-    installBridge();
-    render(<SettingsApp linkSegments={[]} />);
-    expect(screen.getByTestId('settings-tab-about').textContent).toBe('settings_reorg.tabs.about_updates');
   });
 });
 
 describe('Troubleshooting', () => {
-  it('has the developer tools, only with advanced settings on; General has none', async () => {
-    installBridge();
+  it('has the reset, only with advanced settings on', async () => {
     useSettingsStore.setState({ showAdvancedSettings: true });
-    render(<GeneralSettings />);
-    await settle();
-    expect(screen.queryByTestId('desktop-devtools-toggle')).toBeNull();
-    cleanup();
-
     const page = () => (
       <AdvancedSettingsProvider>
         <aboutModule.TroubleshootingSettings />
@@ -157,14 +99,12 @@ describe('Troubleshooting', () => {
     );
     render(page());
     await settle();
-    expect(screen.getByTestId('desktop-devtools-toggle')).toBeTruthy();
     expect(screen.getByText('settings.advanced.reset_settings.label')).toBeTruthy();
     cleanup();
 
     useSettingsStore.setState({ showAdvancedSettings: false });
     render(page());
     await settle();
-    expect(screen.queryByTestId('desktop-devtools-toggle')).toBeNull();
     expect(screen.queryByText('settings.advanced.reset_settings.label')).toBeNull();
   });
 
@@ -190,47 +130,43 @@ describe('Privacy & security', () => {
   });
 });
 
-describe('Desktop app page', () => {
-  it('is in the list in the desktop app only', () => {
+describe('no desktop app', () => {
+  it('lists no Desktop app or Files on this computer page, with advanced settings on too', () => {
+    useSettingsStore.setState({ showAdvancedSettings: true });
     render(<SettingsApp linkSegments={[]} />);
     expect(navTabs()).not.toContain('desktop');
-    cleanup();
-    installBridge();
-    render(<SettingsApp linkSegments={[]} />);
-    expect(navTabs()).toContain('desktop');
+    expect(navTabs()).not.toContain('files_sync');
+    const listed: string[] = SETTINGS_NAV.flatMap((group) => [...group.entries]);
+    expect(listed).not.toContain('desktop');
+    expect(listed).not.toContain('files_sync');
+    expect(SETTINGS_TAB_IDS as readonly string[]).not.toContain('desktop');
+    expect(SETTINGS_TAB_IDS as readonly string[]).not.toContain('files_sync');
   });
 
-  it('has the tray, start at sign-in, shortcut and default mail app rows that General had', async () => {
-    installBridge();
-    render(<DesktopAppSettings />);
-    await settle();
-    for (const label of ['desktopOs.close_to_tray_label', 'desktopOs.start_at_login_label', 'desktopOs.show_shortcut_label', 'desktopOs.default_app_label']) {
-      expect(screen.getByText(label)).toBeTruthy();
+  it('draws no desktop section on the pages that had one', async () => {
+    useSettingsStore.setState({ showAdvancedSettings: true });
+    for (const page of [<GeneralSettings key="g" />, <PrivacySettings key="p" />, <aboutModule.TroubleshootingSettings key="t" />]) {
+      render(<AdvancedSettingsProvider>{page}</AdvancedSettingsProvider>);
+      await settle();
+      expect(document.querySelector('[data-testid^="desktop-"], [data-settings-section^="desktop"]')).toBeNull();
+      expect(document.body.textContent).not.toMatch(/desktopOs\.|desktop_updates\.|desktopTelemetry\.|desktopKeystore\.|desktopDevTools\.toggle/);
+      cleanup();
     }
-    cleanup();
-    render(<GeneralSettings />);
-    await settle();
-    expect(screen.queryByText('desktopOs.close_to_tray_label')).toBeNull();
-    expect(screen.queryByText('desktopOs.default_app_label')).toBeNull();
   });
 });
 
 describe('old links', () => {
   it.each([
-    [['general', 'desktop-updates'], 'about'],
     [['general', 'app-lock'], 'privacy'],
-    [['general', 'desktop-app'], 'desktop'],
     [['backup', 'debug'], 'troubleshooting'],
     [['backup', 'fix'], 'troubleshooting'],
     [['debug'], 'troubleshooting'],
   ])('/settings/%s opens %s', (segments, tab) => {
-    installBridge();
     render(<SettingsApp linkSegments={segments} />);
     expect(openTab()).toBe(tab);
   });
 
   it('a link to General itself stays on General', () => {
-    installBridge();
     render(<SettingsApp linkSegments={['general']} />);
     expect(openTab()).toBe('general');
   });

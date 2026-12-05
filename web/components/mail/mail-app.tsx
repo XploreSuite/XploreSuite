@@ -87,7 +87,7 @@ import { runUndoSendCountdown, startSendProgress, UNDO_TOAST_SLACK_MS, undoEndsA
 import { formatRejectedRecipients, RescheduleRestoredError } from "@/lib/jmap/client";
 import { subscribePushStateChanges } from "@/lib/push-events";
 import { createMailPushListener } from "@/lib/mail-push-listener";
-import { keywordRestorePoints, markSelectionReadWithUndo, recordQuietUndo, runBatchEmailAction, setConversationTagsWithUndo, setSelectionStarredWithUndo, toastWithUndo, undoKeywordAction, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
+import { keywordRestorePoints, markSelectionReadWithUndo, recordQuietUndo, runBatchEmailAction, setConversationTagsWithUndo, toastWithUndo, undoKeywordAction, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
 import { batchToastTitle, selectionRowCount } from "@/lib/selection-toast";
 import { ShareNotificationToaster } from "@/components/layout/share-notification-toaster";
 import { TeamAssignDialogHost } from "@/components/team-mailboxes/team-actions";
@@ -111,11 +111,7 @@ import { usePaneSize } from "@/hooks/use-pane-size";
 import { useIsFocusedProTab, usePaneId } from "@/hooks/use-pane-context";
 import { useKeyboardShortcuts, type GoToMailboxTarget } from "@/hooks/use-keyboard-shortcuts";
 import { guardOfflineMailChanges } from "@/lib/offline-key-guard";
-import { useDesktopCommands } from "@/lib/desktop/commands";
-import { useDesktopPrefs } from "@/lib/desktop/preferences";
-import { hasDesktopWindows, popoutsAvailable } from "@/lib/popout/support";
 import { doubleClickOpensWindow } from "@/lib/popout/double-click";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { composerDataForEditAsNew, composerDataFromDraft, withReplyAllRecipients } from "@/lib/draft-composer-data";
 import { ownReplyAddresses } from "@/lib/reply-recipients";
 import { useUndoShortcut } from "@/hooks/use-undo-shortcut";
@@ -185,7 +181,6 @@ import { prepareQuickReply, type QuickReplyQuestion } from "@/lib/outgoing/quick
 import { undoDelayUntil } from "@/lib/outgoing/undo-delay";
 import { composerSendOptions } from "@/lib/outgoing/composer-send-options";
 import { isPhishingMarked } from "@/lib/phishing-links";
-import { phishingMarkedNow } from "@/hooks/use-phishing-report";
 import { automaticLabel, classifyOutgoing, labelSourceHeaders, reopenedLabelChoice } from "@/lib/outgoing/classification";
 import { loadEnglishMessages } from "@/i18n/english-catalog";
 import type { PlaceholderWords } from "@/lib/placeholder-check";
@@ -195,8 +190,7 @@ import { deliveryAddresses, resolveComposeAccountEmail } from "@/lib/reply-ident
 import { useProMultiAccountIdentities } from "@/hooks/use-pro-multi-account-identities";
 import { Filter, X, Mail, MailOpen, PenSquare, CheckSquare, Square, ArrowLeft, RefreshCw, Reply, ReplyAll, Forward, Archive, Trash2, FolderInput, ShieldAlert, ShieldCheck, Folder, Upload, Star } from "@/components/icons";
 import { useRegisterCommands } from "@/lib/command-registry";
-import { MoveToDialog, MoveToDialogHost, useMoveDialogStore } from "@/components/email/move-to-dialog";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
+import { MoveToDialog, MoveToDialogHost } from "@/components/email/move-to-dialog";
 import { SearchResultCount } from "@/components/email/search-result-count";
 import { ResizeHandle } from "@/components/layout/resize-handle";
 import { withStableHandlers } from "@/components/ui/with-stable-handlers";
@@ -215,11 +209,10 @@ import { mailTitleContext, mailboxTitleLine } from "@/lib/tab-title";
 import { useOtherAccountsUnread } from "@/hooks/use-all-inboxes-unread";
 import { usePluginStore } from "@/stores/plugin-store";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
-import { canDownload, canExport } from "@/lib/device-policy";
-import { useSaveEmails } from "@/hooks/use-message-file-actions";
+import { canDownload } from "@/lib/device-policy";
 import { consumePendingMailto, mailLinkAccountId, subscribeToPendingMailto } from "@/lib/protocol-handlers/session";
 import { setNotificationReplyOpener } from "@/lib/pwa-notify/page-actions";
-import { setMailLinkOpener } from "@/lib/desktop/mail-links";
+import { setMailLinkOpener } from "@/lib/mail-links";
 import { requestTabReply } from "@/lib/pwa-notify/tab-reply";
 import { consumePendingReplyText } from "@/lib/pwa-notify/worker-state";
 import { pendingHandoffs, subscribeHandoff, takeHandoff, type Handoff } from "@/lib/launch-handoff";
@@ -229,9 +222,7 @@ import { onOpenEmail, type OpenEmailHandler, type OpenEmailOutcome } from "@/lib
 import { mailtoComposerDraft } from "./mailto-draft";
 import { useOpenEmailInWindow, usePopoutsAvailable } from "@/hooks/use-popouts-available";
 import { openComposerWindow } from "@/lib/popout/open";
-import { openComposerInWindow } from "@/lib/popout/compose-in-window";
-import { keepRescuedDraft, onRescuedDraft, takeRescuedDraft } from "@/lib/popout/rescued-drafts";
-import { answerWhenComposerOpens, onReturnedComposer, takeReturnedComposer } from "@/lib/popout/return-to-main";
+import { onRescuedDraft, takeRescuedDraft } from "@/lib/popout/rescued-drafts";
 import { getQuoteBodies } from "@/lib/email-composer-utils";
 import { emailHooks } from "@/lib/plugin-hooks";
 import { afterRequestDispatch } from "@/lib/after-request-dispatch";
@@ -414,11 +405,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   const [resumedReplySession, setResumedReplySession] = useState<number | null>(null);
   const showComposerRef = useRef(showComposer);
   showComposerRef.current = showComposer;
-  // "Always write messages in a new window": the next composer opens here all the same
-  // (it came back from its window, or opens to save before a sign-out), and the session
-  // of the one that does.
-  const composerStaysHereRef = useRef(false);
-  const composerHereSessionRef = useRef<number | null>(null);
   // Fields a plugin filled in through onBeforeCompose for the composer about
   // to open. Dropped once the composer hands its own state back, so a
   // remount restores what the user wrote instead.
@@ -1607,131 +1593,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       else backToList();
     },
   }, isAuthenticated && !!client);
-  // "Find emails from …" on an address in a message, and the desktop app's
-  // "Search mail for …" on selected text.
+  // "Find emails from …" on an address in a message.
   useMailSearchRequests((request) => {
     if ("from" in request) void handleSelectContactSuggestion({ name: "", email: request.from }, "from");
     else void handleSearch(request.text);
   }, isAuthenticated && !!client);
-
-  // The desktop app's menu bar: the same handlers as the keys, and what's enabled
-  // from what's on screen (lib/desktop/commands.ts).
-  const desktopTarget = !showComposer && (!!selectedEmail || selectedEmailKeys.size > 0);
-  // With several selected, a menu line acts on all of them or isn't offered: Reply to one
-  // of seven, or Move for the open one only, would act on mail nobody picked.
-  const desktopMulti = selectedEmailKeys.size > 1;
-  const desktopSingle = !showComposer && !!selectedEmail && !desktopMulti;
-  // Message > Star on a selection does what the selection view's Star does: stars all of
-  // them, or takes the star off when every one has it, and says which (desktop-p3-14).
-  const tSelectionView = useTranslations('selectionView');
-  const starSelection = desktopMulti ? resolveSelectedEmails(useEmailStore.getState()) : [];
-  const selectionAllStarred = starSelection.length > 0 && starSelection.every((email) => !!email.keywords?.$flagged);
-  const starSelectionFromMenu = () => {
-    if (!client || isScheduledView) return;
-    const starred = !selectionAllStarred;
-    void setSelectionStarredWithUndo(client, starred, {
-      success: tSelectionView(starred ? 'starred' : 'unstarred'),
-      error: tNotifications('error_updating'),
-      labels: undo,
-    });
-  };
-  const tListExtra = useTranslations('mail_list_extra');
-  /** Message > Move to… on the selection, as the selection bar's Move does: one toast with the count. */
-  const moveSelectionTo = async (mailboxId: string) => {
-    if (!client) return;
-    // Counted as the selection bar counts: conversations when it shows them (mail-p3-7).
-    const rows = selectionRowCount(resolveSelectedEmails(useEmailStore.getState()), selectedEmailKeys.size, disableThreading);
-    const restore = restoreBatchesForSelection(client);
-    const receipts: CrossAccountMoveReceipt[] = [];
-    // The folder is one of the selection's own login (moveFoldersFor).
-    const offered = moveFoldersFor(resolveSelectedEmails(useEmailStore.getState()));
-    const destination = offered.mailboxes.find((m) => m.id === mailboxId);
-    await runBatchEmailAction(() => useEmailStore.getState().batchMoveToMailbox(client, mailboxId, undefined, receipts), {
-      success: batchToastTitle(t, 'move', rows, disableThreading, destination ? getMailboxPath(destination, offered.mailboxes) : undefined),
-      error: tNotifications('move_failed'),
-      undo: undoMoveAction(client, restore, undo, receipts),
-    });
-  };
-  const mailLayoutSetting = useSettingsStore((s) => s.mailLayout);
-  const layoutFixed = interfaceLayout === 'mountain-view';
-  // File > Save as…: the message on screen, or every one selected, as .eml files. One
-  // message is then archived or deleted as "After export" says, as its ⋮ menu's Save as does.
-  const saveEmails = useSaveEmails();
-  const saveSelection = !desktopTarget ? [] : shortcutsTargetSelection
-    ? (desktopMulti ? starSelection : resolveSelectedEmails(useEmailStore.getState()))
-    : selectedEmail ? [selectedEmail] : [];
-  const canSaveSelection = saveSelection.length > 0 && saveSelection.every((email) => !!email.blobId && canExport(email));
-  const saveSelectionFromMenu = () => {
-    if (!canSaveSelection) return;
-    void saveEmails(saveSelection, saveSelection.length === 1 ? {
-      onArchive: keyboardHandlers.onArchive ? () => void keyboardHandlers.onArchive?.() : undefined,
-      onDelete: () => void keyboardHandlers.onDelete?.(),
-      archiveEnabled: archiveActionEnabled,
-    } : undefined);
-  };
-  // A shared folder you may only read from: nothing can leave it.
-  const desktopMayRemove = mailboxes.find((m) => m.id === selectedMailbox)?.myRights?.mayRemoveItems !== false;
-  useDesktopCommands({
-    'file.newMessage': keyboardHandlers.onCompose,
-    'file.saveAs': saveSelectionFromMenu,
-    'edit.search': keyboardHandlers.onFocusSearch,
-    'view.refresh': () => void handleManualRefresh(),
-    'view.layout.split': () => useSettingsStore.getState().updateSetting('mailLayout', 'split'),
-    'view.layout.horizontal': () => useSettingsStore.getState().updateSetting('mailLayout', 'horizontal'),
-    'view.layout.focus': () => useSettingsStore.getState().updateSetting('mailLayout', 'focus'),
-    'message.reply': keyboardHandlers.onReply,
-    'message.replyAll': keyboardHandlers.onReplyAll,
-    'message.forward': keyboardHandlers.onForward,
-    'message.markRead': () => void keyboardHandlers.onMarkAsRead?.(),
-    'message.markUnread': () => void keyboardHandlers.onMarkAsUnread?.(),
-    'message.star': () => (desktopMulti ? starSelectionFromMenu() : void keyboardHandlers.onToggleStar?.()),
-    'message.move': () => {
-      if (shortcutsTargetSelection) {
-        const state = useEmailStore.getState();
-        const picked = resolveSelectedEmails({ emails: state.emails, threadEmailsCache: state.threadEmailsCache, selectedEmailKeys });
-        if (picked.length > 0) useMoveDialogStore.getState().open({ emails: picked, onMove: (mailboxId) => void moveSelectionTo(mailboxId) });
-      } else if (selectedEmail) {
-        openMoveDialogFor(selectedEmail);
-      }
-    },
-    'message.archive': keyboardHandlers.onArchive ? () => void keyboardHandlers.onArchive?.() : undefined,
-    'message.spam': () => void keyboardHandlers.onToggleSpam?.(),
-    'message.delete': () => void keyboardHandlers.onDelete?.(),
-    'message.openWindow': () => { if (selectedEmail) openEmailInWindow?.(selectedEmail); },
-    'go.inbox': () => keyboardHandlers.onGoToMailbox('inbox'),
-    'go.sent': () => keyboardHandlers.onGoToMailbox('sent'),
-    'go.drafts': () => keyboardHandlers.onGoToMailbox('drafts'),
-    'go.nextMessage': keyboardHandlers.onNextEmail,
-    'go.previousMessage': keyboardHandlers.onPreviousEmail,
-    'go.nextUnread': keyboardHandlers.onNextUnread,
-  }, {
-    'view.refresh': true,
-    'file.saveAs': canSaveSelection,
-    // Ctrl+E in the composer belongs to its editor, not to search.
-    'edit.search': !showComposer,
-    'view.layout.split': { enabled: !layoutFixed, checked: mailLayoutSetting === 'split' },
-    'view.layout.horizontal': { enabled: !layoutFixed, checked: mailLayoutSetting === 'horizontal' },
-    'view.layout.focus': { enabled: !layoutFixed, checked: mailLayoutSetting === 'focus' },
-    'message.reply': desktopSingle,
-    'message.replyAll': desktopSingle,
-    'message.forward': desktopSingle,
-    'message.markRead': desktopTarget && !(selectedEmail && selectedEmailKeys.size === 0 && selectedRowEmails.every((e) => e.keywords?.$seen)),
-    'message.markUnread': desktopTarget && !(selectedEmail && selectedEmailKeys.size === 0 && selectedRowEmails.every((e) => !e.keywords?.$seen)),
-    // Checked: the shell says "Remove star".
-    'message.star': desktopMulti
-      ? { enabled: desktopTarget && !isScheduledView, checked: selectionAllStarred }
-      : { enabled: desktopSingle, checked: desktopSingle && !!selectedEmail?.keywords?.$flagged },
-    'message.move': desktopTarget && desktopMayRemove,
-    'message.archive': desktopTarget && archiveActionEnabled && desktopMayRemove,
-    'message.spam': desktopTarget && desktopMayRemove,
-    'message.delete': desktopTarget && desktopMayRemove,
-    'message.openWindow': desktopSingle && !!openEmailInWindow,
-    'go.sent': true,
-    'go.drafts': true,
-    'go.nextMessage': !showComposer,
-    'go.previousMessage': !showComposer,
-    'go.nextUnread': !showComposer,
-  }, isAuthenticated && !isEmbedded);
 
   // Shared mail refresh: re-fetch mailboxes (unread counts) + the active list
   // via JMAP. Used by both the browser refresh gestures and the toolbar button.
@@ -1817,17 +1683,9 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       }, t);
     }
 
-    const inDesktopApp = !!getDesktopBridge()?.windows;
-    return mailTitleContext({ composer, subject, mailbox: mailboxLine }, { showSubject: subjectInTabTitle, desktopWindow: inDesktopApp })
-      ?? (inDesktopApp ? t('sidebar.mail') : null);
+    return mailTitleContext({ composer, subject, mailbox: mailboxLine }, { showSubject: subjectInTabTitle });
   }, [showComposer, composerMode, selectedEmail, selectedMailbox, mailboxes, t, subjectInTabTitle, otherAccountsUnread, isUnifiedView, badgeInTitle]);
   useDocumentTitle(titleContext);
-  // The Window menu names this window by its folder, never by the open message (desktop-p2-5).
-  const windowView = useMemo(() => {
-    const mailbox = selectedMailbox ? mailboxes.find(mb => mb.id === selectedMailbox) : undefined;
-    return mailbox ? localizeMailboxName(mailbox.role, mailbox.name, (k) => t(`sidebar.mailboxes.${k}`)) : t('sidebar.mail');
-  }, [selectedMailbox, mailboxes, t]);
-  useDesktopWindowName(windowView, { withAccount: true });
 
   // When this page is rendered inside the Pro shell as the Mail tab body,
   // we hoist every "show composer" intent into its own Pro tab and reset
@@ -1852,7 +1710,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       bcc: selectedEmail.bcc,
       deliveredTo: deliveryAddresses(selectedEmail.headers),
       subject: selectedEmail.subject,
-      phishingMarked: phishingMarkedNow(selectedEmail),
       ...getQuoteBodies(selectedEmail),
       receivedAt: selectedEmail.receivedAt,
       // The login that holds the message, so the reply defaults to that
@@ -2015,36 +1872,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     if (isMobile) setActiveView("viewer");
   }, [composerSessionId, isMobile, setActiveView]);
 
-  // A mail link from another program, in the desktop app: a compose window of its own,
-  // as Outlook and Thunderbird do, and the main window stays where it was. Plugins get
-  // their say first. False when it has to open here instead.
-  const openMailtoInWindow = useCallback(async (pending: DraftRequest, accountId?: string): Promise<boolean> => {
-    if (!pending.fromOs || !hasDesktopWindows() || !popoutsAvailable()) return false;
-    let prefill: ComposePrefill | null = null;
-    if (emailHooks.onBeforeCompose.size > 0) {
-      prefill = await runBeforeCompose(composeOptionsFor('compose', {
-        to: pending.to, cc: pending.cc, subject: pending.subject, body: pending.body,
-        ownEmails: identities.map((i) => i.email).filter((e): e is string => Boolean(e)),
-        replyPrefix: t('email_composer.prefix.reply'),
-        forwardPrefix: t('email_composer.prefix.forward'),
-      }));
-      // A plugin said no: nothing opens, here or there.
-      if (!prefill) return true;
-    }
-    // The account the link goes out from, in its own window: the main window keeps the one it shows.
-    // Quick compose's size and place: every new message from outside is that window (desktop-p3-12).
-    const opened = openComposerWindow(accountId ?? useAuthStore.getState().activeAccountId, { quick: true });
-    if (!opened) return false;
-    void opened.handOver({
-      mode: 'compose',
-      initialData: mailtoComposerDraft(pending, useSettingsStore.getState().plainTextMode),
-      prefill: prefill && Object.keys(prefill).length > 0 ? prefill : null,
-      // Send to and Open with: the files go along (desktop-p2-6).
-      ...(pending.initialFiles?.length ? { initialFiles: pending.initialFiles } : {}),
-    });
-    return true;
-  }, [identities, t]);
-
   const openMailtoHere = useCallback((pending: DraftRequest) => withComposeGate('compose', {
     to: pending.to, cc: pending.cc, subject: pending.subject, body: pending.body,
   }, () => {
@@ -2065,17 +1892,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   }), [applyMailtoDraft, showComposer, withComposeGate]);
 
   const openMailtoDraft = useCallback(async (pending: DraftRequest): Promise<boolean> => {
-    if (await openMailtoInWindow(pending)) return true;
-    // Opening here after all: the shell left this window where it was.
-    if (pending.fromOs) getDesktopBridge()?.windows?.focus?.();
     return openMailtoHere(pending);
-  }, [openMailtoInWindow, openMailtoHere]);
+  }, [openMailtoHere]);
 
   const openMailtoForAccount = useCallback(async (pending: DraftRequest, accountId: string) => {
-    if (await openMailtoInWindow(pending, accountId)) {
-      setPendingMailtoAccountChoice(null);
-      return;
-    }
     setIsProtocolAccountSwitching(true);
     try {
       if (useAuthStore.getState().activeAccountId !== accountId) {
@@ -2086,7 +1906,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     } finally {
       setIsProtocolAccountSwitching(false);
     }
-  }, [openMailtoDraft, openMailtoInWindow, switchAccount]);
+  }, [openMailtoDraft, switchAccount]);
 
   // onMailtoIntercept: a plugin may stop a mailto: from opening the composer.
   const mailtoAllowed = useCallback(async (pending: ParsedMailto & { href?: string }): Promise<boolean> => {
@@ -2121,7 +1941,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     void routeOutsideDraft(pending);
   }, [mailtoAllowed, openMailtoDraft, routeOutsideDraft]);
 
-  // A new draft from a shortcut, a share or the desktop app
+  // A new draft from a shortcut or a share
   // (lib/launch-handoff.ts). Not a mailto:, so onMailtoIntercept stays out of
   // it; onBeforeCompose still runs. The standard page that renders while the
   // Pro shell takes over must leave it for the Pro one.
@@ -2132,7 +1952,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   // got what it holds. Under Pro a composer moves to its own tab, so nothing
   // waits long.
   const handoffOpeningRef = useRef(false);
-  const returnOpeningRef = useRef(false);
   const handoffToldWaitingRef = useRef(new Set<string>());
   const composerInUseRef = useRef(false);
   const composerInUse = showComposer || pendingMailtoAccountChoice !== null
@@ -2160,13 +1979,12 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         body: handoff.body ?? '',
         initialFiles: handoff.files,
         unedited: true,
-        ...(handoff.fromOs ? { fromOs: true } : {}),
         ...(handoff.linkParams ? { linkParams: handoff.linkParams } : {}),
       });
     };
 
     const openNext = () => {
-      if (handoffOpeningRef.current || returnOpeningRef.current) return;
+      if (handoffOpeningRef.current) return;
       if (composerInUseRef.current) {
         const waiting = pendingHandoffs().find((handoff) => handoff.kind === 'compose');
         if (waiting && !handoffToldWaitingRef.current.has(waiting.id)) {
@@ -2188,45 +2006,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     return subscribeHandoff('compose', openNext);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, client, proTakingOver, routeOutsideDraft, withComposeGate, isMobile, composerInUse, handoffSettled]);
-
-  // A composer coming back from its own window. It has saved, and keeps its copy until
-  // the composer is open here. One already open holds someone's text, and so may one on its
-  // way behind a plugin's onBeforeCompose, so either says no.
-  useEffect(() => {
-    if (!isAuthenticated || !client || proTakingOver) return;
-    const adopt = async () => {
-      const returned = takeReturnedComposer();
-      if (!returned) return;
-      const busy = () => composerInUseRef.current || handoffOpeningRef.current;
-      if (busy()) {
-        returned.answer('busy');
-        return;
-      }
-      // Holds back a handoff until this has gone one way or the other.
-      returnOpeningRef.current = true;
-      const go = await returned.claim().finally(() => {
-        returnOpeningRef.current = false;
-        setHandoffSettled((n) => n + 1);
-      });
-      if (!go) return;
-      if (busy()) {
-        returned.answer('busy');
-        return;
-      }
-      const { payload } = returned;
-      answerWhenComposerOpens(returned);
-      composerStaysHereRef.current = true;
-      setComposerSessionId((id) => id + 1);
-      setHandedOffSource({ session: composerSessionId + 1, emailId: payload.sourceEmailId ?? undefined, source: payload.sourceEmailSource ?? undefined });
-      setPendingDraft(payload.initialData ?? null);
-      setComposerMode(payload.initialData?.mode ?? payload.mode);
-      setShowComposer(true);
-      if (isMobile) setActiveView('viewer');
-    };
-    void adopt();
-    return onReturnedComposer(() => void adopt());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, client, proTakingOver, isMobile, composerSessionId]);
 
   useEffect(() => {
     if (!isAuthenticated || !client) return;
@@ -2968,7 +2747,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     bcc: composerSourceEmail.bcc,
     deliveredTo: deliveryAddresses(composerSourceEmail.headers),
     subject: composerSourceEmail.subject,
-    phishingMarked: phishingMarkedNow(composerSourceEmail),
     ...getQuoteBodies(composerSourceEmail),
     receivedAt: composerSourceEmail.receivedAt,
     // The login that holds the message, so the reply
@@ -2988,88 +2766,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     quoteWrapInBlockquote: composerQuoteHeader?.wrapInBlockquote,
   } : undefined);
 
-  // "Always write messages in a new window" (desktop app): a composer opening here opens in
-  // a window of its own instead. Before paint, so it never shows here first. Should the
-  // window not show it, it opens here after all. Pro's tabs go through openComposeTab.
-  useLayoutEffect(() => {
-    if (!showComposer) {
-      composerHereSessionRef.current = null;
-      return;
-    }
-    if (isEmbedded) return;
-    const session = composerSessionId;
-    if (composerStaysHereRef.current) {
-      composerStaysHereRef.current = false;
-      composerHereSessionRef.current = session;
-      return;
-    }
-    if (composerHereSessionRef.current === session) return;
-    const kept = {
-      mode: composerMode,
-      draftText: composerDraftText,
-      draft: pendingDraft,
-      prefill: composerPrefill,
-      files: composerInitialFiles,
-      quoteHeader: composerQuoteHeader,
-    };
-    const opened = openComposerInWindow({
-      mode: pendingDraft?.mode ?? composerMode,
-      replyTo: inlineComposerReplyTo,
-      initialDraftText: composerDraftText,
-      initialData: pendingDraft,
-      prefill: composerPrefill,
-      ...(composerInitialFiles?.length ? { initialFiles: composerInitialFiles } : {}),
-      sourceEmailId: answeredEmailId ?? null,
-      sourceEmailSource: answeredEmailSource ?? null,
-      composeFromAccountEmail: resolveComposeAccountEmail(
-        mailboxes,
-        selectedMailbox,
-        useAccountStore.getState().getAccountById(viewingAccountId ?? activeAccountId ?? '')?.email,
-      ),
-    }, {
-      localAccountId: activeAccountId,
-      notShown: () => {
-        // Another composer opened here meanwhile: it keeps its place, and unsaved text
-        // waits in the "Continue draft" slot.
-        if (composerSessionRef.current !== session || showComposerRef.current) {
-          if (kept.draft?.unsaved) keepRescuedDraft(kept.draft);
-          toast.error(t('pwaWindows.window_not_ready'));
-          return;
-        }
-        composerHereSessionRef.current = session;
-        setComposerMode(kept.mode);
-        setComposerDraftText(kept.draftText);
-        setPendingDraft(kept.draft);
-        setComposerPrefill(kept.prefill);
-        setComposerInitialFiles(kept.files);
-        setComposerQuoteHeader(kept.quoteHeader);
-        setShowComposer(true);
-        if (isMobile) setActiveView('viewer');
-        toast.error(t('pwaWindows.window_not_ready'));
-      },
-    });
-    if (!opened) {
-      composerHereSessionRef.current = session;
-      return;
-    }
-    setShowComposer(false);
-    setComposerMode('compose');
-    setComposerDraftText('');
-    setPendingDraft(null);
-    setComposerPrefill(null);
-    setComposerInitialFiles(null);
-    setComposerQuoteHeader(null);
-    if (isMobile && !useEmailStore.getState().selectedEmail) setActiveView('list');
-    // Only the rising edge and a new session: what it reads is the state they opened with.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showComposer, composerSessionId, isEmbedded]);
-
-  // The desktop app has its own switch; elsewhere it is the Reading setting (#1814).
-  const desktopOpenOnDoubleClick = useDesktopPrefs().openOnDoubleClick;
+  // The Reading setting (#1814).
   const messageDoubleClick = useSettingsStore((state) => state.messageDoubleClick);
   const windowDoubleClick = doubleClickOpensWindow({
-    canOpenWindow: !!openEmailInWindow, isMobile, desktopApp: hasDesktopWindows(),
-    desktopOpenOnDoubleClick, messageDoubleClick,
+    canOpenWindow: !!openEmailInWindow, isMobile, messageDoubleClick,
   });
   // Text from a closing pop-out that couldn't be saved: the "Continue draft"
   // slot, once it is free.
@@ -3436,7 +3136,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   // A minimised composer's edits live only in pendingDraft. Before an
   // automatic sign-out it is opened again and saves them itself.
   useMinimisedComposerFlush(!showComposer && pendingDraft?.unsaved === true, () => {
-    composerStaysHereRef.current = true;
     setShowComposer(true);
   });
 
@@ -4023,8 +3722,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     });
   }, []);
 
-  // The desktop app's tray, jump list and toasts, like any other permalink. A live
-  // composer's text goes through its own "Save or discard?" first.
+  // A link from outside the mail page (a mention toast's Show), like any other permalink.
+  // A live composer's text goes through its own "Save or discard?" first.
   useEffect(() => {
     return setMailLinkOpener((link, options) => {
       const open = () => void applyMailDeepLinkRef.current(link, options);

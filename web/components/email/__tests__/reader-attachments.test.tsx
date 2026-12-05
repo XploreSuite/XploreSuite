@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { ReaderAttachments, splitFileName, type ReaderAttachmentItem } from '../reader-attachments';
 
@@ -24,61 +24,13 @@ function renderBar(attachments: ReaderAttachmentItem[], overrides: Partial<Param
   return props;
 }
 
-describe('the right-click menu in the desktop app', () => {
+describe('the right-click menu', () => {
   afterEach(() => {
-    window.bulwarkDesktop = undefined;
     cleanup();
   });
 
-  // The same HTML menu as everywhere else in the app (it was a native menu).
-  const openMenu = async (overrides: Partial<Parameters<typeof ReaderAttachments>[0]> = {}) => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', menu: { setState: () => {} } } as never;
-    const props = renderBar([file('1', 'report.pdf')], { onCopyFile: vi.fn(), ...overrides });
-    fireEvent.contextMenu(await screen.findByTestId('attachment'), { clientX: 5, clientY: 5 });
-    const menu = await screen.findByRole('menu');
-    const labels = within(menu).queryAllByRole('menuitem').map((item) => item.querySelector('[data-menu-label]')?.textContent ?? '');
-    const pick = (label: string) => fireEvent.click(within(menu).getAllByRole('menuitem').find((item) => item.querySelector('[data-menu-label]')?.textContent === label)!);
-    return { props, labels, pick };
-  };
-
-  it('has Open, Save as and Copy', async () => {
-    const { labels } = await openMenu();
-    expect(labels).toEqual(['open', 'save_as', 'copy']);
-  });
-
-  it.each([['open', 'onOpen'], ['save_as', 'onDownload'], ['copy', 'onCopyFile']] as const)('%s runs the action', async (label, handler) => {
-    const { props, pick } = await openMenu();
-    pick(label);
-    await waitFor(() => expect((props as unknown as Record<string, ReturnType<typeof vi.fn>>)[handler]).toHaveBeenCalledTimes(1));
-    expect((props as unknown as Record<string, ReturnType<typeof vi.fn>>)[handler].mock.calls[0][0]).toMatchObject({ id: '1' });
-  });
-
-  it('with downloads off there is nothing to save or copy', async () => {
-    const { labels } = await openMenu({ downloadsOff: true, opensPreview: () => true });
-    expect(labels).toEqual(['open']);
-  });
-
-  it('Edit shows when the file can be edited and runs the action', async () => {
-    const onEdit = vi.fn();
-    const { props, labels, pick } = await openMenu({ onEdit, canEdit: () => true });
-    expect(labels).toEqual(['open', 'save_as', 'edit', 'copy']);
-    pick('edit');
-    await waitFor(() => expect(onEdit).toHaveBeenCalledWith(props.attachments[0]));
-  });
-
-  it('Edit stays out for a file it cannot take', async () => {
-    const { labels } = await openMenu({ onEdit: vi.fn(), canEdit: () => false });
-    expect(labels).not.toContain('edit');
-  });
-
-  it('Edit stays out with downloads off, whatever else says yes', async () => {
-    const { labels } = await openMenu({ onEdit: vi.fn(), canEdit: () => true, downloadsOff: true });
-    expect(labels).not.toContain('edit');
-  });
-
-  it('a browser keeps its own menu', async () => {
-    window.bulwarkDesktop = undefined;
-    renderBar([file('1', 'report.pdf')], { onCopyFile: vi.fn() });
+  it('is the browser\'s own', async () => {
+    renderBar([file('1', 'report.pdf')]);
     const event = fireEvent.contextMenu(await screen.findByTestId('attachment'));
     // Not prevented: the browser's menu shows, and no HTML one opens.
     expect(event).toBe(true);
@@ -236,7 +188,6 @@ describe('ReaderAttachments bar', () => {
 
 describe('renaming an attachment', () => {
   afterEach(() => {
-    window.bulwarkDesktop = undefined;
     cleanup();
   });
 
@@ -255,16 +206,5 @@ describe('renaming an attachment', () => {
   it('has no Rename button with downloads off', () => {
     renderBar([file('1', 'report.pdf')], { onRename: vi.fn(), downloadsOff: true });
     expect(screen.queryByRole('button', { name: 'rename_named' })).toBeNull();
-  });
-
-  it('is in the desktop app right-click menu', async () => {
-    window.bulwarkDesktop = { version: 1, platform: 'win32', menu: { setState: () => {} } } as never;
-    const onRename = vi.fn();
-    const props = renderBar([file('1', 'report.pdf')], { onRename });
-    fireEvent.contextMenu(await screen.findByTestId('attachment'), { clientX: 5, clientY: 5 });
-    const menu = await screen.findByRole('menu');
-    const item = within(menu).getAllByRole('menuitem').find((el) => el.querySelector('[data-menu-label]')?.textContent === 'rename_menu');
-    fireEvent.click(item!);
-    await waitFor(() => expect(onRename).toHaveBeenCalledWith(props.attachments[0]));
   });
 });

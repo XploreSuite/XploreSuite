@@ -8,8 +8,6 @@ import { EmailViewer } from "@/components/email/email-viewer";
 import { ErrorBoundary, EmailViewerErrorFallback } from "@/components/error";
 import { buildReplyContext } from "@/components/pro/pro-email-tab-body";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { useDesktopCommands } from "@/lib/desktop/commands";
-import { useDesktopWindowName } from "@/lib/desktop/window-name";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import { composeOptionsFor, runBeforeCompose, type ComposePrefill } from "@/lib/plugin-compose-gate";
 import { emailHooks } from "@/lib/plugin-hooks";
@@ -64,7 +62,6 @@ export function PopoutSavedMessage({ blobId, name, accountId, openCompose, onImp
   const subjectInTitle = usePolicyStore((s) => s.loaded && s.isFeatureEnabled("tabTitleSubjectEnabled"));
   const subject = email?.subject || null;
   useDocumentTitle(subjectInTitle ? subject : null);
-  useDesktopWindowName(subjectInTitle ? subject : null);
 
   useEffect(() => {
     if (!client) return;
@@ -148,16 +145,6 @@ export function PopoutSavedMessage({ blobId, name, accountId, openCompose, onImp
       toast.error(tDrop("import_failed", { name: name || subject || blobId }));
     }
   }, [blobId, client, login, mailboxes, name, onImported, subject, t, tDrop]);
-
-  useDesktopCommands({
-    "message.reply": () => reply("reply"),
-    "message.replyAll": () => reply("replyAll"),
-    "message.forward": forward,
-  }, {
-    "message.reply": !!email,
-    "message.replyAll": !!email,
-    "message.forward": !!email,
-  });
 
   if (!client) {
     return (

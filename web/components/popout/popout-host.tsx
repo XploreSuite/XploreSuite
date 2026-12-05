@@ -10,12 +10,9 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { toast } from "@/stores/toast-store";
 import { discardWithUndo, openKeptDraft, showDraftSavedToast } from "@/lib/compose/draft-close-toast";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { keepDiscarded, notifyDiscarded, reopenDiscarded, trashDiscardedDraft } from "@/lib/popout/discarded-undo";
 import { newPopoutId, openPopoutChannel, type PopoutChannel, type PopoutMessage, type PopoutSentNotice, type RescuedDraft, type SharedAccountSession } from "@/lib/popout/channel";
 import { takeOverMoved } from "@/lib/popout/moved-undo";
 import { keepRescuedDraft } from "@/lib/popout/rescued-drafts";
-import { commitReturnedComposer, dropReturnedComposer, offerReturnedComposer } from "@/lib/popout/return-to-main";
 import { credentialFingerprint, sealFor } from "@/lib/popout/sealed";
 import { changesAnyType, subscribePushStateChanges } from "@/lib/push-events";
 
@@ -145,8 +142,7 @@ export function PopoutHost() {
     const takeOverSent = (notice: PopoutSentNotice) => {
       const translate = tRef.current;
       // Its Undo time runs in the pop-out: Scheduled here leaves it out and
-      // asks again once it went (compose-p3-9). It said "Scheduled 2" for
-      // minutes in the desktop app.
+      // asks again once it went (compose-p3-9).
       const holdClient = useAuthStore.getState().client;
       if (notice.releasesAt && notice.heldSubmissionId && holdClient) {
         useEmailStore.getState().noteUndoHold(holdClient, notice.heldSubmissionId, notice.releasesAt);
@@ -217,7 +213,7 @@ export function PopoutHost() {
           break;
         case "draft-kept": {
           // Said here, as the pop-out closes with its Escape or X.
-          const { draftId, accountId, localAccountId, discarded, restore } = message.notice;
+          const { draftId, accountId, localAccountId, discarded } = message.notice;
           claimOnce(`xploresuite-popout-kept:${message.requestId}`, () => {
             const tr = tRef.current;
             const discard = () => {
@@ -243,22 +239,6 @@ export function PopoutHost() {
               const { router: nav, pathname: path } = navRef.current;
               if (!(path === "/" || path.startsWith("/mail") || path.startsWith("/pro"))) nav.push("/");
             };
-            // The desktop app's window, quick compose above all, is used with this one in
-            // the tray: Undo comes from the OS, and opens that window again with what was
-            // in it, also before its first save. The draft goes now (desktop-p3-1).
-            if (discarded && restore && getDesktopBridge()?.os?.notify) {
-              const login = localAccountId ?? useAuthStore.getState().activeAccountId ?? null;
-              void (async () => {
-                // A saved draft goes to Trash, where its attachments stay for Undo (lib/popout/discarded-undo.ts).
-                const trashed = draftId && await trashDiscardedDraft(login, { draftId, accountId }) ? { draftId, accountId } : undefined;
-                const token = keepDiscarded(restore, login, trashed);
-                const shown = await notifyDiscarded(token, restore.initialData?.subject ?? "", labels);
-                // No word from the OS: the Undo has to be here, or the text is gone unsaid.
-                if (shown) toast.success(labels.discarded);
-                else toast.success(labels.discarded, { action: { label: labels.undo, onClick: () => { void reopenDiscarded(token); } } });
-              })();
-              return;
-            }
             // The window's bin: Undo leaves the draft in Drafts.
             if (discarded) {
               if (draftId) discardWithUndo(discard, labels);
@@ -271,27 +251,6 @@ export function PopoutHost() {
           if (rescue) void rescue.then((draftId) => channel?.post({ type: "rescue-answer", rescueKey: message.rescueKey, draftId }));
           break;
         }
-        case "composer-return": {
-          const { returnId, accountId, payload } = message;
-          if (closing || isAppLockedNow()) break;
-          if (accountId && !shareableSessions().some((session) => session.accountId === accountId)) break;
-          // Several main windows: one takes it, and only that one answers.
-          claimOnce(`xploresuite-popout-return:${returnId}`, () => {
-            offerReturnedComposer({
-              returnId,
-              payload,
-              answer: (status) => channel?.post({ type: "composer-return-answer", returnId, status }),
-              sendReady: () => channel?.post({ type: "composer-return-ready", returnId }),
-            });
-          });
-          break;
-        }
-        case "composer-return-commit":
-          commitReturnedComposer(message.returnId);
-          break;
-        case "composer-return-cancel":
-          dropReturnedComposer(message.returnId);
-          break;
         case "main-ping":
           if (!closing) channel?.post({ type: "main-pong", windowId, accountIds: shareableSessions().map((session) => session.accountId) });
           break;

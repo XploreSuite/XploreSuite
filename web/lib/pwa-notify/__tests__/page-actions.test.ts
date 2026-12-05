@@ -283,35 +283,3 @@ describe('Reply', () => {
     removeCurrent();
   });
 });
-
-describe("Delete, from the desktop app's toast", () => {
-  it('goes through the store when the message is in the list, with its hooks and the Delete setting', async () => {
-    listed = [{ id: 'e1' }];
-    expect(await run({ action: 'delete' })).toEqual(['accepted', 'done']);
-    // Named by its login and account: a listed row of another account can have its id.
-    expect(deleteEmail).toHaveBeenCalledWith(clients['alice@one'], 'e1', false, undefined, expect.objectContaining({ clientAccountId: 'alice@one', accountId: 'a' }));
-    expect(clients['alice@one'].batchMoveEmails).not.toHaveBeenCalled();
-  });
-
-  it("moves it to Trash by the folder's real id when it is not in the list", async () => {
-    expect(await run({ action: 'delete' })).toEqual(['accepted', 'done']);
-    expect(clients['alice@one'].batchMoveEmails).toHaveBeenCalledWith(['e1'], 'bin', undefined, expect.any(Boolean));
-    expect(deleteEmail).not.toHaveBeenCalled();
-  });
-
-  it('plugins are never gone round: with a veto hook listening, the message opens instead', async () => {
-    hooksRegistered = true;
-    expect(await run({ action: 'delete' })).toEqual(['accepted', 'failed']);
-    expect(clients['alice@one'].batchMoveEmails).not.toHaveBeenCalled();
-  });
-
-  it('a message since moved to Trash stays there', async () => {
-    clients['alice@one'].getEmail.mockResolvedValue({ id: 'e1', mailboxIds: { bin: true } } as never);
-    expect(await run({ action: 'delete' })).toEqual(['accepted', 'failed']);
-    expect(clients['alice@one'].batchMoveEmails).not.toHaveBeenCalled();
-  });
-
-  it("the worker can't send one", () => {
-    expect(isNotificationActionRequest({ action: 'delete', emailId: 'e1', accountId: 'a', at: Date.now() })).toBe(false);
-  });
-});

@@ -21,7 +21,7 @@ export interface ComposePopoutPayload {
   /** The mailbox a new message was started from; picks the identity (see the composer's prop). */
   composeFromAccountEmail?: string;
   /**
-   * Files to attach as it opens: Send to and Open with in the desktop app. They cross to the
+   * Files to attach as it opens: a share or a file opened with the installed app. They cross to the
    * window as they are (BroadcastChannel clones a File) and aren't kept for a reload.
    */
   initialFiles?: File[];

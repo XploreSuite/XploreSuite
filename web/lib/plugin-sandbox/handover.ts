@@ -1,6 +1,6 @@
 // Which of a retired plugin's jobs core does itself right now, from the
 // admin's policy alone. Kept apart from host-features.ts, which also asks the
-// assistant and keystore areas: the slots on the first screen need only this,
+// assistant area: the slots on the first screen need only this,
 // and that code stays out of the page's first script.
 
 import type { HostFeaturesView } from '../plugin-types';

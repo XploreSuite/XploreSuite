@@ -1,39 +1,27 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { composeSnapshots, registerComposeFlush, registerComposeSnapshot, resetComposeFlushRegistry } from '@/lib/compose-flush-registry';
-import { isAppLocked, setAppLockCheck } from '@/lib/desktop/app-lock-state';
 import { configureStore, getStore, setStoreBackend, type StorePageHooks } from '@/lib/store/client/api';
 import { deleteKeyDatabase, getAccountRecord, openAccountKey } from '@/lib/store/client/keys';
 import {
-  addOsUnlock,
   appLockHold,
-  appLockUntilChoices,
   changeAppLockPin,
   appLockKeyLayers,
   bootAppLock,
   disableAppLock,
-  disableHello,
   enableAppLock,
-  enableHello,
-  forgetEverything,
   getAppLockPhase,
-  helloState,
   lockEverywhere,
   onStoreKeyMissing,
   resetAppLockForTests,
-  setAppLockTimeout,
   setReloadForTests,
   startAppLock,
   STAY_RETRY_MS,
-  storeKeyLayers,
-  unlockWithHello,
-  unlockWithOs,
   unlockWithPin,
 } from '../controller';
-import { importLockKey, LOCK_LAYER, lockLayer } from '../crypto';
-import { appLockRequired, effectiveTimeout } from '../policy';
-import { APP_LOCK_KEY, appLockBootScript, isAppLockedNow, readAppLockFile, setLockedHere } from '../state';
-import { createVault, deleteVault, openVaultWithPin, pinBlockedUntil, readVault, rotateVaultKey, sealDraft, VaultExistsError, WrongPinError } from '../vault';
+import { importLockKey, lockLayer } from '../crypto';
+import { APP_LOCK_KEY, DEFAULT_TIMEOUT_MINUTES, appLockBootScript, isAppLockedNow, readAppLockFile, setLockedHere } from '../state';
+import { createVault, deleteVault, openVaultWithPin, readVault, rotateVaultKey, sealDraft, VaultExistsError, WrongPinError } from '../vault';
 
 const PIN = 'correct-pin';
 
@@ -87,28 +75,6 @@ const hooks: StorePageHooks = {
 let reloads = 0;
 let stopTab: () => void = () => {};
 
-function bridge(overrides: Record<string, unknown> = {}) {
-  const appLock = {
-    status: vi.fn(async () => ({ locked: false, enrolled: true, os: 'hello', osEnrolled: true })),
-    lock: vi.fn(),
-    enroll: vi.fn(async () => true),
-    prove: vi.fn(async () => true),
-    disable: vi.fn(async () => true),
-    forget: vi.fn(async () => true),
-    clearOrphan: vi.fn(async () => true),
-    osEnroll: vi.fn(async () => true),
-    osRemove: vi.fn(async () => {}),
-    osUnlock: vi.fn(async () => ({ ok: false as const, reason: 'denied' as const })),
-    onLockRequest: vi.fn(() => () => {}),
-    claim: vi.fn(() => ({ lock: appLock.lock, osUnlock: appLock.osUnlock })),
-    wrap: vi.fn(async () => null),
-    unwrap: vi.fn(async () => null),
-    ...overrides,
-  };
-  (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = { version: 1, platform: 'win32', appLock };
-  return appLock;
-}
-
 beforeEach(async () => {
   FakeChannel.open.clear();
   FakeWorker.all = [];
@@ -144,8 +110,6 @@ afterEach(() => {
   stopTab = () => {};
   vi.unstubAllGlobals();
   setReloadForTests(null);
-  setAppLockCheck(null);
-  delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
   delete (window.navigator as { storage?: unknown }).storage;
   delete (window.navigator as { locks?: unknown }).locks;
   setStoreBackend(null);
@@ -221,15 +185,6 @@ describe('while locked', () => {
     registerComposeFlush(async () => { holdDuringSave = appLockHold(); });
     await lockedAndReloaded();
     expect(holdDuringSave).toBeNull();
-  });
-
-  it('the check the OS code asks follows the lock both ways', async () => {
-    expect(isAppLocked()).toBe(false);
-    await enableAppLock(PIN);
-    asNewDocument();
-    expect(isAppLocked()).toBe(true);
-    await unlockWithPin(PIN);
-    expect(isAppLocked()).toBe(false);
   });
 
   it('a start that finds the app locked takes subjects out of storage too: a quit or a crash left them there', async () => {
@@ -479,7 +434,7 @@ describe('an unlock stays an unlock', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
     try {
       await unlockWithPin(PIN);
-      clock.mockReturnValue(now + effectiveTimeout(undefined).minutes * 60_000 + 1);
+      clock.mockReturnValue(now + DEFAULT_TIMEOUT_MINUTES * 60_000 + 1);
       onStoreKeyMissing();
       await vi.waitFor(() => expect(reloads).toBe(1));
       expect(readAppLockFile().locked).toBe(true);
@@ -515,43 +470,6 @@ describe('the store when a tab inherits it without the key', () => {
   });
 });
 
-describe('the desktop app\'s safeStorage on the store\'s key', () => {
-  const shellBridge = () => bridge({
-    status: vi.fn(async () => ({ locked: false, enrolled: true, os: null, osEnrolled: false, wrap: true })),
-    wrap: vi.fn(async (data: Uint8Array) => Uint8Array.from([9, ...data])),
-    unwrap: vi.fn(async (data: Uint8Array) => (data[0] === 9 ? data.slice(1) : null)),
-  });
-
-  it('wraps with the lock off too', async () => {
-    shellBridge();
-    const layers = await storeKeyLayers();
-    expect(layers.map((layer) => layer.name)).toEqual(['safeStorage']);
-    await openAccountKey('off', layers);
-    expect((await getAccountRecord('off'))?.layers).toEqual(['safeStorage']);
-  });
-
-  it('a browser has no such layer', async () => {
-    expect(await storeKeyLayers()).toEqual([]);
-  });
-
-  it('a shell whose storage only obfuscates has none either', async () => {
-    bridge({ status: vi.fn(async () => ({ locked: false, enrolled: false, os: null, osEnrolled: false, wrap: false })) });
-    expect(await storeKeyLayers()).toEqual([]);
-  });
-
-  it('turning the lock on asks for the mail to be re-encrypted; off again keeps the OS\'s layer', async () => {
-    shellBridge();
-    await openAccountKey('acc', await storeKeyLayers());
-    await enableAppLock(PIN);
-    let stored = await getAccountRecord('acc');
-    expect(stored?.layers).toEqual(['safeStorage', 'applock']);
-    expect(stored?.rekey).toBe(true);
-    await disableAppLock(PIN);
-    stored = await getAccountRecord('acc');
-    expect(stored?.layers).toEqual(['safeStorage']);
-  });
-});
-
 describe('changing the PIN', () => {
   it('makes a new lock key, so what an old copy of the PIN record opens opens nothing now', async () => {
     await openAccountKey('acc');
@@ -583,301 +501,6 @@ describe('changing the PIN', () => {
     expect((await getAccountRecord('acc'))?.rekey).toBe(true);
   });
 
-  it('the passkey and the OS\'s unlock wrapped the old key: they go, and the caller hears', async () => {
-    const appLock = bridge({ status: vi.fn(async () => ({ locked: false, enrolled: true, os: 'hello', osEnrolled: true, wrap: false })) });
-    await enableAppLock(PIN);
-    const { reenroll } = await changeAppLockPin(PIN, 'next-pin-5521');
-    expect(reenroll).toBe(true);
-    expect((await readVault())?.prf).toBeUndefined();
-    expect(appLock.disable).toHaveBeenCalledTimes(1);
-    expect(appLock.enroll).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('the renderer at a lock', () => {
-  it('is replaced in the desktop app: a reload stays in the process with the old heap', async () => {
-    const replaceRenderer = vi.fn();
-    const appLock = bridge();
-    appLock.claim = vi.fn(() => ({ lock: appLock.lock, osUnlock: appLock.osUnlock, replaceRenderer })) as never;
-    setReloadForTests(null);
-    const reload = vi.fn();
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload, href: window.location.href, origin: window.location.origin } });
-    await enableAppLock(PIN);
-    stopTab = startAppLock();
-    lockEverywhere();
-    await vi.waitFor(() => expect(replaceRenderer).toHaveBeenCalledTimes(1));
-    expect(reload).not.toHaveBeenCalled();
-  });
-});
-
-describe('the desktop app', () => {
-  const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
-
-  it('asks main to clear a lock this profile has no PIN for', async () => {
-    const appLock = bridge({ status: vi.fn(async () => ({ locked: true, enrolled: true, os: null, osEnrolled: false })) });
-    bootAppLock();
-    await settled();
-    expect(appLock.clearOrphan).toHaveBeenCalledTimes(1);
-    expect(appLock.forget).not.toHaveBeenCalled();
-  });
-
-  it('leaves main alone when there is a vault, so a real lock is never questioned', async () => {
-    const raw = await createVault(PIN);
-    raw.fill(0);
-    const appLock = bridge({ status: vi.fn(async () => ({ locked: true, enrolled: true, os: null, osEnrolled: false })) });
-    bootAppLock();
-    await settled();
-    expect(appLock.clearOrphan).not.toHaveBeenCalled();
-  });
-
-  it('asks nothing when main has no lock', async () => {
-    const appLock = bridge({ status: vi.fn(async () => ({ locked: false, enrolled: false, os: null, osEnrolled: false })) });
-    bootAppLock();
-    await settled();
-    expect(appLock.clearOrphan).not.toHaveBeenCalled();
-  });
-
-  it('a PIN unlock proves itself to main, and nothing can just say unlocked', async () => {
-    const appLock = bridge();
-    await enableAppLock(PIN);
-    expect(appLock.enroll).toHaveBeenCalledTimes(1);
-    const proof = appLock.enroll.mock.calls[0][0 as never] as unknown as Uint8Array;
-    await lockedAndReloaded();
-    expect(appLock.lock).toHaveBeenCalled();
-    await unlockWithPin(PIN);
-    expect(appLock.prove).toHaveBeenCalledTimes(1);
-    expect(Array.from(appLock.prove.mock.calls[0][0 as never] as unknown as Uint8Array)).toEqual(Array.from(proof));
-  });
-
-  it('the screen locking locks the app', async () => {
-    let request: () => void = () => {};
-    bridge({ onLockRequest: vi.fn((listener: () => void) => { request = listener; return () => {}; }) });
-    await enableAppLock(PIN);
-    stopTab = startAppLock();
-    request();
-    await vi.waitFor(() => expect(reloads).toBe(1));
-    expect(readAppLockFile().locked).toBe(true);
-  });
-
-  it('"when I sign out or restart" has no timeout and tells main to skip the screen lock; a timeout again undoes both', async () => {
-    const setScreenLock = vi.fn(async () => true);
-    const appLock = bridge();
-    appLock.claim = vi.fn(() => ({ lock: appLock.lock, osUnlock: appLock.osUnlock, setScreenLock })) as never;
-    expect(appLockUntilChoices()).toEqual(['screen', 'session']);
-    // Before the lock goes on: the idle watcher keeps the clock it started with.
-    const now = Date.now();
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
-    try {
-      await enableAppLock(PIN);
-      setAppLockTimeout('session');
-      expect(setScreenLock).toHaveBeenLastCalledWith(false);
-      expect(readAppLockFile().until).toBe('session');
-      clock.mockReturnValue(now + 24 * 60 * 60_000);
-      window.dispatchEvent(new Event('pointerdown'));
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(reloads).toBe(0);
-      expect(readAppLockFile().locked).toBe(false);
-
-      setAppLockTimeout(5);
-      expect(setScreenLock).toHaveBeenLastCalledWith(true);
-      expect(readAppLockFile().until).toBeUndefined();
-      clock.mockReturnValue(now + 24 * 60 * 60_000 + 6 * 60_000);
-      window.dispatchEvent(new Event('pointerdown'));
-      await vi.waitFor(() => expect(reloads).toBe(1));
-    } finally {
-      clock.mockRestore();
-    }
-  });
-
-  it('"when the screen locks" leaves main locking on it and needs no new shell; Linux has only the other', () => {
-    const setScreenLock = vi.fn(async () => true);
-    const appLock = bridge();
-    appLock.claim = vi.fn(() => ({ lock: appLock.lock, osUnlock: appLock.osUnlock, setScreenLock })) as never;
-    setAppLockTimeout('screen');
-    expect(setScreenLock).toHaveBeenLastCalledWith(true);
-    // An older shell can't be told to skip it.
-    bridge();
-    expect(appLockUntilChoices()).toEqual(['screen']);
-    (window as unknown as { bulwarkDesktop: { platform: string } }).bulwarkDesktop.platform = 'linux';
-    expect(appLockUntilChoices()).toEqual(['session']);
-    delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-    expect(appLockUntilChoices()).toEqual([]);
-  });
-
-  it('a page in a tab can\'t lift a lock main still holds', async () => {
-    const appLock = bridge({ status: vi.fn(async () => ({ locked: true, enrolled: true, os: null, osEnrolled: false })) });
-    await enableAppLock(PIN);
-    resetAppLockForTests();
-    bootAppLock();
-    stopTab = startAppLock();
-    await vi.waitFor(() => expect(getAppLockPhase()).toBe('locked'));
-    new FakeChannel('xploresuite:app-lock').postMessage({ type: 'unlocked' });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(appLock.status).toHaveBeenCalled();
-    expect(getAppLockPhase()).toBe('locked');
-  });
-
-  it('Windows Hello\'s yes opens with the key main hands over', async () => {
-    let held: Uint8Array | null = null;
-    const appLock = bridge({
-      osEnroll: vi.fn(async (_proof: Uint8Array, key: Uint8Array) => { held = key.slice(); return true; }),
-      osUnlock: vi.fn(async () => ({ ok: true as const, key: held! })),
-    });
-    await runningLockedStore();
-    expect(await addOsUnlock(PIN)).toBe(true);
-    await lockedAndReloaded();
-    expect(await unlockWithOs()).toBe(true);
-    expect(appLock.osUnlock).toHaveBeenCalledTimes(1);
-    expect(isAppLockedNow()).toBe(false);
-    await expect(openAccountKey('acc', appLockKeyLayers())).resolves.toBeDefined();
-  });
-
-  it('wrong bytes from main open nothing', async () => {
-    bridge({ osUnlock: vi.fn(async () => ({ ok: true as const, key: new Uint8Array(32).fill(1) })) });
-    await runningLockedStore();
-    await lockedAndReloaded();
-    await unlockWithOs().catch(() => false);
-    await expect(openAccountKey('acc', appLockKeyLayers())).rejects.toBeDefined();
-  });
-
-  it('Windows Hello\'s no leaves it locked, and the PIN still works', async () => {
-    const appLock = bridge();
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    expect(await unlockWithOs()).toBe(false);
-    expect(appLock.osUnlock).toHaveBeenCalled();
-    expect(isAppLockedNow()).toBe(true);
-    await unlockWithPin(PIN);
-    expect(isAppLockedNow()).toBe(false);
-  });
-
-  it('tells the OS integration when it locks, and its check says so until the unlock', async () => {
-    bridge();
-    const setLocked = vi.fn();
-    (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.os = { setLocked };
-    await enableAppLock(PIN);
-    expect(setLocked).not.toHaveBeenCalled();
-    await lockedAndReloaded();
-    expect(setLocked).toHaveBeenCalledWith(true);
-    setLocked.mockClear();
-    asNewDocument();
-    expect(setLocked, 'a new page behind the lock says so at once').toHaveBeenCalledWith(true);
-    expect(isAppLocked()).toBe(true);
-    await unlockWithPin(PIN);
-    // What components/desktop/desktop-os-host.tsx tells main as the app starts.
-    expect(isAppLocked()).toBe(false);
-  });
-
-  it('a page takes the two calls a frame must not reach once, before any frame runs', async () => {
-    const appLock = bridge();
-    bootAppLock();
-    expect(appLock.claim).toHaveBeenCalledTimes(1);
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    expect(appLock.lock).toHaveBeenCalled();
-  });
-
-  it('a claim someone else got first leaves this page with no OS unlock, and the PIN working', async () => {
-    const appLock = bridge({ claim: vi.fn(() => null) });
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    expect(await unlockWithOs()).toBe(false);
-    expect(appLock.osUnlock).not.toHaveBeenCalled();
-    await unlockWithPin(PIN);
-    expect(isAppLockedNow()).toBe(false);
-  });
-
-  it('a no from main on a good PIN isn\'t ignored: it enrolls again, and is unlocked', async () => {
-    const appLock = bridge();
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    appLock.enroll.mockClear();
-    appLock.prove.mockResolvedValue(false as never);
-    await unlockWithPin(PIN);
-    expect(appLock.enroll).toHaveBeenCalledTimes(1);
-    expect(isAppLockedNow()).toBe(false);
-  });
-
-  it('main keeps an older lock: it asks natively, and only a yes replaces it', async () => {
-    const appLock = bridge();
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    appLock.prove.mockResolvedValue(false as never);
-    appLock.enroll.mockResolvedValueOnce(false as never);
-    appLock.forget.mockResolvedValueOnce(false as never);
-    await expect(unlockWithPin(PIN)).rejects.toThrow();
-    expect(isAppLockedNow(), 'main still locked, so the page is').toBe(true);
-    expect(appLock.enroll).toHaveBeenCalledTimes(2);
-
-    appLock.enroll.mockResolvedValueOnce(false as never);
-    appLock.forget.mockResolvedValueOnce(true as never);
-    appLock.enroll.mockResolvedValueOnce(true as never);
-    await unlockWithPin(PIN);
-    expect(isAppLockedNow()).toBe(false);
-  });
-
-  it('turning it off with main refusing the proof: it asks, and a no leaves everything on', async () => {
-    const appLock = bridge({ disable: vi.fn(async () => false), forget: vi.fn(async () => false) });
-    await openAccountKey('acc');
-    await enableAppLock(PIN);
-    await expect(disableAppLock(PIN)).rejects.toThrow();
-    expect(readAppLockFile().on).toBe(true);
-    expect((await getAccountRecord('acc'))?.layers).toEqual(['applock']);
-    expect(await readVault()).not.toBeNull();
-    appLock.forget.mockResolvedValue(true);
-    await disableAppLock(PIN);
-    expect(readAppLockFile().on).toBe(false);
-  });
-
-  it('turning it off when main has no lock at all just goes on', async () => {
-    bridge({
-      disable: vi.fn(async () => false),
-      forget: vi.fn(async () => false),
-      status: vi.fn(async () => ({ locked: false, enrolled: false, os: null, osEnrolled: false })),
-    });
-    await enableAppLock(PIN);
-    await disableAppLock(PIN);
-    expect(readAppLockFile().on).toBe(false);
-  });
-
-  it('a sign-out in the tab with the key shows main the proof, so nothing asks', async () => {
-    const appLock = bridge();
-    await enableAppLock(PIN);
-    const proof = appLock.enroll.mock.calls[0][0 as never] as unknown as Uint8Array;
-    const { forgetAppLockAtSignOut } = await import('../sign-out');
-    await forgetAppLockAtSignOut();
-    expect(Array.from(appLock.forget.mock.calls[0][0 as never] as unknown as Uint8Array)).toEqual(Array.from(proof));
-    expect(await readVault()).toBeNull();
-  });
-
-  it('a record with main\'s safeStorage layer opens, and keeps it under the lock', async () => {
-    bridge({
-      status: vi.fn(async () => ({ locked: false, enrolled: true, os: null, osEnrolled: false, wrap: true })),
-      wrap: vi.fn(async (data: Uint8Array) => Uint8Array.from([7, ...data])),
-      unwrap: vi.fn(async (data: Uint8Array) => (data[0] === 7 ? data.slice(1) : null)),
-    });
-    const safe = {
-      name: 'safeStorage',
-      wrap: async (data: Uint8Array) => Uint8Array.from([7, ...data]),
-      unwrap: async (data: Uint8Array) => data.slice(1),
-    };
-    const { keyHex } = await openAccountKey('acc', [safe]);
-    await enableAppLock(PIN);
-    expect((await getAccountRecord('acc'))?.layers).toEqual(['safeStorage', LOCK_LAYER]);
-    await expect(openAccountKey('acc', appLockKeyLayers())).resolves.toMatchObject({ keyHex });
-    // Off, only the lock's own layer goes: the OS's stays on with no lock too.
-    await disableAppLock(PIN);
-    expect((await getAccountRecord('acc'))?.layers).toEqual(['safeStorage']);
-  });
-
-  it('forgetting asks main first: a no changes nothing', async () => {
-    const appLock = bridge({ forget: vi.fn(async () => false) });
-    await enableAppLock(PIN);
-    await lockedAndReloaded();
-    expect(await forgetEverything()).toBe(false);
-    expect(appLock.forget).toHaveBeenCalled();
-    expect(readAppLockFile()).toMatchObject({ on: true, locked: true });
-  });
 });
 
 describe('a start with no lock file', () => {
@@ -942,89 +565,6 @@ describe('a start with no lock file', () => {
     await vi.waitFor(() => expect(appLockHold()).toBeNull());
   });
 
-  it('a required lock still waits for its PIN, vault or no vault', async () => {
-    await headScript();
-    bridge();
-    (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.policy = {
-      get: () => ({
-        AppLockRequired: { value: true, locked: true, source: 'forced-machine' },
-        AppLockTimeoutMinutes: { value: null, locked: false, source: 'default' },
-      }),
-      onChange: () => () => {},
-    };
-    localStorage.setItem('account-registry', JSON.stringify({ state: { accounts: [{ id: 'a' }] } }));
-    bootAppLock();
-    expect(getAppLockPhase()).toBe('setup');
-    expect(appLockHold()).toBeInstanceOf(Promise);
-  });
-});
-
-describe('policy', () => {
-  function withPolicy(required: { value: boolean; locked: boolean }, minutes: { value: number | null; locked: boolean } = { value: null, locked: false }) {
-    const appLock = bridge();
-    (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.policy = {
-      get: () => ({
-        AppLockRequired: { ...required, source: 'forced-machine' },
-        AppLockTimeoutMinutes: { ...minutes, source: minutes.locked ? 'forced-machine' : 'default' },
-      }),
-      onChange: () => () => {},
-    };
-    return appLock;
-  }
-
-  it('a forced policy requires it: a signed-in start waits for a PIN', () => {
-    withPolicy({ value: true, locked: true });
-    localStorage.setItem('account-registry', JSON.stringify({ state: { accounts: [{ id: 'a' }] } }));
-    expect(appLockRequired()).toBe(true);
-    bootAppLock();
-    expect(getAppLockPhase()).toBe('setup');
-    expect(appLockHold()).toBeInstanceOf(Promise);
-  });
-
-  it('a required lock doesn\'t stand in front of the login page', async () => {
-    withPolicy({ value: true, locked: true });
-    bootAppLock();
-    await vi.waitFor(() => expect(appLockHold()).toBeNull());
-    expect(getAppLockPhase()).toBe('open');
-  });
-
-  it('a recommended policy requires nothing', () => {
-    withPolicy({ value: true, locked: false });
-    expect(appLockRequired()).toBe(false);
-  });
-
-  it('a required lock can\'t be turned off', async () => {
-    await enableAppLock(PIN);
-    withPolicy({ value: true, locked: true });
-    await expect(disableAppLock(PIN)).rejects.toThrow();
-    expect(readAppLockFile().on).toBe(true);
-  });
-
-  it('setting up the required PIN lets the app go on', async () => {
-    withPolicy({ value: true, locked: true });
-    localStorage.setItem('account-registry', JSON.stringify({ state: { accounts: [{ id: 'a' }] } }));
-    bootAppLock();
-    const hold = appLockHold();
-    await enableAppLock(PIN);
-    await expect(hold).resolves.toBeUndefined();
-    expect(getAppLockPhase()).toBe('open');
-  });
-
-  it('a forced timeout wins over the user\'s choice, a recommended one only over no choice', () => {
-    withPolicy({ value: false, locked: false }, { value: 3, locked: true });
-    expect(effectiveTimeout(60)).toEqual({ minutes: 3, locked: true });
-    // No way around a forced timeout with a desktop event either.
-    expect(effectiveTimeout(60, 'session')).toEqual({ minutes: 3, locked: true });
-    // A value nobody could read: the user's choice was never what the admin meant.
-    (window.bulwarkDesktop as unknown as { policy: { get(): unknown } }).policy.get = () => ({ AppLockTimeoutMinutes: { value: null, locked: true, source: 'forced-machine', invalid: 'out_of_range' } });
-    expect(effectiveTimeout(60)).toEqual({ minutes: 1, locked: true });
-    withPolicy({ value: false, locked: false }, { value: 3, locked: false });
-    expect(effectiveTimeout(60)).toEqual({ minutes: 60, locked: false });
-    expect(effectiveTimeout(60, 'screen')).toEqual({ minutes: 60, locked: false, until: 'screen' });
-    expect(effectiveTimeout(undefined)).toEqual({ minutes: 3, locked: false });
-    delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-    expect(effectiveTimeout(undefined)).toEqual({ minutes: 10, locked: false });
-  });
 });
 
 describe('a lost lock file', () => {
@@ -1077,14 +617,6 @@ describe('a PIN anyone would guess', () => {
 });
 
 describe('the PIN\'s length', () => {
-  function minimumPolicy(value: number | null, locked = true): void {
-    (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = {
-      version: 1,
-      platform: 'win32',
-      policy: { get: () => ({ AppLockPinMinLength: { value, locked, source: locked ? 'forced-machine' : 'default' } }), onChange: () => () => {} },
-    };
-  }
-
   it('takes 5 characters and refuses 4', async () => {
     await expect(enableAppLock('4829')).rejects.toMatchObject({ name: 'ShortPinError' });
     expect(await readVault()).toBeNull();
@@ -1095,25 +627,6 @@ describe('the PIN\'s length', () => {
     expect(isAppLockedNow()).toBe(false);
   });
 
-  it('a forced policy asking for 8 wins, and a PIN set before it keeps working', async () => {
-    await enableAppLock('48291');
-    minimumPolicy(8);
-    await expect(changeAppLockPin('48291', '5820374')).rejects.toMatchObject({ name: 'ShortPinError' });
-    await lockedAndReloaded();
-    await unlockWithPin('48291');
-    expect(isAppLockedNow()).toBe(false);
-    await disableAppLock('48291');
-    await expect(enableAppLock('5820374')).rejects.toMatchObject({ name: 'ShortPinError' });
-    await enableAppLock('58203749');
-    expect(readAppLockFile().on).toBe(true);
-  });
-
-  it('a policy can\'t go under 5, and a recommended one asks for nothing', async () => {
-    minimumPolicy(3);
-    await expect(enableAppLock('4829')).rejects.toMatchObject({ name: 'ShortPinError' });
-    minimumPolicy(8, false);
-    await enableAppLock('48291');
-  });
 });
 
 describe('off', () => {
@@ -1139,182 +652,5 @@ describe('off', () => {
     await enableAppLock(PIN);
     await expect(disableAppLock('wrong-pin')).rejects.toMatchObject({ name: 'WrongPinError' });
     expect(readAppLockFile().on).toBe(true);
-  });
-});
-
-describe('Windows Hello', () => {
-  /**
-   * Main's side, with a signer standing in for the key credential: deterministic, as RSA PKCS#1 v1.5
-   * is. It signs only while main is locked or with the proof of the lock as it stands, as main does.
-   */
-  function helloShell() {
-    const state = { answer: 'ok' as 'ok' | 'cancelled' | 'missing', enrolled: false, locked: false, proofs: new Set<string>() };
-    const secret = crypto.getRandomValues(new Uint8Array(32));
-    const sign = async (salt: Uint8Array) => {
-      const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-      return new Uint8Array(await crypto.subtle.sign('HMAC', key, salt.slice().buffer as ArrayBuffer));
-    };
-    const id = (bytes?: Uint8Array) => (bytes ? Array.from(bytes).join() : '');
-    const helloEnroll = vi.fn(async (_proof: Uint8Array, salt: Uint8Array) => {
-      if (state.answer !== 'ok') return { ok: false as const, reason: state.answer };
-      state.enrolled = true;
-      return { ok: true as const, signature: await sign(salt) };
-    });
-    const helloSign = vi.fn(async (salt: Uint8Array, proof?: Uint8Array) => {
-      if (!state.locked && !state.proofs.has(id(proof))) return { ok: false as const, reason: 'not-locked' as const };
-      if (!state.enrolled) return { ok: false as const, reason: 'missing' as const };
-      if (state.answer !== 'ok') return { ok: false as const, reason: state.answer };
-      return { ok: true as const, signature: await sign(salt) };
-    });
-    const helloRemove = vi.fn(async () => {
-      state.enrolled = false;
-    });
-    const helloCancel = vi.fn();
-    const appLock = bridge({
-      status: vi.fn(async () => ({ locked: state.locked, enrolled: true, os: null, osEnrolled: false, hello: { available: true, allowed: true, enrolled: state.enrolled } })),
-      enroll: vi.fn(async (proof: Uint8Array) => {
-        state.proofs.add(id(proof));
-        return true;
-      }),
-      prove: vi.fn(async (proof: Uint8Array) => {
-        state.proofs.add(id(proof));
-        state.locked = false;
-        return true;
-      }),
-    });
-    appLock.lock = vi.fn(() => {
-      state.locked = true;
-    });
-    appLock.claim = vi.fn(() => ({ lock: appLock.lock, osUnlock: appLock.osUnlock, helloEnroll, helloSign, helloRemove, helloCancel })) as never;
-    return { appLock, state, helloEnroll, helloSign, helloRemove, helloCancel };
-  }
-
-  it('turning it on wraps the lock key under the signature, and the lock screen opens the store with it', async () => {
-    const shell = helloShell();
-    await openAccountKey('acc');
-    await enableAppLock(PIN);
-    expect(await helloState()).toEqual({ shown: true, on: false });
-    await enableHello(PIN);
-    const [proof, salt] = shell.helloEnroll.mock.calls[0];
-    expect(proof).toHaveLength(32);
-    expect(salt).toHaveLength(32);
-    expect(Array.from((await readVault())!.hello!.salt)).toEqual(Array.from(salt));
-    expect(await helloState()).toEqual({ shown: true, on: true });
-
-    await lockedAndReloaded();
-    asNewDocument();
-    expect(getAppLockPhase()).toBe('locked');
-    await unlockWithHello();
-    expect(getAppLockPhase()).toBe('open');
-    // Asked while locked, with nothing but the salt; the unlock is proved to main with the key.
-    const asked = shell.helloSign.mock.calls.at(-1)!;
-    expect(Array.from(asked[0])).toEqual(Array.from(salt));
-    expect(asked[1]).toBeUndefined();
-    expect(shell.appLock.prove).toHaveBeenCalled();
-    await expect(openAccountKey('acc', appLockKeyLayers())).resolves.toMatchObject({ fresh: false });
-  });
-
-  it('a no from Hello leaves it locked with the PIN to go, and costs no PIN try', async () => {
-    const shell = helloShell();
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    await lockedAndReloaded();
-    asNewDocument();
-    shell.state.answer = 'cancelled';
-    await expect(unlockWithHello()).rejects.toMatchObject({ name: 'HelloError', reason: 'cancelled' });
-    expect(getAppLockPhase()).toBe('locked');
-    expect((await readVault())?.hello).toBeDefined();
-    expect(await pinBlockedUntil()).toBe(0);
-    await unlockWithPin(PIN);
-    expect(getAppLockPhase()).toBe('open');
-  });
-
-  it('a key credential Windows lost takes the wrap with it, and the PIN still opens', async () => {
-    const shell = helloShell();
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    await lockedAndReloaded();
-    asNewDocument();
-    shell.state.enrolled = false;
-    await expect(unlockWithHello()).rejects.toMatchObject({ name: 'HelloError', reason: 'missing' });
-    expect((await readVault())?.hello).toBeUndefined();
-    await unlockWithPin(PIN);
-    expect(getAppLockPhase()).toBe('open');
-  });
-
-  it('a new PIN asks Hello for a new wrap of the new key; a no turns Hello off and says so', async () => {
-    const shell = helloShell();
-    await openAccountKey('acc');
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    const first = (await readVault())!.hello!;
-    expect(await changeAppLockPin(PIN, 'next-pin-5521')).toMatchObject({ helloOff: false });
-    // Unlocked, so with the proof of the new lock.
-    expect(shell.helloSign.mock.calls.at(-1)?.[1]).toHaveLength(32);
-    const second = (await readVault())!.hello!;
-    expect(Array.from(second.salt)).not.toEqual(Array.from(first.salt));
-    await lockedAndReloaded();
-    asNewDocument();
-    await unlockWithHello();
-    await expect(openAccountKey('acc', appLockKeyLayers())).resolves.toMatchObject({ fresh: false });
-
-    shell.state.answer = 'cancelled';
-    expect(await changeAppLockPin('next-pin-5521', 'third-pin-7731')).toMatchObject({ helloOff: true });
-    expect((await readVault())?.hello).toBeUndefined();
-    expect(shell.helloRemove).toHaveBeenCalled();
-    expect(shell.state.enrolled).toBe(false);
-  });
-
-  it('turning it off takes the wrap and the key credential', async () => {
-    const shell = helloShell();
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    await disableHello();
-    expect((await readVault())?.hello).toBeUndefined();
-    expect(shell.helloRemove).toHaveBeenCalledTimes(1);
-    expect(await helloState()).toEqual({ shown: true, on: false });
-  });
-
-  it('a wrap whose key credential main no longer has is dropped when anyone looks', async () => {
-    const shell = helloShell();
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    shell.state.enrolled = false;
-    expect(await helloState()).toEqual({ shown: true, on: false });
-    expect((await readVault())?.hello).toBeUndefined();
-  });
-
-  it('the AppLockHelloAllowed policy forced off hides it and drops the wrap and the key credential', async () => {
-    const shell = helloShell();
-    await enableAppLock(PIN);
-    await enableHello(PIN);
-    (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.policy = {
-      get: () => ({ AppLockHelloAllowed: { value: false, locked: true, source: 'forced-machine' } }),
-      onChange: () => () => {},
-    };
-    stopTab = startAppLock();
-    await vi.waitFor(() => expect(shell.helloRemove).toHaveBeenCalled());
-    expect((await readVault())?.hello).toBeUndefined();
-    expect(await helloState()).toEqual({ shown: false, on: false });
-    await expect(enableHello(PIN)).rejects.toMatchObject({ name: 'HelloError' });
-  });
-
-  it('a recommended off is no off: only a forced value turns it off', async () => {
-    helloShell();
-    await enableAppLock(PIN);
-    (window as unknown as { bulwarkDesktop: Record<string, unknown> }).bulwarkDesktop.policy = {
-      get: () => ({ AppLockHelloAllowed: { value: false, locked: false, source: 'recommended-machine' } }),
-      onChange: () => () => {},
-    };
-    expect(await helloState()).toEqual({ shown: true, on: false });
-  });
-
-  it('isn\'t offered by a shell without it, nor in a browser', async () => {
-    bridge();
-    await enableAppLock(PIN);
-    expect(await helloState()).toEqual({ shown: false, on: false });
-    delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-    resetAppLockForTests();
-    expect(await helloState()).toEqual({ shown: false, on: false });
   });
 });

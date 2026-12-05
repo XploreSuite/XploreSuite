@@ -7,20 +7,12 @@ export interface OAuthSetupResult {
   issuerUrl?: string;
   origin?: string;
   redirectUriCount?: number;
-  mobileClient?: string;
-  mobileClientId?: string;
-  mobileRedirectUri?: string;
   stalwartScopes?: unknown;
   postLogoutRedirectUri?: string;
 }
 
 /** What the admin page says after "Set up with Stalwart" worked. */
 export function oauthSetupSuccessMessage(data: OAuthSetupResult): string {
-  const mobile = data.mobileClient === 'created' || data.mobileClient === 'updated'
-    ? ` Bulwark Mobile client ${data.mobileClient} (${data.mobileClientId}, ${data.mobileRedirectUri}).`
-    : data.mobileClient === 'failed'
-      ? ` Stalwart refused the Bulwark Mobile client (${data.mobileClientId}); the app registers its own instead, without access to account settings.`
-      : '';
   const scopes: string[] = Array.isArray(data.stalwartScopes) ? data.stalwartScopes : [];
   const limited = scopes.length > 0 && !scopes.some((scope) => canonicalXsScope(scope) === STALWART_SCOPE_FULL)
     ? ' Only a Stalwart superuser can allow full access, so the client got security and settings access; the admin panel stays out of reach through SSO.'
@@ -32,5 +24,5 @@ export function oauthSetupSuccessMessage(data: OAuthSetupResult): string {
   // client, secret or scopes). Stalwart refuses to renew them with
   // invalid_grant, which otherwise looks like something broke (#1611).
   const signInAgain = ' Everyone who is signed in has to sign in again.';
-  return `OAuth client ${data.action} on Stalwart (${data.issuerUrl}). ${data.redirectUriCount} redirect URI(s) registered for ${data.origin}.${mobile}${limited}${logout}${signInAgain}`;
+  return `OAuth client ${data.action} on Stalwart (${data.issuerUrl}). ${data.redirectUriCount} redirect URI(s) registered for ${data.origin}.${limited}${logout}${signInAgain}`;
 }

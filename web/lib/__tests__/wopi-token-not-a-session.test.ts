@@ -86,12 +86,12 @@ describe('session cookie presented as an editor token', () => {
   });
 });
 
-describe('pairing proof presented as a session cookie', () => {
+describe('pending sign-in state presented as a session cookie', () => {
   it('is rejected', () => {
-    // Same shape lib/auth/pair-reauth.ts mints, without dragging next/headers
+    // Same shape /api/auth/sso/start mints, without dragging next/headers
     // into the test.
-    const proof = encryptPayload({ purpose: 'pair', created_at: Date.now() }, 'pair-reauth');
-    const store = cookieStore({ [stalwartAuthContextCookieName(0)]: proof });
+    const pending = encryptPayload({ state: 's', code_verifier: 'v', redirect_uri: 'https://webmail.example/en/auth/callback', created_at: Date.now() }, 'sso-pending');
+    const store = cookieStore({ [stalwartAuthContextCookieName(0)]: pending });
     expect(readStalwartAuthContextFromStore(store, 0)).toBeNull();
   });
 });

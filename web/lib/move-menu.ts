@@ -1,6 +1,5 @@
 /**
- * What every "Move to" list shows: the context menu (and the desktop app's
- * native copy of it), the reader's Move button, the phone panel, the
+ * What every "Move to" list shows: the context menu, the reader's Move button, the phone panel, the
  * selection toolbar and the Move dialog. One model, so they can't drift.
  *
  * - The message's own account at the top. Other accounts a move can reach

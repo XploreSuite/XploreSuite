@@ -41,7 +41,7 @@ const describeCap = (value: number, unit: string) => (value > 0 ? `${value} ${un
 /**
  * Organisation > Devices > Offline mode (#523): whether people may keep mail
  * on their devices, and how much (policy.json `organisation.devices`). These
- * win over what a user picks and over the desktop app's default. Nothing on
+ * win over what a user picks. Nothing on
  * the server can check them, since the mail is on the device: the app holds
  * itself to them, which the text says.
  */
@@ -53,7 +53,7 @@ export function OfflineSection({ draft }: { draft: OrgPolicyDraft }) {
     <SettingsSection
       id="offline"
       title="Offline mode"
-      description="People can keep mail on a device to read and write it without a connection. In browsers it is off until someone turns on “Keep mail on this device” in Settings > Offline. In the Bulwark desktop app it is on unless you forbid it here."
+      description="People can keep mail on a device to read and write it without a connection. It is off until someone turns on “Keep mail on this device” in Settings > Offline."
     >
       <SettingItem
         label="Don't let people keep mail on their devices"
@@ -116,8 +116,7 @@ export function OfflineSection({ draft }: { draft: OrgPolicyDraft }) {
       <p className="pt-2 text-xs text-muted-foreground">
         What a device keeps: mail in every folder from the window the person picks (30 days, 90 days, a year or everything),
         with calendar, contacts and files, encrypted on the device. In a browser the key sits in the same profile, so this doesn&apos;t stop someone
-        who copies its files: use full-disk encryption. In the desktop app the key also takes that person&apos;s login on
-        that computer. Neither stops someone using the unlocked browser or app. An app lock adds a PIN, which someone with
+        who copies its files: use full-disk encryption. It doesn&apos;t stop someone using the unlocked browser or app. An app lock adds a PIN, which someone with
         a copy can guess at their own speed, so ask for a long one. The limits above can only lower what people pick: where several
         scopes apply, the lowest value counts, so a scope can&apos;t raise what another one lowered. The app holds itself to
         them when it fetches the policy; the server can&apos;t check what is on a device. A sign-out someone asks for deletes everything.

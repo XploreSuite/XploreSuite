@@ -25,7 +25,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  delete window.bulwarkDesktop;
   Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
   window.history.replaceState(null, '', '/');
 });
@@ -99,12 +98,6 @@ describe('popoutsAvailable', () => {
     expect(await available()).toBe(false);
   });
 
-  it('asks the bridge too: display-mode is `browser` in Electron', async () => {
-    stubDisplay({ standalone: false });
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: {} };
-    expect(await available()).toBe(true);
-  });
-
   it('is off without Web Locks or BroadcastChannel, which keep the session safe across windows', async () => {
     stubDisplay();
     Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
@@ -150,9 +143,6 @@ describe('composerPopoutsAvailable', () => {
 
   it('is on wherever a message can move out too', async () => {
     stubDisplay();
-    expect(await available()).toBe(true);
-    stubDisplay({ standalone: false, fine: false });
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: {} };
     expect(await available()).toBe(true);
   });
 
@@ -210,18 +200,6 @@ describe('opening windows', () => {
     first.closed = true;
     openMessageWindow({ emailId: 'reopened' });
     expect(open).toHaveBeenCalledTimes(2);
-  });
-
-  it('leaves it to the bridge when the bridge opens windows, under the same name', async () => {
-    const { openMessageWindow } = await import('@/lib/popout/open');
-    const bridgeOpen = vi.fn();
-    window.bulwarkDesktop = { version: 1, platform: 'win32', windows: { open: bridgeOpen } };
-    const open = vi.spyOn(window, 'open');
-    expect(openMessageWindow({ emailId: 'bridged' })).toBe(true);
-    expect(openMessageWindow({ emailId: 'bridged' })).toBe(true);
-    expect(open).not.toHaveBeenCalled();
-    expect(bridgeOpen.mock.calls[0][1]).toMatchObject({ name: 'xploresuite-message-bridged' });
-    expect(bridgeOpen.mock.calls[1][1].name).toBe(bridgeOpen.mock.calls[0][1].name);
   });
 
   it('says false when a blocker stops the window', async () => {

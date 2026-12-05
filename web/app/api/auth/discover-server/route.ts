@@ -10,8 +10,8 @@ import { loggableError } from '@/lib/oauth/answer-summary';
 
 /**
  * Finds the mail server of the address typed on the sign-in form, when the
- * form lets people sign in to a server of their own (allowCustomJmapEndpoint,
- * and the desktop app's standalone mode). Answers `{ serverUrl }`, null when
+ * form lets people sign in to a server of their own (allowCustomJmapEndpoint).
+ * Answers `{ serverUrl }`, null when
  * nothing was found: the form then asks for the server.
  *
  * Each lookup asks a domain the caller chose, so it is budgeted per client:

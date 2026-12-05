@@ -21,7 +21,6 @@ import {
 } from '@/lib/oauth/tokens';
 import { customUpstreamCookieName, readCustomUpstream, writeCustomUpstream, type CustomUpstream } from '@/lib/oauth/custom-upstream';
 import { loggableError, oauthErrorCode } from '@/lib/oauth/answer-summary';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
 
 /**
  * Renewing a slot's access token with the refresh token in its cookie. The
@@ -95,8 +94,8 @@ export interface TokenServer {
  * - there is no readable stamp and the cookies name a listed entry or a typed
  *   server (without a stamp, a slot that names neither renews at the
  *   configured server, as on an instance with only that server).
- * A stamp written before it recorded the server takes the cookies' word (the
- * typed-server record only in the desktop build); the renewal then records it
+ * A stamp written before it recorded the server takes the cookies' word (but
+ * not a typed-server record's); the renewal then records it
  * (storeRenewedTokens). Without a session secret
  * nothing is sealed and the cookies decide.
  */
@@ -118,9 +117,8 @@ export async function refreshTokenServer(
     // A record left behind by an earlier sign-in in this slot is not this token's.
     server = { serverId: stamp.serverId, upstream: stamp.customServer ? record : null };
   } else if (stamp) {
-    // Only the desktop build wrote typed-server records before stamps named
-    // the server; elsewhere a record next to such a stamp is not this token's.
-    server = { serverId: named, upstream: IS_DESKTOP_BUILD ? record : null };
+    // A typed-server record next to such a stamp is not this token's.
+    server = { serverId: named, upstream: null };
   } else {
     // No readable stamp (a sign-in from before stamps, or a stamp sealed with
     // an earlier session secret). Only the stamp could tell which listed

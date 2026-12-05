@@ -56,7 +56,6 @@ import {
   withSealedSettings,
 } from '@/lib/admin/extension-grants';
 import { createHash } from 'node:crypto';
-import { devicePolicyPluginRefusal } from '@/lib/desktop/server-policy';
 
 /** Query parameters the UI may pass on to the directory's list endpoint. */
 const FORWARDED = ['q', 'type', 'pluginType', 'tag', 'author', 'sort', 'order', 'page', 'perPage', 'featured'] as const;
@@ -182,11 +181,6 @@ export async function POST(request: NextRequest) {
     }
     if (typeof version !== 'string' || !RELEASE_VERSION.test(version)) {
       return NextResponse.json({ error: 'Invalid version: must look like 1.2.3' }, { status: 400 });
-    }
-
-    if (type === 'plugin') {
-      const refused = devicePolicyPluginRefusal(slug);
-      if (refused) return refused;
     }
 
     const directoryUrl = await getDirectoryUrl();

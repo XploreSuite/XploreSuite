@@ -19,7 +19,6 @@ import { configManager } from '@/lib/admin/config-manager';
 import { parseJmapServers, resolveTrustedJmapUrl } from '@/lib/admin/jmap-servers';
 import { fetchPublicUrl, type PublicFetchResponse } from '@/lib/security/url-guard';
 import { observeUpstream } from '@/lib/metrics/upstream';
-import { desktopRedirectRefused } from '@/lib/desktop/server-redirect';
 import { acquireStoredCredential, refusedCredentialResponse } from '@/lib/stalwart/stored-credential-budget';
 import { serverSideJmapUrl } from '@/lib/stalwart/internal-url';
 
@@ -116,9 +115,7 @@ async function fetchUnbudgeted(
   // endpoints on, one the user chose) must not pin a connection for as long
   // as it likes. Callers with their own signal keep it.
   const init: ServerFetchInit = givenInit.signal ? givenInit : { ...givenInit, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) };
-  // The desktop app's approved server gets its hops checked by hand as well.
-  const approvedOnDesktop = process.env.NEXT_PUBLIC_BULWARK_DESKTOP === '1' && trusted !== false;
-  if (trusted !== false && !approvedOnDesktop) {
+  if (trusted !== false) {
     // A configured server may have an internal address for Bulwark's server (#1294).
     return fetch(serverSideJmapUrl(url), init);
   }
@@ -131,9 +128,7 @@ async function fetchUnbudgeted(
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const hop = { ...(rest as Omit<ServerFetchInit, 'redirect' | 'headers'>), method, body: body as never, headers };
-    const response: PublicFetchResponse = approvedOnDesktop
-      ? ((await fetch(currentUrl, { ...hop, redirect: 'manual' } as RequestInit)) as unknown as PublicFetchResponse)
-      : await fetchPublicUrl(currentUrl, hop);
+    const response: PublicFetchResponse = await fetchPublicUrl(currentUrl, hop);
 
     if (redirect === 'manual' || response.status < 300 || response.status >= 400) {
       return response as unknown as Response;
@@ -146,9 +141,6 @@ async function fetchUnbudgeted(
     await response.body?.cancel().catch(() => {});
 
     const next = new URL(location, currentUrl);
-    if (desktopRedirectRefused(currentUrl, next, approvedOnDesktop)) {
-      throw new Error(`${currentUrl} redirected to a server that has not been approved`);
-    }
     if (next.origin !== new URL(currentUrl).origin) {
       for (const key of Object.keys(headers)) {
         if (key.toLowerCase() === 'authorization' || key.toLowerCase() === 'cookie') {

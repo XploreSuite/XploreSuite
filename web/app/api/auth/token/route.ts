@@ -43,14 +43,10 @@ import {
 } from '@/lib/auth/session-age';
 import { clearStalwartAuthContextInStore, readStalwartAuthContextFromStore, wopiSignInOf } from '@/lib/stalwart/auth-context';
 import { accountSlotFromBody } from '@/lib/stalwart/credentials';
-import { IS_DESKTOP_BUILD } from '@/lib/desktop/flag';
-import { devicePolicyServerRefusal } from '@/lib/desktop/server-policy';
 import { revokeWopiTokens } from '@/lib/wopi/revocation';
 import {
   clearCustomUpstream,
   readCustomUpstream,
-  resolveCustomUpstream,
-  writeCustomUpstream,
   type CustomUpstream,
 } from '@/lib/oauth/custom-upstream';
 
@@ -131,7 +127,7 @@ export async function POST(request: NextRequest) {
   const notJson = rejectNonJsonBody(request);
   if (notJson) return notJson;
   try {
-    const { code, code_verifier, redirect_uri, slot: bodySlot, server_id: bodyServerId, remember: bodyRemember, custom_server_url: customServerUrl, client_id: bodyClientId, iss } = await request.json();
+    const { code, code_verifier, redirect_uri, slot: bodySlot, server_id: bodyServerId, remember: bodyRemember, iss } = await request.json();
     // "Remember me" left unticked: the cookies end with the browser session.
     // Clients from before the choice remembered every sign-in.
     const remember = bodyRemember !== false;
@@ -143,28 +139,19 @@ export async function POST(request: NextRequest) {
     const slot = accountSlotFromBody(bodySlot) ?? getSlot(request);
     const serverId = typeof bodyServerId === 'string' && bodyServerId ? bodyServerId : null;
 
-    // The desktop app signs in to a server the user typed, with a client it
-    // registered there. Nothing configured here knows about either.
-    const customUpstream = IS_DESKTOP_BUILD && !serverId ? await resolveCustomUpstream(customServerUrl, bodyClientId) : null;
-    if (IS_DESKTOP_BUILD && !serverId && !customUpstream) {
-      return NextResponse.json({ error: 'invalid_server_url' }, { status: 400 });
-    }
-
     // RFC 9207: a code answered by another issuer than the server this sign-in
     // names is refused before the code or the verifier goes anywhere, and so
     // is one without `iss` from a provider that says it always sends it. The
     // issuer is that of metadata passing the sign-in rule (signInIssuerRule);
-    // without such metadata the exchange below finds no token endpoint. The
-    // desktop app's own sign-in to a server it typed (lib/desktop/browser-sign-in.ts)
-    // checks `iss` itself before it gets here and sends none.
-    const metadata = await getMetadata(serverId, customUpstream ? { upstream: customUpstream } : undefined, customUpstream ? undefined : signInIssuerRule());
-    const issRequired = !customUpstream && metadata?.authorization_response_iss_parameter_supported === true;
+    // without such metadata the exchange below finds no token endpoint.
+    const metadata = await getMetadata(serverId, undefined, signInIssuerRule());
+    const issRequired = metadata?.authorization_response_iss_parameter_supported === true;
     if (!callbackIssuerAccepted(iss, metadata?.issuer, issRequired)) {
       logger.warn('Token exchange: the answer came from another issuer than the one asked');
       return NextResponse.json({ error: 'Issuer mismatch' }, { status: 400 });
     }
 
-    const tokens = await exchangeCodeForTokens(code, code_verifier, redirect_uri, serverId, customUpstream ? { upstream: customUpstream } : undefined);
+    const tokens = await exchangeCodeForTokens(code, code_verifier, redirect_uri, serverId);
     // A sign-in: the maximum session length counts from here, on the server
     // and, from this answer, in the browser.
     const signedInAt = Date.now();
@@ -186,7 +173,6 @@ export async function POST(request: NextRequest) {
         signedInAt,
         refreshToken: tokens.refresh_token,
         serverId,
-        ...(customUpstream ? { customServer: customUpstream.serverUrl } : {}),
       }, options);
     }
     const cachedAccessToken = cacheAccessToken(cookieStore, slot, tokens.access_token, tokens.expires_in || 3600, [tokens.refresh_token, serverId], remember);
@@ -200,7 +186,6 @@ export async function POST(request: NextRequest) {
     } else if (cookieStore.get(serverCookieName)) {
       cookieStore.delete(serverCookieName);
     }
-    if (customUpstream) writeCustomUpstream(cookieStore, slot, customUpstream, remember);
 
     return response;
   } catch (error) {
@@ -295,10 +280,6 @@ export async function PUT(request: NextRequest) {
 
     // Discovery or the token endpoint out of reach is an outage: the client
     // waits it out. A 500 here would count toward signing the user out.
-    // The device's OS policy refuses this server for now. The cookies stay, so the
-    // account comes back with no sign-in if the policy does.
-    const refusedByDevice = upstream ? devicePolicyServerRefusal(upstream.serverUrl) : null;
-    if (refusedByDevice) return refusedByDevice;
     const redemption = await redeemRefreshToken(refreshToken, serverId, upstream);
     if (redemption.kind === 'unreachable') {
       logger.warn('Token refresh: provider unreachable', { error: redemption.message });
@@ -348,10 +329,6 @@ export async function PUT(request: NextRequest) {
     });
   } catch (error) {
     logger.error('Token refresh error', { error: loggableError(error) });
-    // On the desktop this route runs on the user's machine, so an unreachable
-    // mail server lands here. The client signs out after repeated 500s; a 503
-    // tells it to keep the session and try again.
-    if (IS_DESKTOP_BUILD) return NextResponse.json({ error: 'Token endpoint unavailable' }, { status: 503 });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

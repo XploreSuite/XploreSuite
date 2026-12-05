@@ -21,8 +21,8 @@ import { recordNotification } from '@/stores/notification-center-store';
 import { confirmGroups, useConfirmedGroups } from '@/lib/plugin-sandbox/account-kind';
 import { teamFor, type TeamRef } from '@/lib/team-mailboxes/team';
 import { onMention, watchMentions, type MentionEvent } from '@/lib/team-mailboxes/mention-watcher';
-import { openMailLink } from '@/lib/desktop/mail-links';
-import { messageOfNote } from '@/lib/desktop/mention-notifications';
+import { openMailLink } from '@/lib/mail-links';
+import { messageOfNote } from '@/lib/team-mailboxes/note-message';
 import { displayName } from './note-cards';
 
 function teamsOf(clients: ReadonlyMap<string, IJMAPClient>, rawPolicy: Parameters<typeof teamFor>[3]): Array<{ ref: TeamRef; client: IJMAPClient }> {

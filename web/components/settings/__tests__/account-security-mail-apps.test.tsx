@@ -150,3 +150,19 @@ describe('Use your mail in other apps', () => {
     expect(screen.queryByText('totp.inactive')).toBeNull();
   });
 });
+
+// XploreSuite has no mobile or desktop app to pair: the phone and the computer use the
+// installable web app, so the security page offers no "link a device" section.
+describe('No device pairing', () => {
+  it.each([true, false])('shows no pairing section and asks for no pairing code (Stalwart management: %s)', async (isStalwart) => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 404 }));
+    useAccountSecurityStore.setState({ isStalwart } as never);
+    signIn();
+    const { container } = render(<AccountSecuritySettings />);
+
+    await waitFor(() => expect(container.textContent).not.toBe(''));
+    expect(container.textContent).not.toMatch(/link_device|pairing/i);
+    expect(container.querySelector('img[alt*="qr" i]')).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).some((url) => url.includes('/api/auth/pair'))).toBe(false);
+  });
+});

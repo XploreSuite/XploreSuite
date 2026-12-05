@@ -13,7 +13,6 @@ import { useAuthStore } from '@/stores/auth-store';
 import { noThirdPartyTraffic, subscribeThirdPartyMode } from '@/lib/third-party-mode';
 import type { HostFeaturesView, InstalledPlugin } from '../plugin-types';
 import { assistantFeatures } from './assistant';
-import { keystoreFeature } from './host-api-keystore';
 import { pluginHasPermission } from './permissions';
 import { useConfirmedGroups } from './account-kind';
 import { anyTeamMailboxOn } from '@/lib/team-mailboxes/host-flag';
@@ -26,7 +25,6 @@ export function snapshotHostFeatures(plugin?: InstalledPlugin): HostFeaturesView
     ...hostFeaturesFor(usePolicyStore.getState().getOrganisation().externalMail, noThirdPartyTraffic()),
     // The AI assistant's host APIs this webmail offers (lib/plugin-sandbox/assistant).
     ...assistantFeatures(plugin),
-    ...keystoreFeature(plugin),
     ...(plugin && pluginHasPermission(plugin, 'email:render-takeover') ? { blockExternalContent: true } : {}),
     // Bulwark's own notes and assignment in team mailboxes (organisation.teamMailboxes).
     teamMailboxes: anyTeamMailboxOn(),

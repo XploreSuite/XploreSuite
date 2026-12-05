@@ -5,10 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // another issuer than the address discovery ran against; with more, it may
 // not (lib/oauth/discovery.ts).
 
-const state = vi.hoisted(() => ({ desktop: false, config: {} as Record<string, unknown> }));
-vi.mock('@/lib/desktop/flag', () => ({
-  get IS_DESKTOP_BUILD() { return state.desktop; },
-}));
+const state = vi.hoisted(() => ({ config: {} as Record<string, unknown> }));
 vi.mock('@/lib/admin/config-manager', () => ({
   configManager: {
     get: (key: string, fallback?: unknown) => (key in state.config ? state.config[key] : fallback),
@@ -20,7 +17,6 @@ import { hasSingleSignInServer, signInIssuerRule } from '@/lib/oauth/sign-in-ser
 const entry = (id: string, url: string, issuerUrl?: string) => ({ id, label: id, url, oauth: { clientId: 'webmail', ...(issuerUrl ? { issuerUrl } : {}) } });
 
 beforeEach(() => {
-  state.desktop = false;
   state.config = {};
   vi.unstubAllEnvs();
   vi.stubEnv('JMAP_SERVER_URL', '');
@@ -71,12 +67,5 @@ describe('the number of sign-in servers', () => {
     expect(hasSingleSignInServer()).toBe(false);
     state.config = { jmapServerUrl: 'https://mail.example', allowCustomJmapEndpoint: true };
     expect(hasSingleSignInServer()).toBe(false);
-  });
-
-  it('is more than one in the desktop build, whose users sign in to servers they typed', () => {
-    state.desktop = true;
-    state.config = { jmapServerUrl: 'https://mail.example' };
-    expect(hasSingleSignInServer()).toBe(false);
-    expect(signInIssuerRule()).toBe('own');
   });
 });

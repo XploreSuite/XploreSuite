@@ -6,7 +6,6 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useEmailStore } from '@/stores/email-store';
 import { useIdentityStore } from '@/stores/identity-store';
 import { SettingsSection, SettingItem, ToggleSwitch, Select } from './settings-section';
-import { DesktopOsSettings } from './desktop-os-settings';
 import { playNotificationSound, NOTIFICATION_SOUNDS } from '@/lib/notification-sound';
 import type { NotificationSoundChoice } from '@/lib/notification-sound';
 import { Button } from '@/components/ui/button';
@@ -16,8 +15,6 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AccountPushSwitches, usePushAccounts } from './multi-account-push';
-import { isDesktopApp } from '@/lib/desktop/bridge';
-import { wordingFor } from '@/lib/desktop/wording';
 import { productName } from '@/lib/product-name';
 import { useConfig } from '@/hooks/use-config';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
@@ -64,16 +61,12 @@ function isAppleMobile(): boolean {
 export function NotificationSettings() {
   const t = useTranslations('settings.notifications');
   const tAppearance = useTranslations('settings.appearance');
-  const tDesktopP2 = useTranslations('uxp2_desktop');
   const tUnread = useTranslations('account_unread');
   const tWords = useTranslations('ux_p3_words');
   const doNotDisturb = useSettingsStore((s) => s.doNotDisturb);
   const severalAccounts = useAccountStore((s) => s.accounts.length > 1);
   const tThirdParty = useTranslations('third_party');
   const tP2 = useTranslations('uxp2_settings');
-  // The desktop app tells about new mail while it runs, in the tray too; the
-  // browser's push section talks about websites and Safari (settings-p2-4).
-  const inApp = isDesktopApp();
   const pushAccounts = usePushAccounts();
   const appName = productName(useConfig().appName);
   // The relay list depends on it; re-render once the config is known (#903).
@@ -106,7 +99,7 @@ export function NotificationSettings() {
   const supported = typeof window !== 'undefined' && isWebPushSupported() && !isDemoMode;
   // "Inbox only" is enforced by the server's emailPush filter; without that
   // capability (Stalwart < 0.16.16) the toggle would do nothing.
-  const inboxOnlyAvailable = supported && !inApp && !!client && serverSupportsEmailPush(client);
+  const inboxOnlyAvailable = supported && !!client && serverSupportsEmailPush(client);
   const [pushStatus, setPushStatus] = useState<PushStatus>(
     supported ? { kind: 'idle' } : { kind: 'unsupported' },
   );
@@ -342,7 +335,7 @@ export function NotificationSettings() {
 
   return (
     <div className="space-y-8">
-      {/* Pausing everything and quiet hours (app only) in one place, at the top, where
+      {/* Pausing everything in one place, at the top, where
           people look when mail should stop pinging (settings-p3-6). Accessibility links here. */}
       {!isSettingHidden('doNotDisturb') && (
         <SettingsSection id="pause" title={tWords('dnd_title')}>
@@ -352,7 +345,6 @@ export function NotificationSettings() {
               onChange={(checked) => updateSetting('doNotDisturb', checked)}
             />
           </SettingItem>
-          <DesktopOsSettings part="quietHours" />
         </SettingsSection>
       )}
 
@@ -395,10 +387,10 @@ export function NotificationSettings() {
         </SettingItem>
         )}
 
-        {/* The tab/app icon badge is a new-mail signal too; people look for it here. The desktop app has no tab: the taskbar icon. */}
+        {/* The tab/app icon badge is a new-mail signal too; people look for it here. */}
         <SettingItem
-          label={wordingFor({ app: tDesktopP2('unread_badge_label'), browser: tAppearance('favicon_unread_badge.label') })}
-          description={wordingFor({ app: tDesktopP2('unread_badge_description'), browser: tAppearance('favicon_unread_badge.description') })}
+          label={tAppearance('favicon_unread_badge.label')}
+          description={tAppearance('favicon_unread_badge.description')}
         >
           <ToggleSwitch
             checked={faviconUnreadBadge}
@@ -408,7 +400,7 @@ export function NotificationSettings() {
 
         {/* Only means something with a second account. */}
         {severalAccounts && (
-        <SettingItem label={tUnread('badge_all_accounts.label')} description={wordingFor({ app: tWords('badge_all_app'), browser: tWords('badge_all_browser') })}>
+        <SettingItem label={tUnread('badge_all_accounts.label')} description={tWords('badge_all_browser')}>
           <ToggleSwitch
             checked={unreadBadgeAllAccounts}
             onChange={(checked) => updateSetting('unreadBadgeAllAccounts', checked)}
@@ -493,10 +485,6 @@ export function NotificationSettings() {
         </SettingItem>
       </SettingsSection>
 
-      {/* The desktop app's taskbar flash and quiet hours. Nothing in a browser. */}
-      <DesktopOsSettings part="notifications" />
-
-      {!inApp && (
       <SettingsSection id="push" title={t('push.title', { appName })} description={xsDirect.direct ? xsDirect.text.sectionDescription : t('push.description')} term="push">
         {perAccount ? (
           <>
@@ -557,7 +545,6 @@ export function NotificationSettings() {
           </p>
         )}
       </SettingsSection>
-      )}
 
       {client && (
         <SettingsSection id="devices" advanced title={t('push.devices_title')} description={t('push.devices_desc')}>

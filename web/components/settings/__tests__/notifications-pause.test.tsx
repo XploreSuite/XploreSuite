@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/locales/en/common.json';
 import { DEFAULT_POLICY } from '@/lib/admin/types';
 import { usePolicyStore } from '@/stores/policy-store';
@@ -28,29 +28,6 @@ vi.mock('@/lib/web-push', () => ({
 const { NotificationSettings } = await import('../notification-settings');
 const { AccessibilitySettings } = await import('../accessibility-settings');
 
-const osStatus = {
-  settings: {
-    closeToTray: true, startAtLogin: false, startMinimized: false, attentionOnNewMail: true,
-    quietHoursEnabled: true, quietHoursStart: '22:00', quietHoursEnd: '07:00', showShortcut: null,
-  },
-  pausedUntil: null,
-  shortcutActive: false,
-};
-
-function installBridge() {
-  (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = {
-    version: 1,
-    platform: 'win32',
-    os: {
-      getStatus: vi.fn(async () => osStatus),
-      defaultAppStatus: vi.fn(async () => ({ mailto: false })),
-      onStatusChange: vi.fn(() => () => {}),
-      setSettings: vi.fn(async () => osStatus),
-      openDefaultAppSettings: vi.fn(),
-    },
-  };
-}
-
 async function settle() {
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 }
@@ -60,10 +37,6 @@ const pauseSection = () => document.querySelector('[data-settings-section="pause
 beforeEach(() => {
   usePolicyStore.setState({ policy: { ...DEFAULT_POLICY }, loaded: true });
   useSettingsStore.setState({ doNotDisturb: false });
-});
-
-afterEach(() => {
-  delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 });
 
 describe('Do not disturb on Notifications', () => {
@@ -77,17 +50,6 @@ describe('Do not disturb on Notifications', () => {
     expect(within(section!).getByText('pause_label')).toBeInTheDocument();
     fireEvent.click(within(section!).getByRole('switch'));
     expect(useSettingsStore.getState().doNotDisturb).toBe(true);
-  });
-
-  it('has quiet hours right under it in the desktop app', async () => {
-    installBridge();
-    render(<NotificationSettings />);
-    await settle();
-    const section = pauseSection()!;
-    expect(within(section).getByText('quiet_hours_label')).toBeInTheDocument();
-    expect(within(section).getByLabelText('quiet_hours_from')).toBeInTheDocument();
-    // Not a second time in the app's own notification section.
-    expect(screen.getAllByText('quiet_hours_label')).toHaveLength(1);
   });
 
   it('Accessibility has no switch of its own, only the way to Notifications', async () => {

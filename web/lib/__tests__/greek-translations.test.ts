@@ -97,7 +97,5 @@ describe('Greek messages', () => {
   it('formats destructive-action warnings in singular and plural', () => {
     expect(t('offline.settings.off_confirm_message', { count: 1 })).toContain('1 μήνυμα στα εξερχόμενα δεν έχει σταλεί.');
     expect(t('offline.settings.off_confirm_message', { count: 2 })).toContain('2 μηνύματα στα εξερχόμενα δεν έχουν σταλεί.');
-    expect(t('files_sync.mass_delete.local', { count: 2, folder: 'Έγγραφα' }))
-      .toBe('2 στοιχεία διαγράφηκαν από τον φάκελο Έγγραφα σε αυτόν τον υπολογιστή. Να διαγραφούν και από τα Αρχεία;');
   });
 });

@@ -1,7 +1,6 @@
 /**
- * Asks the local store what's due, at the moment it's due. Runs in the page: in the
- * desktop app that's the main window, which keeps its timers while hidden in the tray,
- * and the store's worker answers with no network. Every tab or window may run one: the
+ * Asks the local store what's due, at the moment it's due. Runs in the page, and the
+ * store's worker answers with no network. Every tab or window may run one: the
  * store hands each alert to whichever asks first, so a tab out of view waits a moment
  * before every check, whatever set it off.
  *

@@ -40,7 +40,6 @@ vi.mock("@/lib/app-lock/controller", () => ({
   appLockHold: () => lock.hold?.promise ?? null,
   bootAppLock: () => {},
   getAppLockPhase: () => lock.phase,
-  recheckAppLockSetup: () => {},
   startAppLock: () => () => {},
   subscribeAppLockPhase: (listener: () => void) => {
     lock.listeners.add(listener);

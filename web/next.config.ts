@@ -5,7 +5,6 @@ import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { pruneTraces } from "./scripts/standalone-guard.mjs";
-import { desktopBuildFlag } from "./scripts/desktop-build-flag.mjs";
 import { LITE_INTL_ASSETS_OFF, LITE_INTL_ASSETS_REQUEST } from "./scripts/lite-intl-assets.mjs";
 import { CompileHintsPlugin } from "./scripts/compile-hints.mjs";
 
@@ -211,7 +210,7 @@ const nextConfig: NextConfig = {
   // IntlProvider's Lite-only English and skeletons (half a megabyte of
   // script) are swapped for an empty module. And the scripts a page starts
   // with tell Chrome to compile them while they download (scripts/compile-hints.mjs).
-  // Webpack builds only (the Docker image, the desktop app); a Turbopack
+  // Webpack builds only (the Docker image); a Turbopack
   // build keeps the Lite assets and has no hints, which costs size and start
   // time, not behaviour.
   webpack: (config, { webpack, isServer, dev }) => {
@@ -235,9 +234,6 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_DEV_MOCK_JMAP: process.env.DEV_MOCK_JMAP ?? "",
     NEXT_PUBLIC_BULWARK_LITE: isLite ? "1" : "",
-    // Always a literal, so setting the variable when starting a server build
-    // does nothing (lib/desktop/flag.ts).
-    NEXT_PUBLIC_BULWARK_DESKTOP: desktopBuildFlag(),
   },
 };
 

@@ -361,9 +361,6 @@ export function AuthPage() {
               </div>
             </div>
           )}
-          <p className="text-[0.6875rem] text-muted-foreground">
-            On Stalwart 1.0 this also registers a client for Bulwark Mobile: <code>bulwark-mobile</code>, no secret, redirect URI <code>org.bulwarkmail.mobile:/auth/callback</code>.
-          </p>
         </div>
       </Dialog>
 

@@ -14,28 +14,23 @@ export const MAIL_SHORTCUTS = {
   // (components/email/message-action-shortcuts.ts). `a` and `#` still work,
   // unadvertised (mail-p2-13).
   actions: [
-    { key: "r", description: "shortcuts.actions.reply", desktopKey: "Mod + R" },
-    { key: "Shift + R", description: "shortcuts.actions.reply_all", desktopKey: "Mod + Shift + R" },
-    // Ctrl+F forwards with a message selected (Outlook) and searches elsewhere; Ctrl+Shift+F still works.
-    { key: "f", description: "shortcuts.actions.forward", desktopKey: "Mod + Shift + F", desktopPcKey: "Ctrl + F / Ctrl + Shift + F" },
+    { key: "r", description: "shortcuts.actions.reply" },
+    { key: "Shift + R", description: "shortcuts.actions.reply_all" },
+    { key: "f", description: "shortcuts.actions.forward" },
     { key: "s", description: "shortcuts.actions.star" },
     { key: "e", description: "shortcuts.actions.archive", feature: "archiveActionEnabled" },
     { key: "Del", description: "shortcuts.actions.delete" },
-    { key: "u", description: "shortcuts.actions.mark_unread", desktopPcKey: "Ctrl + U" },
-    { key: "Shift + I", description: "shortcuts.actions.mark_read", desktopWindowsKey: "Ctrl + Q" },
+    { key: "u", description: "shortcuts.actions.mark_unread" },
+    { key: "Shift + I", description: "shortcuts.actions.mark_read" },
     { key: "!", description: "shortcuts.actions.toggle_spam" },
     // hooks/use-undo-shortcut.ts; `z` only with single-key shortcuts on.
     { key: "Mod + Z / z", description: "shortcuts.actions.undo" },
   ],
   // Shown under "Global" together with GENERAL_SHORTCUTS (./index.ts).
   global: [
-    { key: "c", description: "shortcuts.global.compose", desktopKey: "Mod + N", desktopPcKey: "Ctrl + N / Ctrl + Shift + M" },
-    { key: "/", description: "shortcuts.global.search", desktopPcKey: "Ctrl + E" },
-    { key: "Shift + G", description: "shortcuts.global.refresh", desktopPcKey: "F9 / F5" },
-    { key: "", description: "desktopMenus.shortcut_apps", desktopPcKey: "Ctrl + 1 / Ctrl + 2 / Ctrl + 3 / Ctrl + 4" },
-    // File > Open… and Save as… in the desktop app. Mod + S is Save draft in the composer.
-    { key: "", description: "desktopSaveOpen.shortcut_open", desktopKey: "Mod + O" },
-    { key: "", description: "desktopSaveOpen.shortcut_save_as", desktopKey: "Mod + S" },
+    { key: "c", description: "shortcuts.global.compose" },
+    { key: "/", description: "shortcuts.global.search" },
+    { key: "Shift + G", description: "shortcuts.global.refresh" },
     { key: "Mod + A", description: "shortcuts.global.select_all" },
     { key: "Shift + ↓ / Shift + ↑", description: "shortcuts.global.extend_selection" },
   ],

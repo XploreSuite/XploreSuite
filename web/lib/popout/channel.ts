@@ -114,11 +114,6 @@ export type PopoutMessage =
   | { type: 'draft-rescue'; draft: RescuedDraft }
   | { type: 'rescue-query'; rescueKey: string }
   | { type: 'rescue-answer'; rescueKey: string; draftId: string | null }
-  | { type: 'composer-return'; returnId: string; accountId?: string; payload: ComposePopoutPayload }
-  | { type: 'composer-return-ready'; returnId: string }
-  | { type: 'composer-return-commit'; returnId: string }
-  | { type: 'composer-return-answer'; returnId: string; status: 'shown' | 'busy' }
-  | { type: 'composer-return-cancel'; returnId: string }
   | { type: 'main-ping' }
   | { type: 'main-pong'; windowId: string; accountIds: string[] }
   | { type: 'main-gone'; windowId: string }
@@ -126,7 +121,7 @@ export type PopoutMessage =
 
 /** A pop-out closed and kept its draft: the main window says so, with Discard. */
 export interface DraftKeptNotice {
-  /** Absent for a composer thrown away before its first save (`restore` has the text). */
+  /** Absent for a composer thrown away before its first save. */
   draftId?: string;
   /** The account it lives in, when not the login's own. */
   accountId?: string;
@@ -134,11 +129,6 @@ export interface DraftKeptNotice {
   localAccountId?: string;
   /** Thrown away with the bin: "Draft discarded" with Undo, deleted after. */
   discarded?: boolean;
-  /**
-   * The composer as it was when the bin was pressed, for Undo to open again: a
-   * window of its own has closed by then (desktop-p3-1).
-   */
-  restore?: ComposePopoutPayload;
 }
 
 export interface PopoutChannel {

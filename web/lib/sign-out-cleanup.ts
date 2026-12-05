@@ -6,7 +6,6 @@ import { SW_SCOPE } from '@/lib/app-update';
 import { fileStorage } from '@/lib/plugin-storage';
 import { clearHandoffs } from '@/lib/launch-handoff';
 import { clearAllCheckpoints } from '@/lib/mail-import/checkpoints';
-import { clearDesktopSurfaces, getDesktopBridge } from '@/lib/desktop/bridge';
 import { sweepPrivateExports } from '@/lib/mail-export/sinks';
 import { shownNotifications } from '@/lib/notifications/shown';
 import { clearRescuedDrafts } from '@/lib/popout/rescued-drafts';
@@ -42,8 +41,6 @@ const SIGNED_OUT_STORAGE_KEYS = [
   'search-history-storage',
   'files-favorites',
   'files-recent-files',
-  // Files on this computer's Recent activity (lib/files-sync/activity-store.ts): file names.
-  'xploresuite-files-activity',
   'files-last-parent-id',
   'files-path-stack',
   // Names of the people the user gave access to (Settings > Sharing).
@@ -68,7 +65,6 @@ const SIGNED_OUT_STORAGE_KEYS = [
   'xploresuite-offline-accounts',
   // Which accounts' data waits for a new sign-in, and until when.
   'xploresuite-offline-evicted',
-  'xploresuite-offline-evicted-owners',
   'xploresuite-offline-owners',
   'xploresuite-store-opened',
   // What each account chose to keep, and what's known about its store.
@@ -78,7 +74,7 @@ const SIGNED_OUT_STORAGE_KEYS = [
   'xploresuite-receipt-checked',
 ];
 
-const LOCAL_STORE_KEYS = new Set(['xploresuite-offline-accounts', 'xploresuite-offline-evicted', 'xploresuite-offline-evicted-owners', 'xploresuite-store-opened', 'xploresuite-offline-scope', 'xploresuite-offline-health']);
+const LOCAL_STORE_KEYS = new Set(['xploresuite-offline-accounts', 'xploresuite-offline-evicted', 'xploresuite-store-opened', 'xploresuite-offline-scope', 'xploresuite-offline-health']);
 
 /** What's the accounts' but isn't the local store's: a wipe of one account that leaves others signed in takes these too. */
 export const ACCOUNT_STORAGE_KEYS = SIGNED_OUT_STORAGE_KEYS.filter((key) => !LOCAL_STORE_KEYS.has(key));
@@ -116,7 +112,7 @@ export interface SignOutCleanupOptions {
   keepAppLock?: boolean;
   /**
    * The user signed out (a click), past the sign-out gates. Not set: the app did (a session or
-   * idle limit, a refused login). The Files drive keeps its folder then (lib/files-sync/lifecycle.ts).
+   * idle limit, a refused login).
    */
   userInitiated?: boolean;
 }
@@ -214,10 +210,6 @@ export function purgeSignedOutData(options: SignOutCleanupOptions = {}): void {
   if (!options.keepLocalStore && !options.keepAppLock) void forgetAppLockAtSignOut();
   // Files and links on their way into a draft or an import.
   clearHandoffs();
-  clearDesktopSurfaces();
-  // Nothing new goes in the HTTP cache, but a profile from an older version has mail in it.
-  // A browser gives a page no way to empty it.
-  void getDesktopBridge()?.httpCache?.clear().catch(() => {});
   for (const cleanup of signedOutCleanups) {
     try {
       cleanup(options);

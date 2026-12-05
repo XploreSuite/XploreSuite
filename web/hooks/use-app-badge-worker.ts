@@ -8,7 +8,6 @@ import { useEmailStore } from '@/stores/email-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { inboxUnread } from '@/lib/account-inbox-unread';
 import { buildAppBadgeWorkerState, writeAppBadgeWorkerState, type AppBadgeShare } from '@/lib/app-badge-worker';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { isPopoutWindow } from '@/lib/popout/window-role';
 
 /**
@@ -32,8 +31,7 @@ export function useAppBadgeWorkerState(count: number, enabled: boolean): void {
   useEffect(() => {
     // A pop-out has its own account and no say in the badge.
     if (isPopoutWindow()) return;
-    // The desktop app badges its icon itself (useAppBadge).
-    const workerBadges = enabled && !getDesktopBridge()?.os;
+    const workerBadges = enabled;
     const logins = connected.map((entry) => {
       const [id, name] = entry.split('\n');
       return { id, name };

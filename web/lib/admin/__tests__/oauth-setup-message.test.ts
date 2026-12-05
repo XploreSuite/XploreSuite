@@ -6,9 +6,6 @@ const RESULT = {
   issuerUrl: 'https://mail.example.org',
   origin: 'https://webmail.example.org',
   redirectUriCount: 32,
-  mobileClient: 'created',
-  mobileClientId: 'bulwark-mobile',
-  mobileRedirectUri: 'org.bulwarkmail.mobile:/auth/callback',
   stalwartScopes: ['urn:stalwart:oauth:scope:full'],
 };
 
@@ -17,15 +14,15 @@ describe('oauthSetupSuccessMessage', () => {
     // Sessions from before can't renew their tokens, which otherwise looks
     // like something broke.
     expect(oauthSetupSuccessMessage(RESULT)).toMatch(/Everyone who is signed in has to sign in again\.$/);
-    expect(oauthSetupSuccessMessage({ ...RESULT, action: 'updated', mobileClient: 'skipped', stalwartScopes: [] }))
+    expect(oauthSetupSuccessMessage({ ...RESULT, action: 'updated', stalwartScopes: [] }))
       .toMatch(/has to sign in again/);
   });
 
-  it('names the clients it set up', () => {
+  it('names the client it set up, and no mobile client', () => {
     const text = oauthSetupSuccessMessage(RESULT);
     expect(text).toContain('OAuth client created on Stalwart (https://mail.example.org).');
     expect(text).toContain('32 redirect URI(s) registered for https://webmail.example.org.');
-    expect(text).toContain('Bulwark Mobile client created (bulwark-mobile, org.bulwarkmail.mobile:/auth/callback).');
+    expect(text).not.toMatch(/mobile/i);
     expect(text).not.toContain('Only a Stalwart superuser');
   });
 

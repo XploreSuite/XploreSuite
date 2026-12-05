@@ -38,7 +38,6 @@ const OVERLAY = `(() => {
   overlay.getTitlebarAreaRect = () => ({ x: 0, y: 0, width: window.innerWidth - 140, height: 40 });
   Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay });
 })();`;
-const BRIDGE = `window.bulwarkDesktop = { windows: {} };`;
 
 async function appPage(browser: Browser, ...initScripts: string[]): Promise<Page> {
   // Wide enough that "Open in new window" fits the reader's toolbar instead of
@@ -302,15 +301,6 @@ test.describe('pop-out windows', () => {
     await page.locator('[data-testid="email-composer"]').waitFor({ state: 'visible' });
     // A composer moves to a window of its own from a tab too, as in Gmail (461a7daf4).
     await expect(page.locator('[data-testid="composer-open-in-window"]').first()).toBeVisible();
-    await page.context().close();
-  });
-
-  test('the bridge counts too: display-mode is `browser` in Electron', async ({ browser }) => {
-    const subject = `Bridge ${RUN}`;
-    await deliverToAlice(subject);
-    const page = await appPage(browser, BRIDGE);
-    await openInMain(page, subject);
-    await expect(page.locator('[data-testid="viewer-open-in-window"]').first()).toBeVisible({ timeout: 30_000 });
     await page.context().close();
   });
 
@@ -656,37 +646,5 @@ test.describe('the attachment bar', () => {
     expect(saveBox!.x + saveBox!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 1);
     await expect(save).toHaveAttribute('aria-label', /folder/i);
     await page.context().close();
-  });
-});
-
-test.describe('the desktop app\'s behaviour', () => {
-  test('plain-text mail can be selected, list rows can\'t', async ({ browser }) => {
-    const subject = `Selectable ${RUN}`;
-    await deliverToAlice(subject);
-    const page = await appPage(browser, BRIDGE);
-    await openInMain(page, subject);
-    const body = page.locator('[data-plugin-source="email-body"]').first();
-    await expect(body).toBeVisible({ timeout: 30_000 });
-    expect(await body.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
-    expect(await row(page, subject).evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
-    // A real selection, the way a user would make one.
-    await body.click({ clickCount: 3 });
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(`Body of ${subject}`);
-    await page.context().close();
-  });
-
-  test('hangs on the bridge: a browser gets none of it', async ({ browser }) => {
-    const plain = await appPage(browser);
-    expect(await plain.locator('html').getAttribute('data-desktop')).toBeNull();
-    const button = plain.locator('button').first();
-    expect(await button.evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none');
-    await plain.context().close();
-
-    const app = await appPage(browser, BRIDGE);
-    expect(await app.locator('html').getAttribute('data-desktop')).toBe('');
-    const chrome = app.locator('button').first();
-    expect(await chrome.evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
-    expect(await app.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY)).toBe('none');
-    await app.context().close();
   });
 });

@@ -19,8 +19,6 @@ import { getWopiEditorOrigins } from "./lib/wopi/discovery";
 import { detectSetupState } from "./lib/setup/state";
 import { isServedOverHttps } from "./lib/security/request-protocol";
 import { bootGateResponse } from "./lib/shared-store/boot-gate";
-import { IS_DESKTOP_BUILD } from "./lib/desktop/flag";
-import { isDesktopBlockedRoute } from "./lib/desktop/blocked-routes";
 import { signedOutStartTarget, START_COOKIE } from "./lib/signed-out-start";
 import { parsePluginFrameLabel, pluginFrameOriginFor, webmailOriginOfPluginHost } from "./lib/plugin-sandbox/frame-origin";
 import { HOST_ORIGIN_HEADER } from "./lib/plugin-sandbox/protocol";
@@ -338,10 +336,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
   }
 
-  if (IS_DESKTOP_BUILD && isDesktopBlockedRoute(pathname)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
   if (PROXY_SKIP_PATTERN.test(pathname) || isStaticAssetPath(pathname)) {
     // No page CSP here, but what comes back can still be a document: the
     // not-found shell for a missing /foo.html or an unknown /api route. It
@@ -573,7 +567,7 @@ export async function proxy(request: NextRequest) {
   }
   // A first visit (no session cookie, no kept accounts) goes straight to the
   // sign-in page instead of starting the mail view (lib/signed-out-start.ts).
-  const startRedirect = IS_DESKTOP_BUILD ? null : signedOutStartRedirect(request, pathname, intlResponse, locales);
+  const startRedirect = signedOutStartRedirect(request, pathname, intlResponse, locales);
   const response = startRedirect ?? intlResponse ?? NextResponse.next();
 
   // Expose the nonce AND the request pathname to server components as request

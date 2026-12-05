@@ -10,19 +10,13 @@
  * The lock key lives in the memory of the tab that unlocked, and in no other. It
  * never goes over a channel. That tab holds a Web Lock for as long as it lives. When it
  * goes, whichever tab inherits the store couldn't open it, so every tab locks.
- *
- * In the desktop app, main has the last word on whether the app is locked (see
- * the shell's src/main/app-lock-gate.ts). A page can tell it to lock and can prove
- * the real unlock, and has no way to just say "unlocked".
  */
 
 import { flushComposers, composeSnapshots } from '@/lib/compose-flush-registry';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
-import { setAppLockCheck } from '@/lib/desktop/app-lock-state';
-import { restoreUrlFor } from '@/lib/desktop/window-restore';
 import { IS_LITE } from '@/lib/lite';
 import { markSignedOut } from '@/lib/auto-sso-guards';
 import { useOfflineStore } from '@/lib/offline/state';
+import { draftWindowUrl } from '@/lib/popout/open';
 import { keepRescuedDraft } from '@/lib/popout/rescued-drafts';
 import { closePopoutWindow, isPopoutWindow } from '@/lib/popout/window-role';
 import { configureStoreKeys, getStore, type StoreBackend } from '@/lib/store/client/api';
@@ -31,13 +25,11 @@ import { purgeStoreFiles } from '@/lib/store/client/purge';
 import { purgeSignedOutData } from '@/lib/sign-out-cleanup';
 import { OWNER_LOCK } from '@/lib/store/worker/protocol';
 import type { ComposerDraftData } from '@/components/email/email-composer';
-import { HELLO_SALT_BYTES, importLockKey, LOCK_LAYER, lockLayer, mainProof, ObviousPinError, pinIsObvious, pinLongEnough, randomBytes, SHELL_LAYER, ShortPinError } from './crypto';
+import { importLockKey, LOCK_LAYER, lockLayer, MIN_PIN_LENGTH, ObviousPinError, pinIsObvious, pinLongEnough, randomBytes, ShortPinError } from './crypto';
 import { watchIdle } from './idle';
 import { createPasskey, passkeyPrf, PasskeyNoPrfError } from './passkey';
-import { appLockHelloAllowed, appLockRequired, effectiveTimeout, onLockPolicyChange, pinMinLength } from './policy';
 import { reloadSealedStores, restoreSealedStorage, scrubBrowserStorage } from './scrub';
-import { shellControls, shellHasWrap, shellUnwrapCall, shellWrapCall, resetShellForTests } from './shell';
-import { clearPendingCookies, markCookiesToClear, rememberMainProof, requireFreshLogin } from './sign-out';
+import { clearPendingCookies, markCookiesToClear, requireFreshLogin } from './sign-out';
 import {
   APP_LOCK_CHANNEL,
   APP_LOCK_HOLDER,
@@ -51,21 +43,17 @@ import {
   writeAppLockFile,
   type AppLockFile,
   type AppLockMessage,
-  type AppLockUntil,
 } from './state';
 import {
-  addVaultHello,
   addVaultPrf,
   clearVaultPrevious,
   createVault,
   deleteVault,
   openSealedDrafts,
   openVaultPrevious,
-  openVaultWithHello,
   openVaultWithPin,
   openVaultWithPrf,
   readVault,
-  removeVaultHello,
   removeVaultPrf,
   rotateVaultKey,
   sealDraft,
@@ -77,8 +65,6 @@ export type AppLockPhase =
   | 'open'
   /** On, and this tab asks whether another tab holds the key. */
   | 'checking'
-  /** An organisation requires it and no PIN exists yet. */
-  | 'setup'
   /** On its way to the lock screen: saving, closing. */
   | 'locking'
   | 'locked'
@@ -112,12 +98,6 @@ let stopIdle: (() => void) | null = null;
 let stopStay: (() => void) | null = null;
 /** Setting up right now: the vault this tab just wrote says nothing about a lost file. */
 let enabling = false;
-/** Main's wrap for the keys, when it has a real one. Known once asked: unlocking and enabling ask first. */
-let shellWraps = false;
-let shellAsked = false;
-
-/** See lib/app-lock/shell.ts. Taken in the first render, before any frame exists. */
-const desktopControls = shellControls;
 
 function setPhase(next: AppLockPhase): void {
   if (phase === next) return;
@@ -155,19 +135,6 @@ function markDocument(locked: boolean): void {
   else document.documentElement.removeAttribute('data-app-locked');
 }
 
-function hasAccounts(): boolean {
-  try {
-    const parsed = JSON.parse(localStorage.getItem('account-registry') ?? 'null') as { state?: { accounts?: unknown[] } } | null;
-    return (parsed?.state?.accounts?.length ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
-
-function setupNeeded(): boolean {
-  return !readAppLockFile().on && appLockRequired() && hasAccounts();
-}
-
 /**
  * Decides this tab's start, synchronously, in the first client render. A tab that
  * finds the lock on doesn't start the app until it knows a tab holds the key.
@@ -175,17 +142,14 @@ function setupNeeded(): boolean {
 export function bootAppLock(): void {
   if (booted || typeof window === 'undefined' || IS_LITE) return;
   booted = true;
-  setAppLockCheck(isAppLockedNow);
   // Before anything can open the store: the app may ask for it before offline mode has loaded.
   configureStoreKeys({ keyLayers: storeKeyLayers, onKeyLocked: onStoreKeyMissing });
-  desktopControls();
   const file = readAppLockFile();
   if (file.on) {
     setLockedHere(true);
     hold = newHold();
     if (file.locked) {
       phase = 'locked';
-      tellDesktopLocked();
       void scrubBrowserStorage();
     } else {
       phase = 'checking';
@@ -194,30 +158,12 @@ export function bootAppLock(): void {
     return;
   }
   markDocument(false);
-  void clearOrphanedDesktopLock();
   // The look already came back empty: nothing to hold back for.
-  if (headScriptFoundNoVault() && !setupNeeded()) return;
+  if (headScriptFoundNoVault()) return;
   hold = newHold();
-  if (setupNeeded()) {
-    phase = 'setup';
-  } else {
-    setLockedHere(true);
-    phase = 'checking';
-  }
+  setLockedHere(true);
+  phase = 'checking';
   void settleNoFile();
-}
-
-/**
- * Main keeps a lock and there is no vault for it: a same-origin plugin frame enrolled one, or
- * this profile's storage went. Nothing here could ever prove it, so tray, toasts and titles would
- * stay blank for good. No page can lift main's lock on its word, so main asks the user.
- */
-async function clearOrphanedDesktopLock(): Promise<void> {
-  const member = getDesktopBridge()?.appLock;
-  if (!member?.clearOrphan) return;
-  const status = await member.status().catch(() => null);
-  if (!status?.enrolled || await vaultExists() || enabling || readAppLockFile().on) return;
-  await member.clearOrphan().catch(() => false);
 }
 
 function lockedFromNow(): void {
@@ -225,7 +171,6 @@ function lockedFromNow(): void {
   setLockedHere(true);
   markDocument(true);
   hold ??= newHold();
-  tellDesktopLocked();
   tellServiceWorker('locked');
   void scrubBrowserStorage();
   setPhase('locked');
@@ -258,13 +203,10 @@ async function settleNoFile(): Promise<void> {
   }
   if (phase === 'checking') {
     setLockedHere(false);
-    const next = setupNeeded() ? 'setup' : 'open';
-    setPhase(next);
+    setPhase('open');
     tellServiceWorker('off');
-    if (next === 'open') {
-      hold?.release();
-      hold = null;
-    }
+    hold?.release();
+    hold = null;
   }
   if (waited) {
     void looking.then((late) => {
@@ -289,30 +231,14 @@ async function holderAlive(): Promise<boolean> {
   }
 }
 
-async function desktopSaysLocked(): Promise<boolean> {
-  const member = getDesktopBridge()?.appLock;
-  if (!member) return false;
-  try {
-    return (await member.status()).locked;
-  } catch {
-    return true;
-  }
-}
-
 async function settleCheck(): Promise<void> {
   if (phase !== 'checking') return;
-  if (await holderAlive() && !(await desktopSaysLocked())) {
+  if (await holderAlive()) {
     openUp();
     return;
   }
   // Nobody holds the key: a crash, or the browser was closed without saying so.
   lockedFromNow();
-}
-
-/** Main's gate, and the OS integration's own state: tray, jump list and toasts (the shell's os-hub.ts). */
-function tellDesktopLocked(): void {
-  desktopControls()?.lock();
-  getDesktopBridge()?.os?.setLocked(true);
 }
 
 /**
@@ -357,9 +283,7 @@ function startIdle(): void {
 
 /** Read on every check, so a change in settings reaches every window's watcher. */
 function timeoutMsNow(): number {
-  const file = readAppLockFile();
-  const timeout = effectiveTimeout(file.timeoutMinutes, file.until);
-  return timeout.until ? Infinity : timeout.minutes * 60_000;
+  return (readAppLockFile().timeoutMinutes ?? DEFAULT_TIMEOUT_MINUTES) * 60_000;
 }
 
 /**
@@ -401,7 +325,6 @@ async function becomeHolder(): Promise<void> {
 
 function dropKey(): void {
   heldKey = null;
-  rememberMainProof(null);
   releaseHolder?.();
   releaseHolder = null;
 }
@@ -442,10 +365,7 @@ function noteUnlocked(): void {
  */
 function lockOnItsOwn(cause: string): void {
   const since = Date.now() - unlockedAt;
-  // With no timeout, the default's worth of time.
-  const timeout = timeoutMsNow();
-  const grace = Number.isFinite(timeout) ? timeout : DEFAULT_TIMEOUT_MINUTES * 60_000;
-  if (unlockedAt > 0 && since < grace) {
+  if (unlockedAt > 0 && since < timeoutMsNow()) {
     console.error(`[app-lock] Not locking again ${since} ms after an unlock: ${cause}`);
     return;
   }
@@ -481,7 +401,7 @@ async function saveComposers(): Promise<{ closing: boolean; saved: number }> {
     if (!snapshot.ownWindow) continue;
     if (draft) {
       // This window's address names no text of its own after a reload: it opens this draft.
-      window.history.replaceState(window.history.state, '', restoreUrlFor(draft));
+      window.history.replaceState(window.history.state, '', draftWindowUrl(draft));
     } else {
       closing = true;
     }
@@ -509,19 +429,13 @@ async function outboxAtRest(): Promise<void> {
 
 let reloadSeam: (() => void) | null = null;
 
-/**
- * In the desktop app in a new renderer process: what JS can't overwrite is only gone with the
- * process it's in, and a reload stays in the same one. A browser gives a page no such thing, so
- * there the old heap is unreachable, not gone.
- */
+/** A new document: the old heap is unreachable from then on. */
 function reloadPage(): void {
   if (reloadSeam) {
     reloadSeam();
     return;
   }
-  const replace = desktopControls()?.replaceRenderer;
-  if (replace) replace();
-  else window.location.reload();
+  window.location.reload();
 }
 
 /** Tests only: jsdom can't reload. */
@@ -577,7 +491,6 @@ async function applyLockHere(): Promise<void> {
   setLockedHere(true);
   markDocument(true);
   setPhase('locking');
-  tellDesktopLocked();
   tellServiceWorker('locked');
   stopIdle?.();
   stopIdle = null;
@@ -620,38 +533,12 @@ async function lockStore(): Promise<void> {
 
 // ---- Unlocking ----
 
-/**
- * Main has to agree before this tab opens: a page can't go on while main says locked. A no
- * on a good PIN means main lost its record or keeps one from before. Having the proof shows
- * the PIN was right, so it enrolls again. Main refuses that while it holds another lock, and
- * then only the user can let that one go, natively.
- */
-async function proveToMain(proof: Uint8Array): Promise<void> {
-  const member = getDesktopBridge()?.appLock;
-  if (!member) return;
-  if (await member.prove(proof).catch(() => false)) return;
-  if (await member.enroll(proof).catch(() => false)) return;
-  if (await member.forget().catch(() => false) && await member.enroll(proof).catch(() => false)) return;
-  throw new Error('The desktop app stays locked');
-}
-
-async function askShell(): Promise<void> {
-  const member = getDesktopBridge()?.appLock;
-  shellWraps = member ? await shellHasWrap() : false;
-  shellAsked = true;
-}
-
 async function holdAndOpen(raw: Uint8Array): Promise<void> {
   try {
-    const proof = await mainProof(raw);
-    const key = await importLockKey(raw);
-    await proveToMain(proof);
-    rememberMainProof(proof);
-    heldKey = key;
+    heldKey = await importLockKey(raw);
   } finally {
     raw.fill(0);
   }
-  await askShell();
   await becomeHolder();
   const key = heldKey!;
   await moveFromPreviousKey(key);
@@ -691,142 +578,6 @@ export async function unlockWithPasskey(): Promise<void> {
   await holdAndOpen(await openVaultWithPrf(output));
 }
 
-/** Touch ID. Main asks, and only hands over the key after a yes. */
-export async function unlockWithOs(): Promise<boolean> {
-  const member = desktopControls();
-  if (!member) return false;
-  const answer = await member.osUnlock();
-  if (!answer.ok) return false;
-  await holdAndOpen(new Uint8Array(answer.key));
-  return true;
-}
-
-// ---- Windows Hello ----
-
-/** Why Windows Hello said no, or couldn't be asked. The PIN works either way. */
-export class HelloError extends Error {
-  constructor(readonly reason: string) {
-    super(`Windows Hello: ${reason}`);
-    this.name = 'HelloError';
-  }
-}
-
-export interface HelloState {
-  /** The switch shows: the desktop app on Windows with Hello set up, the policy allows it, and the lock is on. */
-  shown: boolean;
-  /** Hello unlocks the app: there's a wrap here and main has the key credential for it. */
-  on: boolean;
-}
-
-/**
- * Whether Hello can unlock, and whether it does. A wrap whose key credential main no longer has
- * (Hello was reset, the policy removed it) opens nothing, so it goes.
- */
-export async function helloState(): Promise<HelloState> {
-  const member = getDesktopBridge()?.appLock;
-  const controls = desktopControls();
-  if (!member || !controls?.helloEnroll || !controls.helloSign) return { shown: false, on: false };
-  const status = await member.status().catch(() => null);
-  const hello = status?.hello;
-  if (!hello) return { shown: false, on: false };
-  const vault = await readVault().catch(() => null);
-  const allowed = hello.allowed && appLockHelloAllowed();
-  if (vault?.hello && (!allowed || !hello.enrolled)) await removeVaultHello().catch(() => {});
-  const shown = allowed && hello.available && Boolean(vault);
-  return { shown, on: shown && Boolean(vault?.hello) && hello.enrolled };
-}
-
-/**
- * Turns Hello on: the PIN gives the lock key, main makes a key credential and signs its challenge
- * (Hello's prompt), and the lock key goes under a key from that signature.
- */
-export async function enableHello(pin: string): Promise<void> {
-  const controls = desktopControls();
-  if (!controls?.helloEnroll || !appLockHelloAllowed()) throw new HelloError('unavailable');
-  const raw = await openVaultWithPin(pin);
-  try {
-    const salt = randomBytes(HELLO_SALT_BYTES);
-    const answer = await controls.helloEnroll(await mainProof(raw), salt);
-    if (!answer.ok) throw new HelloError(answer.reason);
-    try {
-      await addVaultHello(raw, salt, answer.signature);
-    } catch (error) {
-      await controls.helloRemove?.().catch(() => {});
-      throw error;
-    } finally {
-      answer.signature.fill(0);
-    }
-  } finally {
-    raw.fill(0);
-  }
-}
-
-/** Off: the wrap and the key credential both go. */
-export async function disableHello(): Promise<void> {
-  await removeVaultHello();
-  await desktopControls()?.helloRemove?.().catch(() => {});
-}
-
-/**
- * The lock screen's way in with Hello. Main signs only while it's locked, and the page proves the
- * unlock with the lock key as after a PIN. A no from Hello costs no PIN try.
- */
-export async function unlockWithHello(): Promise<void> {
-  const controls = desktopControls();
-  const vault = await readVault();
-  if (!vault?.hello || !controls?.helloSign) throw new HelloError('missing');
-  const answer = await controls.helloSign(vault.hello.salt);
-  if (!answer.ok) {
-    // Nothing will open this wrap again: Windows lost the key credential, or the policy took it.
-    if (answer.reason === 'missing' || answer.reason === 'policy') await removeVaultHello().catch(() => {});
-    throw new HelloError(answer.reason);
-  }
-  let raw: Uint8Array;
-  try {
-    raw = await openVaultWithHello(answer.signature);
-  } catch {
-    throw new HelloError('failed');
-  } finally {
-    answer.signature.fill(0);
-  }
-  await holdAndOpen(raw);
-}
-
-/** "Use PIN instead" while Hello's prompt is up. */
-export function cancelHello(): void {
-  desktopControls()?.helloCancel?.();
-}
-
-/** A policy forced Hello off: a wrap left here goes, as main deletes the key credential. */
-async function dropHelloIfNotAllowed(): Promise<void> {
-  if (appLockHelloAllowed()) return;
-  if ((await readVault().catch(() => null))?.hello) await disableHello().catch(() => {});
-}
-
-/**
- * After a new lock key: Hello's prompt for a new wrap. A no turns Hello off, with its key
- * credential, and says so: nothing may stay that opens the old key. True when it's on again.
- */
-async function redoHelloWrap(newRaw: Uint8Array, newProof: Uint8Array): Promise<boolean> {
-  const controls = desktopControls();
-  if (controls?.helloSign && appLockHelloAllowed()) {
-    const salt = randomBytes(HELLO_SALT_BYTES);
-    const answer = await controls.helloSign(salt, newProof).catch(() => null);
-    if (answer?.ok) {
-      try {
-        await addVaultHello(newRaw, salt, answer.signature);
-        return true;
-      } catch {
-        // Off, below.
-      } finally {
-        answer.signature.fill(0);
-      }
-    }
-  }
-  await controls?.helloRemove?.().catch(() => {});
-  return false;
-}
-
 // ---- The account keys ----
 
 /**
@@ -835,9 +586,7 @@ async function redoHelloWrap(newRaw: Uint8Array, newProof: Uint8Array): Promise<
  * can't (a copied profile) doesn't keep the others shut, and the app says so.
  */
 async function addLayerWhereMissing(key: CryptoKey): Promise<void> {
-  const layer = lockLayer(key);
-  const shell = shellLayer();
-  const wanted = shell ? [shell, layer] : [layer];
+  const wanted = [lockLayer(key)];
   for (const record of await listAccountRecords().catch(() => [] as AccountRecord[])) {
     if (record.layers.join() === wanted.map((entry) => entry.name).join()) continue;
     await rewrapAccountKey(record.account, wanted, wanted).catch((error: unknown) => {
@@ -847,12 +596,11 @@ async function addLayerWhereMissing(key: CryptoKey): Promise<void> {
   }
 }
 
-/** Off again. The OS's layer stays: it's there with the lock off as well. */
+/** Off again. */
 async function removeLayerEverywhere(key: CryptoKey): Promise<void> {
   const layer = lockLayer(key);
-  const shell = shellLayer();
   for (const record of await listAccountRecords().catch(() => [] as AccountRecord[])) {
-    if (record.layers.includes(LOCK_LAYER)) await rewrapAccountKey(record.account, shell ? [shell, layer] : [layer], shell ? [shell] : []);
+    if (record.layers.includes(LOCK_LAYER)) await rewrapAccountKey(record.account, [layer], []);
   }
 }
 
@@ -862,8 +610,7 @@ async function moveFromPreviousKey(key: CryptoKey): Promise<void> {
   if (!old) return;
   const oldKey = await importLockKey(old);
   old.fill(0);
-  const shell = shellLayer();
-  const layers = (lock: CryptoKey) => (shell ? [shell, lockLayer(lock)] : [lockLayer(lock)]);
+  const layers = (lock: CryptoKey) => [lockLayer(lock)];
   let allMoved = true;
   for (const record of await listAccountRecords().catch(() => [] as AccountRecord[])) {
     if (!record.layers.includes(LOCK_LAYER)) continue;
@@ -879,34 +626,15 @@ async function moveFromPreviousKey(key: CryptoKey): Promise<void> {
   if (allMoved) await clearVaultPrevious();
 }
 
-/** The desktop's safeStorage around the database key (the build prompt's second layer), lock or no lock. */
-function shellLayer(): WrapLayer | null {
-  const wrap = shellWrapCall();
-  const unwrap = shellUnwrapCall();
-  if (!shellWraps || !wrap || !unwrap) return null;
-  const through = async (run: (data: Uint8Array) => Promise<Uint8Array | null>, data: Uint8Array) => {
-    const out = await run(data);
-    if (!out) throw new StoreKeyLayerMissingError(SHELL_LAYER);
-    return out;
-  };
-  return {
-    name: SHELL_LAYER,
-    wrap: (data) => through(wrap, data),
-    unwrap: (data) => through(unwrap, data),
-  };
-}
-
 /** What the store's key handling uses. Throws while this tab has no key, so nothing opens or gets written unwrapped. */
 export function appLockKeyLayers(): readonly WrapLayer[] {
-  const shell = shellLayer();
-  if (!readAppLockFile().on) return shell ? [shell] : [];
+  if (!readAppLockFile().on) return [];
   if (!heldKey) throw new StoreKeyLayerMissingError(LOCK_LAYER);
-  return shell ? [shell, lockLayer(heldKey)] : [lockLayer(heldKey)];
+  return [lockLayer(heldKey)];
 }
 
-/** The same, for a start that hasn't asked main yet whether it has a real key store. */
+/** The same, as the store's key handling asks for it. */
 export async function storeKeyLayers(): Promise<readonly WrapLayer[]> {
-  if (!shellAsked) await askShell();
   return appLockKeyLayers();
 }
 
@@ -933,23 +661,11 @@ export async function enableAppLock(pin: string): Promise<void> {
 }
 
 async function enable(pin: string): Promise<void> {
-  if (!pinLongEnough(pin, pinMinLength())) throw new ShortPinError();
+  if (!pinLongEnough(pin, MIN_PIN_LENGTH)) throw new ShortPinError();
   const raw = await createVault(pin);
-  const proof = await mainProof(raw);
-  const member = getDesktopBridge()?.appLock;
-  if (member && !(await member.enroll(proof))) {
-    // Main still knows an earlier lock this profile lost. It asks the user natively.
-    if (!(await member.forget()) || !(await member.enroll(proof))) {
-      raw.fill(0);
-      await deleteVault();
-      throw new Error('The desktop app refused the lock');
-    }
-  }
   const key = await importLockKey(raw);
   raw.fill(0);
   heldKey = key;
-  rememberMainProof(proof);
-  await askShell();
   await becomeHolder();
   await addLayerWhereMissing(key);
   const file: AppLockFile = { ...readAppLockFile(), on: true, locked: false };
@@ -969,32 +685,19 @@ async function enable(pin: string): Promise<void> {
 
 /** Off again. The PIN proves it's the owner of the lock, in this tab or any other. */
 export async function disableAppLock(pin: string): Promise<void> {
-  if (appLockRequired()) throw new Error('The organisation requires the app lock');
   const raw = await openVaultWithPin(pin);
   let key: CryptoKey;
   try {
-    const proof = await mainProof(raw);
-    await letMainGo(proof);
     key = await importLockKey(raw);
   } finally {
     raw.fill(0);
   }
-  await askShell();
   await removeLayerEverywhere(key);
   await deleteVault();
   writeAppLockFile({ on: false, locked: false });
   postAppLockMessage({ type: 'off' });
   tellServiceWorker('off');
   afterOff();
-}
-
-/** A no means main keeps a lock from before this PIN. Only the user can let that go, natively. */
-async function letMainGo(proof: Uint8Array): Promise<void> {
-  const member = getDesktopBridge()?.appLock;
-  if (!member || await member.disable(proof).catch(() => false)) return;
-  const status = await member.status().catch(() => null);
-  if (status && !status.enrolled) return;
-  if (!(await member.forget().catch(() => false))) throw new Error('The desktop app keeps the lock');
 }
 
 function afterOff(): void {
@@ -1013,64 +716,38 @@ function afterOff(): void {
 
 /**
  * A new PIN takes a new lock key and, in the background, new store keys: the old PIN's record can
- * stay in the browser's files, and must not open anything any more. Main hears first, so that
- * wherever this stops the vault can still be opened. `reenroll`: the passkey and the OS's unlock
- * held the old key, and have to be set up again. Windows Hello is asked for a new wrap at once;
- * `helloOff` says it said no and is off now.
+ * stay in the browser's files, and must not open anything any more. `reenroll`: the passkey held
+ * the old key, and has to be set up again.
  */
-export async function changeAppLockPin(currentPin: string, newPin: string): Promise<{ reenroll: boolean; helloOff: boolean }> {
-  if (!pinLongEnough(newPin, pinMinLength())) throw new ShortPinError();
+export async function changeAppLockPin(currentPin: string, newPin: string): Promise<{ reenroll: boolean }> {
+  if (!pinLongEnough(newPin, MIN_PIN_LENGTH)) throw new ShortPinError();
   if (pinIsObvious(newPin)) throw new ObviousPinError();
-  const member = getDesktopBridge()?.appLock;
   const before = await readVault();
-  const hadOther = Boolean(before?.prf) || Boolean((await member?.status().catch(() => null))?.osEnrolled);
-  const hadHello = Boolean(before?.hello);
+  const hadOther = Boolean(before?.prf);
   const oldRaw = await openVaultWithPin(currentPin);
   const newRaw = randomBytes(32);
   try {
     const hadKey = heldKey !== null;
-    const newProof = await mainProof(newRaw);
-    if (member) {
-      await letMainGo(await mainProof(oldRaw));
-      if (!(await member.enroll(newProof))) throw new Error('The desktop app refused the lock');
-    }
     await rotateVaultKey(newPin, oldRaw, newRaw);
-    // Setting the new PIN went through main's count too.
-    await member?.prove(newProof).catch(() => false);
-    const helloOff = hadHello && !(await redoHelloWrap(newRaw, newProof));
     const key = await importLockKey(newRaw);
-    await askShell();
     await moveFromPreviousKey(key);
     if (!hadKey) {
       // Another tab holds the old key: everyone starts over with the new one.
       lockEverywhere();
-      return { reenroll: hadOther, helloOff };
+      return { reenroll: hadOther };
     }
     heldKey = key;
-    rememberMainProof(newProof);
     void storeBackend().rekeyPending?.();
-    return { reenroll: hadOther, helloOff };
+    return { reenroll: hadOther };
   } finally {
     oldRaw.fill(0);
     newRaw.fill(0);
   }
 }
 
-/** Minutes without use, or a desktop event instead. */
-export function setAppLockTimeout(choice: number | AppLockUntil): void {
-  const { until: _until, ...file } = readAppLockFile();
-  writeAppLockFile(typeof choice === 'number' ? { ...file, timeoutMinutes: choice } : { ...file, until: choice });
-  // Main locks on the screen lock by itself. A shell that can't be told keeps doing that.
-  void desktopControls()?.setScreenLock?.(choice !== 'session').catch(() => {});
-}
-
-/** The desktop events this shell can lock on instead of a timeout. None in a browser. */
-export function appLockUntilChoices(): AppLockUntil[] {
-  const bridge = getDesktopBridge();
-  if (!bridge?.appLock) return [];
-  // Linux tells Electron nothing when the screen locks, so main never locks on it there.
-  if (bridge.platform === 'linux') return ['session'];
-  return desktopControls()?.setScreenLock ? ['screen', 'session'] : ['screen'];
+/** Minutes without use. */
+export function setAppLockTimeout(minutes: number): void {
+  writeAppLockFile({ ...readAppLockFile(), timeoutMinutes: minutes });
 }
 
 export async function addPasskey(pin: string, appName: string): Promise<void> {
@@ -1089,17 +766,6 @@ export function removePasskey(): Promise<void> {
 
 export async function hasPasskey(): Promise<boolean> {
   return Boolean((await readVault())?.prf);
-}
-
-export async function addOsUnlock(pin: string): Promise<boolean> {
-  const member = getDesktopBridge()?.appLock;
-  if (!member) return false;
-  const raw = await openVaultWithPin(pin);
-  try {
-    return await member.osEnroll(await mainProof(raw), raw);
-  } finally {
-    raw.fill(0);
-  }
 }
 
 let leaveSeam: (() => void) | null = null;
@@ -1136,9 +802,6 @@ async function removeAccountKeys(): Promise<boolean> {
  * which stays open: the next login asks the provider for a real one.
  */
 export async function forgetEverything(): Promise<boolean> {
-  const member = getDesktopBridge()?.appLock;
-  // Native: a page's word alone can't lift the desktop's lock.
-  if (member && !(await member.forget())) return false;
   markCookiesToClear();
   requireFreshLogin();
   markSignedOut();
@@ -1158,7 +821,6 @@ export async function forgetEverything(): Promise<boolean> {
   writeAppLockFile({ on: false, locked: false });
   postAppLockMessage({ type: 'off' });
   tellServiceWorker('off');
-  rememberMainProof(null);
 
   const { useAuthStore } = await import('@/stores/auth-store');
   await Promise.race([
@@ -1191,19 +853,13 @@ function onMessage(message: AppLockMessage): void {
       break;
     case 'unlocked':
       if (phase === 'locked' || phase === 'checking' || phase === 'locked-stay') {
-        void desktopSaysLocked().then(async (locked) => {
-          if (locked) return;
-          await reloadSealedStores();
+        void reloadSealedStores().then(() => {
           noteUnlocked();
           openUp();
         });
       }
       break;
     case 'enabled':
-      if (phase === 'setup') {
-        openUp();
-        break;
-      }
       startIdle();
       if (!heldKey) watchHolder();
       break;
@@ -1234,19 +890,12 @@ export function startAppLock(): () => void {
     if (file.on && file.locked && phase === 'open') void applyLockHere();
   };
   window.addEventListener('storage', onStorage);
-  const stopDesktop = getDesktopBridge()?.appLock?.onLockRequest(() => lockEverywhere());
-  const reevaluate = () => {
-    if (phase === 'open' && setupNeeded()) setPhase('setup');
-    void dropHelloIfNotAllowed();
-  };
-  const stopPolicy = onLockPolicyChange(reevaluate);
   if (phase === 'open' && readAppLockFile().on) {
     startIdle();
     if (!heldKey) watchHolder();
   }
   // A tab still asking whether the lock holds tells the worker once it knows (openUp, lockedFromNow, settleNoFile).
   if (phase !== 'checking') tellServiceWorkerAppLock();
-  if (readAppLockFile().on) void dropHelloIfNotAllowed();
   // A new worker that takes over has heard nothing from this tab yet.
   const onNewWorker = () => {
     if (phase !== 'checking') tellServiceWorkerAppLock();
@@ -1257,16 +906,9 @@ export function startAppLock(): () => void {
     channel?.close();
     workers?.removeEventListener?.('controllerchange', onNewWorker);
     window.removeEventListener('storage', onStorage);
-    stopDesktop?.();
-    stopPolicy();
     stopIdle?.();
     stopIdle = null;
   };
-}
-
-/** An account appeared in a tab that started with none: a required lock is due now. */
-export function recheckAppLockSetup(): void {
-  if (phase === 'open' && setupNeeded()) setPhase('setup');
 }
 
 /** Tests only. */
@@ -1280,13 +922,9 @@ export function resetAppLockForTests(): void {
   stopIdle?.();
   stopIdle = null;
   stopStay?.();
-  resetShellForTests();
   configureStoreKeys(null);
   unlockedAt = 0;
   enabling = false;
-  shellWraps = false;
-  shellAsked = false;
-  rememberMainProof(null);
   listeners.clear();
   setLockedHere(false);
 }

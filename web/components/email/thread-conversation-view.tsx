@@ -65,10 +65,9 @@ import { CONVERSATION_MESSAGE_ATTR, conversationPrintSource, focusedConversation
 import { ConversationMessageMenu } from "./conversation-message-menu";
 import { MessagePrint } from "./message-print";
 import { usePrintListener, usePrinting } from "@/components/print/print-root";
-import { CloudUpload, FilePen } from "@/components/icons";
+import { CloudUpload } from "@/components/icons";
 import { SaveToFilesDialog, type SaveableAttachment } from "./save-to-files-dialog";
 import { usePolicyStore } from "@/stores/policy-store";
-import { editAccountOf, useEditAttachment } from "@/hooks/use-edit-attachment";
 import { useSettingsStore } from "@/stores/settings-store";
 import { densityShowsAvatar } from "@/lib/density";
 import { useContactStore } from "@/stores/contact-store";
@@ -742,8 +741,6 @@ export function ConversationEmailBody({
   const fallbackSource = useEmailStore(useShallow(() => resolveEmailBlobContext(email, client)));
   const source = blobSource ?? fallbackSource;
   const { client: blobClient, accountId } = source;
-  const editAccount = source.clientAccountId ?? editAccountOf(email);
-  const { canEdit: canEditAttachment, edit: editAttachment } = useEditAttachment(editAccount);
   // Save to Files, as in the reader (email-viewer): the login's own mail or a
   // shared or group account of it, whose blob is copied over. Not with
   // downloads off: the copy in Files would get around the policy.
@@ -1189,28 +1186,6 @@ export function ConversationEmailBody({
                     <Download className="xs-ic" />
                   )}
                 />
-                {blobClient && attachment.blobId && !phishingMarked && canEditAttachment(attachment.name) && (
-                  <IconButton
-                    title={t('desktopEdit.edit')}
-                    label={t('desktopEdit.edit_named', { name: stripBidiControls(attachment.name ?? '') })}
-                    tone="muted"
-                    className="-ms-1.5 self-center"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const { blobId } = attachment;
-                      void editAttachment({
-                        key: `mail:${editAccount}:${email.id}:${blobId}`,
-                        name: attachment.name ?? 'attachment',
-                        type: attachment.type,
-                        account: editAccount,
-                        source: { kind: 'mail', emailId: email.id, ownerAccountId: accountId },
-                        load: () => blobClient.fetchBlobArrayBuffer(blobId, undefined, undefined, accountId),
-                      });
-                    }}
-                  >
-                    <FilePen className="xs-ic" />
-                  </IconButton>
-                )}
                 {canSaveToFiles && attachment.blobId && (
                   <IconButton
                     label={t('email_viewer.save_to_files.title')}

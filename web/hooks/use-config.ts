@@ -44,7 +44,6 @@ export interface ConfigData {
   loginShowSubtitle: boolean;
   loginShowTotp: boolean;
   loginShowTokenLogin: boolean;
-  desktopBrowserSignIn: boolean;
   loginShowRememberMe: boolean;
   /** An unticked "Remember me" lasts until the browser closes (BROWSER_SESSION_SIGN_IN, with SESSION_SECRET). */
   browserSessionSignIn: boolean;
@@ -223,7 +222,6 @@ function configState(data: ConfigData): AppConfig {
       loginShowSubtitle: data.loginShowSubtitle,
       loginShowTotp: data.loginShowTotp,
       loginShowTokenLogin: data.loginShowTokenLogin,
-      desktopBrowserSignIn: data.desktopBrowserSignIn,
       loginShowRememberMe: data.loginShowRememberMe,
       browserSessionSignIn: data.browserSessionSignIn,
       loginShowVersion: data.loginShowVersion,
@@ -294,7 +292,6 @@ export function useConfig(): AppConfig {
     loginShowSubtitle: configCache?.loginShowSubtitle ?? true,
     loginShowTotp: configCache?.loginShowTotp ?? true,
     loginShowTokenLogin: configCache?.loginShowTokenLogin ?? false,
-    desktopBrowserSignIn: configCache?.desktopBrowserSignIn ?? true,
     loginShowRememberMe: configCache?.loginShowRememberMe ?? false,
     browserSessionSignIn: configCache?.browserSessionSignIn ?? false,
     loginShowVersion: configCache?.loginShowVersion ?? true,

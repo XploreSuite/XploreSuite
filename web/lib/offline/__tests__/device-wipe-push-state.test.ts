@@ -68,7 +68,6 @@ beforeEach(async () => {
     if (url.endsWith('/api/devices/wiped')) return json(200, { ok: true });
     return json(200, { wipe: null });
   }));
-  delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 
   ({ useAuthStore } = await import('@/stores/auth-store'));
   ({ useAccountStore } = await import('@/stores/account-store'));

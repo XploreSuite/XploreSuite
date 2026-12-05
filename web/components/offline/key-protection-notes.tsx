@@ -1,8 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { useOfflineStore } from '@/lib/offline/state';
 
 /**
@@ -14,28 +12,10 @@ export function KeyProtectionNotes({ browser = false }: { browser?: boolean }) {
   const t = useTranslations('keyProtection');
   const keyUnprotected = useOfflineStore((state) => state.keyUnprotected);
   const rekey = useOfflineStore((state) => state.rekey);
-  const [bridge, setBridge] = useState<'none' | 'wraps' | 'obfuscates'>('wraps');
-
-  useEffect(() => {
-    const member = getDesktopBridge()?.appLock;
-    if (!member) {
-      setBridge('none');
-      return;
-    }
-    let live = true;
-    void member.status().then((status) => {
-      if (live) setBridge(status.wrap ? 'wraps' : 'obfuscates');
-    }).catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-
   const states = Object.values(rekey);
   const running = states.filter((state): state is number => typeof state === 'number');
   const lines = [
-    bridge === 'obfuscates' ? t('no_secure_storage') : null,
-    bridge === 'none' && browser ? t('browser_note') : null,
+    browser ? t('browser_note') : null,
     keyUnprotected ? t('wrap_failed') : null,
     states.includes('failed') ? t('rekey_failed') : null,
     running.length > 0 ? t('rekey_progress', { percent: Math.min(...running) }) : null,

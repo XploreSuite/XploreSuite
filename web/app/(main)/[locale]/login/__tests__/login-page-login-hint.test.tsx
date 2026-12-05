@@ -2,9 +2,9 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The desktop app's first screen already asked for the email address. The sign-in page
-// it opens gets it as ?login_hint=, fills it in, looks the server up at once and puts
-// the caret in the password field: nobody types the address twice.
+// A link that already names the email address opens the sign-in page with it as
+// ?login_hint=: the page fills it in, looks the server up at once and puts the caret
+// in the password field, so nobody types the address twice.
 
 const query = vi.hoisted(() => ({ value: '' }));
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
@@ -61,7 +61,6 @@ afterEach(() => {
   nav.replace.mockClear();
   useAuthStore.setState({ isAuthenticated: false } as never);
   useAccountStore.setState({ accounts: [] } as never);
-  delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 });
 
 const entry = (id: string, email: string) => ({ id, label: email, serverUrl: 'https://mail.example.org', username: email, email, authMode: 'basic', cookieSlot: 0, rememberMe: true, displayName: '', avatarColor: '#000', lastLoginAt: 0, isConnected: true, hasError: false, isDefault: false });
@@ -129,8 +128,8 @@ describe('the address handed over in login_hint', () => {
   }, 30_000);
 });
 
-// After File > Change connection… the first screen asks for an address again. Signed in
-// already, the app uses it: that account, or the form to add it (desktop-p3-2).
+// Signed in already, a link naming an address opens that account, or the form to
+// add it.
 describe('the address handed over while signed in', () => {
   it('opens the form to add it when no account here has it', async () => {
     query.value = 'login_hint=kim%40example.org';

@@ -1,8 +1,7 @@
 /**
  * Notices files dragged into the window from outside, and only those. A drag that started
  * in this page (a message to a folder, an attachment to the composer, a tab) fires
- * `dragstart` here first, and the app's own native drag of an attachment says so through
- * setOwnDragActive. Neither shows the overlay.
+ * `dragstart` here first, and doesn't show the overlay.
  *
  * Listens in the capture phase, so a component's own drop zone doesn't hide the drag from
  * it. Once the overlay is up it's on top of everything and takes the drag's events itself.
@@ -10,7 +9,6 @@
  * to show the file.
  */
 
-import { isOwnDragActive } from '@/lib/desktop/window-files';
 import { kindForType, type DropFiles } from './zones';
 
 /** Chromium sends dragover every 50 ms and Firefox about every 350 ms while the pointer is still. */
@@ -47,7 +45,7 @@ export function startDragWatch(handlers: DragWatchHandlers): () => void {
     staleTimer = setTimeout(stop, DRAG_STALE_MS);
   };
 
-  const fromOutside = (event: DragEvent) => !internal && !isOwnDragActive() && draggedFiles(event.dataTransfer) !== null;
+  const fromOutside = (event: DragEvent) => !internal && draggedFiles(event.dataTransfer) !== null;
 
   const onDragStart = () => {
     internal = true;

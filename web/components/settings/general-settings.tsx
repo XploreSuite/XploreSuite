@@ -100,9 +100,7 @@ export function TourSettings() {
  * Language & region (page id `general`, address /settings/language): the language, dates, times,
  * the time zone, the first day of the week, and the region's number format and currency.
  * XploreSuite global Settings (2026-12): the mail and calendar links moved to Mail > Composing and
- * the tour to About. Settings reorg 2026-11-05: the app lock went to Privacy & security, the
- * desktop app's rows to Desktop app, its updates to About & updates and the developer tools to
- * Troubleshooting.
+ * the tour to About. Settings reorg 2026-11-05: the app lock went to Privacy & security.
  */
 export function GeneralSettings() {
   return (

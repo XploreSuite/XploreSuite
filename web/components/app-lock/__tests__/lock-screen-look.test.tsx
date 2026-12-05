@@ -12,12 +12,6 @@ import type { AccountEntry } from '@/stores/account-store';
 
 vi.mock('@/hooks/use-config', () => ({ useConfig: () => ({ appName: 'Bulwark' }) }));
 
-const helloState = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/app-lock/controller', async (original) => ({
-  ...(await original<typeof import('@/lib/app-lock/controller')>()),
-  helloState,
-}));
-
 const CSS = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
 const LOCK_CSS = readFileSync(join(process.cwd(), 'app/app-lock.css'), 'utf8');
 
@@ -47,8 +41,6 @@ const ACCOUNT = 'alice.lockscreen@example.org';
 beforeEach(async () => {
   await deleteVault();
   localStorage.clear();
-  helloState.mockReset();
-  helloState.mockResolvedValue({ shown: false, on: false });
   (await createVault('correct-pin')).fill(0);
 });
 
@@ -92,10 +84,6 @@ describe('the lock screen in a window with no title bar', () => {
     for (const el of Array.from(overlay.querySelectorAll('input, button'))) {
       expect(el.matches(noDrag), el.outerHTML.slice(0, 80)).toBe(true);
     }
-  });
-
-  it('draws no band of its own under the desktop menu bar, which is the row then', () => {
-    expect(CSS).toMatch(/html:has\(\[data-window-menu-bar\]\) \[data-window-drag-band\] \{\s*display: none;/);
   });
 
   it('the crash page draws the band too: nothing marks a row there', () => {

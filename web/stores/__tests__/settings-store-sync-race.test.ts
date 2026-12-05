@@ -194,33 +194,3 @@ describe('a settings change made offline', () => {
     expect(third.getState().sendDelaySeconds).toBe(30);
   });
 });
-
-describe('a settings change in the desktop app', () => {
-  afterEach(() => {
-    delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
-  });
-
-  it('is sent before the window closes or the app quits', async () => {
-    const handlers = new Set<() => Promise<unknown>>();
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = {
-      version: 1,
-      lifecycle: {
-        onFlushRequest: (handler: () => Promise<unknown>) => {
-          handlers.add(handler);
-          return () => handlers.delete(handler);
-        },
-      },
-    };
-    const store = await openPage();
-    await signIn(store);
-    expect(handlers.size).toBe(0);
-
-    store.getState().updateSetting('sendDelaySeconds', 30);
-    expect(handlers.size).toBe(1);
-
-    await Promise.all([...handlers].map((handler) => handler()));
-    expect(serverBlob?.sendDelaySeconds).toBe(30);
-    // Nothing left to send: the next close doesn't wait.
-    expect(handlers.size).toBe(0);
-  });
-});

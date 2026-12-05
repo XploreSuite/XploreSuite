@@ -516,3 +516,54 @@ mod web_client_alias_tests {
         assert!(!is_same_client("bulwark-mobile", LEGACY_WEB_CLIENT_ID));
     }
 }
+
+#[cfg(test)]
+mod xs_app_redirect_tests {
+    use super::{ApplicationClient, ResolvedClient};
+    use crate::manager::app_client::AppClientTemplate;
+
+    // Upstream's separate mobile and desktop apps signed in on these. XploreSuite has no such
+    // apps (phones and desktops use the installable web app), so nothing may register them.
+    const REMOVED_APP_REDIRECTS: [&str; 4] = [
+        "bulwarkmobile://auth/callback",
+        "org.bulwarkmail.mobile:/auth/callback",
+        "http://127.0.0.1/bulwark-desktop/callback",
+        "http://127.0.0.1:51234/bulwark-desktop/callback",
+    ];
+
+    fn template(redirect_uris: &[&str]) -> Result<AppClientTemplate, &'static str> {
+        let doc = serde_json::json!({ "client_name": "Web", "redirect_uris": redirect_uris });
+        AppClientTemplate::parse(doc.to_string().as_bytes(), 64, |_| true)
+    }
+
+    #[test]
+    fn a_bundle_cannot_register_the_removed_app_redirects() {
+        for uri in REMOVED_APP_REDIRECTS {
+            assert!(template(&[uri]).is_err(), "{uri} was accepted");
+            assert!(template(&["oauth/callback", uri]).is_err(), "{uri} was accepted");
+        }
+    }
+
+    #[test]
+    fn the_web_client_accepts_only_its_own_callback() {
+        let client = ResolvedClient::Application(
+            template(&["oauth/callback"])
+                .unwrap()
+                .client("https://mail.example.org/webmail/"),
+        );
+        assert!(client.redirect_uri_matches("https://mail.example.org/webmail/oauth/callback"));
+        for uri in REMOVED_APP_REDIRECTS {
+            assert!(!client.redirect_uri_matches(uri), "{uri} matched");
+        }
+
+        // Nor does a client registered with only a web callback take them.
+        let registered = ResolvedClient::Application(ApplicationClient {
+            client_name: None,
+            logo_uri: None,
+            redirect_uris: vec!["https://mail.example.org/webmail/oauth/callback".into()],
+        });
+        for uri in REMOVED_APP_REDIRECTS {
+            assert!(!registered.redirect_uri_matches(uri), "{uri} matched");
+        }
+    }
+}

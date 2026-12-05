@@ -65,7 +65,6 @@ vi.mock('@/lib/admin/csp-frame-origins', async (orig) => ({
   ...(await orig<typeof import('@/lib/admin/csp-frame-origins')>()),
   invalidateFrameOriginsCache: vi.fn(),
 }));
-vi.mock('@/lib/desktop/server-policy', () => ({ devicePolicyPluginRefusal: () => null }));
 // A plugin loaded from PLUGIN_DEV_DIR, when a case sets one.
 let devPlugin: { plugin: Record<string, unknown> } | null = null;
 vi.mock('@/lib/admin/plugin-dev', () => ({ getDevPlugin: vi.fn(async () => devPlugin), listDevPlugins: vi.fn(async () => []) }));

@@ -136,13 +136,7 @@ describe('what goes into the log from a token answer', () => {
       headers: { ...SAME_ORIGIN, origin: 'https://webmail.example' },
       body,
     }));
-    const { POST: reauth } = await import('@/app/api/auth/reauth/sso/complete/route');
-    await reauth(new NextRequest('https://webmail.example/api/auth/reauth/sso/complete', {
-      method: 'POST',
-      headers: { ...SAME_ORIGIN, origin: 'https://webmail.example' },
-      body,
-    }));
-    expect(logged.length).toBeGreaterThan(1);
+    expect(logged.length).toBeGreaterThan(0);
     expect(logText()).not.toContain('CODE-SECRET');
   });
 

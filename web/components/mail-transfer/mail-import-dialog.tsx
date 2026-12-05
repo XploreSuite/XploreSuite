@@ -10,27 +10,19 @@ import { DividedList } from "@/components/ui/divided-list";
 import { Field } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Text } from "@/components/ui/text";
-import { FileArchive, FileText, Upload, X, FolderOpen } from "@/components/icons";
+import { FileArchive, FileText, Upload, X } from "@/components/icons";
 import { useEmailStore } from "@/stores/email-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { isJobActive, useMailTransferStore, type ImportRequest } from "@/stores/mail-transfer-store";
 import { checkpointKey, readCheckpoint } from "@/lib/mail-import/checkpoints";
 import { hasFolders, sniffFormat, type ImportFormat, type SkipReason } from "@/lib/mail-import/sources";
-import type { ImportFile, ImportProgress } from "@/lib/mail-import/engine";
-import { durationWords, importHours, WORTH_SAYING_HOURS } from "@/lib/mail-import/estimate";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { isOstFile, LOCAL_FILE_UNAVAILABLE, toImportFile } from "@/lib/desktop/local-import";
+import type { ImportProgress } from "@/lib/mail-import/engine";
 import type { Mailbox } from "@/lib/jmap/types";
-import { cn, formatFileSize, getMailboxPath } from "@/lib/utils";
+import { formatFileSize, getMailboxPath } from "@/lib/utils";
 import { formatClock, serverMegabytes, TransferBar, useFocusOnStage } from "./transfer-progress";
 import { startImport } from "./start-import";
-import { importLocalContacts, startLocalImport } from "./local-import-job";
-import { durationText, LocalImportPanel, ThunderbirdWarning, type LocalPick } from "./local-import-panel";
-import { toast } from "@/stores/toast-store";
 
 const ACCEPT = ".eml,.zip,.mbox,.mbx,.pst,.ost,message/rfc822,application/zip,application/mbox";
-/** The desktop app doesn't take .ost files: no real one was ever tested (decision 7). */
-const ACCEPT_DESKTOP = ".eml,.zip,.mbox,.mbx,.pst,message/rfc822,application/zip,application/mbox";
 const TOP = "\u0000top";
 const SKIP_ORDER: SkipReason[] = ["too_large", "deleted", "embedded", "unreadable", "contact", "calendar", "other"];
 
@@ -46,7 +38,6 @@ function mailboxValue(m: Mailbox): string {
 
 export function MailImportDialog({ request }: { request: ImportRequest }) {
   const t = useTranslations("mail_import");
-  const tLocal = useTranslations("desktopImport");
   const locale = useLocale();
   const id = useId();
   const visible = useMailTransferStore((s) => s.visible);
@@ -75,21 +66,13 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
     : targets.find((x) => x.mailbox.role === "inbox" && !x.mailbox.isShared)?.mailbox.id ?? targets[0]?.mailbox.id ?? TOP;
 
   const [picked, setPicked] = useState<Picked[]>([]);
-  // What the desktop app's search brought: its files are in the checkpoint check through this list too.
-  const [local, setLocal] = useState<LocalPick | null>(null);
-  const [skipSeen, setSkipSeen] = useState(true);
-  const [listing, setListing] = useState(false);
-  const [ostChosen, setOstChosen] = useState<string[]>([]);
-  const [lockHeld, setLockHeld] = useState(false);
-  const inDesktopApp = !!getDesktopBridge()?.localImport;
-  const localFiles = useMemo(() => (local?.files ?? []).map(toImportFile), [local]);
   const [target, setTarget] = useState<string>(initialTarget);
   const [keepFolders, setKeepFolders] = useState(true);
   const [resume, setResume] = useState(true);
   const [resumable, setResumable] = useState(0);
   const [checking, setChecking] = useState(false);
 
-  const anyFolders = picked.some((p) => p.folders) || localFiles.length > 0;
+  const anyFolders = picked.some((p) => p.folders);
   const targetMailbox = targets.find((x) => x.mailbox.id === target)?.mailbox;
   const accountId = targetMailbox?.accountId || client?.getAccountId() || "";
   const targetId = target === TOP ? null : targetMailbox ? targetMailbox.originalId || targetMailbox.id : null;
@@ -109,7 +92,7 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
   // An earlier import of the same file into the same place that stopped part way.
   useEffect(() => {
     let current = true;
-    const all = [...picked.map((p) => p.file), ...localFiles.map((f) => f.file)];
+    const all = picked.map((p) => p.file);
     if (all.length === 0 || !accountId) { setResumable(0); setChecking(false); return; }
     // Import waits for this: starting before it knows would throw the checkpoint away.
     setChecking(true);
@@ -121,15 +104,10 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
       setChecking(false);
     }, () => { if (current) setChecking(false); });
     return () => { current = false; };
-  }, [picked, localFiles, accountId, targetId, effectiveKeep, activeAccountId]);
+  }, [picked, accountId, targetId, effectiveKeep, activeAccountId]);
 
   const addFiles = async (list: FileList | null) => {
-    let files = Array.from(list ?? []);
-    if (inDesktopApp) {
-      const ost = await Promise.all(files.map((file) => isOstFile(file)));
-      setOstChosen(files.filter((_, i) => ost[i]).map((file) => file.name));
-      files = files.filter((_, i) => !ost[i]);
-    }
+    const files = Array.from(list ?? []);
     const next = await Promise.all(files.map(async (file) => {
       const format = await sniffFormat(file);
       return { file, format, folders: await hasFolders(file, format) };
@@ -144,29 +122,8 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
   useFocusOnStage(stageButton, progress ? (active ? "running" : "ended") : "setup");
 
   const onStart = () => {
-    if ((picked.length === 0 && !local) || !accountId) return;
+    if (picked.length === 0 || !accountId) return;
     if (target === TOP && !effectiveKeep) return;
-    if (local) {
-      if (local.contacts.length > 0) {
-        void importLocalContacts(local.contacts).then((count) => {
-          if (count > 0) toast.success(tLocal("contacts_added", { count }));
-        }).catch(() => toast.warning(tLocal("contacts_failed")));
-      }
-      const files: ImportFile[] = [...localFiles, ...picked.map((p) => ({ file: p.file, format: p.format }))];
-      if (files.length === 0) { close(); return; }
-      setLockHeld(false);
-      void startLocalImport({
-        jobId: local.jobId,
-        files,
-        handPicked: picked.map((p) => p.file.name),
-        accountId,
-        targetMailboxId: targetId,
-        keepFolders: effectiveKeep,
-        resume: resume && resumable > 0,
-        dedupe: skipSeen,
-      }).then((started) => setLockHeld(!started));
-      return;
-    }
     startImport({
       files: picked.map((p) => ({ file: p.file, format: p.format })),
       accountId,
@@ -177,11 +134,7 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
   };
 
   const onClose = () => (active ? hide() : close());
-  // Left without starting: the shell gives up the files the user confirmed, and their paths.
-  const leaveSetup = () => {
-    if (local) void getDesktopBridge()?.localImport?.release(local.jobId).catch(() => {});
-    close();
-  };
+  const leaveSetup = () => close();
 
   if (!visible) return null;
 
@@ -203,14 +156,12 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
           <Button ref={stageButton} onClick={() => close()}>{t("close")}</Button>
         )}
       >
-        <ProgressBody progress={progress} t={t} tLocal={tLocal} locale={locale} statusId={`${id}-status`} />
+        <ProgressBody progress={progress} t={t} locale={locale} statusId={`${id}-status`} />
       </Dialog>
     );
   }
 
-  const canStart = (picked.length > 0 || !!local) && !listing && !!accountId && !checking && !(target === TOP && !effectiveKeep);
-  const localBytes = localFiles.reduce((n, f) => n + f.file.size, 0);
-  const localHours = importHours({ bytes: localBytes, messages: local?.files.reduce((n, f) => n + (f.entrySizes?.length ?? 0), 0) ?? 0 });
+  const canStart = picked.length > 0 && !!accountId && !checking && !(target === TOP && !effectiveKeep);
 
   return (
     <Dialog
@@ -218,7 +169,7 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
       onClose={leaveSetup}
       size="full-on-phone"
       title={t("title")}
-      description={inDesktopApp ? tLocal("description") : t("description")}
+      description={t("description")}
       testId="mail-import-dialog"
       initialFocus={chooseButton}
       footer={(
@@ -229,57 +180,13 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
       )}
     >
       <div className="mt-4 space-y-5">
-        {lockHeld && <Text as="p" role="status" tone="bad" data-testid="local-import-busy">{t("error_busy")}</Text>}
-        {inDesktopApp && !local && (
-          <LocalImportPanel
-            onListing={setListing}
-            onPick={(pick) => {
-              setLocal(pick);
-              // Thunderbird's Inbox and Sent belong in the account's own, so the top level fits.
-              if (pick.files.length > 0) setTarget(TOP);
-            }}
-          />
-        )}
-        {local && (
-          <div className="space-y-3" data-testid="local-import-picked">
-            {local.files.length > 0 && (
-              <DividedList>
-                <li className="flex items-center gap-3 px-3 py-2">
-                <FolderOpen className="xs-ic" data-tone="muted" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <Text as="span" weight="medium" truncate className="block">{tLocal("picked", { count: local.files.length })}</Text>
-                  <Text as="span" size="xs" tone="muted" className="block">{formatFileSize(localBytes)}</Text>
-                </span>
-                <IconButton
-                  label={tLocal("remove_picked")}
-                  onClick={() => {
-                    void getDesktopBridge()?.localImport?.release(local.jobId).catch(() => {});
-                    setLocal(null);
-                  }}
-                >
-                  <X aria-hidden="true" />
-                </IconButton>
-                </li>
-              </DividedList>
-            )}
-            {local.contacts.length > 0 && <p>{tLocal("contacts_picked", { count: local.contacts.length })}</p>}
-            {local.refused.length > 0 && <Text as="p" tone="muted">{tLocal("files_refused", { names: local.refused.join(", ") })}</Text>}
-            {local.thunderbirdRunning && <ThunderbirdWarning t={tLocal} />}
-            {localHours >= WORTH_SAYING_HOURS && (
-              <p data-testid="local-import-estimate">
-                {tLocal("estimate", { size: formatFileSize(localBytes), time: durationText(tLocal, durationWords(localHours)) })}
-              </p>
-            )}
-            <CheckboxField label={tLocal("skip_seen")} checked={skipSeen} onCheckedChange={(on) => setSkipSeen(on === true)} data-testid="local-import-skip-seen" />
-          </div>
-        )}
-        <div className={cn("space-y-5", listing && "hidden")}>
+        <div className="space-y-5">
         <div>
           <input
             ref={fileInput}
             type="file"
             multiple
-            accept={inDesktopApp ? ACCEPT_DESKTOP : ACCEPT}
+            accept={ACCEPT}
             className="hidden"
             tabIndex={-1}
             aria-hidden="true"
@@ -290,11 +197,6 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
             <Upload className="me-2" aria-hidden="true" />
             {t("choose_files")}
           </Button>
-          {ostChosen.length > 0 && (
-            <Text as="p" tone="muted" className="mt-2" data-testid="local-import-ost-chosen">
-              {tLocal("ost_refused", { names: ostChosen.join(", ") })}
-            </Text>
-          )}
           {picked.length > 0 && (
             <DividedList className="mt-3" aria-label={t("chosen_files")}>
               {picked.map((p, i) => (
@@ -345,7 +247,7 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
           <CheckboxField label={t("resume", { count: resumable })} checked={resume} onCheckedChange={(on) => setResume(on === true)} />
         )}
 
-        {(picked.some((p) => p.format === "pst") || local?.files.some((f) => f.kind === "pst")) && <Text as="p" size="xs" tone="muted">{t("pst_note")}</Text>}
+        {picked.some((p) => p.format === "pst") && <Text as="p" size="xs" tone="muted">{t("pst_note")}</Text>}
         <Text as="p" size="xs" tone="muted">{t("quota_note")}</Text>
         </div>
       </div>
@@ -359,8 +261,7 @@ const PST_ERRORS = ["encrypted", "not_pst", "unreadable", "worker"];
 const IMPORT_ERRORS = ["over_quota", "forbidden", "failures", "network", "busy"];
 
 /** Why an import stopped, in words; anything else as the server or browser said it. */
-function errorText(t: T, tLocal: T, error: string): string {
-  if (error === LOCAL_FILE_UNAVAILABLE) return tLocal("file_unavailable");
+function errorText(t: T, error: string): string {
   const pst = /^pst:(\w+):/.exec(error)?.[1];
   if (pst && PST_ERRORS.includes(pst)) return t(`pst_error_${pst}`);
   const own = /^import:(\w+)$/.exec(error)?.[1];
@@ -375,13 +276,9 @@ function progressTitle(t: T, p: ImportProgress): string {
   return t("running_title");
 }
 
-function ProgressBody({ progress: p, t, tLocal, locale, statusId }: { progress: ImportProgress; t: T; tLocal: T; locale: string; statusId: string }) {
+function ProgressBody({ progress: p, t, locale, statusId }: { progress: ImportProgress; t: T; locale: string; statusId: string }) {
   const running = p.phase === "running" || p.phase === "paused";
   const skipped = SKIP_ORDER.filter((r) => (p.skipped[r] ?? 0) > 0);
-  // Only the desktop app imports what can take days, and says so: browsers stay as they were.
-  const hoursLeft = running && p.totalBytes && getDesktopBridge()
-    ? importHours({ bytes: p.totalBytes * (1 - p.fraction) }, p.quota)
-    : 0;
   let status: string;
   if (p.phase === "paused" && p.pausedUntil) {
     const time = formatClock(p.pausedUntil, locale);
@@ -402,11 +299,6 @@ function ProgressBody({ progress: p, t, tLocal, locale, statusId }: { progress: 
       <Text as="p" id={statusId} role="status" aria-live="polite" tone="muted" data-testid="mail-import-status">
         {status}
       </Text>
-      {hoursLeft >= WORTH_SAYING_HOURS && (
-        <Text as="p" tone="muted" data-testid="local-import-time-left">
-          {tLocal("time_left", { time: durationText(tLocal, durationWords(hoursLeft)) })}
-        </Text>
-      )}
       {!running && (
         <div className="space-y-3">
           {p.foldersCreated > 0 && <p>{t("summary_folders", { count: p.foldersCreated })}</p>}
@@ -420,14 +312,13 @@ function ProgressBody({ progress: p, t, tLocal, locale, statusId }: { progress: 
               </Text>
             </div>
           )}
-          {(p.skipped.duplicate ?? 0) > 0 && <Text as="p" tone="muted" data-testid="local-import-duplicates">{tLocal("skip_duplicate", { count: p.skipped.duplicate ?? 0 })}</Text>}
           {p.failed > 0 && (
             <div>
               <Text as="p" tone="bad" weight="medium">{t("summary_failed", { count: p.failed })}</Text>
               <Text as="div" tone="muted">
                 <ul className="mt-1 list-disc ps-5">
                   {p.failures.map((f, i) => (
-                    <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason === "invalid" ? t("failure_invalid") : f.reason === LOCAL_FILE_UNAVAILABLE ? tLocal("file_unavailable") : f.reason}</li>
+                    <li key={i} className="break-words">{f.label || t("untitled")}: {f.reason === "invalid" ? t("failure_invalid") : f.reason}</li>
                   ))}
                 </ul>
               </Text>
@@ -435,7 +326,7 @@ function ProgressBody({ progress: p, t, tLocal, locale, statusId }: { progress: 
           )}
           {p.phase === "cancelled" && <Text as="p" tone="muted">{t("cancelled_hint")}</Text>}
           {p.phase === "done" && (p.retryable ?? 0) > 0 && <Text as="p" tone="muted">{t("retry_hint")}</Text>}
-          {p.phase === "failed" && p.error && <Text as="p" tone="bad" className="break-words">{errorText(t, tLocal, p.error)}</Text>}
+          {p.phase === "failed" && p.error && <Text as="p" tone="bad" className="break-words">{errorText(t, p.error)}</Text>}
         </div>
       )}
     </div>

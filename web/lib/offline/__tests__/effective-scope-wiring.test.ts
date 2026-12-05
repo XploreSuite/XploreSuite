@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ORGANISATION_POLICY } from '@/lib/admin/organisation-policy';
 import { DemoJMAPClient } from '@/lib/demo/demo-client';
-import { EMPTY_POLICY_LAYERS, resolvePolicies } from '@/lib/desktop/policy-schema';
 import { getOfflineHooks, setOfflineHooks } from '@/lib/jmap/offline-hooks';
 import { setStoreBackend } from '@/lib/store/client/api';
 import { FakeJmap } from '@/lib/store/__tests__/helpers/fake-jmap';
@@ -16,8 +15,6 @@ import {
   disableOffline,
   enableOffline,
   enforcePolicy,
-  offlineActive,
-  offlineAllowed,
   refreshQueueState,
   refreshUsage,
   registerOfflineHooks,
@@ -59,39 +56,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
   setOfflineHooks(null);
   setOfflineNotifier(() => {});
   await wipeEverything();
   setStoreBackend(null);
-});
-
-describe('OfflineEnabled from the desktop app\'s OS policy', () => {
-  function forced(value: unknown): void {
-    const snapshot = resolvePolicies({ ...EMPTY_POLICY_LAYERS, forcedMachine: { OfflineEnabled: value } });
-    (window as unknown as { bulwarkDesktop: unknown }).bulwarkDesktop = { version: 1, platform: 'win32', mode: 'standalone', policy: { get: () => snapshot, onChange: () => () => {} } };
-  }
-
-  it('a value that makes no sense stops keeping mail and deletes nothing', async () => {
-    await enableOffline('acc');
-    expect(useOfflineStore.getState().enabled).toEqual(['acc']);
-
-    forced('yes');
-    expect(offlineAllowed('acc')).toBe(false);
-    enforcePolicy();
-    await vi.waitFor(() => expect(offlineActive('acc')).toBe(false));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(useOfflineStore.getState().enabled).toEqual(['acc']);
-    expect(notices.map((notice) => notice.kind)).not.toContain('forbidden');
-  });
-
-  it('forced off does delete', async () => {
-    await enableOffline('acc');
-    forced(0);
-    enforcePolicy();
-    await vi.waitFor(() => expect(useOfflineStore.getState().enabled).toEqual([]));
-    expect(notices.map((notice) => notice.kind)).toContain('forbidden');
-  });
 });
 
 describe('at page load, before the subject is known', () => {
@@ -148,19 +116,13 @@ describe('at page load, before the subject is known', () => {
 });
 
 describe('the public part of the policy', () => {
-  it('is not the organisation\'s word: no scope goes out, and no desktop default', async () => {
+  it('is not the organisation\'s word: no scope goes out', async () => {
     useOfflineStore.setState({ enabled: ['acc'] });
     usePolicyStore.setState({ partial: true } as never);
     const setScope = vi.spyOn(store, 'setScope');
     enforcePolicy();
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(setScope).not.toHaveBeenCalled();
-
-    useOfflineStore.setState({ enabled: [] });
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1 };
-    enforcePolicy();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(useOfflineStore.getState().enabled).toEqual([]);
   });
 });
 
@@ -339,12 +301,11 @@ describe('what would be lost', () => {
 
 describe('turning the last account off', () => {
   it('keeps the off of another account still signed in', async () => {
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1 };
     useAuthStore.setState({ activeAccountId: 'acc', getAllConnectedClients: (() => new Map([['acc', {}], ['other', {}]])) as never });
     useOfflineStore.setState({ choices: { other: { on: false } } });
     writeEnabled(['acc']);
     await disableOffline('acc');
-    expect(useOfflineStore.getState().choices).toEqual({ acc: { on: false }, other: { on: false } });
+    expect(useOfflineStore.getState().choices.other).toEqual({ on: false });
     expect(JSON.parse(localStorage.getItem('xploresuite-offline-scope')!).other.on).toBe(false);
   });
 });
@@ -388,58 +349,8 @@ describe('clearing in another tab', () => {
   });
 });
 
-describe('the desktop app', () => {
-  const asDesktop = () => { (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = { version: 1 }; };
-
-  it('keeps mail for an account without asking, and says so once', async () => {
-    asDesktop();
-    enforcePolicy();
-    await vi.waitFor(() => expect(useOfflineStore.getState().enabled).toEqual(['acc']));
-    expect(notices.filter((n) => n.kind === 'default-on')).toHaveLength(1);
-    enforcePolicy();
-    expect(notices.filter((n) => n.kind === 'default-on')).toHaveLength(1);
-  });
-
-  it('not when the organisation forbids it', async () => {
-    asDesktop();
-    setDevices({ noOffline: true });
-    enforcePolicy();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(useOfflineStore.getState().enabled).toEqual([]);
-    expect(notices.filter((n) => n.kind === 'default-on')).toEqual([]);
-  });
-
-  it('not before the policy is known', async () => {
-    asDesktop();
-    usePolicyStore.setState({ source: 'none' } as never);
-    enforcePolicy();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(useOfflineStore.getState().enabled).toEqual([]);
-  });
-
-  it('not after the user turned it off', async () => {
-    asDesktop();
-    enforcePolicy();
-    await vi.waitFor(() => expect(useOfflineStore.getState().enabled).toEqual(['acc']));
-    await disableOffline('acc');
-    enforcePolicy();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(useOfflineStore.getState().enabled).toEqual([]);
-    expect(useOfflineStore.getState().choices.acc?.on).toBe(false);
-  });
-
-  it('leaves the demo alone: its client has no session to keep a copy of', async () => {
-    asDesktop();
-    const demo = new DemoJMAPClient('work');
-    useAuthStore.setState({ getClientForAccount: (() => demo) as never, getAllConnectedClients: (() => new Map([['acc', demo]])) as never });
-    enforcePolicy();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(useOfflineStore.getState().enabled).toEqual([]);
-    expect(notices.filter((n) => n.kind === 'default-on')).toEqual([]);
-  });
-
-  it('starts with a demo account turned on from before without throwing', async () => {
-    asDesktop();
+describe('a demo account', () => {
+  it('starts with one turned on from before without throwing', async () => {
     const demo = new DemoJMAPClient('work');
     useAuthStore.setState({ getClientForAccount: (() => demo) as never, getAllConnectedClients: (() => new Map([['acc', demo]])) as never });
     useOfflineStore.setState({ enabled: ['acc'] });
@@ -447,7 +358,6 @@ describe('the desktop app', () => {
     expect(() => { stop = startOfflineMode(); }).not.toThrow();
     stop();
   });
-
 });
 
 describe('a browser', () => {

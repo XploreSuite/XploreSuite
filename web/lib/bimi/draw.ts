@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import sharp from 'sharp';
 
 /**
  * Drawing a sender's logo to a PNG. A small SVG can keep librsvg drawing for
@@ -11,12 +10,6 @@ import sharp from 'sharp';
  * from when it has the logo, and ends itself when the logo draws past
  * DRAW_DEADLINE_MS: a server that is busy for a moment doesn't count
  * against the logo. The caller limits how many run at once (MAX_DRAWINGS).
- *
- * The desktop app runs this server in an Electron utility process, which
- * can't start Node children (its runAsNode fuse is off). There the logo is
- * drawn in this process, one at a time, and `onStopped` fires only when
- * sharp has finished: a logo that draws for long holds one thread of the
- * pool, and the logos after it wait for that slot instead of taking more.
  */
 
 /** Avatars are at most 48 CSS px; this covers 4x screens. */
@@ -34,9 +27,8 @@ const STOP_MARGIN_MS = 5000;
 /** A 192 px PNG is far below this. */
 const MAX_PNG_BYTES = 1024 * 1024;
 
-const IN_PROCESS = typeof process.versions.electron === 'string';
-/** Logos drawn at once in this process. */
-export const MAX_DRAWINGS = IN_PROCESS ? 1 : 2;
+/** Logos drawn at once. */
+export const MAX_DRAWINGS = 2;
 
 /**
  * A drawing that didn't produce a PNG. `temporary` when the logo isn't to
@@ -56,7 +48,7 @@ export class LogoDrawingError extends Error {
 /**
  * The child: loads sharp, says "R", reads the SVG from stdin, and answers
  * "P" and the PNG. Past its own deadline it says "T" and ends at once (an
- * exit would wait for librsvg). The same steps as drawPng below. A string,
+ * exit would wait for librsvg). A string,
  * because the server bundle can't hand a file of its own to a child process.
  */
 const CHILD_SOURCE = `
@@ -208,57 +200,10 @@ function drawInChild(svg: string, onStopped: () => void): Promise<Buffer> {
   });
 }
 
-/** The same steps as CHILD_SOURCE, in this process. */
-async function drawPng(svg: string): Promise<Buffer> {
-  const input = Buffer.from(svg, 'utf8');
-  // librsvg draws at 72 dpi from the intrinsic size; raise the density so a
-  // small viewBox isn't scaled up blurred, and cap it so a huge one doesn't
-  // allocate a giant canvas.
-  const meta = await sharp(input).metadata();
-  const intrinsic = Math.max(1, Math.min(meta.width ?? INDICATOR_SIZE, meta.height ?? INDICATOR_SIZE));
-  const density = Math.max(1, Math.min(2400, Math.ceil((72 * INDICATOR_SIZE) / intrinsic)));
-  return sharp(input, { density, limitInputPixels: 4096 * 4096 })
-    .resize(INDICATOR_SIZE, INDICATOR_SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer();
-}
-
-function drawInProcess(svg: string, onStopped: () => void): Promise<Buffer> {
-  const work = drawPng(svg);
-  work.then(onStopped, onStopped);
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      // When this process was busy, the finished picture may be waiting
-      // behind this timer: its callback runs before setImmediate's.
-      setImmediate(() => {
-        if (settled) return;
-        settled = true;
-        reject(new LogoDrawingError(`gave up drawing after ${DRAW_DEADLINE_MS} ms`, false));
-      });
-    }, DRAW_DEADLINE_MS);
-    work.then(
-      (png) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(png);
-      },
-      (err: Error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        reject(new LogoDrawingError(`drawing failed: ${err.message}`, false));
-      },
-    );
-  });
-}
-
 export interface RasterizeOptions {
   /**
-   * Called once when the drawing has stopped for good: the child has exited,
-   * or sharp has finished in this process. Later than the answer when the
-   * drawing was given up on.
+   * Called once when the drawing has stopped for good: the child has exited.
+   * Later than the answer when the drawing was given up on.
    */
   onStopped?: () => void;
 }
@@ -269,5 +214,5 @@ export interface RasterizeOptions {
  * fails to draw or draws for longer than DRAW_DEADLINE_MS.
  */
 export function rasterize(svg: string, { onStopped = () => {} }: RasterizeOptions = {}): Promise<Buffer> {
-  return IN_PROCESS ? drawInProcess(svg, onStopped) : drawInChild(svg, onStopped);
+  return drawInChild(svg, onStopped);
 }

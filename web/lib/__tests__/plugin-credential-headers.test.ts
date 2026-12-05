@@ -52,7 +52,6 @@ vi.mock('@/lib/admin/plugin-config', () => ({
   sealPluginSecrets: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/admin/plugin-dev', () => ({ getDevPlugin: vi.fn(async () => null), listDevPlugins: vi.fn(async () => []) }));
-vi.mock('@/lib/desktop/server-policy', () => ({ devicePolicyPluginRefusal: () => null }));
 let kept: Record<string, unknown> = {};
 vi.mock('@/lib/admin/extension-history', () => ({
   HistoryError: class HistoryError extends Error { status = 404; },

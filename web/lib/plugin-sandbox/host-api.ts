@@ -44,8 +44,7 @@ import {
 } from '@/stores/settings-store';
 import type { MessageListTabsConfig } from '../plugin-types';
 import { apiFetch, getPathPrefix, withBasePath } from '../browser-navigation';
-import { createOAuthState, isPluginSignIn } from '../plugin-oauth';
-import { openPluginSignInInApp } from '../desktop/browser-sign-in';
+import { createOAuthState } from '../plugin-oauth';
 import { reportUploadProgress } from '../upload-progress';
 import { DEFAULT_KEYWORD_SCAN_LIMIT } from '../jmap/client';
 import { isServerSetKeyword } from '../jmap/server-keywords';
@@ -91,7 +90,6 @@ import { wkdAllowed } from '../outgoing-hosts';
 import { noThirdPartyTraffic } from '../third-party-mode';
 import { openExternalLink } from '../plugin-hook-result';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
-import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
 import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
 
 /** PRF salt label of plugin secrets: fixed bytes of every passkey secret made so far, so it keeps the old name's spelling (lib/legacy-names.ts). */
@@ -131,14 +129,11 @@ const PRIVILEGED_ONLY_METHODS = new Set<string>([
   // This entry used to read `upfiles.set`, which matches no dispatched method
   // and therefore gated nothing - the dispatcher calls it `upfiles.save`.
   'upfiles.save',
-  // The OS certificate store: never for an untrusted plugin, whatever it declares.
-  ...KEYSTORE_METHODS,
 ]);
 
 export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   // The AI assistant's host APIs, one table per area (lib/plugin-sandbox/assistant).
   ...ASSISTANT_PERMS,
-  ...KEYSTORE_PERMS,
   // storage is unscoped by the manifest - implicit.
   'storage.get': null,
   'storage.set': null,
@@ -2191,8 +2186,6 @@ export async function dispatchApiCall(
     if (assistant !== NOT_MINE) return assistant;
   }
 
-  if (method in KEYSTORE_PERMS) return doKeystoreCall(plugin, method, args);
-
   switch (method) {
     case 'proxy.fetch': return proxyFetch(plugin, args, opts?.sink ?? null);
     case 'proxy.cancel': proxyCancel(plugin, args[0]); return undefined;
@@ -2437,9 +2430,6 @@ export async function dispatchApiCall(
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         throw new Error(`ui.openExternalUrl: ${parsed.protocol} not allowed`);
       }
-      // The plugin's own OAuth sign-in, in the desktop app: in the system browser its
-      // callback page would park the code where this page can't read it.
-      if (isPluginSignIn(parsed, plugin.id, window.location.origin, getPathPrefix()) && await openPluginSignInInApp(parsed.toString())) return undefined;
       // Other plugins' link checks (onBeforeExternalLink) see it like a
       // click in a message; the plugin's own handler isn't asked again, so a
       // link check opens the link after its dialog.

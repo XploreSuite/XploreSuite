@@ -4,11 +4,9 @@
  * import, a .vcf to the contacts import, shared files and links to a new
  * draft.
  *
- * Three things feed it: the launchQueue consumer
- * (components/protocol/protocol-launch-handler-provider.tsx), the service
- * worker's share target (public/sw.js) and, later, the desktop app's bridge,
- * because launchQueue never fires in Electron. A bridge only has to call
- * handOffFiles, handOffDraft or handOffNewMessage.
+ * Two things feed it: the launchQueue consumer
+ * (components/protocol/protocol-launch-handler-provider.tsx) and the service
+ * worker's share target (public/sw.js).
  *
  * The pending mailto next to it (lib/protocol-handlers/session.ts) is JSON in
  * sessionStorage, which can't hold a File. So a handoff lives in this module's
@@ -44,8 +42,6 @@ export interface Handoff {
   /** New draft only. */
   subject?: string;
   body?: string;
-  /** From another program through the desktop app (Send to, Open with): a compose window of its own. */
-  fromOs?: boolean;
   /** New message only: parameters for plugins from the link that asked for it (lib/plugin-link-params.ts). */
   linkParams?: LinkParams;
   createdAt: number;
@@ -313,14 +309,13 @@ export function handOffFiles(files: File[], kind: HandoffKind): void {
 }
 
 /** Opens a new draft with this text and these files. Trusted: what came from outside was asked about first. */
-export function handOffDraft(draft: { subject?: string; body?: string; files?: File[]; fromOs?: boolean }): void {
+export function handOffDraft(draft: { subject?: string; body?: string; files?: File[] }): void {
   const subject = cleanMailtoSubject(draft.subject ?? '');
   const body = cleanMailtoBody(draft.body ?? '');
   enqueue({
     id: newId(),
     kind: 'compose',
     files: draft.files ?? [],
-    ...(draft.fromOs ? { fromOs: true } : {}),
     ...(subject ? { subject } : {}),
     ...(body ? { body } : {}),
     createdAt: Date.now(),

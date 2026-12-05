@@ -297,7 +297,7 @@ export function ComposingSettings() {
 
       <SignaturesSection />
 
-      {/* XploreSuite: the browser's mailto/webcal links (were on General); the desktop app sets its own on Desktop app. */}
+      {/* XploreSuite: the browser's mailto/webcal links (were on General). */}
       {!IS_LITE && <ProtocolHandlerSettings supportsCalendar={typeof client?.supportsCalendars === 'function' && client.supportsCalendars()} />}
     </div>
   );

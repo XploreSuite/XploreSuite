@@ -9,15 +9,12 @@ import type { DateFormat, DateLocale, TimeFormat, FirstDayOfWeek } from '@/store
 import { formatDate } from '@/lib/utils';
 import { getEffectiveLocale } from '@/i18n/detect-locale';
 import { getEffectiveTimeZone } from '@/lib/timezone';
-import { useIsDesktopApp } from '@/hooks/use-is-desktop-app';
 import { SettingsSection, SettingItem, Select, RadioGroup } from './settings-section';
 import { TimeZonePicker } from './time-zone-picker';
 
 export function LanguageSettings() {
   const t = useTranslations('settings.language_region');
   const tDays = useTranslations('calendar.days');
-  const tGeneral = useTranslations('uxs_general');
-  const desktop = useIsDesktopApp();
 
   const { dateFormat, dateLocale, timeFormat, firstDayOfWeek, timeZone, updateSetting } = useSettingsStore();
 
@@ -145,7 +142,7 @@ export function LanguageSettings() {
 
       <SettingItem
         label={t('time_zone.label')}
-        description={desktop ? tGeneral('time_zone_desktop_description') : t('time_zone.description')}
+        description={t('time_zone.description')}
       >
         <div className="flex flex-col items-end gap-2">
           <TimeZonePicker value={timeZone} onChange={(value) => updateSetting('timeZone', value)} />

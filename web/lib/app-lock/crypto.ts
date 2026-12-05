@@ -3,29 +3,23 @@
  *
  * One random lock key wraps every account's database key (a layer in
  * lib/store/client/keys.ts). The lock key itself is only ever stored wrapped: once
- * under the PIN, and once for each other way in (a passkey's PRF, Windows Hello's
- * signature, the desktop app's OS storage for Touch ID). So a new account needs no PIN, and a changed PIN touches one record.
+ * under the PIN, and once for a passkey's PRF. So a new account needs no PIN, and a
+ * changed PIN touches one record.
  */
 
 import type { WrapLayer } from '@/lib/store/client/keys';
 import { LEGACY_PREFIX } from '@/lib/legacy-names';
 
 export const LOCK_LAYER = 'applock';
-export const SHELL_LAYER = 'safeStorage';
 /** OWASP's floor for PBKDF2-HMAC-SHA256. A wrong guess costs this much, online or off. */
 export const PBKDF2_ITERATIONS = 600_000;
-/** The app's own floor for a new PIN. An organisation's policy can raise it (lib/app-lock/policy.ts). */
+/** The shortest PIN the app accepts for a new lock. */
 export const MIN_PIN_LENGTH = 5;
 
 const AES = { name: 'AES-GCM', length: 256 } as const;
 // Key derivation labels: fixed bytes inside every lock already set up, so they keep
 // the old name's spelling (lib/legacy-names.ts); a new label would lock users out.
 const PRF_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-prf-v1`);
-const PROOF_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-main-proof-v1`);
-const PIN_STEP_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-pin-step-v1`);
-const HELLO_INFO = new TextEncoder().encode(`${LEGACY_PREFIX}-app-lock-hello-v1`);
-/** What main's Hello challenge takes from the page: a new one with every wrap. */
-export const HELLO_SALT_BYTES = 32;
 
 export interface WrappedBytes {
   iv: Uint8Array;
@@ -106,46 +100,12 @@ export async function keyFromPin(pin: string, salt: Uint8Array, iterations: numb
   );
 }
 
-/** What goes to main for a PIN guess: the slow part, done here. Nobody needs to see the PIN itself. */
-export async function bitsFromPin(pin: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
-  const base = await crypto.subtle.importKey('raw', buffer(pinBytes(pin)), 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: buffer(salt), iterations }, base, 256));
-}
-
-/** The key under the PIN from what main made of a guess, with a secret only it has. */
-export async function keyFromPinStep(bytes: Uint8Array): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey('raw', buffer(bytes), 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: new ArrayBuffer(0), info: PIN_STEP_INFO },
-    base,
-    AES,
-    false,
-    ['encrypt', 'decrypt'],
-  );
-}
-
 /** A key from what an authenticator's PRF gave: 32 bytes that only it can make again. */
 export async function keyFromPrf(output: ArrayBuffer | Uint8Array): Promise<CryptoKey> {
   const bytes = output instanceof Uint8Array ? output : new Uint8Array(output);
   const base = await crypto.subtle.importKey('raw', buffer(bytes), 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: new ArrayBuffer(0), info: PRF_INFO },
-    base,
-    AES,
-    false,
-    ['encrypt', 'decrypt'],
-  );
-}
-
-/**
- * A key from Windows Hello's signature over main's challenge for this salt. The signature is the
- * same each time (RSA PKCS#1 v1.5, which main checked when the key credential was made), and only
- * a Hello prompt the user answers gives it.
- */
-export async function keyFromHello(signature: Uint8Array, salt: Uint8Array): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey('raw', buffer(signature), 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: buffer(salt), info: HELLO_INFO },
     base,
     AES,
     false,
@@ -162,20 +122,6 @@ export async function seal(key: CryptoKey, plain: Uint8Array): Promise<WrappedBy
 /** Throws when the key is the wrong one: that's how a wrong PIN shows. */
 export async function open(key: CryptoKey, wrapped: WrappedBytes): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buffer(wrapped.iv) }, key, buffer(wrapped.data)));
-}
-
-/**
- * What shows the desktop app's main process that someone really unlocked: only the lock
- * key's bytes give it, and they exist only just after a real unlock. Main keeps a hash.
- */
-export async function mainProof(raw: Uint8Array): Promise<Uint8Array> {
-  const base = await crypto.subtle.importKey('raw', buffer(raw), 'HKDF', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt: new ArrayBuffer(0), info: PROOF_INFO },
-    base,
-    256,
-  );
-  return new Uint8Array(bits);
 }
 
 /** The lock key for use. It can wrap and unwrap, and can't be read back out. */

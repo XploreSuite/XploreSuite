@@ -60,7 +60,6 @@ describe('a token renewal that gets no answer', { timeout: 30_000 }, () => {
   });
 
   afterEach(() => {
-    delete (window as { bulwarkDesktop?: unknown }).bulwarkDesktop;
     delete (navigator as { locks?: unknown }).locks;
     vi.clearAllTimers();
     vi.useRealTimers();
@@ -91,28 +90,5 @@ describe('a token renewal that gets no answer', { timeout: 30_000 }, () => {
     expect(held.size).toBe(0);
     expect(done).toHaveBeenCalledWith(null);
     expect(store.getState().isAuthenticated, 'nobody is signed out for it').toBe(true);
-  });
-
-  it('lets go at once when the desktop app says its connections went', async () => {
-    let reset = () => {};
-    (window as { bulwarkDesktop?: unknown }).bulwarkDesktop = {
-      version: 1,
-      certificates: {
-        setAccount: async () => {},
-        onConnectionsReset: (listener: () => void) => {
-          reset = listener;
-          return () => {};
-        },
-      },
-    };
-    const store = await storeWithAccount();
-    const done = vi.fn();
-    void store.getState().refreshAccessToken({ accountId: 'A' }).then(done);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(held.size).toBe(1);
-    reset();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(held.size).toBe(0);
-    expect(done).toHaveBeenCalledWith(null);
   });
 });

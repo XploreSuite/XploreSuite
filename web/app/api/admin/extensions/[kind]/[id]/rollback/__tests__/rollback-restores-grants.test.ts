@@ -15,7 +15,6 @@ vi.mock('@/lib/admin/session', () => ({
 }));
 vi.mock('@/lib/admin/audit', () => ({ auditLog: vi.fn(async () => {}) }));
 vi.mock('@/lib/admin/csp-frame-origins', () => ({ invalidateFrameOriginsCache: vi.fn() }));
-vi.mock('@/lib/desktop/server-policy', () => ({ devicePolicyPluginRefusal: () => null }));
 
 const registry = new Map<string, Record<string, unknown>>();
 vi.mock('@/lib/admin/plugin-registry', () => ({

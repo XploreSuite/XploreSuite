@@ -6,7 +6,6 @@
  */
 
 import { apiFetch } from '@/lib/browser-navigation';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
 import type { DeviceRecord } from '@/lib/store/client/keys';
 import type { WipeConfirmation } from './wipe-state';
 
@@ -22,8 +21,6 @@ export interface RegisteredRow {
 
 /** Short enough for one row in a list. Nothing identifying beyond what a browser sends anyway. */
 export function describePlatform(): string {
-  const bridge = getDesktopBridge();
-  if (bridge) return `Desktop app, ${({ win32: 'Windows', darwin: 'macOS', linux: 'Linux' } as const)[bridge.platform] ?? bridge.platform}`;
   if (typeof navigator === 'undefined') return '';
   const ua = navigator.userAgent;
   const os = /Android/.test(ua) ? 'Android'

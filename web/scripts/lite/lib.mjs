@@ -126,25 +126,12 @@ export const LITE_API_STRING_ALLOWLIST = [
   // so nothing loads from it; lib/animated-images.ts only reads the path to
   // recognise an address that is already proxied.
   "/api/remote-content",
-  // OAuth / SSO / pairing - Lite discovers and redeems codes in the browser
+  // OAuth / SSO - Lite discovers and redeems codes in the browser
   // (lib/auth/lite-oauth.ts); stalwartFeaturesEnabled is pinned off.
   "/api/auth/token",
   "/api/auth/oauth/metadata",
   "/api/auth/sso/start",
   "/api/auth/sso/complete",
-  "/api/auth/reauth/sso/complete",
-  "/api/auth/pair/create",
-  "/api/auth/pair/status",
-  // Mobile sign-in hand-off with a code (login page, SSO callback) - skipped
-  // in Lite, which has no server to park the sign-in on and hands over in
-  // the fragment.
-  "/api/auth/handoff/create",
-  "/api/auth/handoff/confirm",
-  // The desktop app's sign-in on an instance: no bridge in a browser, and IS_LITE guards.
-  "/api/auth/desktop-handoff/check",
-  "/api/auth/desktop-handoff/discard",
-  "/api/auth/desktop-handoff/park",
-  "/api/auth/desktop-handoff/redeem",
   // Return from an impersonation (#1538): lib/impersonation/return-client.ts
   // skips every call in Lite, which has no impersonation.
   "/api/auth/impersonate/return",
@@ -1085,7 +1072,7 @@ Not available in Lite (they need the Node.js server): the admin console and
 setup wizard, plugins and sidebar apps, settings sync across devices, the
 account security tab (app passwords, 2FA setup), ICS URL subscriptions and
 CalDAV discovery, sender favicons, office (WOPI) editing, web push
-notifications, the update banner, device pairing, and the "Default apps" page
+notifications, the update banner, and the "Default apps" page
 (registering Lite as the mailto:/webcal: handler).
 
 OAuth / SSO login is not in this build. It is in Lite when Stalwart serves it

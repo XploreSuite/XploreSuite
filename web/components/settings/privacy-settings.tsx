@@ -14,10 +14,7 @@ import { TrustedSendersModal } from '@/components/trusted-senders-modal';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, RefreshCw } from '@/components/icons';
 import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-section';
-import { DesktopTelemetrySettings } from './desktop-telemetry-settings';
 import { AppLockSettings } from './app-lock-settings';
-import { DesktopKeystoreSettings } from './desktop-keystore-settings';
-import { isDesktopApp } from '@/lib/desktop/bridge';
 import { productName } from '@/lib/product-name';
 import { useConfig } from '@/hooks/use-config';
 
@@ -233,31 +230,23 @@ function SenderPicturesSection() {
 
 /**
  * Settings > Privacy & security: who can open the app on this device (the
- * app lock, Windows Hello, certificates on this computer), then what tells
- * others about you or fetches from outside. Remote content and trusted
- * senders, read receipts, sender pictures from the web, and in the desktop
- * app usage info and crash reports. Background notifications through the
- * push relay stay on Notifications, with a link.
+ * app lock), then what tells others about you or fetches from outside. Remote
+ * content and trusted senders, read receipts and sender pictures from the web.
+ * Background notifications through the push relay stay on Notifications, with
+ * a link.
  */
 export function PrivacySettings() {
   const t = useTranslations('uxs_structure.privacy');
   const tP2 = useTranslations('uxp2_settings.privacy_push');
   const tTabs = useTranslations('settings.tabs');
   const appName = productName(useConfig().appName);
-  // The desktop app has no push relay: it tells about new mail while it runs (settings-p2-4).
-  const [inApp, setInApp] = useState(false);
-  useEffect(() => setInApp(isDesktopApp()), []);
   return (
     <div className="space-y-8">
-      {/* The app lock and this server's use of certificates on this computer were on
-          General until the settings reorg of 2026-11-05. */}
+      {/* The app lock was on General until the settings reorg of 2026-11-05. */}
       <AppLockSettings />
-      <DesktopKeystoreSettings />
       <RemoteContentSection />
       <ReadReceiptsSection />
       <SenderPicturesSection />
-      <DesktopTelemetrySettings />
-      {!inApp && (
       <SettingsSection id="push" title={t('push_title')}>
         {/* The relay itself is chosen with advanced settings on; the link says what the page always has (settings-p2-18). */}
         <SettingsLinkRow
@@ -267,7 +256,6 @@ export function PrivacySettings() {
           onClick={() => goToSettings('notifications', 'push')}
         />
       </SettingsSection>
-      )}
     </div>
   );
 }

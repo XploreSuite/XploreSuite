@@ -58,7 +58,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   setReloadForTests(null);
   setLeaveForTests(null);
-  delete (window as unknown as { bulwarkDesktop?: unknown }).bulwarkDesktop;
 });
 
 describe('forgetting the PIN', () => {

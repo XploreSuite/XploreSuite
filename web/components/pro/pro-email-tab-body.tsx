@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { EmailViewer } from "@/components/email/email-viewer";
-import { MoveToDialog } from "@/components/email/move-to-dialog";
 import { ErrorBoundary, EmailViewerErrorFallback } from "@/components/error";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore, resolveEmailBlobContext, bulkDeleteIsPermanent, restoreBatchesFor, type EmailActionSource, type EmailBlobContext, type EmailWriteSource } from "@/stores/email-store";
@@ -38,12 +37,9 @@ import { takeTabReply, useNotificationTabReply } from '@/lib/pwa-notify/tab-repl
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { saveQuickReplyDraft } from '@/lib/outgoing/quick-reply-envelope';
-import { canDownload, canExport } from '@/lib/device-policy';
-import { useEmailExport } from '@/hooks/use-message-file-actions';
-import { phishingMarkedNow } from '@/hooks/use-phishing-report';
+import { canDownload } from '@/lib/device-policy';
 import { useOpenEmailInWindow } from '@/hooks/use-popouts-available';
 import { isFilePreviewable } from '@/lib/file-preview';
-import { useDesktopCommands } from '@/lib/desktop/commands';
 import { isPopoutWindow } from '@/lib/popout/window-role';
 import { offerMoveUndo } from '@/lib/popout/moved-undo';
 import { useViewConversation } from './use-view-conversation';
@@ -144,7 +140,6 @@ function replyLogin(email: Email, source: EmailWriteSource): string | undefined 
 
 export function buildReplyContext(email: Email, source: EmailWriteSource): ProReplyContext {
   return {
-    phishingMarked: phishingMarkedNow(email),
     from: email.from,
     replyToAddresses: email.replyTo,
     to: email.to,
@@ -612,39 +607,8 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
       });
   }, [client, email, actionSource, patchEmailKeywords, onMailChanged, tNotifications]);
 
-  // In a pop-out this message is all there is, so the menu bar's Message menu means it.
+  // A pop-out: this message is all there is.
   const inOwnWindow = typeof window !== 'undefined' && isPopoutWindow();
-  const seen = !!email?.keywords?.$seen;
-  // Message > Move to… in a pop-out: the same folder list the command palette opens.
-  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
-  // File > Save as…: this message as an .eml, as its ⋮ menu's Save as does.
-  const exportEmail = useEmailExport();
-  const canSave = !!email?.blobId && canExport(email);
-  useDesktopCommands({
-    'file.saveAs': () => {
-      if (email && canSave) void exportEmail(email, { onArchive: () => void handleArchive(), onDelete: () => void handleDelete(), archiveEnabled: archiveActionEnabled }, blobSource.client ? blobSource : undefined);
-    },
-    'message.reply': () => handleReply(),
-    'message.replyAll': handleReplyAll,
-    'message.forward': handleForward,
-    'message.markRead': () => { if (email) void handleMarkAsRead(email.id, true); },
-    'message.markUnread': () => { if (email) void handleMarkAsRead(email.id, false); },
-    'message.star': () => void handleToggleStar(),
-    'message.archive': archiveActionEnabled ? () => void handleArchive() : undefined,
-    'message.delete': () => void handleDelete(),
-    'message.move': () => { if (email) setMoveDialogOpen(true); },
-  }, {
-    'file.saveAs': canSave,
-    'message.reply': !!email,
-    'message.replyAll': !!email,
-    'message.forward': !!email,
-    'message.markRead': !!email && !seen,
-    'message.markUnread': !!email && seen,
-    'message.star': !!email,
-    'message.archive': !!email && archiveActionEnabled,
-    'message.delete': !!email,
-    'message.move': !!email,
-  }, inOwnWindow);
 
   const handleMoveToMailbox = useCallback(async (mailboxId: string) => {
     if (!client || !email) return;
@@ -832,15 +796,6 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
       </ErrorBoundary>
       <ConfirmDialog {...confirmDialogProps} />
       {inOwnWindow && <KeyboardShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />}
-      {inOwnWindow && (
-        <MoveToDialog
-          emails={moveDialogOpen && email ? [email] : []}
-          mailboxes={moveMailboxes ?? sourceFolders}
-          selectedMailbox=""
-          onClose={() => setMoveDialogOpen(false)}
-          onMove={(mailboxId) => void handleMoveToMailbox(mailboxId)}
-        />
-      )}
       {preview && (
         <FilePreviewModal
           name={preview.name}

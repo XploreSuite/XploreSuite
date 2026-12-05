@@ -10,7 +10,7 @@ import { PUSH_STATE_CACHE } from '@/lib/push-preferences';
 const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '');
 
 export interface AppBadgeWorkerState {
-  /** The badge setting (faviconUnreadBadge), and not the desktop app; off: the worker leaves the icon alone. */
+  /** The badge setting (faviconUnreadBadge); off: the worker leaves the icon alone. */
   enabled: boolean;
   /** The number on the icon. */
   total: number;

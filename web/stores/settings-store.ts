@@ -51,7 +51,6 @@ import { exportPluginSync, importPluginSync, onPluginSyncChange, setPluginSyncAc
 import { nextStamp } from '@/lib/settings-metadata-sync';
 import { setNumberFormatPreference, type NumberFormat } from '@/lib/number-format';
 import { isPaperSize, type PaperSize } from '@/lib/paper-size';
-import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { forgetSignedOutChoices, signedOutChoices } from '@/lib/signed-out-choices';
 import { isValidKeywordDefinitionId, MAX_KEYWORD_LABEL_LENGTH } from '@/lib/keyword-nesting';
 
@@ -310,27 +309,6 @@ interface SettingsSyncJob {
   dirty: Record<string, number>;
 }
 
-// In the desktop app a closing window or quitting app waits for the pending
-// push, through the shell's lifecycle bridge; only while one is pending, so
-// a window with nothing to send closes at once.
-let stopDesktopFlush: (() => void) | null = null;
-
-function syncDesktopFlush(): void {
-  if (!pendingSync) {
-    stopDesktopFlush?.();
-    stopDesktopFlush = null;
-    return;
-  }
-  if (stopDesktopFlush) return;
-  const lifecycle = getDesktopBridge()?.lifecycle;
-  if (lifecycle) {
-    stopDesktopFlush = lifecycle.onFlushRequest(async () => {
-      await useSettingsStore.getState().flushSync();
-      return {};
-    });
-  }
-}
-
 /** Takes the pending push off the debounce timer. */
 function takePendingSync(): SettingsSyncJob | null {
   if (syncTimeout) {
@@ -339,7 +317,6 @@ function takePendingSync(): SettingsSyncJob | null {
   }
   const job = pendingSync;
   pendingSync = null;
-  syncDesktopFlush();
   return job;
 }
 
@@ -1083,7 +1060,7 @@ interface SettingsState extends AccessibilitySettings {
   senderFavicons: boolean;
   showAvatarsInJunk: boolean; // Show profile images/favicons in the junk folder
   faviconUnreadBadge: boolean; // Badge the browser-tab icon with the inbox unread count
-  unreadBadgeAllAccounts: boolean; // That badge (and the desktop tray) counts every signed-in account's inbox, not only the open one
+  unreadBadgeAllAccounts: boolean; // That badge counts every signed-in account's inbox, not only the open one
 
   // Sidebar
   colorfulSidebarIcons: boolean; // Tint folder icons by role (inbox blue, junk red, etc.)
@@ -3169,7 +3146,6 @@ if (typeof window !== 'undefined') {
       })),
       dirty: { ...getLocalStamps().dirty },
     };
-    syncDesktopFlush();
     if (syncTimeout) clearTimeout(syncTimeout);
     syncTimeout = setTimeout(async () => {
       syncTimeout = null;

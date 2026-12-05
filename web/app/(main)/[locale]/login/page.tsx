@@ -4,11 +4,6 @@ import { freshLoginRequired } from "@/lib/app-lock/sign-out";
 import { ContextMenu, ContextMenuCheckItem } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { Suspense, useState, useEffect, useRef, useCallback, useId, useMemo, useSyncExternalStore } from "react";
-import { IS_DESKTOP_BUILD } from "@/lib/desktop/flag";
-import { forgetDesktopServer, getDesktopBridge } from "@/lib/desktop/bridge";
-import { customServerAllowedByDesktopPolicy, jmapServerAllowedByDesktopPolicy, useDesktopPolicy } from "@/lib/desktop/policy";
-import { accountRefusedByDesktopPolicy } from "@/lib/desktop/refused-accounts";
-import { browserSignInAvailable, cancelBrowserSignIn, runDesktopBrowserSignIn, runInstanceBrowserSignIn, type DesktopBrowserSignInOutcome } from "@/lib/desktop/browser-sign-in";
 import { useRouter } from "@/i18n/navigation";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -47,13 +42,9 @@ import {
 import { toAsciiDomain } from "@/lib/idn";
 import { usePrefetchMailView, useWarmMailViewWhenIdle, warmMailView } from "@/hooks/use-prefetch-mail-view";
 import { endSignInHold } from "@/lib/sign-in-hold";
-import { buildMobileHandoffCodeUrl, buildMobileHandoffUrl, desktopHandoffDeclineUrl, desktopHandoffPort, desktopHandoffTarget, mobileCodeChallenge, mobileHandoffTarget, signedInLoginAction } from "@/lib/auth/mobile-handoff";
-import { checkDesktopSignIn, parkDesktopSignIn, requestMobileHandoffCodeUrl } from "@/lib/auth/mobile-handoff-client";
-import { MobileHandoffConsent } from "@/components/auth/mobile-handoff-consent";
 import { LoginServerField, requestServerDiscovery, type ServerFieldError } from "@/components/auth/login-server-field";
 import { emailDomain, normalizeServerInput, serverHostLabel, unsupportedProvider } from "@/lib/auth/mail-server-address";
 import { loginHintFrom, serverOfSignedInDomain } from "@/lib/auth/login-hint";
-import { askAndChangeConnection, changeConnectionAvailable } from "@/lib/desktop/change-connection";
 import { HelpLinks } from "@/components/layout/help-links";
 import { LoginFrame } from "@/components/auth/login-frame";
 import { LoginLanguagePicker } from "@/components/auth/login-language-picker";
@@ -207,89 +198,28 @@ function LoginPageContent() {
   const router = useRouter();
   const t = useTranslations("login");
   const tSidebar = useTranslations("sidebar");
-  const tDesktop = useTranslations("desktop_sign_in");
-  const tBrowser = useTranslations("desktop_browser_sign_in");
-  const tDesktopPolicy = useTranslations("desktop_policy");
-  const desktopPolicy = useDesktopPolicy();
-  // Only the desktop build sets these; a browser never shows them.
-  const [desktopNotice, setDesktopNotice] = useState<string | null>(null);
-  const [desktopWaiting, setDesktopWaiting] = useState(false);
-  // Leaving the page ends a sign-in it's waiting for: the verifier goes with it.
-  useEffect(() => () => cancelBrowserSignIn(), []);
   const tSessionLimits = useTranslations("session_limits");
   const tOffline = useTranslations("offline");
   const tOfflineWipe = useTranslations("offlineWipe");
   const tTheme = useTranslations("settings.appearance.theme");
   const tLogin = useTranslations("uxs_login");
   const tLoginA11y = useTranslations("login_a11y");
-  const tP3 = useTranslations("ux_p3_settings");
-  const tCommonP3 = useTranslations("common");
-  // Read after mount: the bridge isn't there during the server render.
-  const [orgLinkOffered, setOrgLinkOffered] = useState(false);
-  useEffect(() => setOrgLinkOffered(changeConnectionAvailable()), []);
   const params = useParams();
   const searchParams = useSearchParams();
   const isAddAccountMode = searchParams.get("mode") === "add-account";
   const accounts = useAccountStore((state) => state.accounts);
   const [reauthenticateId, setReauthenticateId] = useState<string | null>(() => searchParams.get("account"));
   const reauthenticateAccount = accounts.find((account) => account.id === reauthenticateId && account.awaitingSignIn);
-  const [desktopPolicyNotice, setDesktopPolicyNotice] = useState<string | null>(null);
-  // Whichever way someone got here: every account they have is on a server the device's
-  // OS policy refuses for now. They wait, and come back when it's allowed again.
-  useEffect(() => {
-    const stored = useAccountStore.getState().accounts;
-    if (stored.length > 0 && stored.every((account) => accountRefusedByDesktopPolicy(account, desktopPolicy))) {
-      setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-    }
-  }, [desktopPolicy, tDesktopPolicy]);
-
-  // When the mobile app launches the webmail in a browser tab it tacks on
-  // these params. We grab them once at mount and stash them in a ref so any
-  // login path that completes (password or OAuth) can hand control back to
-  // the app instead of routing into /mail.
-  // Only the app's own callback link is a handoff target, and nothing is
-  // handed over before the user confirms it (lib/auth/mobile-handoff.ts).
-  const rawMobileState = searchParams.get("mobile_state") ?? "";
-  // App builds that send a PKCE challenge get a one-time code in the link
-  // instead of the sign-in (bulwarkmail.org/docs/development/mobile-handoff). A malformed challenge
-  // makes this no hand-off at all: falling back to the fragment would put
-  // the password in the link the app asked to keep it out of. Lite has no
-  // server to park the sign-in on and keeps handing over in the fragment.
-  const rawMobileCodeChallenge = IS_LITE ? "" : searchParams.get("mobile_code_challenge") ?? "";
-  const mobileChallenge = mobileCodeChallenge(rawMobileCodeChallenge);
-  // The desktop app's loopback listener is the other target, only ever with a code and a
-  // state, and the desktop build itself has no hand-off routes (lib/desktop/blocked-routes.ts).
-  const { desktopBrowserSignIn: desktopSignInEnabled } = useConfig();
-  const desktopTarget = !IS_DESKTOP_BUILD && desktopSignInEnabled && mobileChallenge && rawMobileState
-    ? desktopHandoffTarget(searchParams.get("mobile_redirect_uri"))
-    : "";
-  const isDesktopHandoff = Boolean(desktopTarget);
-  const mobileRedirectUri = desktopTarget || (rawMobileCodeChallenge && !mobileChallenge
-    ? ""
-    : mobileHandoffTarget(searchParams.get("mobile_redirect_uri")));
-  const mobileState = mobileRedirectUri ? rawMobileState : "";
-  const isMobileHandoff = Boolean(mobileRedirectUri);
-  const [pendingHandoff, setPendingHandoff] = useState<{
-    url: string | null;
-    resolveUrl?: () => Promise<string | null>;
-    username: string;
-  } | null>(null);
-  // Parking the sign-in for the app failed (code hand-off only).
-  const [handoffError, setHandoffError] = useState<string | null>(null);
-  usePrefetchMailView(!isMobileHandoff);
+  usePrefetchMailView(true);
   const { login, loginWithToken, loginDemo, isLoading, error, clearError, isAuthenticated } = useAuthStore();
   const { theme, setTheme, initializeTheme } = useThemeStore(useShallow((s) => ({ theme: s.theme, setTheme: s.setTheme, initializeTheme: s.initializeTheme })));
   const { appName, jmapServerUrl: configuredServerUrl, oauthEnabled, oauthOnly, oauthPasswordFallbackEnabled, oauthClientId: globalOauthClientId, oauthIssuerUrl: globalOauthIssuerUrl, oauthScopes, oauthResource, rememberMeEnabled, devMode, demoMode, loginLogoLightUrl, loginLogoDarkUrl, loginCompanyName, loginImprintUrl, loginPrivacyPolicyUrl, loginWebsiteUrl, loginUsernamePlaceholder, loginForgotPasswordUrl, loginLogoMaxHeight, loginLogoMaxWidth, loginShowHeading, loginShowSubtitle, loginShowTotp, loginShowTokenLogin, loginShowRememberMe, loginShowVersion, isLoading: configLoading, error: configError, autoSsoEnabled, embeddedMode: _embeddedMode, allowCustomJmapEndpoint: configAllowsCustomEndpoint, jmapServers: configuredServers, jmapServerAutoPickByDomain } = useConfig();
-  // The device's OS policy narrows what the server offers. A forced Bulwark server hides
-  // the field for a server of one's own, unless that field is the only way to sign in there.
-  const allowCustomJmapEndpoint = configAllowsCustomEndpoint && (customServerAllowedByDesktopPolicy(desktopPolicy) || !configuredServerUrl);
+  const allowCustomJmapEndpoint = configAllowsCustomEndpoint;
   // A server that is only an extra account (#1687) is offered when adding an
   // account, never on the first sign-in, also not picked by domain.
   const jmapServers = useMemo(
-    () => configuredServers.filter((s) =>
-      (isAddAccountMode || !s.extraAccountOnly)
-      && (!desktopPolicy.AllowedJmapServers.value || jmapServerAllowedByDesktopPolicy(s.url, desktopPolicy))),
-    [configuredServers, desktopPolicy, isAddAccountMode],
+    () => configuredServers.filter((s) => isAddAccountMode || !s.extraAccountOnly),
+    [configuredServers, isAddAccountMode],
   );
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const colorModeLocked = usePolicyStore((s) => s.getColorModePolicy().locked);
@@ -301,7 +231,7 @@ function LoginPageContent() {
     ? { maxHeight: loginLogoMaxHeight || undefined, maxWidth: loginLogoMaxWidth || undefined }
     : undefined;
 
-  // The address typed on the desktop app's first screen (or named by a link): the form
+  // The address named by a link: the form
   // starts with it, looks its server up at once and puts the caret in the next field.
   const [loginHint] = useState(() => loginHintFrom(searchParams.get("login_hint")));
   const [formData, setFormData] = useState({
@@ -335,7 +265,7 @@ function LoginPageContent() {
   // with OAuth even while OAuth is off globally: a Gmail bridge next to a
   // password server.
   const serverOauthEnabled = oauthEnabled || offersOwnOAuth(selectedServer);
-  // A server of one's own (custom endpoint, the desktop app's standalone mode): the
+  // A server of one's own (custom endpoint): the
   // email address comes first and the server is looked up from its domain (JMAP
   // well-known, SRV, then the admin's default). The field for it only opens when
   // nothing was found or the user wants another one. Lite has no server to ask
@@ -365,10 +295,9 @@ function LoginPageContent() {
   const [totpCode, setTotpCode] = useState("");
   const [showTotpField, setShowTotpField] = useState(false);
   // Access-token sign-in (Bearer auth) in place of username and password.
-  // The mobile hand-off passes a password on to the app, so it has none.
   const [tokenMode, setTokenMode] = useState(false);
   const [accessToken, setAccessToken] = useState("");
-  const signInWithToken = tokenMode && loginShowTokenLogin && !isMobileHandoff;
+  const signInWithToken = tokenMode && loginShowTokenLogin;
   const serverFieldOpen = customServerMode && (
     !canLookUpServer
     || serverEditing
@@ -425,8 +354,7 @@ function LoginPageContent() {
   const [oauthLoading, setOauthLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
-  // The auth store's error, else a failed hand-off to the app.
-  const shownError = error || handoffError;
+  const shownError = error;
   // The error box and the recent-accounts list, tied to the fields they
   // belong to so a screen reader reads them with the field.
   const formId = useId();
@@ -454,9 +382,6 @@ function LoginPageContent() {
   const prevError = useRef<string | null>(null);
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const themeButtonRef = useRef<HTMLButtonElement>(null);
-  // Captured by handleSubmit when in mobile handoff mode; consumed by the
-  // isAuthenticated effect to build the deep-link fragment.
-  const mobileHandoffPayloadRef = useRef<{ server_url: string; username: string; password: string } | null>(null);
 
   useEffect(() => {
     initializeTheme();
@@ -482,8 +407,7 @@ function LoginPageContent() {
   const canRememberSession = rememberMeEnabled && (!IS_LITE || liteTokenLoginSupported !== false);
   // Sign-ins are remembered without asking unless the admin offers the box
   // (LOGIN_SHOW_REMEMBER_ME).
-  // Not in the browser the desktop app opened: nothing stays in this browser to remember.
-  const showRememberMe = canRememberSession && loginShowRememberMe && !isDesktopHandoff;
+  const showRememberMe = canRememberSession && loginShowRememberMe;
   const persistSession = canRememberSession && (!loginShowRememberMe || rememberMe);
   // A provider sign-in follows the box whenever it is shown, the automatic
   // one included (it starts unticked), and is remembered otherwise. Lite
@@ -682,57 +606,12 @@ function LoginPageContent() {
     }
   }, [serverUrl]);
 
-  // Mobile handoff: hand the verified credentials back to the mobile app
-  // instead of opening the mailbox. handleSubmit captured the values needed
-  // for the fragment. Runs once per sign-in: whichever of the effect below
-  // and handleSubmit gets here first takes the payload.
-  const offerMobileHandoff = useCallback(() => {
-    const payload = mobileHandoffPayloadRef.current;
-    if (!payload) return;
-    mobileHandoffPayloadRef.current = null;
-    setHandoffError(null);
-    if (mobileChallenge) {
-      // The app gets a one-time code: on confirmation the sign-in is parked
-      // on the server, and its 60 seconds start then.
-      setPendingHandoff({
-        url: null,
-        resolveUrl: () => requestMobileHandoffCodeUrl({
-          target: mobileRedirectUri,
-          challenge: mobileChallenge,
-          state: mobileState,
-          payload,
-        }),
-        username: payload.username,
-      });
-      return;
-    }
-    // Shown to the user first; the navigation happens on their confirmation.
-    setPendingHandoff({
-      url: buildMobileHandoffUrl(mobileRedirectUri, { flow: "password", ...payload, state: mobileState }),
-      username: payload.username,
-    });
-  }, [mobileRedirectUri, mobileState, mobileChallenge]);
-
   useEffect(() => {
-    if (!isAuthenticated) return;
-    const action = signedInLoginAction({
-      isMobileHandoff,
-      isAddAccountMode,
-      hasHandoffPayload: mobileHandoffPayloadRef.current !== null,
-    });
-    if (action === "handoff") {
-      // The password path completes here once the auth store flips
-      // isAuthenticated.
-      offerMobileHandoff();
-      return;
-    }
-    // A browser that was already signed in keeps the form: the app needs a
-    // sign-in of its own, and the mailbox would strand the user in the app's
-    // sign-in sheet. handleSubmit offers the hand-off after they sign in
-    // (isAuthenticated stays true, so this effect doesn't run again).
-    // The first screen's address after File > Change connection…: open that account if
-    // it's here, else the form to add it with the address filled in (desktop-p3-2).
-    if (action === "mailbox" && loginHint && !isAddAccountMode) {
+    // Adding an account keeps the form while signed in.
+    if (!isAuthenticated || isAddAccountMode) return;
+    // An address named by a link: open that account if it's here, else the form to
+    // add it with the address filled in.
+    if (loginHint) {
       const wanted = loginHint.toLowerCase();
       const accounts = useAccountStore.getState().accounts;
       const match = accounts.find((a) => a.email?.toLowerCase() === wanted || a.username.toLowerCase() === wanted);
@@ -745,24 +624,21 @@ function LoginPageContent() {
       router.push('/');
       return;
     }
-    if (action === "mailbox") {
-      // The page is about to go: nothing the app behind it needs waits now.
-      endSignInHold();
-      let redirectTo = '/';
-      try {
-        const saved = sessionStorage.getItem('redirect_after_login');
-        if (saved) {
-          sessionStorage.removeItem('redirect_after_login');
-          redirectTo = saved;
-        }
-      } catch { /* ignore */ }
-      router.push(toRouterPath(redirectTo));
-    }
-  }, [isAuthenticated, router, isAddAccountMode, isMobileHandoff, offerMobileHandoff, loginHint]);
+    // The page is about to go: nothing the app behind it needs waits now.
+    endSignInHold();
+    let redirectTo = '/';
+    try {
+      const saved = sessionStorage.getItem('redirect_after_login');
+      if (saved) {
+        sessionStorage.removeItem('redirect_after_login');
+        redirectTo = saved;
+      }
+    } catch { /* ignore */ }
+    router.push(toRouterPath(redirectTo));
+  }, [isAuthenticated, router, isAddAccountMode, loginHint]);
 
   useEffect(() => {
     clearError();
-    setHandoffError(null);
   }, [formData, clearError]);
 
   useEffect(() => {
@@ -843,25 +719,10 @@ function LoginPageContent() {
   const signedOutOnPurpose = useRef<boolean | null>(null);
 
   const startServerSideSso = useCallback(async () => {
-    // The device's OS policy, as for a password: nothing starts towards a refused server.
-    if (serverUrl && !jmapServerAllowedByDesktopPolicy(serverUrl, desktopPolicy)) {
-      setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-      return;
-    }
     setOauthLoading(true);
     try {
       const prefix = getPathPrefix(params.locale as string);
       const redirectUri = `${window.location.origin}${prefix}/${params.locale}/auth/callback`;
-      // In mobile-handoff mode the callback page needs to know it should
-      // redirect into the app rather than into /mail. Stash the params in
-      // sessionStorage so the same-tab callback can read them - the SSO
-      // pending cookie carries the authoritative copy server-side too.
-      if (isMobileHandoff) {
-        try {
-          sessionStorage.setItem("mobile_redirect_uri", mobileRedirectUri);
-          sessionStorage.setItem("mobile_state", mobileState);
-        } catch { /* sessionStorage unavailable */ }
-      }
       if (reauthenticateAccount) sessionStorage.setItem("oauth_reauthenticate_account", reauthenticateAccount.id);
       else sessionStorage.removeItem("oauth_reauthenticate_account");
       const res = await apiFetch('/api/auth/sso/start', {
@@ -873,22 +734,12 @@ function LoginPageContent() {
           locale: params.locale,
           server_id: selectedServer?.id,
           remember: persistProviderSession,
-          // In the browser the desktop app opened, its word counts: the flag is in the app.
-          ...(freshLoginRequired() || (isDesktopHandoff && searchParams.get("fresh_login") === "1") ? { fresh_login: true } : {}),
-          ...(isMobileHandoff
-            ? {
-                mobile_redirect_uri: mobileRedirectUri,
-                mobile_state: mobileState,
-                ...(mobileChallenge ? { mobile_code_challenge: mobileChallenge } : {}),
-              }
-            : {}),
+          ...(freshLoginRequired() ? { fresh_login: true } : {}),
         }),
       });
 
       if (!res.ok) {
         setOauthLoading(false);
-        // The app is waiting on this tab, so it can't just stay quiet here.
-        if (isDesktopHandoff) setHandoffError("server_error");
         return;
       }
 
@@ -910,7 +761,7 @@ function LoginPageContent() {
     } catch {
       setOauthLoading(false);
     }
-  }, [params.locale, selectedServer?.id, serverUrl, desktopPolicy, tDesktopPolicy, persistProviderSession, isMobileHandoff, isDesktopHandoff, searchParams, mobileRedirectUri, mobileState, mobileChallenge, reauthenticateAccount]);
+  }, [params.locale, selectedServer?.id, persistProviderSession, reauthenticateAccount]);
 
   useEffect(() => {
     // After signing out, show the login page rather than signing straight
@@ -963,7 +814,7 @@ function LoginPageContent() {
   // page's Suspense boundary hydrates after the app around it, which may have
   // fetched the config by then, and drawing the form would throw the HTML away.
   const hydrating = useSyncExternalStore(neverChanges, notHydrating, isHydrating);
-  useWarmMailViewWhenIdle(!isMobileHandoff && !configLoading && !hydrating);
+  useWarmMailViewWhenIdle(!configLoading && !hydrating);
   if (configLoading || hydrating) {
     return <LoginSkeleton label={t("loading")} />;
   }
@@ -1159,10 +1010,6 @@ function LoginPageContent() {
    */
   const handleOAuthLogin = async (target?: PublicJmapServerEntry) => {
     const oauthTarget = reauthenticateAccount?.serverUrl || (target ?? selectedServer)?.url || (allowCustomJmapEndpoint ? customServer || configuredServerUrl : configuredServerUrl);
-    if (oauthTarget && !jmapServerAllowedByDesktopPolicy(oauthTarget, desktopPolicy)) {
-      setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-      return;
-    }
     if (LITE_OAUTH_AVAILABLE && !target) {
       await startLiteOAuth(oauthTarget || probeTarget);
       return;
@@ -1187,15 +1034,6 @@ function LoginPageContent() {
       }
     }
     if (!metadata || !clientId) return;
-    // In mobile-handoff mode the client-side PKCE flow doesn't help us:
-    // tokens would land in sessionStorage on the webmail origin and the
-    // mobile app couldn't read them. Route through the server-side SSO
-    // path instead, which has the mobile-aware /api/auth/sso/complete
-    // branch.
-    if (isMobileHandoff) {
-      await startServerSideSso();
-      return;
-    }
     setOauthLoading(true);
 
     const verifier = generateCodeVerifier();
@@ -1258,109 +1096,6 @@ function LoginPageContent() {
     window.location.href = authUrl.toString();
   };
 
-  /** What the user sees when a browser sign-in ends without one. Cancelling says nothing. */
-  const showBrowserSignInOutcome = (outcome: DesktopBrowserSignInOutcome) => {
-    setDesktopWaiting(false);
-    if (outcome.kind === "policy") setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-    else if (outcome.kind === "denied") setDesktopNotice(tBrowser("declined"));
-    else if (outcome.kind === "declined") setDesktopNotice(tDesktop("server_declined"));
-    else if (outcome.kind === "invalid") setDesktopNotice(tDesktop("server_invalid"));
-    else if (outcome.kind === "timeout") setDesktopNotice(tBrowser("timed_out"));
-    else if (outcome.kind === "no_browser") setDesktopNotice(tBrowser("no_browser"));
-    else if (outcome.kind === "failed") setDesktopNotice(tBrowser("failed"));
-  };
-
-  /** The server's or the instance's own sign-in page in the system browser. */
-  const handleBrowserSignIn = async () => {
-    if (reauthenticateAccount) sessionStorage.setItem("oauth_reauthenticate_account", reauthenticateAccount.id);
-    else sessionStorage.removeItem("oauth_reauthenticate_account");
-    setDesktopNotice(null);
-    setDesktopPolicyNotice(null);
-    // Spelled out, not IS_DESKTOP_BUILD: only this form keeps the route out of other
-    // builds' bundles, which Lite's check on API strings relies on.
-    if (process.env.NEXT_PUBLIC_BULWARK_DESKTOP === '1') {
-      let target = reauthenticateAccount?.serverUrl || jmapEndpoint.trim();
-      if (customServerMode) {
-        // The address first: the server is found from it. A server typed by hand needs none.
-        if (!typedAddress && !serverFieldOpen) {
-          setEmailNeeded(true);
-          inputRef.current?.focus();
-          return;
-        }
-        const resolved = await resolveCustomServer();
-        if (!resolved) return;
-        target = resolved;
-      } else if (!target) {
-        setDesktopNotice(tDesktop("server_needed"));
-        return;
-      }
-      if (!jmapServerAllowedByDesktopPolicy(target, desktopPolicy)) {
-        setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-        return;
-      }
-      setDesktopWaiting(true);
-      const outcome = await runDesktopBrowserSignIn({
-        serverUrl: target,
-        slot: reauthenticateAccount?.cookieSlot ?? useAccountStore.getState().getNextCookieSlot(),
-        remember: persistProviderSession,
-        addAccount: isAddAccountMode,
-        fresh: freshLoginRequired(),
-        loginHint: loginHintFrom(typedAddress),
-        redeem: (server, code, verifier, redirectUri) => useAuthStore.getState().loginWithOAuth(server, code, verifier, redirectUri),
-        tryPassword: async ({ username, password, totp }) => {
-          if (await useAuthStore.getState().login(target, username, password, totp, persistSession, ...(reauthenticateAccount ? [reauthenticateAccount.id] as const : []))) {
-            if (!rememberMeEnabled || persistSession) saveUsername(username);
-            return { ok: true };
-          }
-          const failed = useAuthStore.getState().error;
-          return { ok: false, error: failed === "invalid_credentials" || failed === "totp_required" ? failed : "other" };
-        },
-      });
-      if (outcome.kind === "signed-in") {
-        setDesktopWaiting(false);
-        router.push('/');
-        return;
-      }
-      forgetDesktopServer(target, "failed");
-      showBrowserSignInOutcome(outcome);
-      return;
-    }
-    // A server the device's OS policy refuses, where it's known up front. With a list of
-    // servers the browser picks, and the redeem below is what checks.
-    if (!hasServerList && serverUrl && !jmapServerAllowedByDesktopPolicy(serverUrl, desktopPolicy)) {
-      setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-      return;
-    }
-    setDesktopWaiting(true);
-    const outcome = await runInstanceBrowserSignIn({
-      base: `${window.location.origin}${getPathPrefix(params.locale as string)}`,
-      locale: params.locale as string,
-      fresh: freshLoginRequired(),
-      loginHint: loginHintFrom(formData.username),
-    });
-    if (outcome.kind !== "code") {
-      showBrowserSignInOutcome(outcome);
-      return;
-    }
-    const redeemed = await useAuthStore.getState().loginWithDesktopHandoff(outcome.code, outcome.verifier, {
-      remember: persistProviderSession,
-      rememberPassword: persistSession,
-      allowedServers: desktopPolicy.AllowedJmapServers.value,
-      // The same rule as the field for a server of one's own on this page.
-      customServersAllowed: customServerAllowedByDesktopPolicy(desktopPolicy) || !configuredServerUrl,
-    });
-    setDesktopWaiting(false);
-    if (redeemed === "ok") router.push('/');
-    else if (redeemed === "blocked") setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-    else setDesktopNotice(tBrowser("failed"));
-  };
-
-  const browserSignInShown = browserSignInAvailable() && desktopSignInEnabled;
-  // Once a password (or token) is typed, "Sign in" is what the user means: it becomes the
-  // main button and "Sign in with your browser" the other way.
-  const formSignInPreferred = signInWithToken ? accessToken.trim() !== "" : formData.password !== "";
-  const browserSignInPrimary = browserSignInShown && !formSignInPreferred;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1373,73 +1108,8 @@ function LoginPageContent() {
       if (!resolved) return;
       effectiveServerUrl = resolved;
     }
-    // The desktop app opened this page in the user's browser. Nothing leaves this page until
-    // the user says yes: the password is only checked, and a two-factor code can't be, as it
-    // works once. This browser gets no session of its own out of any of it.
-    if (isDesktopHandoff) {
-      const failed = (reason: string) => {
-        useAuthStore.setState({
-          isLoading: false,
-          error: reason === "invalid_credentials" || reason === "totp_required" ? reason : reason === "too_many_attempts" ? null : "server_error",
-        });
-        setDesktopNotice(reason === "too_many_attempts" ? tBrowser("too_many") : null);
-      };
-      const { username, password } = formData;
-      const totp = totpCode || undefined;
-      useAuthStore.setState({ isLoading: true, error: null });
-      setHandoffError(null);
-      setDesktopNotice(null);
-      if (!totp) {
-        const checked = await checkDesktopSignIn({ serverUrl: effectiveServerUrl, serverId: selectedServer?.id, username, password });
-        if ("error" in checked) {
-          failed(checked.error);
-          return;
-        }
-      }
-      useAuthStore.setState({ isLoading: false });
-      const prefix = getPathPrefix(params.locale as string);
-      setPendingHandoff({
-        url: null,
-        resolveUrl: async () => {
-          const parked = await parkDesktopSignIn({
-            challenge: mobileChallenge,
-            state: mobileState,
-            serverUrl: effectiveServerUrl,
-            serverId: selectedServer?.id,
-            username,
-            password,
-            totp,
-            redirectUri: `${window.location.origin}${prefix}/${params.locale}/auth/callback`,
-          });
-          if ("error" in parked) {
-            failed(parked.error);
-            return null;
-          }
-          return buildMobileHandoffCodeUrl(mobileRedirectUri, parked.code, mobileState);
-        },
-        username,
-      });
-      return;
-    }
-    // The device's OS policy, also on an instance: nothing is sent to a server it refuses.
-    setDesktopPolicyNotice(null);
-    if (!jmapServerAllowedByDesktopPolicy(effectiveServerUrl, desktopPolicy)) {
-      setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-      return;
-    }
-    // A LAN or plain http server gets a native prompt first, and the app can
-    // reach it from then on. Without a yes, nothing is sent there.
-    if (IS_DESKTOP_BUILD) {
-      setDesktopNotice(null);
-      const prepared = await getDesktopBridge()?.servers?.prepare(effectiveServerUrl);
-      if (prepared && !prepared.ok) {
-        if (prepared.reason === "policy") setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-        else setDesktopNotice(prepared.reason === "invalid" ? tDesktop("server_invalid") : tDesktop("server_declined"));
-        return;
-      }
-    }
     // The mail view's code runs while the server checks the sign-in.
-    if (!isMobileHandoff) warmMailView();
+    warmMailView();
     // A link that brought the user here opens next (a message draws the
     // reader): the rest of the catalog comes now (lib/sign-in-hold.ts).
     try {
@@ -1448,8 +1118,6 @@ function LoginPageContent() {
     if (signInWithToken) {
       if (await loginWithToken(effectiveServerUrl, accessToken, persistSession, ...(reauthenticateAccount ? [reauthenticateAccount.id] as const : []))) {
         router.push('/');
-      } else if (IS_DESKTOP_BUILD) {
-        forgetDesktopServer(effectiveServerUrl, 'failed');
       }
       return;
     }
@@ -1463,16 +1131,6 @@ function LoginPageContent() {
         await startLiteOAuth(effectiveServerUrl);
         return;
       }
-    }
-    // Capture before login() so the isAuthenticated effect can build the
-    // deep-link fragment with values the user actually typed (formData may
-    // be cleared by the auth store on success).
-    if (isMobileHandoff) {
-      mobileHandoffPayloadRef.current = {
-        server_url: effectiveServerUrl,
-        username: formData.username,
-        password: formData.password,
-      };
     }
     const success = await login(
       effectiveServerUrl,
@@ -1490,20 +1148,7 @@ function LoginPageContent() {
       // Suggested again on this browser only when the user did not decline
       // being remembered: on a shared computer the next person sees the list.
       if (!rememberMeEnabled || persistSession) saveUsername(formData.username);
-      if (isMobileHandoff) {
-        // Usually the isAuthenticated effect has offered the hand-off by
-        // now. A browser that was already signed in doesn't flip
-        // isAuthenticated, so offer it here (a no-op once taken). Don't push
-        // to / - that would race the deep link.
-        offerMobileHandoff();
-        return;
-      }
       router.push('/');
-    } else if (isMobileHandoff) {
-      // Stale payload should never feed into a later retry's redirect.
-      mobileHandoffPayloadRef.current = null;
-    } else if (IS_DESKTOP_BUILD) {
-      forgetDesktopServer(effectiveServerUrl, 'failed');
     }
   };
 
@@ -1624,57 +1269,6 @@ function LoginPageContent() {
   // has to pick which one SSO targets before the button starts the flow, since
   // the selection drives OAuth discovery and the server_id sent to the callback
   // (issue #799).
-  // In the app: the main way in, above the form, which stays as the other choice.
-  const browserSignInOption = browserSignInShown && (
-    <div className="space-y-3">
-      <Button
-        type="button"
-        variant={browserSignInPrimary ? undefined : "outline"}
-        className="w-full"
-        onClick={handleBrowserSignIn}
-        disabled={desktopWaiting || isLoading}
-        data-testid="desktop-browser-sign-in"
-      >
-        {desktopWaiting ? <Loader2 className="w-4 h-4 animate-spin me-2" /> : <LogIn className="w-4 h-4 me-2" />}
-        {desktopWaiting ? tBrowser("waiting") : tBrowser("button")}
-      </Button>
-      {desktopWaiting && (
-        <p role="status" data-testid="desktop-browser-waiting" className="text-center text-xs text-muted-foreground leading-relaxed">
-          {tBrowser("waiting_hint")}{" "}
-          <button
-            type="button"
-            className="underline hover:text-foreground"
-            data-testid="desktop-browser-cancel"
-            onClick={() => {
-              cancelBrowserSignIn();
-              setDesktopWaiting(false);
-            }}
-          >
-            {tBrowser("cancel")}
-          </button>
-        </p>
-      )}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground py-1">
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-        <span>{tBrowser("or_here")}</span>
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      </div>
-    </div>
-  );
-
-  // The desktop app's sign-in, in the browser: says what this page is for.
-  const desktopHandoffBanner = isDesktopHandoff && (
-    <p data-testid="desktop-handoff-banner" className="mb-4 text-center text-sm text-muted-foreground leading-relaxed">
-      {tBrowser("handoff_banner")}
-    </p>
-  );
-
-  const desktopPolicyAlert = desktopPolicyNotice && (
-    <p role="alert" data-testid="desktop-policy-notice" className="mt-2 text-sm text-warning leading-relaxed">
-      {desktopPolicyNotice}
-    </p>
-  );
-
   const serverPicker = !reauthenticateAccount && hasServerList && jmapServers.length > 1 ? (
     <div className="space-y-1.5">
       <label htmlFor="jmap-server-select" className="block text-sm font-medium text-foreground">
@@ -1701,11 +1295,8 @@ function LoginPageContent() {
 
   // Other servers in the list that sign in with their own OAuth client get a
   // button of their own, so signing in with Google does not first mean finding
-  // the bridge in the server menu. Not in mobile handoff, which signs in
-  // server-side against the selected server.
-  const otherOauthServers = isMobileHandoff
-    ? []
-    : jmapServers.filter((s) => offersOwnOAuth(s) && s.id !== selectedServer?.id);
+  // the bridge in the server menu.
+  const otherOauthServers = jmapServers.filter((s) => offersOwnOAuth(s) && s.id !== selectedServer?.id);
   const otherOauthButtons = otherOauthServers.map((s) => (
     <Button
       key={s.id}
@@ -1809,28 +1400,7 @@ function LoginPageContent() {
 
   return (
     <LoginFrame
-      before={
-        <>
-          <MobileHandoffConsent
-            url={pendingHandoff?.url ?? null}
-            resolveUrl={pendingHandoff?.resolveUrl ?? null}
-            username={pendingHandoff?.username ?? ""}
-            desktopPort={isDesktopHandoff ? desktopHandoffPort(desktopTarget) : undefined}
-            onCancel={() => {
-              setPendingHandoff(null);
-              // Ends the flow at the app, which isn't left waiting. Nothing was parked.
-              if (isDesktopHandoff) window.location.replace(desktopHandoffDeclineUrl(desktopTarget, mobileState));
-              else router.push('/');
-            }}
-            onError={() => {
-              setPendingHandoff(null);
-              // The desktop's answer has said what went wrong, on the form.
-              if (!isDesktopHandoff) setHandoffError("server_error");
-            }}
-          />
-          {cornerControls}
-        </>
-      }
+      before={cornerControls}
       footer={loginFooter}
     >
         {/* Header section with logo */}
@@ -1939,16 +1509,14 @@ function LoginPageContent() {
             </div>
           )}
 
-          {desktopHandoffBanner}
-
-          {!isMobileHandoff && accounts.some((account) => account.awaitingSignIn) && (
+          {accounts.some((account) => account.awaitingSignIn) && (
             <ul data-testid="pending-accounts" aria-label={t("recent_accounts")} className="mb-5 space-y-2">
               {accounts.filter((account) => account.awaitingSignIn).map((account) => (
                 <li key={account.id} className="rounded-md border border-border p-3 space-y-2">
                   <p className="text-sm wrap-anywhere" dir="auto">{account.username}</p>
                   <p className="text-xs text-muted-foreground wrap-anywhere" dir="auto">{account.serverUrl}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" data-testid="pending-account-sign-in" disabled={isLoading || oauthLoading || accountRefusedByDesktopPolicy(account, desktopPolicy)} onClick={() => {
+                    <Button type="button" variant="outline" data-testid="pending-account-sign-in" disabled={isLoading || oauthLoading} onClick={() => {
                       setReauthenticateId(account.id);
                       setFormData({ username: account.username, password: "" });
                       setTotpCode("");
@@ -1997,13 +1565,10 @@ function LoginPageContent() {
             /* OAuth-only mode: server picker (if any) plus the SSO button */
             <div className="space-y-4">
               {serverPicker}
-              {desktopPolicyAlert}
               {oauthMetadata && showRememberMe && rememberMeBox}
-              {browserSignInOption}
               {oauthMetadata ? (
                 <Button
                   type="button"
-                  variant={browserSignInShown ? "outline" : undefined}
                   className="w-full"
                   onClick={() => handleOAuthLogin()}
                   disabled={oauthLoading}
@@ -2035,11 +1600,6 @@ function LoginPageContent() {
                 // Where the sign-in button goes once the provider answers.
                 <Block className="w-full h-10 rounded-md" />
               )}
-              {desktopNotice && (
-                <p role="alert" data-testid="desktop-notice" className="mt-2 text-sm text-warning leading-relaxed">
-                  {desktopNotice}
-                </p>
-              )}
               {passwordFallbackAvailable && (
                 <button
                   type="button"
@@ -2060,8 +1620,6 @@ function LoginPageContent() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <fieldset disabled={isLoading} className="space-y-4">
                 {serverPicker}
-
-                {!customServerMode && browserSignInOption}
 
                 {/* Username field. The access token names the account, so
                     token sign-in has none. */}
@@ -2173,11 +1731,8 @@ function LoginPageContent() {
                     changing={serverChanging}
                     provider={unsupportedMailProvider}
                     error={serverError}
-                    showTrouble={!IS_DESKTOP_BUILD}
                   />
                 )}
-
-                {customServerMode && browserSignInOption}
 
                 {/* Password field. Hidden for an account that signs in at an
                     external provider (Lite on Stalwart): the submit button is
@@ -2324,7 +1879,7 @@ function LoginPageContent() {
                   </div>
                 )}
 
-                {loginShowTokenLogin && !isMobileHandoff && !liteSsoRequired && (() => {
+                {loginShowTokenLogin && !liteSsoRequired && (() => {
                   const tokenToggle = (
                     <button
                       type="button"
@@ -2357,7 +1912,6 @@ function LoginPageContent() {
               <Button
                 type="submit"
                 data-testid="login-submit"
-                variant={browserSignInPrimary ? "outline" : undefined}
                 className="w-full"
                 disabled={isLoading || (liteSsoRequired && oauthLoading)}
               >
@@ -2402,12 +1956,6 @@ function LoginPageContent() {
                 </>
               )}
 
-              {desktopPolicyAlert}
-              {desktopNotice && (
-                <p role="alert" data-testid="desktop-notice" className="mt-2 text-sm text-warning leading-relaxed">
-                  {desktopNotice}
-                </p>
-              )}
               {((serverOauthEnabled && oauthDiscoveryDone && !oauthMetadata) || liteOAuthFailed) && (
                 <div className="mt-2 p-3 rounded-md border border-warning/20 bg-warning/5 flex items-start gap-3">
                   <div className="w-10 h-10 rounded-full bg-warning/15 text-warning flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -2421,28 +1969,6 @@ function LoginPageContent() {
                 </div>
               )}
             </form>
-          )}
-
-          {/* The desktop app on its own, first sign-in: the way back to "My organisation
-              gave me a Bulwark web address" (settings-p3-1). It asks before the restart. */}
-          {IS_DESKTOP_BUILD && customServerMode && !isAddAccountMode && orgLinkOffered && (
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              <button
-                type="button"
-                data-testid="login-use-organisation"
-                className="underline hover:text-foreground"
-                onClick={() => {
-                  void askAndChangeConnection({
-                    title: tP3("connection.title"),
-                    message: tP3("connection.message"),
-                    confirm: tP3("connection.confirm"),
-                    cancel: tCommonP3("cancel"),
-                  }, "org");
-                }}
-              >
-                {tP3("connection.org_link")}
-              </button>
-            </p>
           )}
 
           {isAddAccountMode && (

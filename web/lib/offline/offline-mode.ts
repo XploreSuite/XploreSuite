@@ -24,7 +24,6 @@
 
 import { onStoreKeyMissing, storeKeyLayers } from '@/lib/app-lock/controller';
 import { IS_LITE } from '@/lib/lite';
-import { desktopJmapBase } from '@/lib/desktop/jmap-route';
 import { devicesForAccount, devicesForNoOne, signedInAccountIds } from '@/lib/device-policy';
 import { useAccountSubjects } from '@/lib/org/account-subjects';
 import { labelsPolicyFor } from '@/lib/outgoing/classification';
@@ -42,7 +41,6 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useEmailStore } from '@/stores/email-store';
 import { usePolicyStore, whenPolicySettled } from '@/stores/policy-store';
 import { onBeforeSignOut, onFullSignOut } from '@/lib/sign-out-cleanup';
-import { accountRefusedByDesktopPolicy } from '@/lib/desktop/refused-accounts';
 import { generateMessageId } from '@/lib/jmap/client';
 import { isNetworkFailure, SendNotStartedError, setOfflineHooks, type OfflineClientRef, type OfflineHooks, type OfflineMethodCall, type OfflineResponse } from '@/lib/jmap/offline-hooks';
 import type { SendEmailResult } from '@/lib/jmap/types';
@@ -87,7 +85,7 @@ import {
   type OutboxRow,
   type UserChoice,
 } from './state';
-import { effectiveScope, offlineDefaultOn, olderThanCap, platformDefault, userChoiceFor, type EffectiveScope } from './scope';
+import { effectiveScope, olderThanCap, platformDefault, userChoiceFor, type EffectiveScope } from './scope';
 export { offlineActive, offlineAllowed, offlineSupported, scopeDecided } from './availability';
 import { hasIndexedDb, offlineActive, offlineAllowed, offlineSupported, policyDecided, scopeDecided } from './availability';
 import { isStandaloneDisplayMode } from '@/lib/standalone-display';
@@ -97,9 +95,6 @@ import { flushQueue, LOOKUP_WAIT_MS, SENDING_STALE_MS, settleStaleSends } from '
 import { LEGACY_DB_NAME, moveLegacyOutbox, strandedLegacyMessages } from './migrate-legacy';
 import { deleteShellCaches, tellServiceWorker } from './shell';
 import { rememberLost } from './lost';
-import { forgetEvictedSecrets } from './evicted-secrets';
-import { clearDesktopSurfaces } from '@/lib/desktop/bridge';
-import { addSleepHandler, reportStoreCreatedMail } from '@/lib/desktop/system-events';
 
 export type OfflineNotice =
   | { kind: 'queued'; subject: string }
@@ -116,7 +111,6 @@ export type OfflineNotice =
   | { kind: 'rekey-failed' }
   | { kind: 'store-reset'; lost?: number }
   | { kind: 'legacy-stranded' }
-  | { kind: 'default-on' }
   | { kind: 'refused-delete' }
   | { kind: 'refused-other' }
   | { kind: 'forbidden' }
@@ -258,10 +252,6 @@ const storeHooks: StorePageHooks = {
   },
   onEvent(event) {
     emitStoreEvent(event);
-    if (event.type === 'created' && event.collection === 'Email') {
-      const client = onlineClientFor(event.account);
-      if (client) reportStoreCreatedMail(client, event.jmap, event.ids);
-    }
     if (event.type === 'synced') {
       useOfflineStore.setState((s) => {
         const { [event.account]: _full, ...storageFull } = s.storageFull;
@@ -343,7 +333,7 @@ export function probeServer(serverUrl: string): Promise<boolean> {
   if (running) return running;
   const probe = (async () => {
     try {
-      await fetch(`${desktopJmapBase(serverUrl.replace(/\/+$/, ''))}/.well-known/jmap`, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+      await fetch(`${serverUrl.replace(/\/+$/, '')}/.well-known/jmap`, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
       if (setServerDown(serverUrl, false)) scheduleFlushAll(500);
       return false;
     } catch {
@@ -758,9 +748,6 @@ export function scheduleSync(account: string, delayMs = 2_000): void {
 const syncsRunning = new Set<string>();
 
 export async function runSync(account: string): Promise<void> {
-  // Stopped by the device's OS policy (stores/auth-store.ts): its data waits.
-  const entry = useAccountStore.getState().accounts.find((candidate) => candidate.id === account);
-  if (entry && accountRefusedByDesktopPolicy(entry)) return;
   if (syncsRunning.has(account) || !offlineActive(account)) return;
   const client = onlineClientFor(account);
   if (!client || isOfflineNow(client.getServerUrl())) return;
@@ -897,19 +884,9 @@ export async function enableOffline(account: string): Promise<void> {
 export async function disableOffline(account: string): Promise<void> {
   confirmLoss(account);
   clearHandoffs();
-  disabling.add(account);
-  try {
-    writeEnabled(useOfflineStore.getState().enabled.filter((id) => id !== account));
-    await wipeAccount(account);
-    // Remembered where the app would turn it on by itself.
-    if (offlineDefaultOn()) writeChoice(account, { on: false });
-  } finally {
-    disabling.delete(account);
-  }
+  writeEnabled(useOfflineStore.getState().enabled.filter((id) => id !== account));
+  await wipeAccount(account);
 }
-
-/** On their way off: the desktop default doesn't turn them back on meanwhile. */
-const disabling = new Set<string>();
 
 /**
  * Removes everything kept for an account, unsent messages included (the user
@@ -965,31 +942,6 @@ function pushScope(account: string): void {
   if (!visibleAccounts().includes(account) || !scopeDecided(account) || !offlineActive(account)) return;
   const scope: StoreScope = scopeForAccount(account).scope;
   void getStore().setScope(account, scope).then(() => refreshUsage()).catch(() => {});
-}
-
-/** The notice about the desktop default was shown on this device. Not account data, so it outlives a sign-out. */
-const DEFAULT_ON_NOTICE_KEY = 'xploresuite-offline-default-notice';
-
-/**
- * The desktop app keeps mail for every account without asking, unless the
- * organisation forbids it or the user turned it off. Says so once.
- */
-function applyDefaultOn(): void {
-  if (!offlineDefaultOn() || !offlineSupported()) return;
-  for (const account of signedInAccountIds()) {
-    if (useOfflineStore.getState().enabled.includes(account) || disabling.has(account) || !scopeDecided(account)) continue;
-    const client = useAuthStore.getState().getClientForAccount(account);
-    if (client && withoutSession(client)) continue;
-    if (!scopeForAccount(account).enabled) continue;
-    void enableOffline(account);
-    try {
-      if (localStorage.getItem(DEFAULT_ON_NOTICE_KEY)) continue;
-      localStorage.setItem(DEFAULT_ON_NOTICE_KEY, '1');
-    } catch {
-      continue;
-    }
-    notify({ kind: 'default-on' });
-  }
 }
 
 /** The warning that the store came back empty was read. */
@@ -1106,7 +1058,6 @@ async function nameLost(scope: string, stillSignedIn: boolean): Promise<void> {
 }
 
 export async function wipeAccount(account: string, options: { justSignedOut?: boolean } = {}): Promise<void> {
-  clearDesktopSurfaces();
   const timer = syncTimers.get(account);
   if (timer) clearTimeout(timer);
   syncTimers.delete(account);
@@ -1115,7 +1066,6 @@ export async function wipeAccount(account: string, options: { justSignedOut?: bo
   // same person, who needs to know what to write again.
   if (isEvicted(account)) {
     if (!options.justSignedOut) named.add(account);
-    void forgetEvictedSecrets(account).catch(() => {});
   }
   const before = useOfflineStore.getState();
   if (before.enabled.includes(account) || before.outbox.some((row) => row.account === account) || before.localDrafts.some((row) => row.account === account)) {
@@ -1144,7 +1094,6 @@ export async function wipeAccount(account: string, options: { justSignedOut?: bo
 
 /** Nothing of offline mode stays on this device. */
 export async function wipeEverything(): Promise<void> {
-  clearDesktopSurfaces();
   for (const timer of syncTimers.values()) clearTimeout(timer);
   syncTimers.clear();
   writeEnabled([]);
@@ -1184,7 +1133,6 @@ export function enforcePolicy(): void {
     // A lowered cap prunes what's kept, and a raised one starts fetching.
     pushScope(account);
   }
-  applyDefaultOn();
 }
 
 // ---- Started without the server ----
@@ -1264,11 +1212,6 @@ export function startOfflineMode(): () => void {
     window.removeEventListener('offline', onOffline);
   });
 
-  // The desktop app going to sleep. Waking comes with the two events above and below.
-  cleanups.push(addSleepHandler(() => {
-    void getStore().setOnline(false).catch(() => {});
-  }));
-
   // Back in front: catch up now rather than at the next interval.
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return;
@@ -1336,7 +1279,6 @@ export function startOfflineMode(): () => void {
   // the flush at the start may have run before it was connected.
   const flushedFor = new WeakSet<object>();
   const syncSignedIn = () => {
-    applyDefaultOn();
     let connected = false;
     for (const account of useOfflineStore.getState().enabled) {
       const client = onlineClientFor(account);

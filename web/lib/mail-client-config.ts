@@ -8,7 +8,6 @@
  * it directly from the server it is signed in to. No other host is asked.
  */
 
-import { desktopJmapBase } from '@/lib/desktop/jmap-route';
 
 export type MailSocketSecurity = 'ssl' | 'starttls' | 'none';
 
@@ -110,7 +109,7 @@ export function parseMailClientConfig(xml: string, emailAddress?: string): MailC
 
 /** The autoconfig address on the server the page is signed in to. */
 export function mailClientConfigUrl(serverUrl: string, emailAddress: string): string {
-  const base = desktopJmapBase(serverUrl.replace(/\/+$/, ''));
+  const base = serverUrl.replace(/\/+$/, '');
   return `${base}/.well-known/autoconfig/mail/config-v1.1.xml?emailaddress=${encodeURIComponent(emailAddress)}`;
 }
 

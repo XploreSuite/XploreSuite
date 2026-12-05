@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { createHash } from 'node:crypto';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
@@ -183,23 +182,6 @@ describe('a refresh token only goes to the server that issued it', () => {
     ]);
   });
 
-  it('starts a re-authentication only at the server that issued the token', async () => {
-    config = TWO_SERVERS;
-    await signInAtA();
-    const { POST: start } = await import('@/app/api/auth/sso/start/route');
-    const reauth = () => start(new NextRequest('https://webmail.example/api/auth/sso/start', {
-      method: 'POST',
-      headers: { ...SAME_ORIGIN, origin: 'https://webmail.example' },
-      body: JSON.stringify({ redirect_uri: 'https://webmail.example/en/auth/callback', purpose: 'reauth', slot: 0 }),
-    }));
-    const honest = await reauth();
-    expect(new URL((await honest.json()).authorize_url).host).toBe('a.example');
-
-    jar.set('jmap_rts', 'b');
-    const changed = await reauth();
-    expect(new URL((await changed.json()).authorize_url).host).toBe('a.example');
-  });
-
   it('is not renewed at another server by the push preview', async () => {
     config = TWO_SERVERS;
     await signInAtA();
@@ -372,36 +354,6 @@ describe('a refresh token only goes to the server that issued it', () => {
     expect(sentTo('default.example', 'RT-OWN-SERVER')).toHaveLength(1);
   });
 
-  it("renews the desktop app's browser sign-in to a typed server at that server", async () => {
-    config = { jmapServerUrl: 'https://default.example', allowCustomJmapEndpoint: true };
-    const { stashHandoff } = await import('@/lib/auth/handoff-store');
-    const verifier = 'v'.repeat(64);
-    const code = await stashHandoff({
-      flow: 'desktop-tokens',
-      server_url: 'https://own.example',
-      server_id: null,
-      custom: true,
-      password_login: true,
-      username: 'me@own.example',
-      access_token: 'AT-OWN',
-      refresh_token: 'RT-OWN-SERVER',
-      expires_in: 3600,
-      signed_in_at: Date.now(),
-    }, { challenge: createHash('sha256').update(verifier, 'ascii').digest('base64url'), state: 's' });
-    const { POST } = await import('@/app/api/auth/desktop-handoff/redeem/route');
-    const redeemed = await POST(new NextRequest('https://webmail.example/api/auth/desktop-handoff/redeem', {
-      method: 'POST',
-      headers: SAME_ORIGIN,
-      body: JSON.stringify({ code, code_verifier: verifier, slot: 0, remember: true, allowed_servers: null, custom_servers_allowed: true }),
-    }));
-    expect(redeemed.status).toBe(200);
-    expect(jar.get('jmap_rt')).toBe('RT-OWN-SERVER');
-
-    received = [];
-    expect((await renew()).status).toBe(200);
-    expect(sentTo('default.example', 'RT-OWN-SERVER')).toEqual([]);
-    expect(sentTo('own.example', 'RT-OWN-SERVER')).toHaveLength(1);
-  });
 });
 
 /** A password + two-factor sign-in to `serverUrl`, which the stubbed server accepts. */

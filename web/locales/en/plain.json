@@ -469,18 +469,6 @@
         "add_error": "The public key could not be added. Check that you pasted all of it.",
         "remove_error": "The public key could not be deleted. Try again."
       },
-      "link_device": {
-        "description": "Sign in to the XploreSuite Mail app on your phone without typing your password. Your phone gets its own sign-in. If you sign out here, your phone stays signed in.",
-        "error": "The code could not be created. Try again.",
-        "password_prompt": "Type your password to show it's you. Your password is not sent to the phone.",
-        "error_not_signed_in": "You were signed out. Sign in again, then link your phone.",
-        "error_impersonation": "You are looking at someone else's mailbox right now. You can't link a phone from here.",
-        "error_too_many_attempts": "You tried too often. Wait a moment, then try again.",
-        "error_session_secret": "Linking a phone is not set up on this server. Ask your administrator.",
-        "error_server_unreachable": "We can't reach your mail server. Try again.",
-        "error_pairing_unavailable": "Your mail server does not allow linking a phone this way. Ask your administrator.",
-        "error_insecure_server": "The phone app needs a secure connection to the mail server (https). This server does not have one."
-      },
       "sections": {
         "devices_description": "Read your mail in other apps and on other devices."
       }

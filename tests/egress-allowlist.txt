@@ -38,7 +38,6 @@ extensions.bulwarkmail.org         off    admin extension marketplace; server on
 connector.bulwarkmail.org          off    connector site; server only; off
 icons.duckduckgo.com               off    sender favicons via the server route /api/favicon; not in Lite
 api.mymemory.translated.net        off    translation via the server route /api/translate; not in Lite
-redirector.gvt1.com                off    desktop-app spell dictionaries; not in Lite
 
 # ---- off (ibis-office desktop-only code; not compiled into the web build) ------------------------
 raw.githubusercontent.com      off        ibis desktop: version.txt (update.rs) and the public lists (desktop default); the web build uses assets/resources/ (denied in artifacts)

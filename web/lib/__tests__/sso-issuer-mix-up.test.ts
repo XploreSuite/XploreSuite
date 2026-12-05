@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
@@ -130,34 +129,6 @@ describe('an authorization code from another issuer than the one the sign-in sta
     expect(codeSentTo('other.example', 'CODE-NO-ISS')).toHaveLength(1);
   });
 
-  it('refuses a mobile hand-off whose callback lacks the iss its provider sends', async () => {
-    const verifier = 'm'.repeat(64);
-    const state = await startAt('other', {
-      mobile_redirect_uri: 'bulwarkmobile://auth/callback',
-      mobile_state: 'app-state',
-      mobile_code_challenge: createHash('sha256').update(verifier, 'ascii').digest('base64url'),
-    });
-    const res = await complete({ code: 'CODE-HANDOFF', state });
-    expect(res.status).toBe(400);
-    expect(tokenRequests).toEqual([]);
-  });
-
-  it('refuses a pairing step-up answered by another issuer, or without the iss its provider sends', async () => {
-    const { POST: reauthComplete } = await import('@/app/api/auth/reauth/sso/complete/route');
-    const reauth = (body: Record<string, unknown>) => reauthComplete(new NextRequest('https://webmail.example/api/auth/reauth/sso/complete', {
-      method: 'POST',
-      headers: SAME_ORIGIN,
-      body: JSON.stringify(body),
-    }));
-
-    let state = await startAt('other', { purpose: 'reauth', slot: 0 });
-    expect((await reauth({ code: 'CODE-FROM-HONEST', state, iss: 'https://honest.example' })).status).toBe(400);
-
-    state = await startAt('other', { purpose: 'reauth', slot: 0 });
-    expect((await reauth({ code: 'CODE-NO-ISS', state })).status).toBe(400);
-    expect(tokenRequests).toEqual([]);
-  });
-
   it('refuses a page-driven code exchange whose iss is another server', async () => {
     const { POST: exchange } = await import('@/app/api/auth/token/route');
     const res = await exchange(new NextRequest('https://webmail.example/api/auth/token', {
@@ -203,46 +174,16 @@ describe('an authorization code from another issuer than the one the sign-in sta
     expect(codeSentTo('other.example', 'CODE-FROM-QUIET-PROVIDER')).toHaveLength(1);
   });
 
-  it("still exchanges the desktop app's own sign-in, which checks iss itself and sends none", async () => {
-    vi.stubEnv('NEXT_PUBLIC_BULWARK_DESKTOP', '1');
-    try {
-      const { POST: exchange } = await import('@/app/api/auth/token/route');
-      await exchange(new NextRequest('https://webmail.example/api/auth/token', {
-        method: 'POST',
-        headers: SAME_ORIGIN,
-        body: JSON.stringify({
-          code: 'CODE-DESKTOP', code_verifier: 'v'.repeat(43), redirect_uri: 'http://127.0.0.1:51234/bulwark-desktop/callback', slot: 0,
-          custom_server_url: 'https://typed.example', client_id: 'registered-client',
-        }),
-      }));
-      expect(codeSentTo('typed.example', 'CODE-DESKTOP')).toHaveLength(1);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("completes the desktop app's hand-off when the callback names the provider asked", async () => {
-    const verifier = 'd'.repeat(64);
-    const state = await startAt('other', {
-      mobile_redirect_uri: 'http://127.0.0.1:51234/bulwark-desktop/callback',
-      mobile_state: 'app-state',
-      mobile_code_challenge: createHash('sha256').update(verifier, 'ascii').digest('base64url'),
-    });
-    await complete({ code: 'CODE-DESKTOP-HANDOFF', state, iss: 'https://other.example' });
-    expect(codeSentTo('other.example', 'CODE-DESKTOP-HANDOFF')).toHaveLength(1);
-  });
-
-  it('exchanges a pairing step-up whose callback names the provider asked', async () => {
-    const { setStalwartAuthContextInStore } = await import('@/lib/stalwart/auth-context');
-    const store = await (await import('next/headers')).cookies();
-    setStalwartAuthContextInStore(store as never, 0, { serverUrl: 'https://other.example', username: 'me@other.example', authHeader: 'Bearer desktop' });
-    const state = await startAt('other', { purpose: 'reauth', slot: 0 });
-    const { POST: reauthComplete } = await import('@/app/api/auth/reauth/sso/complete/route');
-    await reauthComplete(new NextRequest('https://webmail.example/api/auth/reauth/sso/complete', {
+  it('sends the code to no server off the list, whatever typed server the body names', async () => {
+    const { POST: exchange } = await import('@/app/api/auth/token/route');
+    await exchange(new NextRequest('https://webmail.example/api/auth/token', {
       method: 'POST',
       headers: SAME_ORIGIN,
-      body: JSON.stringify({ code: 'CODE-STEP-UP', state, iss: 'https://other.example' }),
+      body: JSON.stringify({
+        code: 'CODE-TYPED', code_verifier: 'v'.repeat(43), redirect_uri: CALLBACK, slot: 0,
+        custom_server_url: 'https://typed.example', client_id: 'registered-client',
+      }),
     }));
-    expect(codeSentTo('other.example', 'CODE-STEP-UP')).toHaveLength(1);
+    expect(codeSentTo('typed.example', 'CODE-TYPED')).toEqual([]);
   });
 });

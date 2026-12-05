@@ -469,18 +469,6 @@
         "add_error": "Không thể thêm khóa công khai. Hãy kiểm tra xem bạn đã dán đầy đủ khóa hay chưa.",
         "remove_error": "Không thể xóa khóa công khai. Hãy thử lại."
       },
-      "link_device": {
-        "description": "Đăng nhập vào ứng dụng XploreSuite Mail trên điện thoại mà không cần nhập mật khẩu. Điện thoại có phiên đăng nhập riêng. Nếu đăng xuất tại đây, điện thoại vẫn giữ trạng thái đăng nhập.",
-        "error": "Không thể tạo mã. Hãy thử lại.",
-        "password_prompt": "Nhập mật khẩu để xác nhận đó là bạn. Mật khẩu không được gửi đến điện thoại.",
-        "error_not_signed_in": "Bạn đã được đăng xuất. Hãy đăng nhập lại rồi liên kết điện thoại.",
-        "error_impersonation": "Bạn đang xem hộp thư của người khác. Bạn không thể liên kết điện thoại từ đây.",
-        "error_too_many_attempts": "Bạn đã thử quá nhiều lần. Hãy chờ một lát rồi thử lại.",
-        "error_session_secret": "Máy chủ này chưa thiết lập tính năng liên kết điện thoại. Hãy liên hệ quản trị viên.",
-        "error_server_unreachable": "Không thể kết nối với máy chủ thư. Hãy thử lại.",
-        "error_pairing_unavailable": "Máy chủ thư không cho phép liên kết điện thoại theo cách này. Hãy liên hệ quản trị viên.",
-        "error_insecure_server": "Ứng dụng trên điện thoại cần kết nối an toàn với máy chủ thư (https). Máy chủ này chưa có kết nối đó."
-      },
       "sections": {
         "devices_description": "Đọc thư trong các ứng dụng khác và trên thiết bị khác."
       }

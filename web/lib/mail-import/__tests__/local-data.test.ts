@@ -1,11 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { runImport, type ImportOptions, type ImportProgress } from '@/lib/mail-import/engine';
-import { checkpointKey, clearCheckpointsFor, deleteCheckpoint, readCheckpoint, seenInMemory } from '@/lib/mail-import/checkpoints';
-import { localDedupe, messageIdOf } from '@/lib/mail-import/dedupe';
+import { checkpointKey, deleteCheckpoint, readCheckpoint } from '@/lib/mail-import/checkpoints';
 import { durationWords, importHours } from '@/lib/mail-import/estimate';
-import { rangeBacking, registerPstFile, openSync, readSync } from '@/lib/mail-import/pst/shims/fs';
-import { maildirSource, mboxSource, type ImportItem, type MaildirFile, type SourceOptions } from '@/lib/mail-import/sources';
-import { isOstFile, LOCAL_FILE_UNAVAILABLE, LocalFile, toImportFile } from '@/lib/desktop/local-import';
+import { mboxSource, type ImportItem, type SourceOptions } from '@/lib/mail-import/sources';
 import { JMAPClient } from '@/lib/jmap/client';
 import type { IJMAPClient, UploadedEmailImport } from '@/lib/jmap/client-interface';
 import type { Mailbox } from '@/lib/jmap/types';
@@ -102,207 +99,10 @@ describe('a file with its folder given from outside', () => {
   });
 });
 
-describe('Maildir', () => {
-  const folder = (messages: (string | null)[]): MaildirFile => {
-    const bytes = messages.map((m) => (m === null ? null : new TextEncoder().encode(m)));
-    return {
-      name: 'p/Box',
-      size: bytes.reduce((n, b) => n + (b?.length ?? 1), 0),
-      lastModified: 5,
-      entrySizes: bytes.map((b) => b?.length ?? 1),
-      readEntry: async (index) => bytes[index],
-    };
-  };
-  const options: SourceOptions = { maxMessageBytes: Infinity, skipBefore: 0 };
-  const collect = async (source: MaildirFile, opts = options) => {
-    const out: ImportItem[] = [];
-    for await (const item of maildirSource(source, opts, ['Box'])) out.push(item);
-    return out;
-  };
-
-  it('reads a message per position, drops the envelope line and the state headers, and skips what was deleted', async () => {
-    const items = await collect(folder([
-      message('plain', 'X-Mozilla-Status: 0001\r\n'),
-      `From - Tue May 05 10:00:00 2020\r\n${message('with-envelope', 'X-Mozilla-Status: 0001\r\n')}`,
-      message('deleted', 'X-Mozilla-Status: 0009\r\n'),
-      null,
-    ]));
-    expect(items.map((i) => i.kind)).toEqual(['message', 'message', 'skipped', 'skipped']);
-    const second = items[1] as Extract<ImportItem, { kind: 'message' }>;
-    const text = await second.data.text();
-    expect(text.startsWith('Message-ID:')).toBe(true);
-    expect(text).not.toContain('X-Mozilla-Status');
-    expect(second.folder).toEqual(['Box']);
-    expect(second.receivedAt).toBeDefined();
-    expect(items[2]).toMatchObject({ reason: 'deleted' });
-    expect(items[3]).toMatchObject({ reason: 'deleted' });
-  });
-
-  it('resumes by position and skips what is over the limit without reading it', async () => {
-    const source = folder([message('a'), message('b'), message('c', 'X-Pad: pad\r\n')]);
-    const read = vi.spyOn(source, 'readEntry');
-    const items = await collect(source, { maxMessageBytes: source.entrySizes[2] - 1, skipBefore: 1 });
-    expect(items.map((i) => (i.kind === 'skipped' ? i.reason : 'message'))).toEqual(['resumed', 'message', 'too_large']);
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(read).toHaveBeenCalledWith(1);
-  });
-
-  it('a message that can not be read now is a failure the next run tries again, never one it moves past', async () => {
-    const source = folder([message('a'), message('held'), message('c')]);
-    const real = source.readEntry.bind(source);
-    let held = true;
-    source.readEntry = async (index) => {
-      if (index === 1 && held) throw new Error(LOCAL_FILE_UNAVAILABLE);
-      return real(index);
-    };
-    const server = fakeServer();
-    const scope = freshScope();
-    const files = [{ file: source as unknown as File, format: 'maildir' as const, folder: ['Box'] }];
-    const first = await run({ client: server.client, scope, files });
-    expect(first.phase).toBe('done');
-    expect(first.failed).toBe(1);
-    expect(first.retryable).toBe(1);
-    expect(first.skipped.deleted).toBeUndefined();
-    expect(first.failures[0].reason).toBe(LOCAL_FILE_UNAVAILABLE);
-    expect(server.subjects()).toEqual(['a', 'c']);
-
-    // The checkpoint has a gap there: the next run reads that one and nothing else.
-    held = false;
-    const second = await run({ client: server.client, scope, resume: true, files });
-    expect(second.failed).toBe(0);
-    expect(server.subjects()).toEqual(['a', 'c', 'held']);
-  });
-
-  it('a message that has really gone is skipped, and only that', async () => {
-    const items = await collect(folder([null]));
-    expect(items[0]).toMatchObject({ kind: 'skipped', reason: 'deleted' });
-  });
-
-  it('runs through the engine as a format of its own', async () => {
-    const server = fakeServer();
-    const result = await run({ client: server.client, files: [{ file: folder([message('m1'), message('m2')]) as unknown as File, format: 'maildir', folder: ['Box'] }] });
-    expect(result.imported).toBe(2);
-    expect(server.mailboxes.find((m) => m.name === 'Box')).toBeDefined();
-  });
-});
-
-describe('dedupe across runs', () => {
-  it('reads the Message-ID, folded or not, and only from the headers', () => {
-    expect(messageIdOf('Subject: x\r\nMessage-ID: <a@b>\r\n\r\nbody')).toBe('a@b');
-    expect(messageIdOf('message-id:\r\n <folded@b>\r\n\r\nbody')).toBe('folded@b');
-    expect(messageIdOf('Subject: x\r\n\r\nMessage-ID: <in-the-body@b>')).toBeNull();
-  });
-
-  it('a compacted file has a new key and starts over: nothing goes in twice', async () => {
-    const server = fakeServer();
-    const scope = freshScope();
-    const dedupe = localDedupe(scope, 'acc');
-    const before = mbox(['a', 'b', 'c']);
-    await run({ client: server.client, scope, dedupe, files: [{ file: file(before, 'p/Inbox', 1000), format: 'mbox', folder: ['Inbox'] }] });
-    expect(server.subjects()).toEqual(['a', 'b', 'c']);
-    // Thunderbird compacted away b and fetched d: other size, other date, other positions.
-    const after = mbox(['a', 'c', 'd']);
-    const second = await run({ client: server.client, scope, dedupe, resume: true, files: [{ file: file(after, 'p/Inbox', 2000), format: 'mbox', folder: ['Inbox'] }] });
-    expect(server.subjects()).toEqual(['a', 'b', 'c', 'd']);
-    expect(second.imported).toBe(1);
-    expect(second.skipped.duplicate).toBe(2);
-  });
-
-  it('without dedupe the same run does import twice, which is why it exists', async () => {
-    const server = fakeServer();
-    const scope = freshScope();
-    await run({ client: server.client, scope, files: [{ file: file(mbox(['a']), 'p/Inbox', 1000), format: 'mbox', folder: ['Inbox'] }] });
-    await run({ client: server.client, scope, resume: true, files: [{ file: file(mbox(['a']), 'p/Inbox', 2000), format: 'mbox', folder: ['Inbox'] }] });
-    expect(server.subjects()).toEqual(['a', 'a']);
-  });
-
-  it('the same message in two folders goes into both, and twice in one folder only once', async () => {
-    const server = fakeServer();
-    const scope = freshScope();
-    const result = await run({
-      client: server.client,
-      scope,
-      dedupe: localDedupe(scope, 'acc'),
-      files: [
-        { file: file(mbox(['a', 'a']), 'p/Inbox'), format: 'mbox', folder: ['Inbox'] },
-        { file: file(mbox(['a']), 'p/Sent'), format: 'mbox', folder: ['Sent'] },
-      ],
-    });
-    expect(server.imported.map((m) => m.mailboxId).sort()).toEqual(['inbox', 'sent']);
-    expect(result.skipped.duplicate).toBe(1);
-  });
-
-  const asItem = (text: string) => ({ data: new Blob([text]), size: text.length });
-
-  it('two mails with the same Message-ID and length that differ only in Date are two mails', async () => {
-    const server = fakeServer();
-    const scope = freshScope();
-    const dated = (day: string) => `Message-ID: <fixed@mailer.example.org>\r\nDate: ${day} May 2020 10:00:00 +0000\r\nSubject: Reminder\r\n\r\nPay up\r\n`;
-    const one = dated('05');
-    const two = dated('12');
-    expect(one.length).toBe(two.length);
-    const box = (text: string) => `From - Tue May 05 10:00:00 2020\r\n${text}\r\n`;
-    const result = await run({
-      client: server.client,
-      scope,
-      dedupe: localDedupe(scope, 'acc'),
-      files: [{ file: file(box(one) + box(two), 'p/Inbox'), format: 'mbox', folder: ['Inbox'] }],
-    });
-    expect(result.imported).toBe(2);
-    expect(result.skipped.duplicate).toBeUndefined();
-    expect(server.imported.map((m) => /Date: (\d+)/.exec(m.text)?.[1]).sort()).toEqual(['05', '12']);
-  });
-
-  it('a message only differing in the state headers Thunderbird rewrites is the same message', async () => {
-    const dedupe = localDedupe(freshScope(), 'acc');
-    const a = await dedupe.check(asItem(message('same', 'X-Mozilla-Status: 0001\r\nX-Mozilla-Status2: 00000000\r\n')), 'inbox');
-    const b = await dedupe.check(asItem(message('same', 'X-Mozilla-Status: 0011\r\n')), 'inbox');
-    expect(b.key).toBe(a.key);
-    const c = await dedupe.check(asItem(`${message('same')}more`), 'inbox');
-    expect(c.key).not.toBe(a.key);
-    const d = await dedupe.check(asItem(message('same', 'X-Mozilla-Status: 0001\r\nX-Mozilla-Status2: 00000000\r\n')), 'sent');
-    expect(d.key).not.toBe(a.key);
-  });
-
-  it('what an earlier version remembered still counts: nothing is imported again, and it moves to the new key', async () => {
-    const scope = freshScope();
-    const dedupe = localDedupe(scope, 'acc');
-    const text = message('old');
-    // The earlier format: a hash of the Message-ID and the size.
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`id:old@example.org:${text.length}`)));
-    const hash = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-    await dedupe.add([[scope, 'acc', 'inbox', hash].join('\u0000')]);
-
-    const first = await dedupe.check(asItem(text), 'inbox');
-    expect(first.seen).toBe(true);
-    expect(first.key).toContain('v2:');
-    // Moved: known under its own key now, whatever happens to the old one.
-    expect(seenInMemory.has(first.key)).toBe(true);
-    // And an old record isn't everything: another message is still new.
-    expect((await dedupe.check(asItem(message('other')), 'inbox')).seen).toBe(false);
-  });
-
-  it('a message without a Message-ID goes by its bytes', async () => {
-    const dedupe = localDedupe(freshScope(), 'acc');
-    const none = await dedupe.check(asItem('Subject: x\r\n\r\none'), 'inbox');
-    expect((await dedupe.check(asItem('Subject: x\r\n\r\ntwo'), 'inbox')).key).not.toBe(none.key);
-  });
-
-  it('a sign-out forgets what was imported', async () => {
-    const scope = freshScope();
-    const dedupe = localDedupe(scope, 'acc');
-    const item = { data: new Blob([message('m')]), size: message('m').length };
-    const { key } = await dedupe.check(item, 'inbox');
-    await dedupe.add([key]);
-    expect((await dedupe.check(item, 'inbox')).seen).toBe(true);
-    await clearCheckpointsFor(scope);
-    expect((await dedupe.check(item, 'inbox')).seen).toBe(false);
-  });
-
+describe('resuming', () => {
   it('stopping mid-way leaves a checkpoint, and the next run neither repeats nor loses a message', async () => {
     const server = fakeServer();
     const scope = freshScope();
-    const dedupe = localDedupe(scope, 'acc');
     const big = mbox(Array.from({ length: 60 }, (_, i) => `m${i}`));
     const theFile = file(big, 'p/Inbox');
     const controller = new AbortController();
@@ -312,7 +112,7 @@ describe('dedupe across runs', () => {
       if (++uploads === 25) controller.abort();
       return upload(data as File, options as never);
     }) as typeof server.client.uploadBlob;
-    const first = await run({ client: server.client, scope, dedupe, signal: controller.signal, files: [{ file: theFile, format: 'mbox', folder: ['Inbox'] }] });
+    const first = await run({ client: server.client, scope, signal: controller.signal, files: [{ file: theFile, format: 'mbox', folder: ['Inbox'] }] });
     expect(first.phase).toBe('cancelled');
     const done = server.imported.length;
     expect(done).toBeGreaterThan(0);
@@ -320,7 +120,7 @@ describe('dedupe across runs', () => {
     const key = checkpointKey({ scope, accountId: 'acc', target: null, keepFolders: true, file: theFile });
     expect(await readCheckpoint(key)).not.toBeNull();
 
-    const second = await run({ client: server.client, scope, dedupe, resume: true, files: [{ file: theFile, format: 'mbox', folder: ['Inbox'] }] });
+    const second = await run({ client: server.client, scope, resume: true, files: [{ file: theFile, format: 'mbox', folder: ['Inbox'] }] });
     expect(second.phase).toBe('done');
     const subjects = server.subjects();
     expect(subjects).toHaveLength(60);
@@ -471,132 +271,6 @@ describe('when the server can not be reached', () => {
     const result = await run({ client: server.client, scope: freshScope(), files: [{ file: file(mbox(['a']), 'p/Inbox'), format: 'mbox', folder: ['Inbox'] }] });
     expect(result).toMatchObject({ phase: 'failed', error: 'import:network' });
     expect(upload).not.toHaveBeenCalled();
-  });
-});
-
-describe('a file read from disk through the shell', () => {
-  const grant = { url: 'bulwark-import://f/token', name: 'p/Inbox', kind: 'mbox' as const, folder: ['Inbox'], size: 10, lastModified: 7 };
-  let fetchMock: ReturnType<typeof vi.fn>;
-  beforeEach(() => {
-    fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-  });
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('reads like a File to the engine, by range', async () => {
-    fetchMock.mockResolvedValue(new Response(new Uint8Array(4), { status: 206 }));
-    const local = new LocalFile(grant);
-    expect([local.name, local.size, local.lastModified]).toEqual(['p/Inbox', 10, 7]);
-    const buffer = await local.slice(2, 6).arrayBuffer();
-    expect(buffer.byteLength).toBe(4);
-    expect(fetchMock).toHaveBeenCalledWith(grant.url, { headers: { Range: 'bytes=2-5' } });
-    // An empty slice needs no request.
-    fetchMock.mockClear();
-    expect((await local.slice(10, 10).arrayBuffer()).byteLength).toBe(0);
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(local.slice(8, 99).size).toBe(2);
-  });
-
-  it('a file that changed, or a short answer, stops with the code the dialog explains', async () => {
-    const local = new LocalFile(grant);
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 409 }));
-    await expect(local.slice(0, 4).arrayBuffer()).rejects.toThrow(LOCAL_FILE_UNAVAILABLE);
-    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(2), { status: 206 }));
-    await expect(local.slice(0, 4).arrayBuffer()).rejects.toThrow(LOCAL_FILE_UNAVAILABLE);
-    // The right length with the wrong status is no range of the file either.
-    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(4), { status: 200 }));
-    await expect(local.slice(0, 4).arrayBuffer()).rejects.toThrow(LOCAL_FILE_UNAVAILABLE);
-  });
-
-  it('a file held for a moment is tried again, and only then reported', async () => {
-    const naps: number[] = [];
-    const local = new LocalFile({ ...grant, kind: 'maildir', entrySizes: [3] }, async (ms) => { naps.push(ms); });
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(new Response('abc', { status: 200 }));
-    expect(new TextDecoder().decode((await local.readEntry(0))!)).toBe('abc');
-    expect(naps).toHaveLength(1);
-
-    fetchMock.mockReset();
-    fetchMock.mockImplementation(async () => new Response(null, { status: 503 }));
-    await expect(local.readEntry(0)).rejects.toThrow(LOCAL_FILE_UNAVAILABLE);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-
-    // A range too, and a fetch that throws counts the same.
-    fetchMock.mockReset();
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response(new Uint8Array(3), { status: 206 }));
-    expect((await local.slice(0, 3).arrayBuffer()).byteLength).toBe(3);
-  });
-
-  it('a Maildir message comes by position, and one that has gone is null', async () => {
-    const local = new LocalFile({ ...grant, kind: 'maildir', entrySizes: [3] });
-    fetchMock.mockResolvedValueOnce(new Response('abc', { status: 200 }));
-    expect(new TextDecoder().decode((await local.readEntry(0))!)).toBe('abc');
-    expect(fetchMock).toHaveBeenCalledWith(`${grant.url}/0`);
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
-    expect(await local.readEntry(1)).toBeNull();
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
-    await expect(local.readEntry(1)).rejects.toThrow(LOCAL_FILE_UNAVAILABLE);
-  });
-
-  it('knows an .ost by its name and by its header, and a PST for what it is', async () => {
-    const header = (client: string) => new Blob([`!BDN\u0000\u0000\u0000\u0000${client}rest`]);
-    expect(await isOstFile(new File(['x'], 'mine.OST'))).toBe(true);
-    expect(await isOstFile(Object.assign(header('SO'), { name: 'renamed.pst' }))).toBe(true);
-    expect(await isOstFile(Object.assign(header('SM'), { name: 'real.pst' }))).toBe(false);
-    expect(await isOstFile(new File(['From - x'], 'Inbox'))).toBe(false);
-  });
-
-  it('toImportFile carries the kind and the folder', () => {
-    expect(toImportFile(grant)).toMatchObject({ format: 'mbox', folder: ['Inbox'] });
-  });
-});
-
-describe('the PST reader on a file behind a range URL', () => {
-  const data = Uint8Array.from({ length: 200_000 }, (_, i) => i % 251);
-
-  function stubXhr(status: (range: string) => number = () => 206) {
-    const seen: string[] = [];
-    class FakeXhr {
-      status = 0;
-      response: ArrayBuffer | null = null;
-      responseType = '';
-      opened: unknown[] = [];
-      private range = '';
-      open(...args: unknown[]) { this.opened = args; }
-      setRequestHeader(name: string, value: string) { if (name === 'Range') this.range = value; }
-      send() {
-        expect(this.opened[2]).toBe(false);
-        seen.push(this.range);
-        this.status = status(this.range);
-        const m = /bytes=(\d+)-(\d+)/.exec(this.range)!;
-        const bytes = data.slice(Number(m[1]), Number(m[2]) + 1);
-        this.response = this.status === 206 ? bytes.buffer : null;
-      }
-    }
-    vi.stubGlobal('XMLHttpRequest', FakeXhr);
-    return seen;
-  }
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('reads through synchronous ranges, a page at a time with its cache', () => {
-    const seen = stubXhr();
-    registerPstFile('range.pst', rangeBacking('bulwark-import://f/token', data.length));
-    const fd = openSync('range.pst');
-    const out = new Uint8Array(10);
-    expect(readSync(fd, out, 0, 10, 70_000)).toBe(10);
-    expect([...out]).toEqual([...data.subarray(70_000, 70_010)]);
-    // One 64 KB page, and the second read of it comes from the cache.
-    expect(seen).toEqual(['bytes=65536-131071']);
-    readSync(fd, out, 0, 10, 70_100);
-    expect(seen).toHaveLength(1);
-  });
-
-  it('refuses a failed or short answer, so it is never read as data', () => {
-    stubXhr(() => 409);
-    registerPstFile('bad.pst', rangeBacking('bulwark-import://f/token', data.length));
-    expect(() => readSync(openSync('bad.pst'), new Uint8Array(4), 0, 4, 0)).toThrow(/read failed/);
-    const short = rangeBacking('bulwark-import://f/token', data.length * 2);
-    stubXhr();
-    expect(() => short.read(data.length - 10, data.length + 10)).toThrow(/read failed/);
   });
 });
 

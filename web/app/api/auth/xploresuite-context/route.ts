@@ -20,7 +20,6 @@ import { loginClientAddress } from '@/lib/auth/client-address';
 import { LOGIN_BUDGET_RETRY_AFTER_SECONDS, reserveLoginAttempt } from '@/lib/auth/verify-budget';
 import { isStoreUnavailable, storeUnavailableResponse } from '@/lib/auth/store-unavailable';
 import { recordStoredCredentialStatus } from '@/lib/stalwart/stored-credential-budget';
-import { devicePolicyServerRefusal } from '@/lib/desktop/server-policy';
 
 function getSlot(request: NextRequest, bodySlot: unknown): number {
   const fromBody = accountSlotFromBody(bodySlot);
@@ -55,9 +54,6 @@ export async function POST(request: NextRequest) {
     if (isBasicAuthHeader(authHeader) && passwordSignInDisabled()) {
       return NextResponse.json({ error: 'Basic authentication is disabled' }, { status: 403 });
     }
-
-    const refusedByDevice = devicePolicyServerRefusal(serverUrl);
-    if (refusedByDevice) return refusedByDevice;
 
     // Pin the upstream URL to a configured JMAP server (single `jmapServerUrl`
     // or any entry in `jmapServers`). Falls back to the request URL only when
@@ -95,7 +91,7 @@ export async function POST(request: NextRequest) {
     // private network) - never the credential check.
     // Wrong credentials tried from here count against this server's address
     // upstream, so each client gets a failure budget (lib/auth/verify-budget.ts).
-    const clientIp = loginClientAddress(request, upstreamUrl);
+    const clientIp = loginClientAddress(request);
     const refund = await reserveLoginAttempt(clientIp);
     if (!refund) {
       return NextResponse.json(

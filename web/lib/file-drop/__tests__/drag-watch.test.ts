@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { DRAG_STALE_MS, startDragWatch } from '../drag-watch';
 import type { DropFiles } from '../zones';
-import { setOwnDragActive } from '@/lib/desktop/window-files';
 
 /** jsdom has no DragEvent: an Event with the parts the watch reads. */
 function drag(type: string, options: { files?: number; types?: string[]; itemTypes?: string[]; relatedTarget?: EventTarget | null; target?: EventTarget } = {}): Event {
@@ -29,7 +28,6 @@ describe('noticing files dragged in from outside', () => {
 
   afterEach(() => {
     stop();
-    setOwnDragActive(false);
     vi.useRealTimers();
   });
 
@@ -46,12 +44,6 @@ describe('noticing files dragged in from outside', () => {
     document.body.dispatchEvent(new Event('pointermove', { bubbles: true }));
     drag('dragenter');
     expect(enter).toHaveBeenCalledTimes(1);
-  });
-
-  it('the app\'s own native drag of an attachment is not a new file either', () => {
-    setOwnDragActive(true);
-    drag('dragenter');
-    expect(enter).not.toHaveBeenCalled();
   });
 
   it('text dragged around is no file', () => {

@@ -1,20 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BulwarkDesktopBridge, DesktopPrintPreviewRequest } from '../desktop/types';
 import { fileDocument, printFile } from '../print-file';
 
 /**
  * A previewed image, text, Markdown or HTML file prints as a page of its own
- * that runs nothing: the shell's print preview in the desktop app, a hidden
- * frame's print dialog in a browser.
+ * that runs nothing: a hidden frame's print dialog.
  */
-
-type Preview = (request: DesktopPrintPreviewRequest) => Promise<string>;
-
-function setBridge(preview?: Preview) {
-  window.bulwarkDesktop = (preview
-    ? { version: 1, platform: 'win32', print: { preview, onRequest: () => () => {} } }
-    : undefined) as BulwarkDesktopBridge | undefined;
-}
 
 function fakeWindow(name: string) {
   const doc = document.implementation.createHTMLDocument('');
@@ -33,7 +23,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setBridge(undefined);
   vi.restoreAllMocks();
   document.querySelectorAll('iframe').forEach((frame) => frame.remove());
 });
@@ -80,21 +69,6 @@ describe('fileDocument', () => {
 });
 
 describe('printFile', () => {
-  it('goes to the desktop preview from a hidden print window', async () => {
-    const preview = vi.fn<Preview>(async () => 'printed');
-    setBridge(preview);
-    expect(await printFile('scan.png', { kind: 'image', src: PNG }, 'ana@example.org')).toBe(true);
-    expect(opened).toHaveLength(1);
-    expect(opened[0].name).toMatch(/^xploresuite-print-/);
-    expect(opened[0].win.opener).toBeNull();
-    expect(opened[0].win.document.querySelector('img')?.getAttribute('src')).toBe(PNG);
-    expect(opened[0].win.document.body.textContent).toContain('ana@example.org');
-    await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
-    expect(preview.mock.calls[0][0]).toMatchObject({ source: 'window', name: opened[0].name, title: 'scan.png' });
-    expect(opened[0].win.print).not.toHaveBeenCalled();
-    expect(document.querySelector('iframe')).toBeNull();
-  });
-
   it('prints from a hidden sandboxed frame in a browser, not a tab', async () => {
     const print = vi.fn();
     const appendChild = document.body.appendChild.bind(document.body);
