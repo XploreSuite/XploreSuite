@@ -29,7 +29,6 @@ import { ContextMenu, ContextMenuItem } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
 import { iconForName, Loader2, MoreVertical, Power, Puzzle, X } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import { DialogSurfacePortal, useDialogSurface } from '@/components/ui/dialog-surface';
 import { PluginIframeSlot } from './plugin-iframe-slot';
 import type { SlotName } from '@/lib/plugin-types';
 
@@ -175,9 +174,6 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
     disablePlugin(id);
   };
 
-  const surface = useDialogSurface(current?.kind === 'prompt' && layer !== 'below', { title: current?.title ?? '', onClose: () => cancel() });
-  const surfaceDoc = surface.mode === 'window' ? surface.surface.doc : null;
-
   useEffect(() => {
     if (!current || layer === 'below') return;
     function onKey(e: KeyboardEvent) {
@@ -199,11 +195,10 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
         resolveThis(true);
       }
     }
-    const doc = surfaceDoc ?? document;
-    doc.addEventListener('keydown', onKey, true);
-    return () => doc.removeEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, canSubmit, values, surfaceDoc]);
+  }, [current, canSubmit, values]);
 
   // Tab stays in the dialog and the focus goes back to what opened it. The
   // first field of a prompt takes the focus, a confirm's safe button (Cancel
@@ -212,7 +207,7 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useFocusTrap({
-    isActive: !!current && layer !== 'below' && surface.mode !== 'pending',
+    isActive: !!current && layer !== 'below',
     restoreFocus: true,
     initialFocus: () => {
       if (current?.kind === 'prompt') return panelRef.current?.querySelector<HTMLElement>('input');
@@ -225,8 +220,7 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
   const anchor = current?.kind === 'custom' ? current.anchor : undefined;
   const place = usePopoverPlace(anchor, panelRef);
 
-  if (!current || surface.mode === 'pending') return null;
-  const inWindow = surface.mode === 'window';
+  if (!current) return null;
 
   const name = pluginName ?? current.pluginId;
   const confirmLabel = current.confirmLabel ?? (current.kind === 'alert' ? t('ok') : current.kind === 'prompt' ? t('submit') : t('confirm'));
@@ -334,13 +328,10 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
       aria-modal="true"
       aria-labelledby={titleId}
       aria-hidden={layer === 'below' ? true : undefined}
-      // In its own window there is no backdrop: the window behind can't be used meanwhile.
-      className={inWindow
-        ? 'flex max-h-full w-full items-center justify-center'
-        : layer === 'above'
-          ? 'fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4'
-          : 'fixed inset-0 z-[100000] flex items-center justify-center bg-scrim backdrop-blur-[1px] p-4 animate-in fade-in duration-150'}
-      onMouseDown={inWindow ? undefined : (e) => {
+      className={layer === 'above'
+        ? 'fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4'
+        : 'fixed inset-0 z-[100000] flex items-center justify-center bg-scrim backdrop-blur-[1px] p-4 animate-in fade-in duration-150'}
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget) cancel();
       }}
       // A list the frame asks for is drawn in here (plugin-iframe-slot.tsx).
@@ -442,7 +433,7 @@ function PluginDialogView({ current, layer }: { current: DialogRequest; layer: '
       </div>
     </div>
   );
-  return surface.mode === 'window' ? <DialogSurfacePortal surface={surface.surface}>{tree}</DialogSurfacePortal> : tree;
+  return tree;
 }
 
 /**

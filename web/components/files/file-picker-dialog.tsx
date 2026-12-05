@@ -231,7 +231,7 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
   }
 
   return (
-    <ModalWindow title={tComposer("attach_from_files")} onClose={onClose}>
+    <ModalWindow>
       <div data-modal-backdrop="" className="fixed inset-0 bg-scrim flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
         <div
           ref={modalRef}

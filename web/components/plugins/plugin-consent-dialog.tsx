@@ -27,7 +27,7 @@ export function PluginConsentDialog(): React.JSX.Element | null {
   const risky = current.permissions.some((p) => HIGH_RISK_PERMISSIONS.has(p));
 
   return (
-    <ModalWindow title={t('title', { name: current.pluginName })} onClose={() => resolveHead(false)}>
+    <ModalWindow>
       <div
         data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4"
         onMouseDown={(e) => { if (e.target === e.currentTarget) resolveHead(false); }}

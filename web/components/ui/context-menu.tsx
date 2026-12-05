@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { Check, ChevronRight } from "@/components/icons";
 import { placeMenu, placeSubmenu, windowTopEdge } from "@/lib/menu-placement";
 import { formatShortcutCombo } from "@/lib/shortcut-keys";
-import { InDialogContext, useDialogSurfaceContext } from "@/components/ui/dialog-surface";
+import { InDialogContext } from "@/components/ui/dialog-surface";
 
 interface Position {
   x: number;
@@ -271,7 +271,7 @@ function focusFirstItem(level: HTMLElement): () => void {
 const SUBMENU_OPEN = "contextmenu:submenu-open";
 const SUBMENU_CLOSE = "contextmenu:submenu-close";
 
-/** An element, from this window or a dialog window (whose elements aren't this window's HTMLElement). */
+/** An element (checked by its node type). */
 function isElement(node: unknown): node is HTMLElement {
   return !!node && typeof (node as HTMLElement).nodeType === "number" && (node as HTMLElement).nodeType === 1 && "dataset" in (node as HTMLElement);
 }
@@ -341,10 +341,8 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
     // the first render for a menu mounted later, so a closed menu that comes
     // with a row or a toolbar costs no second render pass.
     const mounted = useSyncExternalStore(subscribeNothing, clientSnapshot, serverSnapshot);
-    // Drawn in the window it was opened in: a dialog window has its own (dialog-surface.tsx).
-    const surface = useDialogSurfaceContext();
-    const ownerWin: Window = surface?.win ?? (typeof window === "undefined" ? (undefined as unknown as Window) : window);
-    const ownerDoc: Document = surface?.doc ?? (typeof document === "undefined" ? (undefined as unknown as Document) : document);
+    const ownerWin: Window = typeof window === "undefined" ? (undefined as unknown as Window) : window;
+    const ownerDoc: Document = typeof document === "undefined" ? (undefined as unknown as Document) : document;
     const [adjustedPosition, setAdjustedPosition] = useState<(Position & { maxHeight?: number }) | null>(null);
     const localRef = useRef<HTMLDivElement | null>(null);
     const onCloseRef = useRef(onClose);
@@ -358,9 +356,6 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
     // Type-ahead: what was typed, and when.
     const typed = useRef("");
     const typedAt = useRef(0);
-
-    // The desktop app shows this same menu, not a native copy: a native menu
-    // has no icons, and writes keys with Chromium's names rather than Windows'.
 
     const anchor = position.anchor;
     const anchorKey = anchor ? `${anchor.left},${anchor.top},${anchor.right},${anchor.bottom},${anchor.align ?? ""}` : "";
@@ -1005,9 +1000,8 @@ export const SubMenuPanel = forwardRef<HTMLDivElement, SubMenuPanelProps>(functi
   ref
 ) {
   const [pos, setPos] = useState<(Position & { maxHeight?: number }) | null>(null);
-  const surface = useDialogSurfaceContext();
-  const ownerWin: Window = surface?.win ?? (typeof window === "undefined" ? (undefined as unknown as Window) : window);
-  const ownerDoc: Document = surface?.doc ?? (typeof document === "undefined" ? (undefined as unknown as Document) : document);
+  const ownerWin: Window = typeof window === "undefined" ? (undefined as unknown as Window) : window;
+  const ownerDoc: Document = typeof document === "undefined" ? (undefined as unknown as Document) : document;
   const subMenuRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {

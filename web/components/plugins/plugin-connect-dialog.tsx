@@ -141,7 +141,7 @@ export function PluginConnectDialog() {
         : t('intro_password_any', { name: pluginName, label: spec.label, appName });
 
   return (
-    <ModalWindow title={t('title', { label: spec.label })} onClose={() => request.resolve({ connected: false })}>
+    <ModalWindow>
       <div
         role="dialog"
         aria-modal="true"

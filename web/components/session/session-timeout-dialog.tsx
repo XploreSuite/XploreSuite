@@ -62,7 +62,7 @@ export function SessionTimeoutDialog({ mode, deadline, maxHours, onStay, onDismi
   // Portalled to the end of the body above everything else, the office
   // editor (z-100) and plugin dialogs (z-100000) included.
   return createPortal(
-    <ModalWindow title={title} onClose={mode === "idle" ? onStay : mode === "max" ? onDismiss : () => {}}>
+    <ModalWindow>
       <div data-modal-backdrop="" className="fixed inset-0 z-[100001] flex items-center justify-center bg-scrim p-4 backdrop-blur-[1px]" data-testid="session-timeout-dialog">
         <div
           ref={dialogRef}

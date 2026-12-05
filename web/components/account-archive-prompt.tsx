@@ -86,7 +86,7 @@ function RestoreDialog({ owner, close }: { owner: ArchiveOwner; close: () => voi
   };
 
   return (
-    <ModalWindow title={t('prompt_title')} onClose={() => { if (!busy) close(); }}>
+    <ModalWindow>
       <div data-modal-backdrop="" className="fixed inset-0 z-[70] flex items-center justify-center bg-scrim p-4">
         <div
           ref={ref} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}

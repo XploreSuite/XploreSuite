@@ -53,7 +53,7 @@ export function ExternalRecipientConfirmHost() {
   const field = { to: t('field_to'), cc: t('field_cc'), bcc: t('field_bcc') };
 
   return (
-    <ModalWindow title={t('confirm_title')} onClose={() => answer(false)}>
+    <ModalWindow>
       <div
         data-modal-backdrop=""
         data-external-recipient-confirm=""

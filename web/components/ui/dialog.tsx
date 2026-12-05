@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { IconButton } from "@/components/ui/icon-button";
 import { X } from "@/components/icons";
-import { DialogSurfacePortal, InDialogContext, useDialogSurface, useDialogSurfaceContext } from "@/components/ui/dialog-surface";
+import { InDialogContext } from "@/components/ui/dialog-surface";
 import { cn } from "@/lib/utils";
 
 export type DialogSize = "sm" | "md" | "lg" | "full-on-phone";
@@ -44,10 +44,7 @@ export interface DialogProps {
   bodyClassName?: string;
   /** Test hook on the panel. */
   testId?: string;
-  /**
-   * Stay over the page in the desktop app instead of opening a window of its own. For
-   * what can't work in another window; say why where it's set.
-   */
+  /** Kept for its callers: every dialog is drawn over the page. */
   inPage?: boolean;
 }
 
@@ -60,10 +57,6 @@ const FIELD_SELECTOR =
  * The one dialog shell (R4): a portal on <body> at z-[60] over a dimmed
  * backdrop, labelled by its title, focus moved in and given back, Escape
  * from anywhere inside, outside click closes unless `dirty`.
- *
- * In the desktop app it is a window of its own instead (dialog-surface.tsx): the same
- * card, drawn by the same tree into a frameless window modal to the one it was opened
- * from. Its header moves the window. Alt+F4 closes it as Escape does.
  *
  * ```tsx
  * <Dialog isOpen={open} onClose={close} title={t("rename")}
@@ -90,19 +83,15 @@ export function Dialog({
   className,
   bodyClassName,
   testId,
-  inPage = false,
 }: DialogProps) {
   const tCommon = useTranslations("common");
   const id = useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
-  const parentSurface = useDialogSurfaceContext();
-  const surface = useDialogSurface(isOpen, { title: typeof title === "string" ? title : "", onClose, inPage });
   // The focus starts on an explicit target, else the first field, else
   // the first control.
   const panelRef = useFocusTrap({
-    isActive: isOpen && surface.mode !== "pending",
-    openerDocument: parentSurface?.doc,
+    isActive: isOpen,
     onEscape: onClose,
     restoreFocus: true,
     initialFocus: () => initialFocus?.current ?? panelRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR),
@@ -111,8 +100,7 @@ export function Dialog({
   // a field and released outside doesn't count as an outside click.
   const pressedOnBackdrop = useRef(false);
 
-  if (!isOpen || typeof document === "undefined" || surface.mode === "pending") return null;
-  const inWindow = surface.mode === "window";
+  if (!isOpen || typeof document === "undefined") return null;
 
   const blockOutside = preventOutsideClose || dirty;
 
@@ -134,35 +122,10 @@ export function Dialog({
       className={className}
       bodyClassName={bodyClassName}
       testId={testId}
-      inWindow={inWindow}
     >
       {children}
     </DialogPanel>
   );
-
-  // No backdrop: the window behind can't be used while this one is open.
-  // In a window of its own: around the card the room for its shadow, transparent, where a
-  // click does what a click on the dimmed backdrop does over the page.
-  if (surface.mode === "window") {
-    return (
-      <DialogSurfacePortal surface={surface.surface}>
-        <div
-          className="fixed inset-0 flex items-center justify-center p-[var(--xploresuite-dialog-margin,2.5rem)] pt-[calc(var(--xploresuite-dialog-margin,2.5rem)+var(--titlebar-row-height,0px))]"
-          data-dialog-margin=""
-          onMouseDown={(e) => {
-            pressedOnBackdrop.current = e.target === e.currentTarget;
-          }}
-          onClick={(e) => {
-            const outside = pressedOnBackdrop.current && e.target === e.currentTarget;
-            pressedOnBackdrop.current = false;
-            if (outside && !blockOutside) onClose();
-          }}
-        >
-          {panel}
-        </div>
-      </DialogSurfacePortal>
-    );
-  }
 
   return createPortal(
     <div
@@ -182,7 +145,7 @@ export function Dialog({
     >
       {panel}
     </div>,
-    parentSurface?.doc.body ?? document.body
+    document.body
   );
 }
 
@@ -214,8 +177,6 @@ export interface DialogPanelProps {
   /** Ids the title and description get (Dialog ties aria-labelledby / -describedby to them). */
   titleId?: string;
   descriptionId?: string;
-  /** In a window of its own (desktop app): the strip above the title moves the window. */
-  inWindow?: boolean;
   /** Modal (default): aria-modal. The gallery draws one in the page with modal={false}. */
   modal?: boolean;
   /** Drawn in place without the opening motion (the gallery, previews). */
@@ -287,7 +248,6 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
     testId,
     titleId: titleIdProp,
     descriptionId: descriptionIdProp,
-    inWindow = false,
     modal = true,
     static: isStatic = false,
     scrolling = false,
@@ -299,7 +259,6 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   const descriptionId = descriptionIdProp ?? `${ownId}-description`;
   const { ref: bodyRef, scrollStop } = useScrollableBody(titleId);
 
-  // In a window of its own the header is where the window is moved from.
   const heading = (
     <div data-dialog-drag="">
       <h2 id={titleId} className="xs-dialog-title">
@@ -347,15 +306,12 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-testid={testId}
-      data-dialog-window={inWindow ? "" : undefined}
       data-size={size}
       data-has-close={showClose ? "" : undefined}
       data-static={isStatic ? "" : undefined}
       data-scroll={scrolling ? "" : undefined}
       className={cn("xs-dialog", "w-full max-h-full", SIZES[size], className)}
     >
-      {/* The strip above the title moves the window too. */}
-      {inWindow && <div data-dialog-drag="" aria-hidden="true" className="absolute inset-x-0 top-0 h-6" />}
       {/* Menus opened in it are drawn above it (context-menu.tsx). */}
       <InDialogContext.Provider value={true}>
         {onSubmit ? (

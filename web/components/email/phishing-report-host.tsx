@@ -91,7 +91,7 @@ export function PhishingReportHost() {
   const count = pending.emails.length;
 
   return (
-    <ModalWindow title={t('confirm_title')} onClose={cancel}>
+    <ModalWindow>
       <div
         data-modal-backdrop="" className="xs-scrim fixed inset-0 z-[100000] flex items-center justify-center p-4"
         onMouseDown={(e) => {

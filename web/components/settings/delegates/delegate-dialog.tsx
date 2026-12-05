@@ -171,7 +171,7 @@ export function DelegateDialog({
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <ModalWindow title={changing && principal ? t("dialog_title_change", { name: principalDisplay(principal).name }) : t("dialog_title_add")} onClose={() => { if (!saving) onClose(); }}>
+    <ModalWindow>
       <div
         data-modal-backdrop="" className="fixed inset-0 z-[100000] flex items-stretch justify-center bg-scrim backdrop-blur-[1px] sm:items-center sm:p-4"
         onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
