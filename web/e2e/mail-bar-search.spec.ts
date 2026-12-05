@@ -4,8 +4,15 @@
 // top bar (the mock), in the bar's search slot (lib/xploresuite/top-bar-search-slot.ts); the list
 // header then shows the folder's name and unread count. On a phone the bar has no slot and the
 // search stays in the list header (opened from the phone header's search field).
-import type { Page } from "@playwright/test";
+//
+// The default e2e mailbox holds no mail, so the desktop cases seed the design mock's sample mail
+// (support/mock-mailbox.ts) through the emulator's POST /__xs-mock/seed; the reset before the next
+// test puts the empty mailbox back. The emulator's Email/query takes a text term as matching all
+// mail in the folder, so a search lists the folder's rows.
+import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect, signIn, expectMailReady, sharedBar } from "./support/fixtures";
+import { XS_E2E_ORIGIN } from "./support/env";
+import { fixtures as sampleMail, blobs as sampleBlobs } from "./support/mock-mailbox";
 
 const slot = (page: Page) => page.locator("[data-xs-top-search-slot]");
 const barField = (page: Page) => slot(page).locator("[data-search-input]");
@@ -14,13 +21,12 @@ const rows = (page: Page) => page.locator('[data-testid="email-list-item"]');
 /** The bar under the list naming what a search found ("3 results found", "No results found"). */
 const resultCount = (page: Page) => page.getByText(/results? found|conversations? found|^no results found$/i).first();
 
-/** A word to search for that is in the folder: the first row's subject's longest word, else a word nothing matches. */
-async function searchTerm(page: Page): Promise<{ term: string; present: boolean }> {
-  const first = rows(page).first();
-  if (!(await first.isVisible().catch(() => false))) return { term: "xsnomatchqq", present: false };
-  const subject = (await first.getAttribute("data-subject")) ?? "";
-  const word = subject.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0] ?? "";
-  return word.length >= 3 ? { term: word, present: true } : { term: "xsnomatchqq", present: false };
+/** A word in the sample mail's newest conversation ("Cardamom for December"). */
+const TERM = "Cardamom";
+
+async function seedSampleMail(request: APIRequestContext): Promise<void> {
+  const res = await request.post(`${XS_E2E_ORIGIN}/__xs-mock/seed`, { data: { fixtures: sampleMail, blobs: sampleBlobs } });
+  expect(res.ok(), `mock control /seed answered ${res.status()}`).toBe(true);
 }
 
 async function searchFromBar(page: Page, term: string): Promise<void> {
@@ -38,7 +44,8 @@ for (const viewport of [
   test.describe(`mail search in the top bar (${viewport.width}x${viewport.height})`, () => {
     test.use({ viewport });
 
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, request }) => {
+      await seedSampleMail(request);
       await signIn(page);
       await expectMailReady(page);
       await expect(barField(page), "the search field is in the bar's slot").toBeVisible({ timeout: 30_000 });
@@ -55,14 +62,11 @@ for (const viewport of [
     });
 
     test("typing in the bar and pressing Enter shows the results", async ({ page }) => {
-      const { term, present } = await searchTerm(page);
-      await searchFromBar(page, term);
-      if (present) {
-        await expect(rows(page).first()).toBeVisible();
-      } else {
-        await expect(resultCount(page)).toHaveText(/no results found/i);
-      }
-      await expect(barField(page)).toHaveValue(term);
+      await expect(rows(page).first(), "the seeded inbox lists mail").toBeVisible({ timeout: 30_000 });
+      await searchFromBar(page, TERM);
+      await expect(resultCount(page)).not.toHaveText(/no results found/i);
+      await expect(rows(page).first()).toBeVisible();
+      await expect(barField(page)).toHaveValue(TERM);
     });
 
     test("the filter panel opens from the bar, under the field", async ({ page }) => {
@@ -86,8 +90,7 @@ for (const viewport of [
     });
 
     test("clearing the bar field leaves the search", async ({ page }) => {
-      const { term } = await searchTerm(page);
-      await searchFromBar(page, term);
+      await searchFromBar(page, TERM);
       await slot(page).getByRole("button", { name: /^clear search$/i }).click();
       await expect(barField(page)).toHaveValue("");
       await expect(resultCount(page)).toBeHidden();
@@ -96,9 +99,7 @@ for (const viewport of [
     // The search is held in the app, not the address: opening a result and going back to the list
     // (the reader's own back, where the layout shows one, then the browser's back) keeps it.
     test("opening a result and going back keeps the search in the bar", async ({ page }) => {
-      const { term, present } = await searchTerm(page);
-      test.skip(!present, "the account's inbox has no mail to search for");
-      await searchFromBar(page, term);
+      await searchFromBar(page, TERM);
       const opened = /\/mail\/(message|thread)\//;
 
       await rows(page).first().click();
@@ -106,7 +107,7 @@ for (const viewport of [
       const readerBack = page.getByRole("button", { name: /^back to list$/i }).first();
       if (await readerBack.isVisible().catch(() => false)) {
         await readerBack.click();
-        await expect(barField(page)).toHaveValue(term);
+        await expect(barField(page)).toHaveValue(TERM);
         await expect(resultCount(page)).toBeVisible();
         await rows(page).first().click();
         await expect(page).toHaveURL(opened, { timeout: 30_000 });
@@ -114,7 +115,7 @@ for (const viewport of [
 
       await page.goBack();
       await expect(page, "back closed the message").not.toHaveURL(opened);
-      await expect(barField(page), "the query is still in the bar").toHaveValue(term);
+      await expect(barField(page), "the query is still in the bar").toHaveValue(TERM);
       await expect(resultCount(page), "the results still show").toBeVisible();
       await expect(rows(page).first()).toBeVisible();
     });
@@ -122,11 +123,10 @@ for (const viewport of [
     // Today (clearSearchOnFolderChange off, the default) a search stays applied across a folder
     // switch and runs again in the new folder (#553); the list header names the new folder.
     test("switching folder keeps the search and runs it there", async ({ page }) => {
-      const { term } = await searchTerm(page);
-      await searchFromBar(page, term);
+      await searchFromBar(page, TERM);
       await page.locator('[data-testid="folder-row"]').filter({ hasText: /^\s*sent\b/i }).first().click();
       await expect(listHeader(page).getByRole("heading", { level: 2 })).toHaveText(/sent/i);
-      await expect(barField(page), "the query stays in the bar").toHaveValue(term);
+      await expect(barField(page), "the query stays in the bar").toHaveValue(TERM);
       await expect(resultCount(page), "the search runs in the new folder").toBeVisible({ timeout: 30_000 });
     });
   });

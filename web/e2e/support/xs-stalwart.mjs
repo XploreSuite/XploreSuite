@@ -37,6 +37,8 @@
 //   GET  /__xs-mock/log                requests seen (method, path, status), revoked and live refresh tokens
 //   GET  /__xs-mock/metadata           the Inbox's metadata: {metadata, privateMetadata}, by namespace
 //   POST /__xs-mock/metadata           replaces it (JSON body of the same shape; missing parts empty)
+//   POST /__xs-mock/seed               seeds the mailbox for this test (JSON {fixtures, blobs}, as --seed
+//                                      takes); the next reset puts back the mailbox the server started with
 //
 // Mailbox metadata (urn:ietf:params:jmap:metadata, vendor namespaces, private too) is kept for the
 // Inbox, as Stalwart 1.0 does: Mailbox/get returns `metadata` / `privateMetadata` when asked,
@@ -225,6 +227,24 @@ const BLOBS = new Map();
 export function seedMailbox({ fixtures = {}, blobs = {} } = {}) {
   for (const [type, records] of Object.entries(fixtures)) FIXTURES[type] = structuredClone(records);
   for (const [id, blob] of Object.entries(blobs)) BLOBS.set(id, blob);
+}
+
+/** The mailbox the server started with (after --seed), kept once a test seeds its own (POST /seed). */
+let startingMailbox = null;
+
+/** A test's own mail (POST /__xs-mock/seed), until the next reset. */
+function seedForTest(seed) {
+  startingMailbox ??= { fixtures: structuredClone(FIXTURES), blobs: new Map(BLOBS) };
+  seedMailbox(seed);
+}
+
+/** Back to the mailbox the server started with (reset): a test's seed and changes are gone. */
+function restoreStartingMailbox() {
+  if (!startingMailbox) return;
+  for (const type of Object.keys(FIXTURES)) delete FIXTURES[type];
+  Object.assign(FIXTURES, structuredClone(startingMailbox.fixtures));
+  BLOBS.clear();
+  for (const [id, blob] of startingMailbox.blobs) BLOBS.set(id, blob);
 }
 
 /** An Email/query filter over one seeded mail: AND/OR/NOT, mailboxes and keywords; other terms match all. */
@@ -468,6 +488,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId }) {
     state.revoked.length = 0;
     state.log.length = 0;
     resetMetadata();
+    restoreStartingMailbox();
   }
 
   function issueTokens(grant) {
@@ -688,6 +709,17 @@ ${hidden}
       }
       resetMetadata(body ?? {});
       return sendJson(res, 200, metadataStore);
+    }
+    if (path === "/seed" && req.method === "POST") {
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        return sendJson(res, 400, { error: "not JSON" });
+      }
+      if (!body || typeof body !== "object" || typeof body.fixtures !== "object") return sendJson(res, 400, { error: "expected {fixtures, blobs}" });
+      seedForTest(body);
+      return sendJson(res, 200, { ok: true, types: Object.keys(body.fixtures) });
     }
     if (path === "/log" && req.method === "GET") {
       return sendJson(res, 200, { scenario: state.scenario, requests: state.log, revoked: state.revoked, issuedRefreshTokens: [...state.refresh.keys()] });
