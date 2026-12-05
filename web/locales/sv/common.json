@@ -6965,10 +6965,6 @@
         "title": "Full åtkomst till den här appen",
         "body": "Körs med samma rättigheter som webbposten själv. Det kan läsa all din e-post och alla lagrade nycklar och agera för din räkning. Tillåt detta bara för insticksprogram du litar helt på."
       },
-      "keystore": {
-        "title": "Använd certifikat på den här datorn",
-        "body": "Be att få signera och dekryptera meddelanden med certifikat på den här datorn eller ett smartkort. Appen frågar dig först. Insticksprogrammet får aldrig den privata nyckeln, men så länge du tillåter det kan det signera i ditt namn och läsa det som dekrypteras."
-      },
       "email_raw_send": {
         "title": "Skicka meddelanden som det har byggt själv",
         "body": "Skicka färdiga meddelanden, till exempel signerade eller krypterade, från ditt konto."

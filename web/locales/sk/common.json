@@ -6950,10 +6950,6 @@
         "title": "Úplný prístup k tejto aplikácii",
         "body": "Beží s rovnakými právami ako samotný webmail. Môže čítať všetku vašu poštu a uložené kľúče a konať vo vašom mene. Povoľte to len doplnkom, ktorým úplne dôverujete."
       },
-      "keystore": {
-        "title": "Používať certifikáty v tomto počítači",
-        "body": "Žiada o podpisovanie a dešifrovanie správ pomocou certifikátov v tomto počítači alebo na čipovej karte. Aplikácia sa vás najprv opýta. Doplnok nikdy nedostane súkromný kľúč, ale kým to povolíte, môže podpisovať vaším menom a čítať, čo dešifruje."
-      },
       "email_raw_send": {
         "title": "Odosielať správy, ktoré sám vytvoril",
         "body": "Odosiela z vášho účtu kompletné správy, napríklad podpísané alebo šifrované."

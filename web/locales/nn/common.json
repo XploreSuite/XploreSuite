@@ -6958,10 +6958,6 @@
         "title": "Full tilgang til denne appen",
         "body": "Køyrer med dei same rettane som sjølve webmailen. Han kan lese all mailen og lagra nøklar og handle på vegner av deg. Gjev berre tilgang til plugin-appar du stoler fullt og heilt på."
       },
-      "keystore": {
-        "title": "Bruk sertifikat på denne datamaskina",
-        "body": "Spør om å signere og dekryptere meldingar med sertifikat på denne datamaskina eller eit smartkort. Appen spør deg først. Plugin-en får aldri den private nøkkelen, men medan du gjev tilgang, kan han signere i ditt namn og lese det han dekrypterer."
-      },
       "email_raw_send": {
         "title": "Send meldingar som er bygd sjølv",
         "body": "Send komplette meldingar, for eksempel signerte eller krypterte, frå kontoen din."

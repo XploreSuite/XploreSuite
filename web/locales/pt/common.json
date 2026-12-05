@@ -6950,10 +6950,6 @@
         "title": "Acesso total a este aplicativo",
         "body": "É executado com os mesmos direitos do próprio webmail. Pode ler todos os seus e-mails e chaves armazenadas e agir em seu nome. Só permita isto para plugins em que você confia totalmente."
       },
-      "keystore": {
-        "title": "Usar certificados deste computador",
-        "body": "Pedir para assinar e descriptografar mensagens com certificados deste computador ou de um cartão inteligente. O aplicativo pergunta a você primeiro. O plugin nunca recebe a chave privada, mas, enquanto você permitir, ele pode assinar em seu nome e ler o que descriptografa."
-      },
       "email_raw_send": {
         "title": "Enviar mensagens criadas por ele mesmo",
         "body": "Enviar mensagens completas, por exemplo assinadas ou criptografadas, a partir da sua conta."
