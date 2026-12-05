@@ -183,6 +183,15 @@ async function createOnce(page, net, ext, mode) {
     performance.clearMarks();
     window.__xsClick = undefined;
     window.__xsTyped = undefined;
+    window.__xsSteps = {};
+    // When the editor's data-phase really turns "ready" in the page (the app's commit), apart from the test's polling.
+    window.__xsPhaseObs?.disconnect();
+    window.__xsPhaseObs = new MutationObserver(() => {
+      if (window.__xsSteps.phaseReady === undefined && document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'ready') {
+        window.__xsSteps.phaseReady = performance.now();
+      }
+    });
+    window.__xsPhaseObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-phase'], childList: true });
     // Main-thread tasks over 50 ms (the editor's same-origin frame shares the thread): what a late keystroke waits for.
     window.__xsLong = [];
     window.__xsLongObs?.disconnect();
@@ -215,6 +224,8 @@ async function createOnce(page, net, ext, mode) {
   const limit = 120000;
   await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'ready'
     || document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'failed', null, limit, 'editor ready');
+  const step = (name) => page.evaluate((n) => { window.__xsSteps[n] ??= performance.now(); }, name).catch(() => {});
+  await step('testSawReady');
   if ((await editorEl(page).getAttribute('data-phase')) === 'failed') {
     throw new Error('create failed: ' + (await page.locator('[data-testid=xs-office-failed]').innerText().catch(() => '?')));
   }
@@ -223,6 +234,7 @@ async function createOnce(page, net, ext, mode) {
   const input = header.locator('[data-testid=xs-office-name-input]');
   const shownName = (await input.count()) ? await input.inputValue() : await header.locator('[data-testid=xs-office-name]').innerText();
   if (!/untitled/i.test(shownName || '')) throw new Error(`the header shows "${shownName}"`);
+  await step('headerChecked');
   // A typed character lands: the editor reports unsaved changes.
   const frame = page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]');
   if (ext === 'pptx') {
@@ -256,6 +268,7 @@ async function createOnce(page, net, ext, mode) {
       typed: typeof window.__xsTyped === 'number' ? Math.round(window.__xsTyped - click) : null,
       editable: Math.round(now - click),
       busy: Math.round(late.reduce((sum, [, d]) => sum + d, 0)), longest: Math.round(Math.max(0, ...late.map(([, d]) => d))),
+      steps: Object.fromEntries(Object.entries(window.__xsSteps).map(([k, v]) => [k, Math.round(v - click)])),
       key: window.__xsKey ? { at: Math.round(window.__xsKey.handledEpoch - performance.timeOrigin - click), queuedMs: window.__xsKey.queuedMs, target: window.__xsKey.target } : null,
       frames: window.__xsLoaf.filter((f) => f.start + f.duration > loadedAt && f.start < now)
         .sort((a, b) => b.duration - a.duration).slice(0, 4)
@@ -405,6 +418,9 @@ async function saveAndBack(page) {
         }
       } catch (e) {
         failures.push(`${ext}: ${e.message}`);
+        await page.screenshot({ path: path.join(OUT, `${ext}-setup-failed.png`) }).catch(() => {});
+        const headings = await page.locator('h1, h2, [role=dialog] h2, [role=alertdialog]').allInnerTexts().catch(() => []);
+        console.log(`${ext}: setup failed at ${page.url()}; headings: ${headings.slice(0, 5).join(' | ').slice(0, 300)}`);
       }
       if (errors.length) console.log(`${ext}: page errors: ${errors.slice(0, 3).join(' | ')}`);
       await ctx.close();
@@ -424,6 +440,7 @@ async function saveAndBack(page) {
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
   console.log('after the document was shown, until the typed character landed:');
   for (const r of rows.filter((x) => !x.error)) {
+    console.log(`  ${r.ext} ${r.mode}: loaded mark ${ms(r.loaded)} ms, ${Object.entries(r.steps || {}).map(([k, v]) => `${k} ${v} ms`).join(', ')}`);
     console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, reached the editor at ${r.key ? `${r.key.at} ms (queued ${r.key.queuedMs} ms, on ${r.key.target})` : 'never seen'}, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests`);
     for (const q of r.lateRequests.slice(0, 15)) console.log(`      request ${q}`);
     for (const f of r.frames || []) console.log(`      long frame at ${f.at} ms: ${f.ms} ms (blocking ${f.blocking}) ${f.scripts.join(' | ')}`);
