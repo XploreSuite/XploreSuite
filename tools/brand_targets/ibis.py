@@ -474,11 +474,11 @@ pub fn start_brand() -> Stateful<Div> {{
 }}
 
 /// The product name under a new-document tile of the start screen.
-pub fn tile_caption(kind: ibis_formats::Kind) -> Div {{
+pub fn tile_caption(kind: xs_formats::Kind) -> Div {{
     let label = match kind {{
-        ibis_formats::Kind::Document => SHORT_DOCS,
-        ibis_formats::Kind::Workbook => SHORT_SHEETS,
-        ibis_formats::Kind::Presentation => SHORT_SLIDES,
+        xs_formats::Kind::Document => SHORT_DOCS,
+        xs_formats::Kind::Workbook => SHORT_SHEETS,
+        xs_formats::Kind::Presentation => SHORT_SLIDES,
         _ => "",
     }};
     div().w_full().mt_1().flex().justify_center().text_size(px(13.)).text_color(ink()).child(label)
