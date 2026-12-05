@@ -24,7 +24,9 @@
 // the editor still open, live switches as a user makes them: the top bar's light/dark toggle, and Settings >
 // Appearance in another tab (a theme, then Dark): the editor has drawn with the change within XS_OFFICE_LIVE_MS
 // (default 1000 ms, timed in the editor's frame: two animation frames after its <html> took the change), its chrome
-// is then the new tokens, and the editor's page never navigates (no reload). Exit 0 only if every
+// is then the new tokens, and the editor's page never navigates (no reload). Last, each kind at device scale factor 2: laid
+// out in CSS pixels as at 1 (menu bar and toolbar heights as at 1, the frame's width and height), its canvas backing store the
+// frame's size times 2. Exit 0 only if every
 // layer passed; 2 = SKIP. All traffic goes to 127.0.0.1; nothing here deletes files.
 'use strict';
 const fs = require('fs');
@@ -313,6 +315,42 @@ async function pickMode(ctx, base, creds, value) {
   const browser = await chromium.launch({ headless: !process.argv.includes('--headed'), args: gpuArgs });
   const rows = [];
   let failed = 0;
+  const layoutAt1 = new Map();
+  /** A new file of `kind` from Files, its editor ready: the frame's element and the frame. */
+  const newEditor = async (page, kind) => {
+    const button = page.locator(`[data-testid=xs-office-new-${kind}]`);
+    await button.waitFor({ state: 'visible', timeout: 60000 });
+    await button.click();
+    await page.waitForFunction(() => ['ready', 'failed'].includes(document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase')), null, { timeout: 120000 });
+    if ((await page.locator('[data-testid=xs-office-editor]').getAttribute('data-phase')) === 'failed') throw new Error('the editor failed');
+    const frameEl = page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]');
+    const frame = await (await frameEl.elementHandle()).contentFrame();
+    await frame.waitForFunction(() => typeof window.XploreSuiteOfficeLayout === 'function', null, { timeout: 60000 });
+    return { frameEl, frame };
+  };
+  /**
+   * The editor's layout at device scale factor `dpr`, in CSS px: its menu bar spans the frame's width and its status bar ends at
+   * the frame's bottom (within 1 px), the canvas's backing store is the frame's size times `dpr`, and (given `at1`, the layout at 1)
+   * the menu bar's and toolbar's heights are as at 1 (within 1 px). Rows pushed; the layout returned.
+   */
+  const scaleRows = async (frame, kind, dpr, at1) => {
+    const got = await frame.evaluate(() => {
+      const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      return { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, canvas: c ? [c.width, c.height] : null, layout: window.XploreSuiteOfficeLayout() };
+    });
+    const { menuBar, toolbar, statusBar } = got.layout;
+    const label = `${kind} dpr ${dpr}`;
+    const near1 = (a, b) => Math.abs(a - b) <= 1;
+    rows.push({ label, layer: 'menu bar width', ok: near1(menuBar.w, got.w), got: `${menuBar.w} css px`, want: `${got.w}`, token: 'frame width' });
+    rows.push({ label, layer: 'status bar bottom', ok: near1(statusBar.y + statusBar.h, got.h), got: `${statusBar.y + statusBar.h} css px`, want: `${got.h}`, token: 'frame height' });
+    const backing = [Math.round(got.w * dpr), Math.round(got.h * dpr)];
+    rows.push({ label, layer: 'canvas backing store', ok: !!got.canvas && near1(got.canvas[0], backing[0]) && near1(got.canvas[1], backing[1]), got: `${got.canvas}`, want: `${backing}`, token: 'frame size x dpr' });
+    if (at1) {
+      rows.push({ label, layer: 'menu bar height', ok: near1(menuBar.h, at1.menuBar.h), got: `${menuBar.h} css px`, want: `${at1.menuBar.h}`, token: 'at dpr 1' });
+      rows.push({ label, layer: 'toolbar height', ok: near1(toolbar.h, at1.toolbar.h), got: `${toolbar.h} css px`, want: `${at1.toolbar.h}`, token: 'at dpr 1' });
+    }
+    return got.layout;
+  };
   try {
     for (const kind of KINDS) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
@@ -324,14 +362,8 @@ async function pickMode(ctx, base, creds, value) {
         // The mode follows the OS (emulated below): the account's preference may still hold a pick from an earlier kind's live switches.
         await pickMode(ctx, inst.base, inst.creds, 'system');
         await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
-        const button = page.locator(`[data-testid=xs-office-new-${kind}]`);
-        await button.waitFor({ state: 'visible', timeout: 60000 });
-        await button.click();
-        await page.waitForFunction(() => ['ready', 'failed'].includes(document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase')), null, { timeout: 120000 });
-        if ((await page.locator('[data-testid=xs-office-editor]').getAttribute('data-phase')) === 'failed') throw new Error('the editor failed');
-        const frameEl = page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]');
-        const frame = await (await frameEl.elementHandle()).contentFrame();
-        await frame.waitForFunction(() => typeof window.XploreSuiteOfficeLayout === 'function', null, { timeout: 60000 });
+        const { frameEl, frame } = await newEditor(page, kind);
+        layoutAt1.set(kind, await scaleRows(frame, kind, 1, null));
         await page.mouse.move(2, 899); // no hover over the bars
         for (const theme of THEMES) {
           for (const mode of ['light', 'dark']) {
@@ -400,6 +432,24 @@ async function pickMode(ctx, base, creds, value) {
         for (const [i, t] of tabs.entries()) await t.screenshot({ path: path.join(OUT, `${kind}-failed-tab${i + 1}.png`) }).catch(() => {});
       }
       if (errors.length) console.log(`${kind}: page errors: ${errors.slice(0, 3).join(' | ')}`);
+      await ctx.close();
+    }
+    // Device scale factor 2 (a Retina screen, and README screenshots): the editor is laid out in CSS pixels as at 1, not at half
+    // the size and drawn twice as big (an emulated scale factor's devicePixelContentBoxSize is in CSS pixels).
+    for (const kind of KINDS) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', deviceScaleFactor: 2 });
+      const page = await ctx.newPage();
+      try {
+        await signIn(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+        await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+        const { frame } = await newEditor(page, kind);
+        await frame.page().waitForTimeout(1500);
+        await scaleRows(frame, kind, 2, layoutAt1.get(kind));
+        if (SCREENS && SCREEN_SET.has('calm-indigo/light')) await page.screenshot({ path: path.join(SCREENS, `${kind}-dpr2.png`), timeout: 120000 });
+      } catch (e) {
+        rows.push({ label: `${kind} dpr 2`, layer: '*', ok: false, detail: e.message });
+        await page.screenshot({ path: path.join(OUT, `${kind}-dpr2-failed.png`), timeout: 120000 }).catch(() => {});
+      }
       await ctx.close();
     }
   } finally {
