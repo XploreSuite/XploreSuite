@@ -150,7 +150,7 @@ const SCREENS = {
     path: "/mail", ready: ROW, pane: LIST,
     // the mock shows its list with the first conversation open (selected row)
     steps: (page) => openRow(page, "Rajesh Pillai"),
-    note: "no app setting for: the thread count badge; the list header (mock: Inbox 12 + filter; real: select-all, search, filter, menu) and the Compose button",
+    note: "no app setting for: the thread count badge; the list header (mock: Inbox 12 + filter; real: select-all, Inbox + unread count, filter, folder menu; search in the top bar on desktop) and the Compose button",
   },
   "mail-sidebar": { path: "/mail", ready: '[data-testid="folder-row"]', pane: 'nav[aria-label="Folders"]' },
   "mail-reader": {
