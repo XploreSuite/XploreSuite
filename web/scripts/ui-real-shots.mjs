@@ -9,8 +9,8 @@
 //     instance A; start it, or leave it be when it already answers: bash ../ops/build-server/ui-real-dev.sh
 //     Its first compile of each route is slow on a loaded server.
 //   Lite bundle (--bundle=<zip or unpacked Stalwart-target export>): nothing compiles.
-//     --server=e2e (default, for comparisons): the e2e emulator (web/e2e/support/xs-stalwart.mjs on
-//       127.0.0.1:14191, or --e2e-port) seeded per run, in memory, with the mock's sample mail
+//     --server=e2e (default, for comparisons): the e2e emulator (web/e2e/support/xs-stalwart.mjs on a
+//       free 127.0.0.1 port, or --e2e-port, refused when taken; it ends with the run) seeded per run, in memory, with the mock's sample mail
 //       (web/e2e/support/mock-mailbox.ts: the mock's senders, subjects and times, a 4-message
 //       conversation, attachments, an invitation, a parcel notice, unread/flagged/tagged rows).
 //     --server=a: a quick live check on instance A (http://localhost:8080/webmail/, its OAuth
@@ -46,7 +46,8 @@
 // Signs in as a test account of instance A (--user=rahul|anita|admin, default rahul; passwords from
 // /home/xs/xploresuite/run/credentials.env or XS_CREDENTIALS, never printed). 127.0.0.1/localhost only.
 import { chromium } from "playwright";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -58,15 +59,20 @@ const { restoreSystemMode } = require(join(here, "..", "..", "scripts", "account
 
 // Into the server's test slot first (xs-run waits for a free one); the inner run is marked.
 const XS_RUN = process.env.XS_RUN || "/home/xs/bin/xs-run";
+// The inner run gets its own process group, so a stop of this run (Ctrl-C, `timeout`) stops all of
+// it: xs-run, the browser and the e2e emulator.
 if (!process.env.XS_REAL_SHOTS_IN_SLOT && existsSync(XS_RUN)) {
-  try {
-    execFileSync(XS_RUN, ["test", process.execPath, ...process.argv.slice(1)], {
-      stdio: "inherit", env: { ...process.env, XS_REAL_SHOTS_IN_SLOT: "1" },
+  const inner = spawn(XS_RUN, ["test", process.execPath, ...process.argv.slice(1)], {
+    stdio: "inherit", detached: true, env: { ...process.env, XS_REAL_SHOTS_IN_SLOT: "1" },
+  });
+  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.on(sig, () => {
+      try { process.kill(-inner.pid, sig); } catch { /* already gone */ }
+      setTimeout(() => { try { process.kill(-inner.pid, "SIGKILL"); } catch { /* gone */ } process.exit(1); }, 5000).unref();
     });
-    process.exit(0);
-  } catch (e) {
-    process.exit(typeof e.status === "number" ? e.status : 1);
   }
+  inner.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+  await new Promise(() => {}); // until the inner run exits
 }
 
 const argv = process.argv.slice(2);
@@ -82,7 +88,18 @@ const args = Object.fromEntries(
 const BUNDLE = args.bundle ? resolve(args.bundle) : null;
 const SERVER = BUNDLE ? (args.server || "e2e") : "dev";
 const A_ORIGIN = `http://localhost:${process.env.XS_DEV_HTTP_PORT || 8080}`;
-const E2E_PORT = Number(args["e2e-port"] || 14191);
+/** A free port on 127.0.0.1 (the system picks it), or the asked one if nothing listens there. */
+function portFree(port) {
+  return new Promise((ok) => {
+    const srv = createServer();
+    srv.once("error", () => ok(null));
+    srv.listen(port, "127.0.0.1", () => { const p = srv.address().port; srv.close(() => ok(p)); });
+  });
+}
+const E2E_PORT = SERVER !== "e2e" ? 0
+  : args["e2e-port"]
+    ? ((await portFree(Number(args["e2e-port"]))) ?? fail(`port ${args["e2e-port"]} is in use (an emulator left by another run?); leave out --e2e-port to use a free one`))
+    : await portFree(0);
 const BASE = SERVER === "a" ? A_ORIGIN : SERVER === "e2e" ? `http://127.0.0.1:${E2E_PORT}` : (args.base || "http://127.0.0.1:3078");
 /** The app's mount: the bundle is served below /webmail (as Stalwart does); the dev server at the root. */
 const MOUNT = BUNDLE ? "/webmail" : "";
@@ -96,7 +113,8 @@ if (!THEMES.includes(theme)) fail(`unknown theme ${theme} (${THEMES.join(", ")})
 // ---- screens: one entry each ---------------------------------------------------------------
 // path: where it opens. ready: the selector that is there once it has settled. pane: what
 // --clip=pane crops to. steps(page): what to do after it is ready (open a message, a window).
-const ROW = '[data-testid="email-list-item"]';
+// a list row: one message (email-list-item) or a conversation (data-thread-keys)
+const ROW = '[data-testid="email-list-item"], [data-thread-keys]';
 const LIST = "main section:not([aria-label])"; // the message list column (the reader is labelled)
 const READER = 'section[aria-label="Reading pane"]';
 const SCREENS = {
@@ -139,9 +157,21 @@ const SCREENS = {
 
 /** Opens the list row whose text has `text` (else the first row) in the reading pane. */
 async function openRow(page, text) {
-  const row = page.locator(ROW).filter({ hasText: text });
-  await ((await row.count()) ? row.first() : page.locator(ROW).first()).click();
-  await page.waitForSelector(`${READER} h1, ${READER} h2, ${READER} [data-testid="thread-email-row"]`, { timeout: 60000 });
+  // the list can still re-order as it loads: click, then check the reader shows that row's subject
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.waitForTimeout(1500);
+    const matching = page.locator(ROW).filter({ hasText: text });
+    const found = (await matching.count()) > 0;
+    const row = found ? matching.first() : page.locator(ROW).first();
+    await row.click();
+    await page.waitForSelector(`${READER} h1, ${READER} h2, ${READER} [data-testid="thread-email-row"]`, { timeout: 60000 });
+    await page.mouse.move(2, 2); // no hover state left on a row
+    await page.waitForTimeout(800);
+    const shown = await page.locator(READER).innerText().catch(() => "");
+    if (args.debug) console.log(`openRow ${text}: found ${found}, url ${page.url()}, reader: ${shown.slice(0, 200).replace(/\s+/g, " ")}`);
+    if (found && shown.includes(text)) return;
+  }
+  throw new Error(`could not open the row "${text}" in the reading pane`);
 }
 
 // The app's own list settings (stores/settings-store.ts, persisted as 'settings-storage') set to what
@@ -251,17 +281,27 @@ const SEED_NOW = (() => {
 
 // Bundle on the e2e emulator (web/e2e/support/xs-stalwart.mjs), seeded in memory with the mock's
 // sample mail (web/e2e/support/mock-mailbox.ts, or --seed=<module>); gone when the run ends.
+// The emulator ends with this run: on success, error, Ctrl-C or a timeout's SIGTERM.
+let emulator = null;
+function stopEmulator() {
+  if (emulator && emulator.exitCode === null) emulator.kill("SIGTERM");
+  emulator = null;
+}
+process.on("exit", stopEmulator);
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { stopEmulator(); process.exit(1); });
+
 async function startE2eServer() {
-  const { spawn } = await import("node:child_process");
   const child = spawn(process.execPath, [join(here, "..", "e2e", "support", "xs-stalwart.mjs"), `--bundle=${BUNDLE}`, `--port=${E2E_PORT}`,
     "--prefixes=/webmail,/admin,/account", "--oauth-client-id=xploresuite-web",
     `--seed=${resolve(args.seed || join(here, "..", "e2e", "support", "mock-mailbox.ts"))}`],
     { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, XS_SEED_NOW: String(SEED_NOW), NODE_NO_WARNINGS: "1" } });
+  emulator = child;
   for (let i = 0; i < 120; i++) {
+    if (child.exitCode !== null) fail(`the e2e emulator stopped at start (exit ${child.exitCode})`);
     if (await fetch(`${BASE}/webmail/`).then((r) => r.ok, () => false)) return child;
     await new Promise((r) => setTimeout(r, 500));
   }
-  child.kill();
+  stopEmulator();
   fail(`the e2e emulator did not answer on ${BASE}`);
 }
 
@@ -311,7 +351,7 @@ function screenDef() {
 
 async function realShot(out) {
   const screen = screenDef();
-  const e2e = SERVER === "e2e" ? await startE2eServer() : null;
+  if (SERVER === "e2e") await startE2eServer();
   const browser = await chromium.launch();
   const problems = [];
   let page;
@@ -375,7 +415,7 @@ async function realShot(out) {
       } catch (e) { problems.push(`mode not put back to system: ${e.message.split("\n")[0]}`); }
     }
     await browser.close();
-    if (e2e) e2e.kill();
+    stopEmulator();
     for (const p of problems) console.error(`PROBLEM ${p}`);
   }
 }

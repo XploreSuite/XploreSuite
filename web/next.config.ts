@@ -88,9 +88,12 @@ const sourceMaps = process.env.BULWARK_SOURCE_MAPS === "1";
 
 const nextConfig: NextConfig = {
   output: isLite ? "export" : "standalone",
+  // A second dev server in the same tree (ops/build-server/ui-real-dev.sh) needs its own output
+  // folder: Next 16 locks <distDir>/dev to one dev server. Unset: the default .next.
+  ...(process.env.XS_NEXT_DIST_DIR ? { distDir: process.env.XS_NEXT_DIST_DIR } : {}),
   productionBrowserSourceMaps: sourceMaps,
-  // No `X-Powered-By: Next.js`; headers() below sends
-  // `X-Powered-By: bulwarkmail.org` instead, without a version.
+  // No X-Powered-By header at all: a response does not name the product or the
+  // framework behind it (tests/brand_check.py checks the headers).
   poweredByHeader: false,
   generateBuildId: async () => buildId,
   // Keep proxy rewrites on the origin the server listens on. Next renames a
@@ -140,11 +143,8 @@ const nextConfig: NextConfig = {
         async headers() {
           return [
             {
-              // Lets people see a site runs Bulwark. No version, so it tells
-              // a scanner nothing about which fixes are missing.
               source: "/:path*",
               headers: [
-                { key: "X-Powered-By", value: "bulwarkmail.org" },
                 // Which build answered (#523): the service worker files a page
                 // or a chunk under that build, not under its own.
                 { key: "X-XploreSuite-Build", value: buildId },
