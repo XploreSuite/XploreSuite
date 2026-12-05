@@ -93,7 +93,7 @@ pub mod format_hooks {
     }
     #[cfg(not(test))]
     pub(crate) fn hooks() -> &'static Hooks {
-        HOOKS.get().expect("ibis-office-render: the formats' drawing hooks are not registered (call xs_office_app::register_hooks() first)")
+        HOOKS.get().expect("office render: the formats' drawing hooks are not registered (call xs_office_app::register_hooks() first)")
     }
 
     pub fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resources) -> Div {
@@ -308,7 +308,7 @@ impl Resources {
     /// The slide whose shapes are drawn next: its text wraps round its pictures and videos that say so. Call it before
     /// drawing a slide's shapes (a slide with no wrap clears the last one's).
     pub fn set_wrap(&self, slide: &Slide) {
-        let wrap = SlideWrap { obstacles: slide.wrap_obstacles(), ignore: slide.ibis_wrap_ignore.clone(), owners: slide.shapes.iter().map(|s| s.id).collect() };
+        let wrap = SlideWrap { obstacles: slide.wrap_obstacles(), ignore: slide.object_wrap_ignore.clone(), owners: slide.shapes.iter().map(|s| s.id).collect() };
         *self.slide_wrap.borrow_mut() = std::rc::Rc::new(wrap);
         *self.soft_groups.borrow_mut() = std::rc::Rc::new(SoftGroups::of_slide(slide));
     }

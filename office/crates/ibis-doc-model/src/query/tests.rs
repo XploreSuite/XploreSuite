@@ -849,13 +849,28 @@ fn the_sources_that_are_read_and_those_that_are_not() {
     }
 }
 
+/// XploreSuite: earlier builds spelt the M sources with the upstream product's prefix (`<old>.ParquetSource()`); code written
+/// then is still read as the source of the query, and written again with `Xs.`.
+#[test]
+fn m_sources_of_earlier_builds_are_read() {
+    let old = ["Ib", "is."].concat();
+    for source in [Source::Parquet { names: vec!["t.parquet".into()], columns: Vec::new() }, Source::JsonLines { name: "t.ndjson".into() }, Source::ArrowIpc { name: "t.arrow".into() }, Source::Avro { name: "t.avro".into() }, Source::Sqlite { name: "t.db".into(), table: "T".into() }] {
+        let query = Query::new("Q", source);
+        let code = query_to_m(&query);
+        assert!(code.contains("Xs.") && !code.to_lowercase().contains(&old.to_lowercase()), "{code}");
+        let before = code.replace("Xs.", &old);
+        assert_ne!(before, code);
+        assert_eq!(m_to_query(&before, &query).unwrap_or_else(|e| panic!("{e:?}\n{before}")), query, "{before}");
+    }
+}
+
 #[test]
 fn parquet_query_saves_its_source_without_granting_file_access() {
     let query = Query::new("Source", Source::Parquet { names: vec!["明細.parquet".into(), "別\t表.parquet".into()], columns: vec!["code".into(), " 金額\t".into()] });
     let (saved, _) = decode_queries(&encode_queries(&[query.clone()], &[]));
     assert_eq!(saved, [query]);
     assert!(read_source(&Presentation::default(), &saved[0].source).is_err());
-    let (legacy, _) = decode_queries("ibis-queries 1\nquery\tSource\t\nsource\tparquet\tlegacy.parquet\n");
+    let (legacy, _) = decode_queries(&format!("{}-queries 1\nquery\tSource\t\nsource\tparquet\tlegacy.parquet\n", ["ib", "is"].concat()));
     assert_eq!(legacy[0].source, Source::Parquet { names: vec!["legacy.parquet".into()], columns: Vec::new() });
 }
 

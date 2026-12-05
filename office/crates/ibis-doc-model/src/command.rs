@@ -826,7 +826,7 @@ impl Presentation {
                 if s.shape(shape).is_none() {
                     return Err(EditError::NoSuchShape(shape));
                 }
-                let old = if wrap.is_none() { s.ibis_wrap.remove(&shape) } else { s.ibis_wrap.insert(shape, wrap) };
+                let old = if wrap.is_none() { s.object_wrap.remove(&shape) } else { s.object_wrap.insert(shape, wrap) };
                 Ok(Command::SetObjectWrap { slide, shape, wrap: old.unwrap_or_default() })
             }
             Command::SetTextChains { slide, chains, bodies } => {
@@ -850,7 +850,7 @@ impl Presentation {
                 if s.shape(shape).is_none() {
                     return Err(EditError::NoSuchShape(shape));
                 }
-                let was = if ignore { !s.ibis_wrap_ignore.insert(shape) } else { s.ibis_wrap_ignore.remove(&shape) };
+                let was = if ignore { !s.object_wrap_ignore.insert(shape) } else { s.object_wrap_ignore.remove(&shape) };
                 Ok(Command::SetWrapIgnore { slide, shape, ignore: was })
             }
             Command::SetShapeDecorative { slide, shape, decorative } => {

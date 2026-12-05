@@ -1404,7 +1404,7 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
         xml.push_str(&sheet_pr);
         used_rows.push(max_row.max(1));
         xml.push_str(&format!("<dimension ref=\"A1:{}{}\"/>", column_letters(max_col.max(1) - 1), max_row.max(1)));
-        xml.push_str(&format!("<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews><sheetFormatPr defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\"/>", xs_calc::number_to_xml(default_row_height.unwrap_or(15.0))));
+        xml.push_str(&format!("<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews><sheetFormatPr defaultRowHeight=\"{}\" xsEmptyRowsAsSaved=\"1\"/>", xs_calc::number_to_xml(default_row_height.unwrap_or(15.0))));
         if !cols.is_empty() {
             xml.push_str(&format!("<cols>{cols}</cols>"));
         }

@@ -47,6 +47,13 @@ pub fn from_file(text: &str) -> String {
                 && (parser::parse_cell(stripped).is_some() || stripped.eq_ignore_ascii_case("TRUE") || stripped.eq_ignore_ascii_case("FALSE")) {
                 continue;
             }
+            // XploreSuite: a sheet function of earlier builds (`_xlfn.<old prefix>FIELDMATCH`) is shown by its name now.
+            if let Some(renamed) = crate::legacy::renamed_function(&stripped.to_uppercase()) {
+                out.push_str(&text[at..t.start]);
+                out.push_str(&renamed);
+                at = t.end;
+                continue;
+            }
             if stripped.len() != w.len() {
                 out.push_str(&text[at..t.start]);
                 out.push_str(stripped);
@@ -110,6 +117,9 @@ pub fn to_file(text: &str) -> String {
         }
         let Token::Word(w) = &t.token else { continue };
         let is_call = matches!(tokens.get(i + 1).map(|t| &t.token), Some(Token::LParen));
+        // XploreSuite: a sheet function typed by its name of earlier builds is stored by its name now.
+        let renamed = if is_call { crate::legacy::renamed_function(&w.to_uppercase()) } else { None };
+        let w = renamed.as_deref().unwrap_or(w.as_str());
         // A function named alone, as an argument (`BYROW(A1:C3, SUM)`): `_xleta.SUM`.
         let before = i.checked_sub(1).map(|k| &tokens[k].token);
         let after = tokens.get(i + 1).map(|t| &t.token);
@@ -131,7 +141,7 @@ pub fn to_file(text: &str) -> String {
         } else {
             ""
         };
-        if !prefix.is_empty() && !w.get(..3).is_some_and(|p|p.eq_ignore_ascii_case("_xl")) {
+        if (!prefix.is_empty() && !w.get(..3).is_some_and(|p|p.eq_ignore_ascii_case("_xl"))) || renamed.is_some() {
             out.push_str(&text[at..t.start]);
             out.push_str(prefix);
             out.push_str(w);

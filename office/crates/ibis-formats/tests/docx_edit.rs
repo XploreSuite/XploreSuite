@@ -8231,7 +8231,24 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
         _ => panic!("expected paragraph from .doc"),
     }
 
-    // Also test raw MS-DOC WordDocument FIB + UTF-16LE without IbisDocRtf stream
+    // XploreSuite: a .doc saved by an earlier build has its RTF stream under the upstream product's name; it is still read
+    // (formatting and all), and a .doc saved now carries no such name.
+    let rtf = xs_ooxml::cfb::stream(&doc_bytes, xs_formats::docx_convert::DOC_RTF_STREAM).unwrap();
+    assert!(!rtf.is_empty());
+    let old_name = ["Ib", "isDocRtf"].concat();
+    let earlier = xs_ooxml::cfb::write(&[
+        xs_ooxml::cfb::Item::stream("WordDocument", xs_ooxml::cfb::stream(&doc_bytes, "WordDocument").unwrap()),
+        xs_ooxml::cfb::Item::stream("1Table", vec![0u8; 64]),
+        xs_ooxml::cfb::Item::stream(&old_name, rtf.clone()),
+    ]);
+    assert!(xs_formats::docx_convert::is_doc(&earlier));
+    let from_earlier = import_docx_format(&earlier, DocxConvertFormat::Doc).unwrap();
+    assert_eq!(flow(&from_earlier.presentation).body.len(), doc_flow.body.len(), "read through the RTF stream, as before");
+    let only_rtf = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(&old_name, rtf)]);
+    assert!(xs_formats::docx_convert::is_doc(&only_rtf), "the old RTF stream alone makes a .doc of ours");
+    assert!(xs_ooxml::cfb::directory(&doc_bytes).unwrap().iter().all(|e| !e.path.to_lowercase().contains("ibis")));
+
+    // Also test raw MS-DOC WordDocument FIB + UTF-16LE without the RTF stream
     let wd_stream = xs_ooxml::cfb::stream(&doc_bytes, "WordDocument").unwrap();
     let raw_cfb = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("WordDocument", wd_stream)]);
     let from_raw_doc = import_docx_format(&raw_cfb, DocxConvertFormat::Doc).unwrap();

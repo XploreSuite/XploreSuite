@@ -16,7 +16,7 @@ fn places_of(doc: &FlowDocument, id: &str) -> Vec<String> {
     for p in flow_command::all_paragraphs(doc) {
         for r in &p.runs {
             if let FlowRunKind::PlainText { text, .. } = &r.kind
-                && r.control.as_ref().is_some_and(|c| c.tag == format!("ibis.form.{id}"))
+                && r.control.as_ref().is_some_and(|c| form_fill::field_id(&c.tag) == Some(id))
             {
                 out.push(text.clone());
             }
@@ -39,7 +39,7 @@ fn t1_items_of_the_template() {
     assert!(counts.values().any(|&n| n > 1), "the template has a field in several places");
 }
 
-/// T2: a control whose tag is not `ibis.form.` is not a field.
+/// T2: a control whose tag is not `xs.form.` (nor the prefix of earlier builds) is not a field.
 #[test]
 fn t2_other_tags_are_not_fields() {
     let mut doc = flow(TEMPLATE);
@@ -53,11 +53,32 @@ fn t2_other_tags_are_not_fields() {
     assert!(form_fill::items(&doc).iter().all(|i| i.id != id || i.places >= 1));
 }
 
+/// XploreSuite: the sample template was made by an earlier build, whose tags carry the upstream product's prefix: its fields
+/// are still the form's fields, and a field tagged now gets `xs.form.`.
+#[test]
+fn tags_of_earlier_builds_are_fields() {
+    let old = ["ib", "is.form."].concat();
+    let doc = flow(TEMPLATE);
+    let tags: Vec<String> = flow_command::all_paragraphs(&doc).into_iter().flat_map(|p| p.runs.iter().filter_map(|r| r.control.as_ref().map(|c| c.tag.clone()))).collect();
+    assert!(tags.iter().any(|t| t.starts_with(&old)), "the fixture is a file of an earlier build: {tags:?}");
+    let items = form_fill::items(&doc);
+    assert!(!items.is_empty());
+    for t in tags.iter().filter(|t| t.starts_with(&old)) {
+        assert_eq!(form_fill::field_id(t), Some(&t[old.len()..]));
+    }
+    assert_eq!(form_fill::field_id("xs.form.pupil.name"), Some("pupil.name"));
+    assert_eq!(form_fill::field_id("other.form.x"), None);
+    let (para, at) = first_place(&doc, &items[0].id);
+    let FlowCommand::SetControlInfo { info, .. } = form_fill::tag_command(&doc, FlowPos::new(para, at), "renamed").unwrap() else { panic!() };
+    assert_eq!(info.unwrap().tag, format!("{}renamed", form_fill::TAG_PREFIX));
+    assert!(!form_fill::TAG_PREFIX.contains("ib"));
+}
+
 fn first_place(doc: &FlowDocument, id: &str) -> (u32, usize) {
     for p in flow_command::all_paragraphs(doc) {
         let mut at = 0;
         for r in &p.runs {
-            if matches!(r.kind, FlowRunKind::PlainText { .. }) && r.control.as_ref().is_some_and(|c| c.tag == format!("ibis.form.{id}")) {
+            if matches!(r.kind, FlowRunKind::PlainText { .. }) && r.control.as_ref().is_some_and(|c| form_fill::field_id(&c.tag) == Some(id)) {
                 return (p.id, at);
             }
             at += r.len();

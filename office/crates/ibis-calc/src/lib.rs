@@ -17,6 +17,7 @@ pub mod formula;
 pub mod functions;
 pub mod input;
 pub mod japanese_date;
+pub mod legacy; // XploreSuite: names earlier builds wrote, recognised when read
 pub mod numfmt;
 pub mod random;
 pub mod recalc;

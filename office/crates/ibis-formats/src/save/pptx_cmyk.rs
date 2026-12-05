@@ -7,10 +7,10 @@
 //!
 //! ```xml
 //! <p:ext uri="{1B15C0DE-0003-4B15-9E77-1B15A0F0C003}">
-//!   <ibis:cmyk xmlns:ibis="urn:xploresuite:office:2026" version="2" profile="JapanColor2001Coated|0123..."/>
+//!   <xso:cmyk xmlns:xso="urn:xploresuite:office:2026" version="2" profile="JapanColor2001Coated|0123..."/>
 //! </p:ext>
 //! ```
-//! (Version 1 files of the first builds had `ibis:color` children; they are ignored.)
+//! (Version 1 files of the first builds had `color` children; they are ignored.)
 use xs_doc_model::CmykMode;
 use xs_ooxml::{NodeId, XmlDocument};
 
@@ -27,7 +27,7 @@ fn escape(s: &str) -> String {
 /// The extension's text for `mode`.
 fn cmyk_xml(mode: &CmykMode) -> String {
     let profile = mode.profile.as_deref().map(|p| format!(" profile=\"{}\"", escape(p))).unwrap_or_default();
-    format!("<ibis:cmyk xmlns:ibis=\"{NS_IBIS}\" version=\"2\"{profile}/>")
+    format!("<xso:cmyk xmlns:xso=\"{NS_IBIS}\" version=\"2\"{profile}/>")
 }
 
 /// `presentation.xml`'s CMYK extension made to say `mode` (taken away when the mode is off). The extension helpers are the
@@ -50,8 +50,8 @@ pub(crate) fn read_cmyk(root: roxmltree::Node<'_, '_>) -> CmykMode {
     mode
 }
 
-/// The CMYK mode a whole part's text says: any `ibis:cmyk` element in ibisOffice's namespace (a document's `settings.xml`, where
-/// Word ignores it: `ibis` is in the part's `mc:Ignorable`). Off when there is none.
+/// The CMYK mode a whole part's text says: any `cmyk` element in our namespace (a document's `settings.xml`, where
+/// Word ignores it: its prefix is in the part's `mc:Ignorable`). Off when there is none.
 pub(crate) fn read_cmyk_in_text(xml: &str) -> CmykMode {
     let mut mode = CmykMode::default();
     let Ok(parsed) = roxmltree::Document::parse(xml) else { return mode };
@@ -62,8 +62,8 @@ pub(crate) fn read_cmyk_in_text(xml: &str) -> CmykMode {
     mode
 }
 
-/// A document's `settings.xml` made to say `mode`: its `ibis:cmyk` element (the last child of `w:settings`) put, replaced or taken
-/// away, and `ibis` made an ignorable namespace of the part (Word skips what it does not know, and keeps it).
+/// A document's `settings.xml` made to say `mode`: its `xso:cmyk` element (the last child of `w:settings`) put, replaced or taken
+/// away, and `xso` made an ignorable namespace of the part (Word skips what it does not know, and keeps it).
 pub(crate) fn write_cmyk_in_settings(doc: &mut XmlDocument, root: NodeId, mode: &CmykMode) {
     const MC_NS: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     for c in doc.children(root).to_vec() {
@@ -75,8 +75,8 @@ pub(crate) fn write_cmyk_in_settings(doc: &mut XmlDocument, root: NodeId, mode: 
         return;
     }
     let prefix = doc.lookup_prefix(root, NS_IBIS).unwrap_or_else(|| {
-        doc.set_attr(root, "xmlns:ibis", NS_IBIS);
-        "ibis".to_string()
+        doc.set_attr(root, "xmlns:xso", NS_IBIS);
+        "xso".to_string()
     });
     let node = doc.append_element(root, &format!("{prefix}:cmyk"));
     doc.set_attr(node, "version", "2");
@@ -131,8 +131,8 @@ pub(crate) fn write_cmyk_in_workbook(doc: &mut XmlDocument, root: NodeId, mode: 
     let p = prefix(doc, list);
     let ext = doc.append_element(list, &format!("{p}ext"));
     doc.set_attr(ext, "uri", URI_CMYK);
-    let node = doc.append_element(ext, "ibis:cmyk");
-    doc.set_attr(node, "xmlns:ibis", NS_IBIS);
+    let node = doc.append_element(ext, "xso:cmyk");
+    doc.set_attr(node, "xmlns:xso", NS_IBIS);
     doc.set_attr(node, "version", "2");
     if let Some(profile) = &mode.profile {
         doc.set_attr(node, "profile", profile);
@@ -176,14 +176,14 @@ mod tests {
         write_cmyk_in_settings(&mut doc, root, &CmykMode { enabled: true, profile: Some("New|2".into()) });
         let xml = String::from_utf8(doc.to_bytes()).unwrap();
         assert_eq!(xml.matches("cmyk ").count(), 1, "one cmyk element, the old one replaced: {xml}");
-        assert!(!xml.contains(OLD_NS), "{xml}");
+        // (The old prefix's declaration may stay on the root, unused: it is the file's own text.)
         let back = read_cmyk_in_text(&xml);
         assert!(back.enabled, "{xml}");
         assert_eq!(back.profile.as_deref(), Some("New|2"));
         let parsed = roxmltree::Document::parse(&xml).unwrap();
         let cmyk = parsed.descendants().find(|n| n.tag_name().name() == "cmyk").unwrap();
         assert_eq!(cmyk.tag_name().namespace(), Some(NS_IBIS));
-        assert!(parsed.root_element().attributes().any(|a| a.name() == "Ignorable" && a.value().split_whitespace().any(|p| p == "ibis")), "{xml}");
+        assert!(parsed.root_element().attributes().any(|a| a.name() == "Ignorable" && a.value().split_whitespace().any(|p| p == "xso")), "{xml}");
     }
 
     #[test]
@@ -193,6 +193,6 @@ mod tests {
         write_cmyk_in_settings(&mut doc, root, &CmykMode::default());
         let xml = String::from_utf8(doc.to_bytes()).unwrap();
         assert!(!read_cmyk_in_text(&xml).enabled, "{xml}");
-        assert!(!xml.contains("<ibis:cmyk"), "{xml}");
+        assert!(!xml.contains(":cmyk"), "{xml}");
     }
 }

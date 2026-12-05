@@ -26,7 +26,7 @@ impl SlideEditor {
     /// The wrap of the first selected picture or video (what the menu shows as chosen).
     pub(crate) fn selected_wrap(&self) -> ObjectWrap {
         let slide = self.slide();
-        self.wrap_targets().first().and_then(|id| slide.ibis_wrap.get(id).copied()).unwrap_or(ObjectWrap::none())
+        self.wrap_targets().first().and_then(|id| slide.object_wrap.get(id).copied()).unwrap_or(ObjectWrap::none())
     }
 
     /// Wrap text round the selected pictures and videos as `kind` says (`None` keeps what they have) with `margin` round them
@@ -42,7 +42,7 @@ impl SlideEditor {
                 let commands: Vec<Command> = targets
                     .iter()
                     .map(|&shape| {
-                        let now = this.slide().ibis_wrap.get(&shape).copied().unwrap_or(ObjectWrap::none());
+                        let now = this.slide().object_wrap.get(&shape).copied().unwrap_or(ObjectWrap::none());
                         Command::SetObjectWrap { slide, shape, wrap: ObjectWrap { kind: kind.unwrap_or(now.kind), margins: margin.map_or(now.margins, |m| [m; 4]) } }
                     })
                     .collect();
@@ -60,7 +60,7 @@ impl SlideEditor {
     /// Whether the selected text boxes ignore the wrap round pictures (all of them do).
     pub(crate) fn selected_ignore_wrap(&self) -> bool {
         let targets = self.text_box_targets();
-        !targets.is_empty() && targets.iter().all(|id| self.slide().ibis_wrap_ignore.contains(id))
+        !targets.is_empty() && targets.iter().all(|id| self.slide().object_wrap_ignore.contains(id))
     }
 
     /// 回り込みを無視する on the selected text boxes: on when not all of them have it, else off.

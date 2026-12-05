@@ -2581,7 +2581,7 @@ fn parse_artistic_effect(blip: Node) -> Option<xs_doc_model::ArtisticEffect> {
             }
             RunStyle {
                 font_size: Some(run.size.unwrap_or(default_font_size)),
-                size_inherited: run.size.is_none() || rpr.is_some_and(|r| unqualified_attribute(r, "ibisSizeInherited").is_some()),
+                size_inherited: run.size.is_none() || rpr.is_some_and(|r| (unqualified_attribute(r, "xsSizeInherited").is_some() || r.attributes().any(|a| a.namespace().is_none() && xs_calc::legacy::SIZE_INHERITED.is(a.name())))),
                 bold: Some(run.bold.unwrap_or(false)),
                 italic: Some(run.italic.unwrap_or(false)),
                 underline: run.underline.unwrap_or(false),

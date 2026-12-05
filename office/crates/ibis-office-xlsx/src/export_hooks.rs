@@ -28,6 +28,6 @@ pub fn register(preview_pages: PreviewPages) {
 pub fn preview_pages(presentation: &Presentation, slide: &Slide, resources: &Resources) -> (f64, Vec<EmuRect>) {
     let f = PREVIEW_PAGES
         .get()
-        .expect("ibis-office-xlsx: the exporter's page breaks are not registered (call xs_office_app::register_hooks() first)");
+        .expect("office xlsx: the exporter's page breaks are not registered (call xs_office_app::register_hooks() first)");
     f(presentation, slide, resources)
 }

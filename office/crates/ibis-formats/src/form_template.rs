@@ -16,7 +16,6 @@ use sha2::{Digest, Sha256};
 use crate::Error;
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-const PREFIX: &str = "ibis.form.";
 
 fn child<'a, 'input>(node: Node<'a, 'input>, name: &str) -> Option<Node<'a, 'input>> {
     node.children().find(|n| n.has_tag_name((W, name)))
@@ -35,7 +34,7 @@ fn fields<'a, 'input>(xml: &'a Document<'input>) -> Result<Vec<Field<'a, 'input>
         let Some(id) = child(node, "sdtPr")
             .and_then(|props| child(props, "tag"))
             .and_then(|tag| tag.attribute((W, "val")))
-            .and_then(|tag| tag.strip_prefix(PREFIX))
+            .and_then(crate::form_fill::field_id)
         else {
             continue;
         };

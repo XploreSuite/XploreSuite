@@ -70,16 +70,16 @@ fn question_is_asked_once() {
     assert_eq!(s.with(|e, _| e.ask.as_ref().map(|a| (a.title.to_string(), a.message.to_string()))), Some(("ibisOffice の機能".to_string(), "この機能は Microsoft Office にない機能です。有効にしますか？".to_string()))); // i18n-ok (Japanese text under test or a name table that matches labels)
     s.screenshot("ibis-feature-question");
     answer(&mut s, false);
-    assert!(s.with(|e, _| e.ask.is_none() && !e.presentation().ibis_extensions && e.slide().ibis_wrap.is_empty()), "キャンセル: nothing is done"); // i18n-ok (Japanese text under test or a name table that matches labels)
+    assert!(s.with(|e, _| e.ask.is_none() && !e.presentation().ibis_extensions && e.slide().object_wrap.is_empty()), "キャンセル: nothing is done"); // i18n-ok (Japanese text under test or a name table that matches labels)
     // OK turns the features on for the file and does what was asked.
     s.update(|e, _, cx| e.set_selected_wrap(Some(ObjectWrapKind::Square), None, cx));
     answer(&mut s, true);
     assert!(s.with(|e, _| e.presentation().ibis_extensions));
-    assert_eq!(s.with(|e, _| e.slide().ibis_wrap.get(&picture).map(|w| w.kind)), Some(ObjectWrapKind::Square));
+    assert_eq!(s.with(|e, _| e.slide().object_wrap.get(&picture).map(|w| w.kind)), Some(ObjectWrapKind::Square));
     // Asked no more in this file.
     s.update(|e, _, cx| e.set_selected_wrap(Some(ObjectWrapKind::TopBottom), None, cx));
     assert!(s.with(|e, _| e.ask.is_none()));
-    assert_eq!(s.with(|e, _| e.slide().ibis_wrap.get(&picture).map(|w| w.kind)), Some(ObjectWrapKind::TopBottom));
+    assert_eq!(s.with(|e, _| e.slide().object_wrap.get(&picture).map(|w| w.kind)), Some(ObjectWrapKind::TopBottom));
     // The answer is in the saved file: reading it, the file asks no more, and a file saved before the answer asks again.
     s.save_as("ibis-features.pptx");
     assert!(s.reopen().ibis_extensions);
@@ -109,7 +109,7 @@ fn char_boxes(s: &mut Scenario) -> Vec<[f32; 4]> {
 fn picture_rect(s: &mut Scenario, picture: ShapeId) -> [f32; 4] {
     s.with(|e, _| {
         let layout = e.slide_layout().unwrap();
-        let w = e.slide().ibis_wrap.get(&picture).copied().unwrap_or_default();
+        let w = e.slide().object_wrap.get(&picture).copied().unwrap_or_default();
         let f = e.slide().shape(picture).unwrap().frame;
         let [ml, mt, mr, mb] = w.margins;
         let (x0, y0) = (layout.origin.x + layout.to_px(f.x - ml), layout.origin.y + layout.to_px(f.y - mt));
@@ -173,13 +173,13 @@ fn wrap_round_a_picture() {
     let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| sh.id == text).unwrap());
     s.update(|e, _, _| e.set_selection(vec![text]));
     s.update(|e, _, cx| e.toggle_selected_ignore_wrap(cx));
-    assert!(s.with(|e, _| e.slide().ibis_wrap_ignore.contains(&text)));
+    assert!(s.with(|e, _| e.slide().object_wrap_ignore.contains(&text)));
     let _ = index;
     let ignoring = painted(&mut s, text);
     assert!(ignoring.iter().any(|c| overlaps(*c, rect)), "a text box that ignores the wrap runs under the picture");
     // Undo brings the wrap of the text back.
     s.key("cmd-z");
-    assert!(s.with(|e, _| !e.slide().ibis_wrap_ignore.contains(&text)));
+    assert!(s.with(|e, _| !e.slide().object_wrap_ignore.contains(&text)));
 }
 
 fn vertical_wrap() {
@@ -207,16 +207,16 @@ fn wrap_round_trip() {
     let path = s.save_as("ibis-wrap.pptx");
     let saved = s.reopen();
     assert!(saved.ibis_extensions);
-    let slide = saved.slides.iter().find(|sl| sl.ibis_wrap.contains_key(&picture) || !sl.ibis_wrap.is_empty()).expect("the slide with the wrap");
-    let wrap = slide.ibis_wrap.values().next().copied().unwrap();
+    let slide = saved.slides.iter().find(|sl| sl.object_wrap.contains_key(&picture) || !sl.object_wrap.is_empty()).expect("the slide with the wrap");
+    let wrap = slide.object_wrap.values().next().copied().unwrap();
     assert_eq!((wrap.kind, wrap.margins), (ObjectWrapKind::Square, [5 * 36_000; 4]));
-    assert_eq!(slide.ibis_wrap_ignore.len(), 1);
+    assert_eq!(slide.object_wrap_ignore.len(), 1);
     // PowerPoint skips what it does not know: the extensions are `ext` elements with a uri of their own, inside the
     // `extLst` of the presentation and of the shapes' `cNvPr`; the rest of the part is as before.
     let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let presentation = String::from_utf8(package.read("ppt/presentation.xml").unwrap()).unwrap();
-    assert!(presentation.contains("{1B15C0DE-0001-4B15-9E77-1B15A0F0C001}") && presentation.contains("ibis:features"), "{presentation}");
-    let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("ibis:shape")).expect("a slide with the shapes' extension");
+    assert!(presentation.contains("{1B15C0DE-0001-4B15-9E77-1B15A0F0C001}") && presentation.contains("xso:features"), "{presentation}");
+    let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("xso:shape")).expect("a slide with the shapes' extension");
     assert!(part.contains("{1B15C0DE-0002-4B15-9E77-1B15A0F0C002}") && part.contains("wrap=\"square\"") && part.contains("marginL=\"180000\"") && part.contains("marginB=\"180000\"") && part.contains("ignoreWrap=\"1\""), "{part}");
     // Saved again with no wrap, the extension is gone from the shapes.
     s.update(|e, _, _| e.set_selection(vec![picture]));
@@ -225,7 +225,7 @@ fn wrap_round_trip() {
     s.update(|e, _, cx| e.toggle_selected_ignore_wrap(cx));
     let path = s.save_as("ibis-wrap-off.pptx");
     let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
-    assert!((1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).all(|b| !String::from_utf8(b).unwrap().contains("ibis:shape")));
+    assert!((1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).all(|b| !String::from_utf8(b).unwrap().contains("xso:shape")));
 }
 
 // ----- Linked text boxes (#131) ---------------------------------------------------------------------------------------
@@ -424,7 +424,7 @@ fn panel_distances() {
     s.update(|_, w, cx| { for (f, v) in fields.iter().zip(["12.3", "0", "0", "7.5"]) { f.update(cx, |f, cx| f.set_value(v, w, cx)); } });
     s.update(|e, w, cx| e.apply_frame_panel(w, cx));
     answer(&mut s, true);
-    let wrap = s.with(|e, _| e.slide().ibis_wrap.get(&picture).copied()).expect("a wrap");
+    let wrap = s.with(|e, _| e.slide().object_wrap.get(&picture).copied()).expect("a wrap");
     assert_eq!((wrap.kind, wrap.margins), (ObjectWrapKind::Square, [442_800, 0, 0, 270_000]));
     s.screenshot("wrap-panel-values");
     // A different left distance moves the text on the picture's left: it is laid out again.
@@ -436,7 +436,7 @@ fn panel_distances() {
     s.update(|_, w, cx| { for (f, v) in fields.iter().zip(["50", "0", "50", "7.5"]) { f.update(cx, |f, cx| f.set_value(v, w, cx)); } });
     s.update(|e, w, cx| e.apply_frame_panel(w, cx));
     assert!(s.with(|e, _| e.ask.is_none()), "asked no more");
-    assert_eq!(s.with(|e, _| e.slide().ibis_wrap.get(&picture).unwrap().margins), [1_800_000, 0, 1_800_000, 270_000]);
+    assert_eq!(s.with(|e, _| e.slide().object_wrap.get(&picture).unwrap().margins), [1_800_000, 0, 1_800_000, 270_000]);
     let wide = painted(&mut s, text);
     assert_eq!(wide.len(), before, "all the text is still there");
     assert_ne!(narrow, wide, "the characters are laid out again among the new distances");
@@ -450,10 +450,10 @@ fn panel_distances() {
     // Saved: four values in the extension, and read again.
     let path = s.save_as("ibis-wrap-distances.pptx");
     let saved = s.reopen();
-    let slide = saved.slides.iter().find(|sl| !sl.ibis_wrap.is_empty()).expect("a wrap is read");
-    assert_eq!(slide.ibis_wrap.values().next().unwrap().margins, [1_800_000, 0, 1_800_000, 270_000]);
+    let slide = saved.slides.iter().find(|sl| !sl.object_wrap.is_empty()).expect("a wrap is read");
+    assert_eq!(slide.object_wrap.values().next().unwrap().margins, [1_800_000, 0, 1_800_000, 270_000]);
     let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
-    let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("ibis:shape")).unwrap();
+    let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("xso:shape")).unwrap();
     assert!(part.contains("marginL=\"1800000\"") && part.contains("marginT=\"0\"") && part.contains("marginR=\"1800000\"") && part.contains("marginB=\"270000\""), "{part}");
 }
 

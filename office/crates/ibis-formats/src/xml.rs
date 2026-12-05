@@ -36,11 +36,21 @@ pub(crate) fn attr_i64(node: Node, name: &str) -> Option<i64> {
 }
 
 pub(crate) fn attr_bool(node: Node, name: &str) -> Option<bool> {
-    match attr(node, name)? {
+    bool_value(attr(node, name)?)
+}
+
+fn bool_value(value: &str) -> Option<bool> {
+    match value {
         "1" | "true" | "on" => Some(true),
         "0" | "false" | "off" => Some(false),
         _ => None,
     }
+}
+
+/// XploreSuite: [`attr_bool`] of an attribute of our own, or of the attribute of the same meaning earlier builds wrote under
+/// the upstream product's name (recognised by its fingerprint, `xs_calc::legacy`).
+pub(crate) fn attr_bool_or_legacy(node: Node, name: &str, legacy: xs_calc::legacy::Legacy) -> Option<bool> {
+    attr_bool(node, name).or_else(|| bool_value(node.attributes().find(|a| legacy.is(a.name()))?.value()))
 }
 
 /// The position of `node` from the root element: its index among its
@@ -59,4 +69,29 @@ pub(crate) fn element_path(node: Node) -> Vec<u32> {
     }
     path.reverse();
     path
+}
+
+#[cfg(test)]
+mod xploresuite_legacy_tests {
+    use xs_calc::legacy::{EMPTY_ROWS_AS_SAVED, ROWS_AS_SAVED};
+
+    use super::attr_bool_or_legacy;
+
+    /// A sheet converted from an .xls and saved by an earlier build keeps the attributes it was given then, under the upstream
+    /// product's name: they still mean what they meant. The names written now are ours.
+    #[test]
+    fn row_attributes_of_earlier_builds_are_read() {
+        let old = |name: &str| ["ib", "is", name].concat();
+        let earlier = format!(r#"<sheetFormatPr defaultRowHeight="13.5" {}="1" {}="1"/>"#, old("EmptyRowsAsSaved"), old("RowsAsSaved"));
+        let now = r#"<sheetFormatPr defaultRowHeight="13.5" xsEmptyRowsAsSaved="1" xsRowsAsSaved="1"/>"#;
+        let neither = r#"<sheetFormatPr defaultRowHeight="13.5"/>"#;
+        for (xml, expected) in [(earlier.as_str(), Some(true)), (now, Some(true)), (neither, None)] {
+            let doc = roxmltree::Document::parse(xml).unwrap();
+            let f = doc.root_element();
+            assert_eq!(attr_bool_or_legacy(f, "xsEmptyRowsAsSaved", EMPTY_ROWS_AS_SAVED), expected, "{xml}");
+            assert_eq!(attr_bool_or_legacy(f, "xsRowsAsSaved", ROWS_AS_SAVED), expected, "{xml}");
+            let rule = crate::xlsx::default_row_rule(Some(f));
+            assert_eq!(rule == xs_doc_model::DefaultRowRule::AsSaved, expected == Some(true), "{xml}");
+        }
+    }
 }

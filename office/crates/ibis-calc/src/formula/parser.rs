@@ -506,7 +506,9 @@ pub fn function_name(word: &str) -> String {
     if w.as_bytes().get(..6).is_some_and(|p| p.eq_ignore_ascii_case(b"_xlws.")) {
         w = &w[6..];
     }
-    w.to_uppercase()
+    // XploreSuite: a sheet function of earlier builds is called by its name now.
+    let upper = w.to_uppercase();
+    crate::legacy::renamed_function(&upper).unwrap_or(upper)
 }
 
 /// A number that may be the start of a row range (`1:3`).

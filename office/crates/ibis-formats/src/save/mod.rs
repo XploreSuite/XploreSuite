@@ -1098,8 +1098,8 @@ impl Source {
             slide.aspect_locked = again.aspect_locked.iter().filter_map(|k| ids.get(k).copied()).collect();
             slide.shape_alt_texts = again.shape_alt_texts.iter().filter_map(|(k, v)| Some((*ids.get(k)?, v.clone()))).collect();
             slide.decorative_shapes = again.decorative_shapes.iter().filter_map(|k| ids.get(k).copied()).collect();
-            slide.ibis_wrap = again.ibis_wrap.iter().filter_map(|(k, v)| Some((*ids.get(k)?, *v))).collect();
-            slide.ibis_wrap_ignore = again.ibis_wrap_ignore.iter().filter_map(|k| ids.get(k).copied()).collect();
+            slide.object_wrap = again.object_wrap.iter().filter_map(|(k, v)| Some((*ids.get(k)?, *v))).collect();
+            slide.object_wrap_ignore = again.object_wrap_ignore.iter().filter_map(|k| ids.get(k).copied()).collect();
             slide.text_chains = again.text_chains.iter().map(|c| xs_doc_model::TextChain { boxes: c.boxes.iter().filter_map(|k| ids.get(k).copied()).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).filter(|c| c.boxes.len() == c.joined.len()).collect();
             Ok((slide, sources))
         })();
@@ -1303,8 +1303,8 @@ fn renumbered(slide: &xs_doc_model::Slide, id: xs_doc_model::SlideId, ids: &std:
     out.aspect_locked = slide.aspect_locked.iter().map(|k| map(*k)).collect();
     out.shape_alt_texts = slide.shape_alt_texts.iter().map(|(k, v)| (map(*k), v.clone())).collect();
     out.decorative_shapes = slide.decorative_shapes.iter().map(|k| map(*k)).collect();
-    out.ibis_wrap = slide.ibis_wrap.iter().map(|(k, v)| (map(*k), *v)).collect();
-    out.ibis_wrap_ignore = slide.ibis_wrap_ignore.iter().map(|k| map(*k)).collect();
+    out.object_wrap = slide.object_wrap.iter().map(|(k, v)| (map(*k), *v)).collect();
+    out.object_wrap_ignore = slide.object_wrap_ignore.iter().map(|k| map(*k)).collect();
     out.text_chains = slide.text_chains.iter().map(|c| xs_doc_model::TextChain { boxes: c.boxes.iter().map(|k| map(*k)).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).collect();
     out.shape_placements = slide.shape_placements.iter().map(|(k, v)| (map(*k), *v)).collect();
     out.shape_prints = slide.shape_prints.iter().map(|(k, v)| (map(*k), *v)).collect();

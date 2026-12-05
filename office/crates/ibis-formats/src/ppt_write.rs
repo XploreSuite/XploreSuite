@@ -471,7 +471,7 @@ fn text_body(ctx: &Ctx, shape: &ShapeIr, text: &TextIr, inherited_first_last: Op
                             // A run of a text box of the .ppt that says no size (the document's default style gives the size: the
                             // pptx PowerPoint wrote of it has no `sz` anywhere) is written with the size and marked so (read as
                             // `RunStyle::size_inherited`): PowerPoint counts such a run at the larger of that size and the mark's.
-                            let inherited = if cf.size.is_none() && text.kind == 4 && !ctx.master { r#" ibisSizeInherited="1""# } else { "" };
+                            let inherited = if cf.size.is_none() && text.kind == 4 && !ctx.master { r#" xsSizeInherited="1""# } else { "" };
                             let _ = write!(out, "<a:r>{}<a:t>{}</a:t></a:r>", rpr_xml(ctx, "rPr", &eff, inherited), esc(piece));
                         }
                     }

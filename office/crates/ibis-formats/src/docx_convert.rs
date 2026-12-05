@@ -1019,7 +1019,7 @@ pub fn doc_flow_to_conv_blocks(doc: &FlowDocument) -> Vec<ConvBlock> {
 }
 
 /// Export a `FlowDocument` as a Word 97-2003 binary `.doc` file (MS-CFB OLE2 container
-/// with standard FIB + UTF-16LE `WordDocument` stream, `1Table` stream, and rich `IbisDocRtf` stream).
+/// with standard FIB + UTF-16LE `WordDocument` stream, `1Table` stream, and rich `XsDocRtf` stream).
 pub fn export_doc(doc: &FlowDocument) -> Result<Vec<u8>, Error> {
     // Build the MS-DOC WordDocument stream:
     // FIB header (1024 bytes, fcMin = 0x0400) followed by UTF-16LE character stream.
@@ -1080,7 +1080,7 @@ pub fn export_doc(doc: &FlowDocument) -> Result<Vec<u8>, Error> {
     let items = vec![
         CfbItem::stream("WordDocument", word_doc),
         CfbItem::stream("1Table", table_stream),
-        CfbItem::stream("IbisDocRtf", rtf_bytes),
+        CfbItem::stream(DOC_RTF_STREAM, rtf_bytes),
     ];
     Ok(cfb::write(&items))
 }
@@ -1094,10 +1094,23 @@ pub fn export_docx_to_doc(presentation: &Presentation) -> Result<Vec<u8>, Error>
     export_doc(doc)
 }
 
+/// The stream of the `.doc` this program saves that holds the document as RTF (its formatting; `WordDocument` has the text).
+pub const DOC_RTF_STREAM: &str = "XsDocRtf";
+
+/// The RTF stream of a `.doc` this program saved: [`DOC_RTF_STREAM`], or the stream of the same purpose the `.doc` files of
+/// earlier builds carry under the upstream product's name (recognised by its fingerprint, `xs_calc::legacy`).
+fn doc_rtf_stream(data: &[u8]) -> Option<Vec<u8>> {
+    if let Ok(bytes) = cfb::stream(data, DOC_RTF_STREAM) {
+        return Some(bytes);
+    }
+    let old = cfb::directory(data).ok()?.into_iter().find(|e| !e.is_storage && xs_calc::legacy::DOC_RTF_STREAM.is(&e.path))?;
+    cfb::stream(data, &old.path).ok()
+}
+
 /// Whether `data` is an old Word document (`.doc`): a compound file with a `WordDocument` stream (or the RTF stream this
 /// program writes into the `.doc` it saves).
 pub fn is_doc(data: &[u8]) -> bool {
-    cfb::is_cfb(data) && (cfb::stream(data, "WordDocument").is_ok() || cfb::stream(data, "IbisDocRtf").is_ok())
+    cfb::is_cfb(data) && (cfb::stream(data, "WordDocument").is_ok() || doc_rtf_stream(data).is_some())
 }
 
 /// Convert legacy `.doc` bytes into `.docx` package bytes.
@@ -1105,7 +1118,7 @@ pub fn import_doc_to_docx_bytes(data: &[u8]) -> Result<Vec<u8>, Error> {
     // 1. If it's an OLE2 Compound File Binary:
     if cfb::is_cfb(data) {
         // Check if rich RTF stream is stored inside the compound file:
-        if let Ok(rtf_bytes) = cfb::stream(data, "IbisDocRtf") {
+        if let Some(rtf_bytes) = doc_rtf_stream(data) {
             if !rtf_bytes.is_empty() {
                 return import_rtf_to_docx_bytes(&rtf_bytes);
             }

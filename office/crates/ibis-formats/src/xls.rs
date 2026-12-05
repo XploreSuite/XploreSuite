@@ -1477,8 +1477,8 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
         // The rows of an .xls with nothing in them are as high as their ROW record says (fUnsynced or not), or as DEFAULTROWHEIGHT says
         // where they have no ROW: Excel measured no font for them (Microsoft Excel for Windows' PDFs of the corpus: 018's second sheet rows 1
         // and 2 are 13.5 and 14.25 pt, 108's empty rows under its chart 14.25 pt). The app measures only the rows with cells
-        // (`ibisEmptyRowsAsSaved`, read as `DefaultRowRule::AsSaved`).
-        let default_row = sheet.default_row_twips.map(|t| format!(" defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"", xs_calc::number_to_xml((t & 0x7FFF) as f64 / 20.0))).unwrap_or_else(|| " defaultRowHeight=\"15\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"".into());
+        // (`xsEmptyRowsAsSaved`, read as `DefaultRowRule::AsSaved`).
+        let default_row = sheet.default_row_twips.map(|t| format!(" defaultRowHeight=\"{}\" xsEmptyRowsAsSaved=\"1\" xsRowsAsSaved=\"1\"", xs_calc::number_to_xml((t & 0x7FFF) as f64 / 20.0))).unwrap_or_else(|| " defaultRowHeight=\"15\" xsEmptyRowsAsSaved=\"1\" xsRowsAsSaved=\"1\"".into());
         // Conditional formats, data validations and hyperlinks (their addresses as the sheet's relationships).
         let formula_of = |tokens: &[u8], base: (u32, u32)| decompile(tokens, base, &book.cx);
         let mut has_notes = false;

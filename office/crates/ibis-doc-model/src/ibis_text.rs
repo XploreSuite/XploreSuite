@@ -84,22 +84,22 @@ impl crate::Slide {
     /// The shape's ibisOffice extension, if it has anything in it.
     pub fn ibis_ext(&self, shape: ShapeId) -> Option<IbisShapeExt> {
         let chain = self.text_chains.iter().enumerate().find_map(|(n, c)| c.position(shape).map(|i| ChainLink { chain: n as u32, order: i as u32, joined: c.joined.get(i).copied().unwrap_or(false), padding: c.padding.get(i).copied().unwrap_or(false) }));
-        let ext = IbisShapeExt { wrap: self.ibis_wrap.get(&shape).copied().unwrap_or_default(), ignore_wrap: self.ibis_wrap_ignore.contains(&shape), chain };
+        let ext = IbisShapeExt { wrap: self.object_wrap.get(&shape).copied().unwrap_or_default(), ignore_wrap: self.object_wrap_ignore.contains(&shape), chain };
         (!ext.is_empty()).then_some(ext)
     }
 
     /// The slide's maps made from the shapes' extensions as a file holds them.
     pub fn apply_ibis_exts(&mut self, exts: &[(ShapeId, IbisShapeExt)]) {
-        self.ibis_wrap.clear();
-        self.ibis_wrap_ignore.clear();
+        self.object_wrap.clear();
+        self.object_wrap_ignore.clear();
         self.text_chains.clear();
         let mut chains: std::collections::BTreeMap<u32, Vec<(u32, ShapeId, bool, bool)>> = Default::default();
         for &(shape, ext) in exts {
             if !ext.wrap.is_none() {
-                self.ibis_wrap.insert(shape, ext.wrap);
+                self.object_wrap.insert(shape, ext.wrap);
             }
             if ext.ignore_wrap {
-                self.ibis_wrap_ignore.insert(shape);
+                self.object_wrap_ignore.insert(shape);
             }
             if let Some(link) = ext.chain {
                 chains.entry(link.chain).or_default().push((link.order, shape, link.joined, link.padding));
@@ -125,7 +125,7 @@ impl crate::Slide {
             .iter()
             .filter(|s| matches!(s.kind, crate::ShapeKind::Picture(_)) && !self.hidden_shapes.contains(&s.id))
             .filter_map(|s| {
-                let w = self.ibis_wrap.get(&s.id).filter(|w| !w.is_none())?;
+                let w = self.object_wrap.get(&s.id).filter(|w| !w.is_none())?;
                 let r = rotated_bounds(s.frame, s.rotation);
                 let [l, t, rt, b] = w.margins;
                 Some((w.kind, crate::EmuRect { x: r.x - l, y: r.y - t, width: r.width + l + rt, height: r.height + t + b }))

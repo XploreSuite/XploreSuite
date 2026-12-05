@@ -297,7 +297,7 @@ pub fn apply(data: &[u8], edited: &[u8], part: &str) -> Result<Vec<u8>, Error> {
                     None => {
                         let target = if rel.external { rel.target.clone() } else { rel.target_part(&slide_part).map(|t| format!("part:{t}")).unwrap_or_default() };
                         // (Added to the package after the tree is set: ids are made then.)
-                        let id = format!("ibis-new-{}", mapped.len());
+                        let id = format!("xs-new-{}", mapped.len());
                         mapped.insert(value.clone(), id.clone());
                         added.push((id.clone(), rel.kind.clone(), target, rel.external));
                         id

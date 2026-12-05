@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #270: the form fields of a document on the screen. A field is a plain-text content control tagged
-//! `ibis.form.<ID>` (the same tag `form_template` fills); here they are listed, set from the input pane and written out as a
+//! `xs.form.<ID>` (the same tag `form_template` fills); here they are listed, set from the input pane and written out as a
 //! record. Nothing here draws; the document screen calls these.
 
 use xs_doc_model::{ControlInfo, FlowCommand, FlowDocument, FlowPos, FlowRunKind, flow_command};
@@ -11,7 +11,12 @@ use serde_json::{Map, Value, json};
 use crate::{Error, form_data};
 
 /// The tag of a form field starts with this, followed by the field ID.
-pub const TAG_PREFIX: &str = "ibis.form.";
+pub const TAG_PREFIX: &str = "xs.form.";
+
+/// The field ID of a control tagged `xs.form.<ID>`, or with the prefix documents of earlier builds carry (still read).
+pub fn field_id(tag: &str) -> Option<&str> {
+    tag.strip_prefix(TAG_PREFIX).or_else(|| xs_calc::legacy::FORM_TAG_PREFIX.strip_prefix(tag))
+}
 
 /// One field of the form: all the places of a field ID in the document are one item.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,14 +35,14 @@ pub fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
-/// The plain-text controls tagged `ibis.form.*` as (paragraph, position, field ID), in the order of the document (body and tables).
+/// The plain-text controls tagged `xs.form.*` as (paragraph, position, field ID), in the order of the document (body and tables).
 fn places(doc: &FlowDocument) -> Vec<(u32, usize, String)> {
     let mut out = Vec::new();
     for p in flow_command::all_paragraphs(doc) {
         let mut at = 0;
         for run in &p.runs {
             if matches!(run.kind, FlowRunKind::PlainText { .. })
-                && let Some(id) = run.control.as_ref().and_then(|c| c.tag.strip_prefix(TAG_PREFIX))
+                && let Some(id) = run.control.as_ref().and_then(|c| field_id(&c.tag))
                 && valid_id(id)
             {
                 out.push((p.id, at, id.to_owned()));

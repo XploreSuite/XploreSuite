@@ -1059,15 +1059,20 @@ pub fn m_to_query(code: &str, base: &Query) -> Result<Query, CodeError> {
             return Err(with_line(CodeError { key: "syntax", detail: name, line: 0 }));
         }
         if names.is_empty() {
+            // XploreSuite: the sources were spelt with the upstream product's prefix in earlier builds (saved queries keep it).
+            let body = match xs_calc::legacy::M_SOURCE_PREFIX.strip_prefix(&body) {
+                Some(rest) => format!("Xs.{rest}"),
+                None => body,
+            };
             let mut from = if matches!((body.as_str(), &base.source),
-                ("Ibis.ParquetSource()", Source::Parquet { .. })
-                | ("Ibis.JsonLinesSource()", Source::JsonLines { .. })
-                | ("Ibis.JsonArraySource()", Source::JsonArray { .. })
-                | ("Ibis.DelimitedSource()", Source::Delimited { .. })
-                | ("Ibis.ParquetFolderSource()", Source::ParquetFolder { .. })
-                | ("Ibis.SqliteSource()", Source::Sqlite { .. })
-                | ("Ibis.AvroSource()", Source::Avro { .. })
-                | ("Ibis.ArrowIpcSource()", Source::ArrowIpc { .. })
+                ("Xs.ParquetSource()", Source::Parquet { .. })
+                | ("Xs.JsonLinesSource()", Source::JsonLines { .. })
+                | ("Xs.JsonArraySource()", Source::JsonArray { .. })
+                | ("Xs.DelimitedSource()", Source::Delimited { .. })
+                | ("Xs.ParquetFolderSource()", Source::ParquetFolder { .. })
+                | ("Xs.SqliteSource()", Source::Sqlite { .. })
+                | ("Xs.AvroSource()", Source::Avro { .. })
+                | ("Xs.ArrowIpcSource()", Source::ArrowIpc { .. })
             ) {
                 base.source.clone()
             } else {

@@ -1175,7 +1175,7 @@ fn new_part(package: &mut Package, map: &SourceMap, footer: bool) -> Result<Stri
     Ok(part)
 }
 
-/// The file's CMYK mode (ibisOffice's own) in `settings.xml`: `ibis:cmyk`, ignorable for Word (`save/pptx_cmyk.rs`).
+/// The file's CMYK mode (ibisOffice's own) in `settings.xml`: `xso:cmyk`, ignorable for Word (`save/pptx_cmyk.rs`).
 fn write_cmyk_setting(package: &mut Package, map: &SourceMap, mode: &xs_doc_model::CmykMode) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
     let main = map.body_part.clone();

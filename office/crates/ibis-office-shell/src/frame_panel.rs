@@ -115,7 +115,7 @@ impl SlideEditor {
         fields.extend(scale_fields);
         let initial: Vec<String> = numbers.iter().map(|n| n.text().to_string()).chain(["100".to_string(), "100".to_string()]).collect();
         let first = fields[0].clone();
-        let pictures: Vec<(ShapeId, ObjectWrap)> = self.selected_shapes().iter().filter(|s| matches!(s.kind, ShapeKind::Picture(_))).map(|s| (s.id, self.slide().ibis_wrap.get(&s.id).copied().unwrap_or(ObjectWrap::none()))).collect();
+        let pictures: Vec<(ShapeId, ObjectWrap)> = self.selected_shapes().iter().filter(|s| matches!(s.kind, ShapeKind::Picture(_))).map(|s| (s.id, self.slide().object_wrap.get(&s.id).copied().unwrap_or(ObjectWrap::none()))).collect();
         let wrap = (!pictures.is_empty()).then(|| {
             let numbers = [0, 1, 2, 3].map(|i| ShownNumber::new(Shown::of(&pictures, |p| p.1.margins[i]), 36_000., wrap_spec()));
             let fields = numbers.iter().map(|n| n.input(window, cx)).collect();
@@ -251,7 +251,7 @@ impl SlideEditor {
                 return cx.notify();
             }
             for &shape in &section.targets {
-                let now = self.slide().ibis_wrap.get(&shape).copied().unwrap_or(ObjectWrap::none());
+                let now = self.slide().object_wrap.get(&shape).copied().unwrap_or(ObjectWrap::none());
                 let mut margins = now.margins;
                 for (i, t) in typed.iter().enumerate() {
                     if let Typed::Value(v) = t {

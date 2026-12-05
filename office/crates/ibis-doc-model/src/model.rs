@@ -1540,9 +1540,9 @@ pub struct Slide {
     /// Glue of connectors on the slide (`a:stCxn` / `a:endCxn`).
     pub shape_glues: std::collections::HashMap<ShapeId, Glue>,
     /// How text wraps round the pictures and videos (ibisOffice's own, `ibis_text`).
-    pub ibis_wrap: std::collections::HashMap<ShapeId, crate::ObjectWrap>,
+    pub object_wrap: std::collections::HashMap<ShapeId, crate::ObjectWrap>,
     /// The text boxes whose text ignores that wrap (回り込みを無視する).
-    pub ibis_wrap_ignore: std::collections::HashSet<ShapeId>,
+    pub object_wrap_ignore: std::collections::HashSet<ShapeId>,
     /// The chains of text boxes (テキスト ボックスの連結).
     pub text_chains: Vec<crate::TextChain>,
 }
@@ -1618,7 +1618,7 @@ impl Transition {
 
 impl Slide {
     pub fn new(id: SlideId) -> Self {
-        Self { id, shapes: Vec::new(), groups: Vec::new(), background: Fill::Solid(Color::WHITE), backdrop: Vec::new(), size: None, name: None, layout: None, attached: Default::default(), placeholders: Default::default(), hidden: false, notes: String::new(), notes_shapes: Vec::new(), transition: None, transition_sound: None, animations: Vec::new(), comments: Vec::new(), shape_names: Default::default(), hidden_shapes: Default::default(), hide_backdrop: false, guides: Vec::new(), shape_links: Default::default(), group_links: Default::default(), shape_link_tooltips: Default::default(), aspect_locked: Default::default(), shape_alt_texts: Default::default(), decorative_shapes: Default::default(), shape_placements: Default::default(), shape_prints: Default::default(), shape_two_cell: Default::default(), shape_formulas: Default::default(), shape_return_to_zoom: Default::default(), shape_zoom_show_bg: Default::default(), shape_zoom_durations: Default::default(), zoom_objects: Default::default(), shape_glues: Default::default(), ibis_wrap: Default::default(), ibis_wrap_ignore: Default::default(), text_chains: Vec::new() }
+        Self { id, shapes: Vec::new(), groups: Vec::new(), background: Fill::Solid(Color::WHITE), backdrop: Vec::new(), size: None, name: None, layout: None, attached: Default::default(), placeholders: Default::default(), hidden: false, notes: String::new(), notes_shapes: Vec::new(), transition: None, transition_sound: None, animations: Vec::new(), comments: Vec::new(), shape_names: Default::default(), hidden_shapes: Default::default(), hide_backdrop: false, guides: Vec::new(), shape_links: Default::default(), group_links: Default::default(), shape_link_tooltips: Default::default(), aspect_locked: Default::default(), shape_alt_texts: Default::default(), decorative_shapes: Default::default(), shape_placements: Default::default(), shape_prints: Default::default(), shape_two_cell: Default::default(), shape_formulas: Default::default(), shape_return_to_zoom: Default::default(), shape_zoom_show_bg: Default::default(), shape_zoom_durations: Default::default(), zoom_objects: Default::default(), shape_glues: Default::default(), object_wrap: Default::default(), object_wrap_ignore: Default::default(), text_chains: Vec::new() }
     }
 
     /// A new empty slide following `layout`, as PowerPoint's "New Slide"

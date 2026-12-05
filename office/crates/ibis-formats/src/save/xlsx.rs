@@ -481,7 +481,7 @@ fn write_names(package: &mut Package, workbook: &str, old: &[xs_doc_model::Defin
     Ok(())
 }
 
-/// The file's ibisOffice features made on (`true`) or off: `<ibis:features/>` in an `ext` of the workbook's `extLst`
+/// The file's ibisOffice features made on (`true`) or off: `<xso:features/>` in an `ext` of the workbook's `extLst`
 /// (Excel ignores an `ext` with an unknown `uri`, as PowerPoint does for `presentation.xml`; see `pptx_ibis.rs`).
 fn write_ibis_features(package: &mut Package, workbook: &str, enabled: bool) -> Result<(), Error> {
     use super::pptx_ibis::{NS_IBIS, URI_FEATURES};
@@ -503,8 +503,8 @@ fn write_ibis_features(package: &mut Package, workbook: &str, enabled: bool) -> 
     };
     let ext = doc.append_element(list, &format!("{}ext", prefix_of(doc, list)));
     doc.set_attr(ext, "uri", URI_FEATURES);
-    let node = doc.append_element(ext, "ibis:features");
-    doc.set_attr(node, "xmlns:ibis", NS_IBIS);
+    let node = doc.append_element(ext, "xso:features");
+    doc.set_attr(node, "xmlns:xso", NS_IBIS);
     doc.set_attr(node, "version", "1");
     Ok(())
 }
@@ -532,8 +532,8 @@ fn write_compatibility_version(package: &mut Package, workbook: &str, version: u
             };
             let ext = doc.append_element(list, &format!("{}ext", prefix_of(doc, list)));
             doc.set_attr(ext, "uri", "{D14903EA-33C4-47F7-8F05-3474C54BE107}");
-            let node = doc.append_element(ext, "ibiswcv:version");
-            doc.set_attr(node, "xmlns:ibiswcv", NS);
+            let node = doc.append_element(ext, "xcv:version");
+            doc.set_attr(node, "xmlns:xcv", NS);
             node
         }
     };

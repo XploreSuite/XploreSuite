@@ -5,8 +5,8 @@
 //! extensions (`ext`) of the part's `extLst` that PowerPoint ignores (an `ext` with an unknown `uri` is skipped; it is
 //! saved back as it is).
 //!
-//! * `presentation.xml`: `<ibis:features/>` says the features are on for the file (the user answered the question once).
-//! * a shape's `cNvPr/a:extLst`: `<ibis:shape/>` (its wrap round it, whether its text ignores the wrap, its place in a chain).
+//! * `presentation.xml`: `<xso:features/>` says the features are on for the file (the user answered the question once).
+//! * a shape's `cNvPr/a:extLst`: `<xso:shape/>` (its wrap round it, whether its text ignores the wrap, its place in a chain).
 use xs_doc_model::{IbisShapeExt, ObjectWrap, ObjectWrapKind};
 use xs_ooxml::{NodeId, XmlDocument};
 
@@ -67,7 +67,7 @@ pub(crate) fn find_ext(doc: &XmlDocument, holder: NodeId, uri: &str) -> Option<(
     Some((list, ext))
 }
 
-/// `holder`'s extension `uri` made to hold `inner` (an element in ibisOffice's namespace, written with its own `xmlns:ibis`);
+/// `holder`'s extension `uri` made to hold `inner` (an element in our namespace, written with its own `xmlns:xso`);
 /// `None` removes it (and the `extLst` when it is then empty). `holder` is the part's root or a `cNvPr`; a new `extLst` goes
 /// where the schema puts it: last.
 pub(crate) fn set_ext(doc: &mut XmlDocument, holder: NodeId, uri: &str, inner: Option<&str>) -> Result<(), Error> {
@@ -101,11 +101,11 @@ pub(crate) fn set_ext(doc: &mut XmlDocument, holder: NodeId, uri: &str, inner: O
 
 /// The file's ibisOffice features made on (`true`) or off.
 pub(crate) fn write_features(doc: &mut XmlDocument, root: NodeId, enabled: bool) -> Result<(), Error> {
-    let inner = format!("<ibis:features xmlns:ibis=\"{NS_IBIS}\" version=\"1\"/>");
+    let inner = format!("<xso:features xmlns:xso=\"{NS_IBIS}\" version=\"1\"/>");
     set_ext(doc, root, URI_FEATURES, enabled.then_some(inner.as_str()))
 }
 
-/// A shape's extension read from the attributes of its `ibis:shape` (`attr` gives one by name).
+/// A shape's extension read from the attributes of its `xso:shape` (`attr` gives one by name).
 pub(crate) fn shape_ext_from<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> IbisShapeExt {
     let kind = match attr("wrap") {
         Some("square") => ObjectWrapKind::Square,
@@ -125,9 +125,9 @@ pub(crate) fn shape_ext_from<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> Ibis
     }
 }
 
-/// The `ibis:shape` element for `ext`.
+/// The `xso:shape` element for `ext`.
 fn shape_xml(ext: &IbisShapeExt) -> String {
-    let mut s = format!("<ibis:shape xmlns:ibis=\"{NS_IBIS}\"");
+    let mut s = format!("<xso:shape xmlns:xso=\"{NS_IBIS}\"");
     match ext.wrap.kind {
         ObjectWrapKind::None => {}
         ObjectWrapKind::Square | ObjectWrapKind::TopBottom => {
@@ -214,7 +214,7 @@ mod tests {
         let root = doc.root_element().unwrap();
         write_features(&mut doc, root, true).unwrap();
         let xml = String::from_utf8(doc.to_bytes()).unwrap();
-        assert!(xml.contains(&format!("xmlns:ibis=\"{NS_IBIS}\"")), "{xml}");
+        assert!(xml.contains(&format!("xmlns:xso=\"{NS_IBIS}\"")), "{xml}");
         assert!(!xml.contains(OLD_NS_IBIS), "{xml}");
         let shape = shape_xml(&IbisShapeExt::default());
         assert!(shape.contains(NS_IBIS) && !shape.contains(OLD_NS_IBIS), "{shape}");

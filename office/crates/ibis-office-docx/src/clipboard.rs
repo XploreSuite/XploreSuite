@@ -48,7 +48,7 @@ impl SlideEditor {
             run.char_style = None;
             runs.push(run);
         }
-        let token = format!("ibis-docx-text-v2:{}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        let token = format!("xs-docx-text-v2:{}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         TEXT_CLIPBOARD.with(|c| *c.borrow_mut() = Some((token.clone(), text.into(), runs)));
         cx.write_to_clipboard(ClipboardItem::new_string_with_metadata(text.into(), token));
         true
@@ -176,7 +176,7 @@ impl SlideEditor {
             paragraphs.push(p.clone());
         }
         if end.offset != paragraphs.last().unwrap().len() { return false; }
-        let token = format!("ibis-docx-paragraphs-v1:{}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        let token = format!("xs-docx-paragraphs-v1:{}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         CLIPBOARD.with(|c| *c.borrow_mut() = Some(Fragment {
             token: token.clone(), text: text.into(), paragraphs, source: self.presentation().clone(),
         }));
@@ -211,7 +211,7 @@ impl SlideEditor {
         }
         let mut styles = BTreeMap::new();
         for id in source.styles.styles.keys() {
-            let mut new = format!("IbisPaste_{id}");
+            let mut new = format!("XsPaste_{id}");
             while doc.styles.styles.contains_key(&new) || styles.values().any(|v| v == &new) { new.push('_'); }
             styles.insert(id.clone(), new);
         }

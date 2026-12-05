@@ -317,7 +317,7 @@ pub fn apply(data: &[u8], edited: &[u8], index: usize) -> Result<Vec<u8>, Error>
             for (name, value) in names {
                 let Some(rel) = erels.iter().find(|r| r.id == value) else { continue };
                 let id = mapped.entry(value.clone()).or_insert_with(|| {
-                    let id = format!("ibis-new-{}", added.len());
+                    let id = format!("xs-new-{}", added.len());
                     added.push((id.clone(), rel.kind.clone(), if rel.external { rel.target.clone() } else { rel.target_part(&eslide).unwrap_or_default() }, rel.external));
                     id
                 });
@@ -379,7 +379,7 @@ pub fn apply(data: &[u8], edited: &[u8], index: usize) -> Result<Vec<u8>, Error>
             for (name, value) in names {
                 let Some(rel) = erels.iter().find(|r| r.id == value) else { continue };
                 let id = mapped.entry(value.clone()).or_insert_with(|| {
-                    let id = format!("ibis-new-{}", added.len());
+                    let id = format!("xs-new-{}", added.len());
                     added.push((id.clone(), rel.kind.clone(), if rel.external { rel.target.clone() } else { rel.target_part(&eslide).unwrap_or_default() }, rel.external));
                     id
                 });

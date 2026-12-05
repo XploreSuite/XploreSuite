@@ -24,7 +24,7 @@ fn texts(s: &mut Scenario, id: &str) -> Vec<String> {
             .into_iter()
             .flat_map(|p| p.runs.iter())
             .filter_map(|r| match &r.kind {
-                xs_doc_model::FlowRunKind::PlainText { text, .. } if r.control.as_ref().is_some_and(|c| c.tag == format!("ibis.form.{id}")) => Some(text.clone()),
+                xs_doc_model::FlowRunKind::PlainText { text, .. } if r.control.as_ref().is_some_and(|c| xs_formats::form_fill::field_id(&c.tag) == Some(id.as_str())) => Some(text.clone()),
                 _ => None,
             })
             .collect()

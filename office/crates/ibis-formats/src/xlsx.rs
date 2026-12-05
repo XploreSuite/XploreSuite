@@ -1759,7 +1759,7 @@ pub(crate) fn default_row_rule(format: Option<Node>) -> xs_doc_model::DefaultRow
     use xs_doc_model::DefaultRowRule;
     match format {
         None => DefaultRowRule::NoFormat,
-        Some(f) if attr_bool(f, "ibisEmptyRowsAsSaved").unwrap_or(false) || attr_bool(f, "customHeight").unwrap_or(false) => DefaultRowRule::AsSaved,
+        Some(f) if crate::xml::attr_bool_or_legacy(f, "xsEmptyRowsAsSaved", xs_calc::legacy::EMPTY_ROWS_AS_SAVED).unwrap_or(false) || attr_bool(f, "customHeight").unwrap_or(false) => DefaultRowRule::AsSaved,
         Some(_) => DefaultRowRule::ByFont,
     }
 }
@@ -1996,8 +1996,8 @@ pub(crate) fn read_sheet(root: Node, styles: &Styles, strings: &[String], extras
     };
     let scaled = |font: Option<&str>, height: f64| if font.is_some_and(|f| f.contains("Meiryo") || f.starts_with("ＭＳ") || f.starts_with("MS ")) { height } else { height * row_scale };
     // A sheet converted from an .xls: Excel for Windows lays out a row with a ROW record at the height saved, with or without cells
-    // and whether or not fUnsynced is set (`ibisRowsAsSaved`, internal; see `xls.rs`).
-    let rows_as_saved = format.and_then(|f| attr_bool(f, "ibisRowsAsSaved")).unwrap_or(false);
+    // and whether or not fUnsynced is set (`xsRowsAsSaved`, internal; see `xls.rs`).
+    let rows_as_saved = format.and_then(|f| crate::xml::attr_bool_or_legacy(f, "xsRowsAsSaved", xs_calc::legacy::ROWS_AS_SAVED)).unwrap_or(false);
     let declared_default = EXCEL_METRICS == ExcelMetrics::Windows && format.and_then(|f| attr(f, "defaultRowHeight")).is_some();
     let default_width = default_column_width(format, digit);
     let px = |v: f64| (v * EMU_PER_POINT as f64).round() as Emu;

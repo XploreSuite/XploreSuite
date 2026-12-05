@@ -39,7 +39,7 @@ fn hooks() -> &'static AppHooks {
 }
 #[cfg(not(test))]
 fn hooks() -> &'static AppHooks {
-    HOOKS.get().expect("ibis-office-shell: the app's hooks are not registered (call xs_office_app::register_hooks() first)")
+    HOOKS.get().expect("office shell: the app's hooks are not registered (call xs_office_app::register_hooks() first)")
 }
 
 pub(crate) fn app_init(cx: &mut App) {

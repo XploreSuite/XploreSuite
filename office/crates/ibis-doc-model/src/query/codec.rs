@@ -372,7 +372,7 @@ fn step_of(f: &[&str]) -> Option<Step> {
 
 /// The queries and parameters as text.
 pub fn encode_queries(queries: &[Query], parameters: &[Parameter]) -> String {
-    let mut out = String::from("ibis-queries 1\n");
+    let mut out = String::from("xs-queries 1\n");
     for p in parameters {
         out.push_str(&format!("parameter\t{}\t{}\n", esc(&p.name), esc(&p.value)));
     }

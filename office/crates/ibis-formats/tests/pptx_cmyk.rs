@@ -56,7 +56,7 @@ fn an_older_extension_with_colour_entries_is_read_without_them() {
     // Make the extension look like the first builds': version 1 with colour children.
     let mut pkg = xs_ooxml::Package::open(saved).expect("package");
     let xml = String::from_utf8(pkg.read("ppt/presentation.xml").unwrap()).unwrap();
-    let old = xml.replace("version=\"2\"/>", "version=\"1\"><ibis:color rgb=\"ED1C24\" c=\"0\" m=\"100\" y=\"100\" k=\"0\"/></ibis:cmyk>");
+    let old = xml.replace("version=\"2\"/>", "version=\"1\"><xso:color rgb=\"ED1C24\" c=\"0\" m=\"100\" y=\"100\" k=\"0\"/></xso:cmyk>");
     assert_ne!(old, xml);
     pkg.set_bytes("ppt/presentation.xml", old.into_bytes());
     let bytes = pkg.save(SaveOptions::default()).expect("package bytes");
@@ -68,7 +68,7 @@ fn an_older_extension_with_colour_entries_is_read_without_them() {
 /// them, read back, and taken away again; the file still opens as before.
 #[test]
 fn the_cmyk_mode_round_trips_in_a_document_and_a_workbook() {
-    for (file, part, needle) in [("editing/docx-report.docx", "word/settings.xml", "ibis:cmyk"), ("editing/ibis-src.xlsx", "xl/workbook.xml", "1B15C0DE-0003")] {
+    for (file, part, needle) in [("editing/docx-report.docx", "word/settings.xml", "xso:cmyk"), ("editing/ibis-src.xlsx", "xl/workbook.xml", "1B15C0DE-0003")] {
         let bytes = std::fs::read(test_file(file)).expect("read");
         let opened = xs_formats::open(bytes).expect("open");
         assert!(!opened.presentation.cmyk.enabled, "{file}");
@@ -81,7 +81,7 @@ fn the_cmyk_mode_round_trips_in_a_document_and_a_workbook() {
         assert!(xml.contains(needle), "{file}: the extension is in {part}");
         assert!(xml.contains("Test &amp; &lt;profile"), "{file}: the profile's name is escaped");
         if part.starts_with("word/") {
-            assert!(xml.contains("Ignorable") && xml.contains("ibis"), "{file}: ibis is ignorable for Word");
+            assert!(xml.contains("Ignorable") && xml.contains("xso"), "{file}: xso is ignorable for Word");
         }
         let reopened = xs_formats::open(saved).expect("reopen");
         assert!(reopened.presentation.cmyk.enabled, "{file}: still on after saving and opening");

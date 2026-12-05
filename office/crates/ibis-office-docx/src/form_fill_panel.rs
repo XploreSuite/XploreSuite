@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! #270: the input pane of a form document. The plain-text content controls tagged `ibis.form.<ID>` are the form's fields
+//! #270: the input pane of a form document. The plain-text content controls tagged `xs.form.<ID>` are the form's fields
 //! (`xs_formats::form_fill`); the pane lists them, one box for each ID, and what is typed goes into every place of the ID. It also tags the
 //! control at the caret as a field, and writes the input out as a record (CSV or JSON, the shape `docx_form fill` reads).
 
