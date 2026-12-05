@@ -32,6 +32,10 @@ let acceptedAdminAuth: string[] = [];
 let discoveredIssuer: unknown = 'https://auth.example.org';
 // A Stalwart without post-logout redirects on its clients, refusing the field.
 let noPostLogout = false;
+// XploreSuite after the rename: its capability and scopes under urn:xploresuite:*.
+let renamedServer = false;
+// The `using` of every JMAP request to Stalwart.
+const usings: string[][] = [];
 
 vi.mock('@/lib/admin/session', () => ({
   requireAdminAuth: async () => ({ ok: true }),
@@ -79,13 +83,18 @@ vi.mock('@/lib/stalwart/server-fetch', () => ({
     if (url.endsWith('/.well-known/jmap')) {
       return Response.json({
         username: auth === 'Basic x' ? 'admin@example.org' : 'root@example.org',
-        primaryAccounts: { 'urn:stalwart:jmap': 'a' },
+        primaryAccounts: { [renamedServer ? 'urn:xploresuite:jmap' : 'urn:stalwart:jmap']: 'a' },
       });
     }
     if (url.endsWith('/.well-known/oauth-authorization-server')) {
-      return Response.json({ issuer: discoveredIssuer, scopes_supported: stalwart103 ? SCOPES_1_0_3 : SCOPES_1_0_2 });
+      return Response.json({
+        issuer: discoveredIssuer,
+        scopes_supported: renamedServer ? SCOPES_RENAMED : stalwart103 ? SCOPES_1_0_3 : SCOPES_1_0_2,
+      });
     }
-    const [name, args] = JSON.parse(init.body!).methodCalls[0];
+    const body = JSON.parse(init.body!);
+    usings.push(body.using);
+    const [name, args] = body.methodCalls[0];
     jmapCalls.push([name, args]);
     if (sessionTokenRefused && auth === 'Basic x') {
       return Response.json({ methodResponses: [['error', { type: 'forbidden', description: 'You are not authorized to perform this action' }, '0']] });
@@ -132,6 +141,7 @@ const SCOPES_1_0_3 = [
   'urn:stalwart:oauth:scope:full',
   'urn:ietf:params:oauth:scope:files',
 ];
+const SCOPES_RENAMED = SCOPES_1_0_3.map((scope) => scope.replace('urn:stalwart:', 'urn:xploresuite:'));
 const DATA_SCOPES = { mail: true, contacts: true, calendars: true, files: true };
 
 function setup(extra: Record<string, unknown> = {}) {
@@ -162,6 +172,8 @@ beforeEach(() => {
   acceptedAdminAuth = [];
   discoveredIssuer = 'https://auth.example.org';
   noPostLogout = false;
+  renamedServer = false;
+  usings.length = 0;
   sessionServer = { serverUrl: 'https://mail.example.org', trusted: true };
   clientIp = '203.0.113.7';
   fetchError = null;
@@ -369,6 +381,28 @@ describe('POST /api/admin/oauth/setup', () => {
         'urn:stalwart:oauth:scope:security',
         'urn:stalwart:oauth:scope:settings',
       ]);
+    });
+  });
+
+  describe('on XploreSuite after the rename (urn:xploresuite:*)', () => {
+    beforeEach(() => { renamedServer = true; stalwart103 = true; });
+
+    it('uses the new capability and asks for the new full scope', async () => {
+      storedConfig = { oauthExtraScopes: 'offline_access urn:stalwart:oauth:scope:full' };
+      const res = await setup();
+      expect(res.status).toBe(200);
+      expect((setCalls()[0].create as Record<string, Record<string, unknown>>).new.scopes).toEqual({ ...DATA_SCOPES, full: true });
+      expect(usings.length).toBeGreaterThan(0);
+      for (const using of usings) expect(using).toEqual(['urn:ietf:params:jmap:core', 'urn:xploresuite:jmap']);
+      expect((await res.json()).stalwartScopes).toEqual(['urn:xploresuite:oauth:scope:full']);
+      // The old name configured before is replaced, not kept next to the new one.
+      expect(savedConfig?.oauthExtraScopes).toBe('offline_access urn:xploresuite:oauth:scope:full');
+    });
+
+    it('keeps using the old capability on a server from before the rename', async () => {
+      renamedServer = false;
+      await setup();
+      for (const using of usings) expect(using).toEqual(['urn:ietf:params:jmap:core', 'urn:stalwart:jmap']);
     });
   });
 

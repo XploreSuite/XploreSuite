@@ -19,9 +19,9 @@ import { stalwartJmap } from '@/lib/stalwart/jmap-passthrough';
 
 const mockedJmap = stalwartJmap as unknown as ReturnType<typeof vi.fn>;
 
-const fakeClient = (opts: { stalwart?: boolean; accountId?: string } = {}) =>
+const fakeClient = (opts: { stalwart?: boolean; accountId?: string; capability?: string } = {}) =>
   ({
-    hasAccountCapability: (cap: string) => (opts.stalwart ?? true) && cap === 'urn:stalwart:jmap',
+    hasAccountCapability: (cap: string) => (opts.stalwart ?? true) && cap === (opts.capability ?? 'urn:stalwart:jmap'),
     getAccountId: () => opts.accountId ?? 'acc-1',
   }) as never;
 
@@ -56,7 +56,21 @@ describe('fetchPrincipalDisplayName (#900)', () => {
     expect(name).toBe('Renamed User');
     expect(mockedJmap).toHaveBeenCalledWith(
       [['x:AccountSettings/get', { accountId: 'acc-1', ids: ['singleton'] }, '0']],
-      { slot: 2 },
+      { slot: 2, capability: 'urn:stalwart:jmap' },
+    );
+  });
+
+  it('sends the capability under the name the account lists: the new name on a renamed server', async () => {
+    mockedJmap.mockResolvedValueOnce([
+      ['x:AccountSettings/get', { list: [{ id: 'singleton', description: 'New Server User' }] }, '0'],
+    ]);
+
+    const name = await fetchPrincipalDisplayName(fakeClient({ capability: 'urn:xploresuite:jmap' }), 1);
+
+    expect(name).toBe('New Server User');
+    expect(mockedJmap).toHaveBeenCalledWith(
+      [['x:AccountSettings/get', { accountId: 'acc-1', ids: ['singleton'] }, '0']],
+      { slot: 1, capability: 'urn:xploresuite:jmap' },
     );
   });
 

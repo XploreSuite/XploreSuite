@@ -35,7 +35,13 @@ describe('management passthrough namespace isolation', () => {
     await stalwartJmap(calls);
     const init = fetchMock.mock.calls[0][1];
     expect(new Headers(init?.headers).get('X-JMAP-Cookie-Slot')).toBe('9');
-    expect(JSON.parse(String(init?.body)).using).toEqual(['urn:ietf:params:jmap:core', 'urn:stalwart:jmap']);
+    // Without a capability the server's new name is sent (lib/protocol-names.ts).
+    expect(JSON.parse(String(init?.body)).using).toEqual(['urn:ietf:params:jmap:core', 'urn:xploresuite:jmap']);
+  });
+
+  it('sends the capability under the name the account lists (a server from before the rename)', async () => {
+    await stalwartJmap(calls, { capability: 'urn:stalwart:jmap' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).using).toEqual(['urn:ietf:params:jmap:core', 'urn:stalwart:jmap']);
   });
 
   it('preserves explicit background slots for existing Stalwart callers', async () => {

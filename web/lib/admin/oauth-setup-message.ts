@@ -1,4 +1,5 @@
 import { STALWART_SCOPE_FULL } from '@/lib/oauth/scopes';
+import { canonicalXsScope } from '@/lib/protocol-names';
 
 /** The answer of a successful POST /api/admin/oauth/setup, as far as the page reads it. */
 export interface OAuthSetupResult {
@@ -21,7 +22,7 @@ export function oauthSetupSuccessMessage(data: OAuthSetupResult): string {
       ? ` Stalwart refused the Bulwark Mobile client (${data.mobileClientId}); the app registers its own instead, without access to account settings.`
       : '';
   const scopes: string[] = Array.isArray(data.stalwartScopes) ? data.stalwartScopes : [];
-  const limited = scopes.length > 0 && !scopes.includes(STALWART_SCOPE_FULL)
+  const limited = scopes.length > 0 && !scopes.some((scope) => canonicalXsScope(scope) === STALWART_SCOPE_FULL)
     ? ' Only a Stalwart superuser can allow full access, so the client got security and settings access; the admin panel stays out of reach through SSO.'
     : '';
   const logout = data.postLogoutRedirectUri

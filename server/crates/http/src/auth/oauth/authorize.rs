@@ -346,7 +346,8 @@ pub fn granted_scope(
         if !scope.is_empty() {
             scope.push(' ');
         }
-        scope.push_str(item);
+        // XploreSuite: an old scope name is granted (and issued) under its new name.
+        scope.push_str(OAuthScopes::canonical_name(item));
     }
     Ok((!scope.is_empty()).then_some(scope))
 }
@@ -361,7 +362,7 @@ pub fn scope_labels(client: &ResolvedClient, scope: Option<&str>) -> Vec<&'stati
     for item in scope.unwrap_or_default().split_ascii_whitespace() {
         let bit = OAuthScopes::from_name(item);
         if !seen.intersects(bit)
-            && let Some(label) = scope_label(item)
+            && let Some(label) = scope_label(OAuthScopes::canonical_name(item))
         {
             seen |= bit;
             labels.push(label);
@@ -380,9 +381,9 @@ fn scope_label(scope: &str) -> Option<&'static str> {
         "urn:ietf:params:oauth:scope:contacts" => "Read and manage your contacts",
         "urn:ietf:params:oauth:scope:calendars" => "Read and manage your calendars",
         "urn:ietf:params:oauth:scope:files" => "Read and manage your files",
-        "urn:stalwart:oauth:scope:security" => "Manage your passwords, passkeys, 2FA, API keys and connected apps",
-        "urn:stalwart:oauth:scope:settings" => "Manage your account settings and encryption keys",
-        "urn:stalwart:oauth:scope:full" => LABEL_FULL_ACCESS,
+        "urn:xploresuite:oauth:scope:security" => "Manage your passwords, passkeys, 2FA, API keys and connected apps",
+        "urn:xploresuite:oauth:scope:settings" => "Manage your account settings and encryption keys",
+        "urn:xploresuite:oauth:scope:full" => LABEL_FULL_ACCESS,
     )
     .copied()
 }
@@ -525,3 +526,32 @@ pub(super) fn redirect_location<'x>(
 #[rustfmt::skip]
 #[path = "../../../../../../stalwart-tests/unit/http/src/auth/oauth/authorize/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_scope_alias_tests {
+    use super::{granted_scope, scope_label};
+    use common::auth::oauth::scope::OAuthScopes;
+
+    #[test]
+    fn old_scope_names_are_granted_under_the_new_names() {
+        assert_eq!(
+            granted_scope(Some("openid urn:stalwart:oauth:scope:full"), None).unwrap(),
+            Some("openid urn:xploresuite:oauth:scope:full".to_string())
+        );
+        assert_eq!(
+            granted_scope(
+                Some("urn:stalwart:oauth:scope:security urn:xploresuite:oauth:scope:settings"),
+                Some(OAuthScopes::SECURITY | OAuthScopes::SETTINGS)
+            )
+            .unwrap(),
+            Some("urn:xploresuite:oauth:scope:security urn:xploresuite:oauth:scope:settings".to_string())
+        );
+        assert!(granted_scope(Some("urn:stalwart:oauth:scope:full"), Some(OAuthScopes::SECURITY)).is_err());
+    }
+
+    #[test]
+    fn consent_labels_for_the_new_names() {
+        assert!(scope_label("urn:xploresuite:oauth:scope:security").is_some());
+        assert!(scope_label("urn:xploresuite:oauth:scope:full").is_some());
+    }
+}

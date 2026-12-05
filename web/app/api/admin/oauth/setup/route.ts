@@ -18,12 +18,13 @@ import {
   type BudgetRefund,
 } from '@/lib/auth/verify-budget';
 import { locales as ALL_LOCALES } from '@/i18n/routing';
+import { withStalwartScopes } from '@/lib/oauth/scopes';
 import {
-  STALWART_SCOPE_FULL,
-  STALWART_SCOPE_SECURITY,
-  STALWART_SCOPE_SETTINGS,
-  withStalwartScopes,
-} from '@/lib/oauth/scopes';
+  LEGACY_XS_SCOPE_PREFIX,
+  XS_SCOPE_PREFIX,
+  xsJmapCapabilityIn,
+  xsJmapUsing,
+} from '@/lib/protocol-names';
 
 const CLIENT_ID = 'xploresuite-web';
 const CLIENT_DESCRIPTION = 'Bulwark Webmail (auto-configured)';
@@ -35,7 +36,6 @@ const MOBILE_CLIENT_ID = 'bulwark-mobile';
 const MOBILE_CLIENT_DESCRIPTION = 'Bulwark Mobile (auto-configured)';
 const MOBILE_REDIRECT_URI = 'org.bulwarkmail.mobile:/auth/callback';
 const JMAP_TIMEOUT_MS = 10_000;
-const STALWART_USING = ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'];
 
 interface JmapMethodCall {
   using: string[];
@@ -107,7 +107,8 @@ function loggableError(error: unknown): string {
 }
 
 type JmapSessionAccount =
-  | { ok: true; accountId: string; username?: string }
+  /** `using`: core plus the server's capability under the name its session lists. */
+  | { ok: true; accountId: string; username?: string; using: string[] }
   | { ok: false; status: number };
 
 async function getStalwartAccount(creds: ServerCreds): Promise<JmapSessionAccount> {
@@ -116,12 +117,23 @@ async function getStalwartAccount(creds: ServerCreds): Promise<JmapSessionAccoun
     headers: { ...creds.headers, 'Authorization': creds.authHeader },
   }, creds);
   if (!res.ok) return { ok: false, status: res.status };
-  const session = await res.json() as { primaryAccounts?: Record<string, string>; username?: unknown };
-  const accountId = session.primaryAccounts?.['urn:stalwart:jmap']
+  const session = await res.json() as {
+    capabilities?: Record<string, unknown>;
+    primaryAccounts?: Record<string, string>;
+    username?: unknown;
+  };
+  // The server's capability under its new name, or the old one (a server from before the rename).
+  const capability = xsJmapCapabilityIn(session.primaryAccounts) ?? xsJmapCapabilityIn(session.capabilities);
+  const accountId = (capability ? session.primaryAccounts?.[capability] : undefined)
     ?? session.primaryAccounts?.['urn:ietf:params:jmap:mail']
     ?? Object.values(session.primaryAccounts ?? {})[0];
   if (!accountId) return { ok: false, status: res.status };
-  return { ok: true, accountId, username: typeof session.username === 'string' ? session.username : undefined };
+  return {
+    ok: true,
+    accountId,
+    username: typeof session.username === 'string' ? session.username : undefined,
+    using: xsJmapUsing(capability),
+  };
 }
 
 /**
@@ -261,31 +273,37 @@ interface ClientAccess {
   request: string[];
 }
 const DATA_SCOPES = { mail: true, contacts: true, calendars: true, files: true };
-const FULL_SCOPES: ClientAccess = {
+/** `prefix`: the server's scope names, new or (a server from before the rename) old. */
+const fullScopes = (prefix: string): ClientAccess => ({
   fields: { scopes: { ...DATA_SCOPES, full: true } },
-  request: [STALWART_SCOPE_FULL],
-};
-const ACCOUNT_SCOPES: ClientAccess = {
+  request: [`${prefix}full`],
+});
+const accountScopes = (prefix: string): ClientAccess => ({
   fields: { scopes: { ...DATA_SCOPES, security: true, settings: true } },
-  request: [STALWART_SCOPE_SECURITY, STALWART_SCOPE_SETTINGS],
-};
+  request: [`${prefix}security`, `${prefix}settings`],
+});
 const FIRST_PARTY: ClientAccess = { fields: { firstParty: true }, request: [] };
 const NO_EXTRA_ACCESS: ClientAccess = { fields: {}, request: [] };
 
 /**
- * Whether the server has Stalwart 1.0.3's scopes. Stalwart publishes no
- * version, but it lists the scopes in its discovery document from 1.0.3 on.
+ * The prefix of the server's own scopes when it has Stalwart 1.0.3's scopes,
+ * else null. Stalwart publishes no version, but it lists the scopes in its
+ * discovery document from 1.0.3 on. XploreSuite lists them under
+ * `urn:xploresuite:oauth:scope:`, a server from before the rename under the
+ * old prefix.
  */
-async function hasStalwartScopes(creds: ServerCreds): Promise<boolean> {
+async function serverScopePrefix(creds: ServerCreds): Promise<string | null> {
   try {
     const res = await fetchWithTimeout(`${creds.serverUrl}/.well-known/oauth-authorization-server`, {
       method: 'GET',
     }, creds);
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const metadata = await res.json() as { scopes_supported?: unknown };
-    return Array.isArray(metadata.scopes_supported) && metadata.scopes_supported.includes(STALWART_SCOPE_FULL);
+    const listed = metadata.scopes_supported;
+    if (!Array.isArray(listed)) return null;
+    return [XS_SCOPE_PREFIX, LEGACY_XS_SCOPE_PREFIX].find((prefix) => listed.includes(`${prefix}full`)) ?? null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -298,12 +316,13 @@ async function hasStalwartScopes(creds: ServerCreds): Promise<boolean> {
 async function setUpMobileClient(
   creds: ServerCreds,
   accountId: string,
+  using: string[],
   contact: string,
   access: ClientAccess,
 ): Promise<'created' | 'updated' | 'failed'> {
   try {
     const queryRes = await jmapCall(creds, {
-      using: STALWART_USING,
+      using,
       methodCalls: [['x:OAuthClient/query', { accountId, filter: { clientId: MOBILE_CLIENT_ID } }, '0']],
     });
     const queryEntry = queryRes.methodResponses?.[0];
@@ -316,7 +335,7 @@ async function setUpMobileClient(
       ...access.fields,
     };
     const setRes = await jmapCall(creds, {
-      using: STALWART_USING,
+      using,
       methodCalls: [['x:OAuthClient/set', existingId
         ? { accountId, update: { [existingId]: { ...fields, secret: null } } }
         : { accountId, create: { mobile: { clientId: MOBILE_CLIENT_ID, contacts: { [contact]: true }, ...fields } } },
@@ -490,12 +509,12 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    const { accountId } = account;
+    const { accountId, using } = account;
     // Named as a contact of the clients it creates.
     const owner = adminSecret ? (account.username || adminUsername) : (session?.username ?? '');
 
     const queryRes = await jmapCall(creds, {
-      using: STALWART_USING,
+      using,
       methodCalls: [[
         'x:OAuthClient/query',
         { accountId, filter: { clientId: CLIENT_ID } },
@@ -509,7 +528,7 @@ export async function POST(request: NextRequest) {
       // superuser (#1611); the admin's own sign-in is not limited that way.
       const error = adminSecret
         ? 'Stalwart denied OAuthClient/query - this Stalwart account lacks admin permissions.'
-        : await hasStalwartScopes(creds)
+        : (await serverScopePrefix(creds)) !== null
           ? SESSION_REFUSED
           : 'Stalwart denied OAuthClient/query - your Stalwart account likely lacks admin permissions. '
             + 'Enter a Stalwart admin sign-in below to run the setup as that account.';
@@ -565,7 +584,7 @@ export async function POST(request: NextRequest) {
     // client without one; sign-out then stays on Stalwart's page.
     const callSet = async (access: ClientAccess) => {
       const call = () => jmapCall(creds, {
-        using: STALWART_USING,
+        using,
         methodCalls: [['x:OAuthClient/set', buildSetArgs(access), '0']],
       });
       const res = await call();
@@ -574,8 +593,9 @@ export async function POST(request: NextRequest) {
       return call();
     };
 
-    const [preferred, fallback, refusable]: [ClientAccess, ClientAccess, string] = await hasStalwartScopes(creds)
-      ? [FULL_SCOPES, ACCOUNT_SCOPES, 'scopes']
+    const scopePrefix = await serverScopePrefix(creds);
+    const [preferred, fallback, refusable]: [ClientAccess, ClientAccess, string] = scopePrefix !== null
+      ? [fullScopes(scopePrefix), accountScopes(scopePrefix), 'scopes']
       : [FIRST_PARTY, NO_EXTRA_ACCESS, 'firstParty'];
     let access = preferred;
     let setRes = await callSet(access);
@@ -644,7 +664,7 @@ export async function POST(request: NextRequest) {
         const createdId = setBody.created?.new?.id;
         if (createdId) {
           await jmapCall(creds, {
-            using: STALWART_USING,
+            using,
             methodCalls: [['x:OAuthClient/set', { accountId, destroy: [createdId] }, '0']],
           }).catch((rollbackError) => {
             logger.error('Admin OAuth setup rollback failed', { error: loggableError(rollbackError) });
@@ -658,7 +678,7 @@ export async function POST(request: NextRequest) {
     // webmail is set up by now, so a refused mobile client is reported, not
     // an error.
     const mobileClient = access !== NO_EXTRA_ACCESS
-      ? await setUpMobileClient(creds, accountId, owner, access)
+      ? await setUpMobileClient(creds, accountId, using, owner, access)
       : 'skipped';
 
     await auditLog('admin.oauth_setup', {

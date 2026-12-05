@@ -43,7 +43,9 @@ OAUTH_SCOPES = (
     "urn:ietf:params:oauth:scope:contacts urn:ietf:params:oauth:scope:calendars "
     "urn:ietf:params:oauth:scope:files"
 )
-USING_ADMIN = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
+USING_ADMIN = ["urn:ietf:params:jmap:core", "urn:xploresuite:jmap"]
+# alias: remove after XploreSuite 0.2.0 -- the server's capability under its name before the rename
+LEGACY_USING_ADMIN = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
 
 
 class TestFailure(Exception):
@@ -614,6 +616,34 @@ def t_jmap_mail(ctx):
     check(ctx.body_marker[:20] in found[0].get("preview", ""), "preview lacks the body marker")
 
 
+def t_jmap_capability_renamed(ctx):
+    """The session lists the server's capability as urn:xploresuite:jmap and, as an alias for one
+    release, under its old name urn:stalwart:jmap with the same value; requests naming either
+    are accepted, an unknown capability is still refused."""
+    adm = basic(ctx.creds["ADMIN_EMAIL"], ctx.creds["ADMIN_PASSWORD"])
+    sess = jmap_session(ctx, adm)
+    new, old = USING_ADMIN[1], LEGACY_USING_ADMIN[1]
+    primary = sess.get("primaryAccounts", {})
+    check(new in primary, "primaryAccounts lacks %s: %r" % (new, sorted(primary)))
+    check(primary.get(old) == primary[new], "primaryAccounts: %s %r != %s %r" % (old, primary.get(old), new, primary[new]))
+    caps = sess["accounts"][primary[new]]["accountCapabilities"]
+    check(new in caps, "accountCapabilities lacks %s" % new)
+    check(caps.get(old) == caps[new], "accountCapabilities: the alias %s differs from %s" % (old, new))
+    for name in (new, old):
+        check(sess["capabilities"].get(name) == sess["capabilities"].get(new),
+              "session capabilities: %s and %s differ" % (name, new))
+    for using in (USING_ADMIN, LEGACY_USING_ADMIN):
+        r = jmap(ctx.cfg, adm, using, [["x:Domain/query", {"filter": {}}, "q"]])
+        check(r[0][0] == "x:Domain/query", "x:Domain/query with using %r -> %r" % (using, r[0][0]))
+    st, _, data = http_req(
+        ctx.cfg, "POST", "/jmap/",
+        json.dumps({"using": ["urn:ietf:params:jmap:core", "urn:xploresuite:jmap:unknown"],
+                    "methodCalls": [["x:Domain/query", {"filter": {}}, "q"]]}),
+        {"Content-Type": "application/json", "Authorization": adm},
+    )
+    check(st != 200 or b"unknownCapability" in data, "an unknown capability was accepted (HTTP %d)" % st)
+
+
 # ---- DAV helpers
 
 NS = {"d": "DAV:", "c": "urn:ietf:params:xml:ns:caldav", "a": "urn:ietf:params:xml:ns:carddav"}
@@ -1001,6 +1031,7 @@ TESTS = [
     ("smtp_delivery_to_inbox", t_delivery),
     ("imap_login_select_fetch", t_imap),
     ("jmap_session_email_query_get", t_jmap_mail),
+    ("jmap_capability_renamed_old_name_accepted", t_jmap_capability_renamed),
     ("caldav_put_get_event", t_caldav),
     ("carddav_put_get_vcard", t_carddav),
     ("jmap_filenode_upload_download", t_jmap_filenode),

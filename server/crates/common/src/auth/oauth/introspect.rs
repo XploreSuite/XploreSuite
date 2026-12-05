@@ -89,7 +89,10 @@ impl Server {
         }
 
         let scope = match token_info.claims.filter(|claims| !claims.is_empty()) {
-            Some(scope) if token_info.grant_type == GrantType::RefreshToken => scope,
+            // XploreSuite: a refresh token issued before the rename reports the new scope names.
+            Some(scope) if token_info.grant_type == GrantType::RefreshToken => {
+                OAuthScopes::canonical_scope(&scope).into_owned()
+            }
             _ => OAuthScopes::from_registry(stored.grant.scopes.iter()).to_wire(),
         };
         let account = self.account(token_info.account_id).await?;

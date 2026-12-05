@@ -10,9 +10,9 @@ import {
   fetchAccountInfo,
   fetchSchema,
   fetchSession,
-  MANAGEMENT_CAPABILITY,
   type JmapSession,
 } from '@admin/services/jmap/client';
+import { xsJmapCapabilityIn } from '@/lib/protocol-names';
 import { useAuthStore, type AccountInfo } from '@admin/stores/authStore';
 import { useSchemaStore } from '@admin/stores/schemaStore';
 import { useAccountStore } from '@admin/stores/accountStore';
@@ -32,7 +32,8 @@ export function parseSession(session: JmapSession): SessionInfo {
     accounts[accountId] = {
       name: info.name,
       isPersonal: info.isPersonal,
-      hasManagement: !!info.accountCapabilities && Object.hasOwn(info.accountCapabilities, MANAGEMENT_CAPABILITY),
+      // The server's capability under either name (a server from before the rename lists the old one).
+      hasManagement: xsJmapCapabilityIn(info.accountCapabilities) !== null,
     };
   }
   const primaryAccounts = session.primaryAccounts ?? {};

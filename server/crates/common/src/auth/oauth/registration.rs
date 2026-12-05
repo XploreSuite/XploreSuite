@@ -457,6 +457,10 @@ pub fn parse_oauth_scope(scope: &str) -> Option<OAuthScope> {
         "urn:ietf:params:oauth:scope:contacts" => OAuthScope::Contacts,
         "urn:ietf:params:oauth:scope:calendars" => OAuthScope::Calendars,
         "urn:ietf:params:oauth:scope:files" => OAuthScope::Files,
+        "urn:xploresuite:oauth:scope:security" => OAuthScope::Security,
+        "urn:xploresuite:oauth:scope:settings" => OAuthScope::Settings,
+        "urn:xploresuite:oauth:scope:full" => OAuthScope::Full,
+        // alias: remove after XploreSuite 0.2.0 (LEGACY_SCOPE_*)
         "urn:stalwart:oauth:scope:security" => OAuthScope::Security,
         "urn:stalwart:oauth:scope:settings" => OAuthScope::Settings,
         "urn:stalwart:oauth:scope:full" => OAuthScope::Full,
@@ -546,3 +550,22 @@ pub fn validate_grant_metadata(
 #[rustfmt::skip]
 #[path = "../../../../../../stalwart-tests/unit/common/src/auth/oauth/registration/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_scope_alias_tests {
+    use super::parse_oauth_scope;
+    use registry::schema::enums::OAuthScope;
+
+    #[test]
+    fn registration_accepts_new_and_old_scope_names() {
+        for (suffix, scope) in [
+            ("security", OAuthScope::Security),
+            ("settings", OAuthScope::Settings),
+            ("full", OAuthScope::Full),
+        ] {
+            assert_eq!(parse_oauth_scope(&format!("urn:xploresuite:oauth:scope:{suffix}")), Some(scope));
+            assert_eq!(parse_oauth_scope(&format!("urn:stalwart:oauth:scope:{suffix}")), Some(scope));
+        }
+        assert_eq!(parse_oauth_scope("urn:xploresuite:oauth:scope:other"), None);
+    }
+}

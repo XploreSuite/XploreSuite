@@ -1,7 +1,7 @@
 import { fetchJmapSession, postJmap, rebaseApiUrl } from '@/lib/stalwart/jmap-api';
 import { logger } from '@/lib/logger';
 
-const STALWART_USING = ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'];
+import { xsJmapCapabilityIn, xsJmapUsing, xsJmapValueIn } from '@/lib/protocol-names';
 
 /**
  * How long an impersonation handoff stays valid. Stalwart enforces it through
@@ -44,7 +44,7 @@ function pickAccountId(primaryAccounts: Record<string, string> | undefined): str
   if (!primaryAccounts) return null;
   return (
     primaryAccounts['urn:ietf:params:jmap:mail'] ??
-    primaryAccounts['urn:stalwart:jmap'] ??
+    xsJmapValueIn(primaryAccounts) ??
     Object.values(primaryAccounts)[0] ??
     null
   );
@@ -66,7 +66,7 @@ async function callStalwart(
   const response = await postJmap(
     apiUrl,
     authHeader,
-    JSON.stringify({ using: STALWART_USING, methodCalls: [[method, { accountId, ...args }, callId]] }),
+    JSON.stringify({ using: xsJmapUsing(xsJmapCapabilityIn(session.primaryAccounts)), methodCalls: [[method, { accountId, ...args }, callId]] }),
     { trusted },
   );
   if (!response.ok) {

@@ -2,11 +2,13 @@ import { apiFetch } from '@/lib/browser-navigation';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { IS_LITE } from '@/lib/lite';
 import type { ManagementCapability } from '@/lib/stalwart/management-capability';
+import { xsJmapUsing } from '@/lib/protocol-names';
 
 export type JmapMethodCall = [string, Record<string, unknown>, string];
 export type JmapMethodResponse = [string, Record<string, unknown>, string];
 
-export const STALWART_JMAP_USING = ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'];
+/** The default `using`: core plus the server's capability under its new name. */
+export const STALWART_JMAP_USING = xsJmapUsing();
 
 export interface StalwartJmapError extends Error {
   status: number;
@@ -30,6 +32,12 @@ export interface StalwartJmapOptions {
   slot?: number;
   /** Account capability detected by the caller. Supply its captured cookie slot alongside it. */
   management?: { accountId: string; capability: ManagementCapability };
+  /**
+   * Without `management`: the name under which the account lists the server's
+   * capability (lib/protocol-names.ts xsJmapCapabilityOf), sent in `using`;
+   * the new name when absent.
+   */
+  capability?: string | null;
 }
 
 /**
@@ -61,7 +69,7 @@ export async function stalwartJmap(
     body: JSON.stringify({
       using: options.management
         ? ['urn:ietf:params:jmap:core', options.management.capability]
-        : STALWART_JMAP_USING,
+        : options.capability ? xsJmapUsing(options.capability) : STALWART_JMAP_USING,
       methodCalls,
     }),
   });

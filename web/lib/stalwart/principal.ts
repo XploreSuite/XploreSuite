@@ -3,7 +3,7 @@ import { stalwartJmap, requireResult } from '@/lib/stalwart/jmap-passthrough';
 import { debug } from '@/lib/debug';
 import { fetchConfig } from '@/hooks/use-config';
 
-export const STALWART_JMAP_CAPABILITY = 'urn:stalwart:jmap';
+import { xsJmapCapabilityOf } from '@/lib/protocol-names';
 
 /**
  * Whether the server-side /api/account/xploresuite/jmap passthrough is enabled
@@ -47,14 +47,16 @@ export async function fetchPrincipalDisplayName(
   client: IJMAPClient,
   slot?: number,
 ): Promise<string | null> {
-  if (!client.hasAccountCapability?.(STALWART_JMAP_CAPABILITY)) return null;
+  // The server's capability under either name (lib/protocol-names.ts).
+  const capability = xsJmapCapabilityOf(client);
+  if (!capability) return null;
   if (!(await isStalwartJmapPassthroughEnabled())) return null;
 
   try {
     const accountId = client.getAccountId();
     const responses = await stalwartJmap(
       [['x:AccountSettings/get', { accountId, ids: ['singleton'] }, '0']],
-      { slot },
+      { slot, capability },
     );
     const result = requireResult<AccountSettingsGetResponse>(responses, 'x:AccountSettings/get');
     const description = result.list?.[0]?.description;

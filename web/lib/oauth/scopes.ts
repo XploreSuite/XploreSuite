@@ -1,3 +1,5 @@
+import { LEGACY_XS_SCOPE_PREFIX, XS_SCOPE_PREFIX, xsScopeAlias } from '@/lib/protocol-names';
+
 /**
  * Scopes requested when neither OAUTH_SCOPES nor an admin override is set.
  * Kept free of server imports so the login page and admin dashboard can show
@@ -16,12 +18,19 @@ const DATA_SCOPE_PREFIX = 'urn:ietf:params:oauth:scope:';
  * the client isn't allowed. So they are never added because the provider
  * lists them, only asked for when configured, as "Auto-configure OAuth" does
  * after registering the client with them.
+ *
+ * XploreSuite names them `urn:xploresuite:oauth:scope:*`; a server from before
+ * the rename (and upstream) lists them under the old prefix
+ * (lib/protocol-names.ts). Either name is recognised in a configured list, and
+ * each is sent under the name the provider lists.
  */
-export const STALWART_SCOPE_FULL = 'urn:stalwart:oauth:scope:full';
-export const STALWART_SCOPE_SECURITY = 'urn:stalwart:oauth:scope:security';
-export const STALWART_SCOPE_SETTINGS = 'urn:stalwart:oauth:scope:settings';
+export const STALWART_SCOPE_FULL = `${XS_SCOPE_PREFIX}full`;
+export const STALWART_SCOPE_SECURITY = `${XS_SCOPE_PREFIX}security`;
+export const STALWART_SCOPE_SETTINGS = `${XS_SCOPE_PREFIX}settings`;
 
-const STALWART_SCOPES = [STALWART_SCOPE_FULL, STALWART_SCOPE_SECURITY, STALWART_SCOPE_SETTINGS];
+const SCOPE_SUFFIXES = ['full', 'security', 'settings'];
+const STALWART_SCOPES = [XS_SCOPE_PREFIX, LEGACY_XS_SCOPE_PREFIX]
+  .flatMap((prefix) => SCOPE_SUFFIXES.map((suffix) => prefix + suffix));
 
 /** The Stalwart scopes `list` names. */
 export function stalwartScopesIn(list: string): string[] {
@@ -59,6 +68,13 @@ export function withProviderDataScopes(scopes: string, supported: unknown, forRe
   // one the admin configured these scopes and that resource for.
   const listed: unknown[] = Array.isArray(supported) ? supported : [];
   scopes = scopes.split(/\s+/)
+    // A Stalwart scope configured under one name goes out under the other when
+    // only that one is listed (new server, old config, or the reverse).
+    .map((s) => {
+      if (forResource || !STALWART_SCOPES.includes(s) || listed.includes(s)) return s;
+      const alias = xsScopeAlias(s);
+      return alias && listed.includes(alias) ? alias : s;
+    })
     .filter((s) => s && (forResource || !STALWART_SCOPES.includes(s) || listed.includes(s)))
     .join(' ');
   if (!Array.isArray(supported)) return scopes;

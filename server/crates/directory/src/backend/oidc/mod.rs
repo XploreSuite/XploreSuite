@@ -227,6 +227,11 @@ impl ExternalScopes {
             "urn:ietf:params:oauth:scope:contacts" => ExternalScopes::CONTACTS,
             "urn:ietf:params:oauth:scope:calendars" => ExternalScopes::CALENDARS,
             "urn:ietf:params:oauth:scope:files" => ExternalScopes::FILES,
+            "urn:xploresuite:oauth:scope:security" => ExternalScopes::SECURITY,
+            "urn:xploresuite:oauth:scope:settings" => ExternalScopes::SETTINGS,
+            "urn:xploresuite:oauth:scope:full" => ExternalScopes::FULL,
+            // alias: remove after XploreSuite 0.2.0 (an identity provider configured with the
+            // scope names before the rename keeps working; common LEGACY_SCOPE_*)
             "urn:stalwart:oauth:scope:security" => ExternalScopes::SECURITY,
             "urn:stalwart:oauth:scope:settings" => ExternalScopes::SETTINGS,
             "urn:stalwart:oauth:scope:full" => ExternalScopes::FULL,
@@ -335,3 +340,21 @@ impl fmt::Display for OidcError {
 }
 
 impl std::error::Error for OidcError {}
+
+#[cfg(test)]
+mod xs_scope_alias_tests {
+    use super::ExternalScopes;
+
+    #[test]
+    fn external_token_scopes_accept_new_and_old_names() {
+        for (suffix, scope) in [
+            ("security", ExternalScopes::SECURITY),
+            ("settings", ExternalScopes::SETTINGS),
+            ("full", ExternalScopes::FULL),
+        ] {
+            assert_eq!(ExternalScopes::from_name(&format!("urn:xploresuite:oauth:scope:{suffix}")), scope);
+            assert_eq!(ExternalScopes::from_name(&format!("urn:stalwart:oauth:scope:{suffix}")), scope);
+        }
+        assert_eq!(ExternalScopes::from_name("urn:xploresuite:oauth:scope:other"), ExternalScopes::NONE);
+    }
+}

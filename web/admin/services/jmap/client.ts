@@ -18,8 +18,10 @@ import type {
   JmapSetResponse,
 } from '@admin/types/jmap';
 import type { Schema } from '@admin/types/schema';
+import { XS_JMAP_CAPABILITY } from '@/lib/protocol-names';
 
-export const MANAGEMENT_CAPABILITY = 'urn:stalwart:jmap';
+/** The server's own capability (account administration), under its new name. */
+export const MANAGEMENT_CAPABILITY = XS_JMAP_CAPABILITY;
 
 const JMAP_USING = [
   'urn:ietf:params:jmap:core',

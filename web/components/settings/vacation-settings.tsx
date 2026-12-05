@@ -26,6 +26,7 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { companyName } from '@/lib/org/signature-state';
 import { fromWallClock, getWallClock, parseLocalDateTime, resolveTimeZone } from '@/lib/timezone';
 import { textToParagraphHtml } from '@/lib/text-to-paragraph-html';
+import { hasXsJmapCapability } from '@/lib/protocol-names';
 
 const STALWART_VACATION_LIMITS = { subject: 511, body: 2047 };
 
@@ -355,7 +356,7 @@ export function VacationSettings() {
 
   // Stalwart refuses a subject of 512 bytes or more and a text or HTML body
   // of 2048 bytes or more, answering only "Field could not be set."
-  const sizeLimits = client?.hasAccountCapability('urn:stalwart:jmap') ? STALWART_VACATION_LIMITS : null;
+  const sizeLimits = client && hasXsJmapCapability(client) ? STALWART_VACATION_LIMITS : null;
   const oversize = useMemo(() => {
     if (!sizeLimits) return { subject: false, body: false };
     return {

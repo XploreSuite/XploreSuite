@@ -5,9 +5,11 @@
  */
 
 use super::{
-    SCOPE_CALENDARS, SCOPE_CONTACTS, SCOPE_FILES, SCOPE_FULL, SCOPE_MAIL, SCOPE_OFFLINE_ACCESS,
-    SCOPE_OPENID, SCOPE_SECURITY, SCOPE_SETTINGS,
+    LEGACY_SCOPE_FULL, LEGACY_SCOPE_SECURITY, LEGACY_SCOPE_SETTINGS, SCOPE_CALENDARS,
+    SCOPE_CONTACTS, SCOPE_FILES, SCOPE_FULL, SCOPE_MAIL, SCOPE_OFFLINE_ACCESS, SCOPE_OPENID,
+    SCOPE_SECURITY, SCOPE_SETTINGS,
 };
+use std::borrow::Cow;
 use crate::auth::{Permissions, TokenScope};
 use directory::backend::oidc::ExternalScopes;
 use registry::{
@@ -91,12 +93,46 @@ impl OAuthScopes {
             "urn:ietf:params:oauth:scope:contacts" => OAuthScopes::CONTACTS,
             "urn:ietf:params:oauth:scope:calendars" => OAuthScopes::CALENDARS,
             "urn:ietf:params:oauth:scope:files" => OAuthScopes::FILES,
+            "urn:xploresuite:oauth:scope:security" => OAuthScopes::SECURITY,
+            "urn:xploresuite:oauth:scope:settings" => OAuthScopes::SETTINGS,
+            "urn:xploresuite:oauth:scope:full" => OAuthScopes::FULL,
+            // alias: remove after XploreSuite 0.2.0 (LEGACY_SCOPE_*)
             "urn:stalwart:oauth:scope:security" => OAuthScopes::SECURITY,
             "urn:stalwart:oauth:scope:settings" => OAuthScopes::SETTINGS,
             "urn:stalwart:oauth:scope:full" => OAuthScopes::FULL,
         )
         .copied()
         .unwrap_or_default()
+    }
+
+    /// The name a scope is issued under: an old name (LEGACY_SCOPE_*) becomes the new one, any
+    /// other name is returned as it is.
+    pub fn canonical_name(name: &str) -> &str {
+        // alias: remove after XploreSuite 0.2.0
+        match name {
+            LEGACY_SCOPE_SECURITY => SCOPE_SECURITY,
+            LEGACY_SCOPE_SETTINGS => SCOPE_SETTINGS,
+            LEGACY_SCOPE_FULL => SCOPE_FULL,
+            _ => name,
+        }
+    }
+
+    /// A space-separated scope string with every old name replaced by the new one.
+    pub fn canonical_scope(scope: &str) -> Cow<'_, str> {
+        if scope
+            .split_ascii_whitespace()
+            .all(|name| Self::canonical_name(name) == name)
+        {
+            return Cow::Borrowed(scope);
+        }
+        let mut out = String::with_capacity(scope.len() + 16);
+        for name in scope.split_ascii_whitespace() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(Self::canonical_name(name));
+        }
+        Cow::Owned(out)
     }
 
     pub fn parse(scope: &str) -> Self {
@@ -643,3 +679,61 @@ pub fn scope_data_types(scopes: OAuthScopes) -> Bitmap<DataType> {
 #[rustfmt::skip]
 #[path = "../../../../../../stalwart-tests/unit/common/src/auth/oauth/scope/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_scope_alias_tests {
+    use super::OAuthScopes;
+    use crate::auth::oauth::{
+        LEGACY_SCOPE_FULL, LEGACY_SCOPE_SECURITY, LEGACY_SCOPE_SETTINGS, SCOPE_FULL,
+        SCOPE_SECURITY, SCOPE_SETTINGS, supported_scopes,
+    };
+
+    #[test]
+    fn new_names_issued_and_advertised() {
+        assert_eq!(SCOPE_FULL, "urn:xploresuite:oauth:scope:full");
+        assert_eq!(SCOPE_SECURITY, "urn:xploresuite:oauth:scope:security");
+        assert_eq!(SCOPE_SETTINGS, "urn:xploresuite:oauth:scope:settings");
+        let wire = (OAuthScopes::SECURITY | OAuthScopes::SETTINGS | OAuthScopes::FULL).to_wire();
+        assert_eq!(
+            wire,
+            "urn:xploresuite:oauth:scope:security urn:xploresuite:oauth:scope:settings urn:xploresuite:oauth:scope:full"
+        );
+        for advertised in [supported_scopes(true), supported_scopes(false)] {
+            assert!(advertised.contains(&SCOPE_FULL));
+            assert!(!advertised.iter().any(|s| s.starts_with("urn:stalwart:")));
+        }
+    }
+
+    #[test]
+    fn old_names_accepted_as_aliases() {
+        for (old, new, bit) in [
+            (LEGACY_SCOPE_SECURITY, SCOPE_SECURITY, OAuthScopes::SECURITY),
+            (LEGACY_SCOPE_SETTINGS, SCOPE_SETTINGS, OAuthScopes::SETTINGS),
+            (LEGACY_SCOPE_FULL, SCOPE_FULL, OAuthScopes::FULL),
+        ] {
+            assert!(old.starts_with("urn:stalwart:oauth:scope:"));
+            assert_eq!(OAuthScopes::from_name(old), bit);
+            assert_eq!(OAuthScopes::from_name(new), bit);
+            assert_eq!(OAuthScopes::canonical_name(old), new);
+            assert_eq!(OAuthScopes::canonical_name(new), new);
+        }
+        assert_eq!(
+            OAuthScopes::parse("openid urn:stalwart:oauth:scope:full"),
+            OAuthScopes::OPENID | OAuthScopes::FULL
+        );
+    }
+
+    #[test]
+    fn canonical_scope_rewrites_only_old_names() {
+        assert_eq!(
+            OAuthScopes::canonical_scope("openid email urn:stalwart:oauth:scope:full offline_access"),
+            "openid email urn:xploresuite:oauth:scope:full offline_access"
+        );
+        assert!(matches!(
+            OAuthScopes::canonical_scope("openid urn:xploresuite:oauth:scope:full"),
+            std::borrow::Cow::Borrowed(_)
+        ));
+        assert_eq!(OAuthScopes::canonical_scope(""), "");
+        assert_eq!(OAuthScopes::canonical_name("urn:stalwart:oauth:scope:other"), "urn:stalwart:oauth:scope:other");
+    }
+}

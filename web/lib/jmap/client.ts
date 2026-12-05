@@ -39,7 +39,8 @@ import { isServerSetKeyword } from "./server-keywords";
 import { PrincipalsRequestError } from "./principals-error";
 import { buildShareSetCalls, failAll, parseShareTargets, readShareSetResults, SET_METHOD, type ShareChange, type ShareChangeResult, type ShareTarget } from "./share-batch";
 import type { ShareKind } from "./share-rights";
-import { ARCHIVED_ITEM_USING, STALWART_CAPABILITY, buildRestoreCalls, hasArchivedEmail, listArchivedEmailsPaged, readRestoreResults, type ArchiveIo, type ArchiveListResult, type ArchiveQueryPage, type RestoreResult } from "@/lib/recovery/archived-items";
+import { hasXsJmapCapability, xsJmapCapabilityOf } from "@/lib/protocol-names";
+import { archivedItemUsing, buildRestoreCalls, hasArchivedEmail, listArchivedEmailsPaged, readRestoreResults, type ArchiveIo, type ArchiveListResult, type ArchiveQueryPage, type RestoreResult } from "@/lib/recovery/archived-items";
 import { RescheduleRestoredError } from "./reschedule-error";
 import { applyPatchObject } from "./patch-object";
 
@@ -390,7 +391,7 @@ export class SubmissionQuotaError extends Error {
     /** The server's own description, if it gave one. */
     readonly description?: string,
     /**
-     * The submission account is on Stalwart (`urn:stalwart:jmap`), whose
+     * The submission account is on Stalwart (its own JMAP capability), whose
      * limit is the count of submission records. Another server's overQuota
      * may stand for any sending limit.
      */
@@ -3059,7 +3060,7 @@ export class JMAPClient implements IJMAPClient {
       // A multi-node 1.0 cluster can trip this harmlessly: a node answers from
       // its cache for up to 5 seconds, so it may be behind a state another
       // node already handed out. That costs one extra full fetch.
-      if (this.hasAccountCapability('urn:stalwart:jmap', targetAccountId)) {
+      if (hasXsJmapCapability(this, targetAccountId)) {
         const since = stalwartChangeId(sinceState);
         const next = stalwartChangeId(r.newState);
         if (since !== null && next !== null && next < since) {
@@ -3220,7 +3221,7 @@ export class JMAPClient implements IJMAPClient {
       finish(value);
     };
     return {
-      guess: this.hasAccountCapability("urn:stalwart:jmap", accountId) ? "inverted" : "rfc",
+      guess: hasXsJmapCapability(this, accountId) ? "inverted" : "rfc",
       calls: this.keywordSortProbeCalls(accountId),
       settle: (responses) => {
         let value: KeywordSortPolarity | null;
@@ -6135,7 +6136,7 @@ export class JMAPClient implements IJMAPClient {
     // warning, as does any other refusal.
     const submitted = response.methodResponses?.find(([name]) => name === 'EmailSubmission/set')?.[1]?.created?.['1'];
     const filingDeferred = !!delayedUntil && submitted?.undoStatus === 'pending'
-      && !this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId);
+      && !hasXsJmapCapability(this, submissionAccountId);
     if (failure) {
       console.error('[sendEmail] JMAP method error:', failure);
       await this.discardUnsentCopy(draftCopyId, targetAccountId);
@@ -6240,7 +6241,7 @@ export class JMAPClient implements IJMAPClient {
     if (noneAccepted) {
       console.error('[sendEmail] every recipient refused:', JSON.stringify(rejected));
       await this.discardUnsentCopy(createdEmailId ?? draftCopyId, targetAccountId);
-      if (this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId)) {
+      if (hasXsJmapCapability(this, submissionAccountId)) {
         await this.destroyEmailSubmissions([emailSubmissionId], submissionAccountId);
       }
       throw new RecipientsRejectedError(rejected);
@@ -6255,7 +6256,7 @@ export class JMAPClient implements IJMAPClient {
     // not the created undoStatus, which 0.16.10-0.16.16 report as final even
     // for a held send.
     const submissionToDestroy = !delayedUntil &&
-      this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId)
+      hasXsJmapCapability(this, submissionAccountId)
       ? emailSubmissionId
       : undefined;
 
@@ -7414,7 +7415,7 @@ export class JMAPClient implements IJMAPClient {
     if (this.learnedMaxDelayedSend !== null) return Math.min(maxDelayedSend, this.learnedMaxDelayedSend);
     if (
       maxDelayedSend === STALWART_ADVERTISED_MAX_DELAYED_SEND &&
-      this.hasAccountCapability('urn:stalwart:jmap', accountId)
+      hasXsJmapCapability(this, accountId)
     ) {
       return STALWART_DEFAULT_MAX_HOLD;
     }
@@ -13066,7 +13067,7 @@ export class JMAPClient implements IJMAPClient {
     const { rejected, all: noneAccepted } = rejectedRecipients(statusReadBack.deliveryStatus);
     if (noneAccepted) {
       if (!firstSet.onSuccessDestroyEmail) await this.discardUnsentCopy(importedId, this.accountId);
-      if (submissionId && this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId)) {
+      if (submissionId && hasXsJmapCapability(this, submissionAccountId)) {
         await this.destroyEmailSubmissions([submissionId], submissionAccountId);
       }
       throw new RecipientsRejectedError(rejected);
@@ -13080,7 +13081,7 @@ export class JMAPClient implements IJMAPClient {
    * undoStatus the create returned.
    */
   private async destroyImmediateSubmission(submissionId: string | undefined, accountId: string, delayedUntil?: string): Promise<void> {
-    if (delayedUntil || !submissionId || !this.hasAccountCapability('urn:stalwart:jmap', accountId)) return;
+    if (delayedUntil || !submissionId || !hasXsJmapCapability(this, accountId)) return;
     // After the message left: a failure here leaves a record, not a failed send.
     try {
       await this.destroyEmailSubmissions([submissionId], accountId);
@@ -13370,7 +13371,7 @@ export class JMAPClient implements IJMAPClient {
     const withdrawIfDead = async (created: Created): Promise<RejectedRecipient[] | null> => {
       const delivery = rejectedRecipients(created.deliveryStatus);
       if (!delivery.all) return null;
-      if (this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId)) {
+      if (hasXsJmapCapability(this, submissionAccountId)) {
         await this.destroyEmailSubmissions([created.id], submissionAccountId);
       }
       return delivery.rejected;
@@ -13621,7 +13622,7 @@ export class JMAPClient implements IJMAPClient {
       }
     };
     await prune(() => this.findPrunableSubmissions(accountId, now), 'recent submissions');
-    if (freed === 0 && this.hasAccountCapability('urn:stalwart:jmap', accountId)) {
+    if (freed === 0 && hasXsJmapCapability(this, accountId)) {
       await prune(() => this.findOlderPrunableSubmissions(accountId), 'older submissions');
     }
     // A failed lookup proves nothing, so only an answer of "nothing" counts.
@@ -13690,7 +13691,7 @@ export class JMAPClient implements IJMAPClient {
    * prune freed nothing.
    */
   private submissionQuotaError(description: string | undefined, accountId: string): SubmissionQuotaError {
-    return new SubmissionQuotaError(description, this.hasAccountCapability('urn:stalwart:jmap', accountId));
+    return new SubmissionQuotaError(description, hasXsJmapCapability(this, accountId));
   }
 
   // ── PushSubscription (RFC 8620 §7.2) ──────────────────────────────
@@ -13843,7 +13844,7 @@ export class JMAPClient implements IJMAPClient {
   // ── Recover deleted items (Stalwart Enterprise, lib/recovery/archived-items.ts) ──
 
   advertisesArchivedItems(accountId?: string): boolean {
-    return this.hasAccountCapability(STALWART_CAPABILITY, accountId || this.accountId);
+    return hasXsJmapCapability(this, accountId || this.accountId);
   }
 
   /** Accounts whose server refused the `accountId` filter (every user without Impersonate). */
@@ -13863,7 +13864,7 @@ export class JMAPClient implements IJMAPClient {
     if (options.limit) args.limit = options.limit;
     if (options.calculateTotal) args.calculateTotal = true;
     const ask = async (filtered: boolean) => {
-      const response = await this.request([["x:ArchivedItem/query", filtered ? { ...args, filter: { accountId: id } } : args, "q"]], ARCHIVED_ITEM_USING);
+      const response = await this.request([["x:ArchivedItem/query", filtered ? { ...args, filter: { accountId: id } } : args, "q"]], archivedItemUsing(xsJmapCapabilityOf(this, id)));
       return response.methodResponses?.[0] ?? [];
     };
     let [method, result] = await ask(!this.archiveFilterRefused.has(id));
@@ -13890,7 +13891,7 @@ export class JMAPClient implements IJMAPClient {
           .map((batch, i): JMAPMethodCall => ["x:ArchivedItem/get", { accountId, ids: batch }, `g${i}`]);
         const list: unknown[] = [];
         for (const group of batched(calls, this.getMaxCallsInRequest())) {
-          const response = await this.request(group, ARCHIVED_ITEM_USING);
+          const response = await this.request(group, archivedItemUsing(xsJmapCapabilityOf(this, accountId)));
           for (const [method, result] of response.methodResponses ?? []) {
             if (method !== "x:ArchivedItem/get") {
               const error = result as JmapErrorInfo | undefined;
@@ -13923,7 +13924,7 @@ export class JMAPClient implements IJMAPClient {
     const results: RestoreResult[] = [];
     for (const group of batched(calls, this.getMaxCallsInRequest())) {
       try {
-        const response = await this.request(group, ARCHIVED_ITEM_USING);
+        const response = await this.request(group, archivedItemUsing(xsJmapCapabilityOf(this, id)));
         results.push(...readRestoreResults(group, (response.methodResponses ?? []) as Array<[string, Record<string, unknown>, string]>));
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);

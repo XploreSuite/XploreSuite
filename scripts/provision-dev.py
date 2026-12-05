@@ -48,7 +48,7 @@ PUBLIC = f"http://localhost:{HTTP_PORT}"
 BASE = f"http://127.0.0.1:{HTTP_PORT}"
 DOMAIN = "xploresuite.local"
 OFFICE_FIXTURES = os.path.join(ROOT, "office")
-USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
+USING = ["urn:ietf:params:jmap:core", "urn:xploresuite:jmap"]
 
 
 def log(msg):

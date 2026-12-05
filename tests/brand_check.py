@@ -90,9 +90,10 @@ ALLOW = [
     (r"https://bulwarkmail\.com/ns/jmap/[\w/-]+", "JMAP keyword namespace URI stored on messages"),
     (r"bulwarkmail://", "mobile-app pairing URL scheme inside a QR code"),
     (r"Software\\\\+Policies\\\\+Bulwark\\\\+Desktop", "Windows registry path of desktop-app policies"),
-    (r"urn:stalwart:[a-z]+(?::[\w-]+)*", "server protocol URNs: the JMAP capability (urn:stalwart:jmap), the OAuth "
-                                          "scopes configured at external identity providers and the WebDAV sync/lock "
-                                          "tokens CalDAV/CardDAV clients already hold (server/crates/{common,dav,directory})"),
+    (r"urn:stalwart:jmap", "alias: remove after XploreSuite 0.2.0. The JMAP session (live section) lists the server's "
+                           "capability under its old name too, next to urn:xploresuite:jmap, for clients written "
+                           "before the rename (server/crates/jmap-proto/src/request/capability.rs "
+                           "LEGACY_XS_JMAP_CAPABILITY). No bundle carries it: web/lib/protocol-names.ts turns it at run time"),
     (r"\$bulwark-(?:notes?|mention-[\w$-]*)", "JMAP keywords stored on messages already on servers (team notes, mentions)"),
     (r"[\w.$-]*@notes\.bulwark\.invalid", "sender address of team notes stored in messages already on servers"),
     (r"bulwark-(?:ooo-|out-of-office|sm-)[\w${}<>-]*(?:@structured\.bulwark)?|@structured\.bulwark|[\w$<>{}.-]*\.plugin\.bulwark",

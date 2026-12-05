@@ -44,15 +44,21 @@
  *   default (crates/common/src/auth/permissions.rs); without a license every
  *   call answers `forbidden` (crates/jmap/src/registry/mod.rs,
  *   `assert_enterprise_object`).
- * - `urn:stalwart:jmap` in `using` isn't required (crates/jmap/src/api/request.rs
+ * - The server's capability (lib/protocol-names.ts) in `using` isn't required (crates/jmap/src/api/request.rs
  *   exempts Stalwart methods from the capability check); it is sent anyway
  *   and does no harm.
  */
 
 import { jmapErrorType } from '@/lib/jmap/jmap-error';
+import { xsJmapUsing } from '@/lib/protocol-names';
 
-export const STALWART_CAPABILITY = 'urn:stalwart:jmap';
-export const ARCHIVED_ITEM_USING = ['urn:ietf:params:jmap:core', STALWART_CAPABILITY];
+/**
+ * The `using` of the archived-item calls: core plus the server's capability
+ * under the name the account lists (`capability`, null: the new name).
+ */
+export function archivedItemUsing(capability: string | null): string[] {
+  return xsJmapUsing(capability);
+}
 
 /** The Settings tab id of the page (`/settings/recovery`). */
 export const RECOVERY_SETTINGS_TAB = 'recovery';

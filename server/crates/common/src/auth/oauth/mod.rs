@@ -29,9 +29,19 @@ pub const SCOPE_MAIL: &str = "urn:ietf:params:oauth:scope:mail";
 pub const SCOPE_CONTACTS: &str = "urn:ietf:params:oauth:scope:contacts";
 pub const SCOPE_CALENDARS: &str = "urn:ietf:params:oauth:scope:calendars";
 pub const SCOPE_FILES: &str = "urn:ietf:params:oauth:scope:files";
-pub const SCOPE_SECURITY: &str = "urn:stalwart:oauth:scope:security";
-pub const SCOPE_SETTINGS: &str = "urn:stalwart:oauth:scope:settings";
-pub const SCOPE_FULL: &str = "urn:stalwart:oauth:scope:full";
+// XploreSuite: the server's own scopes (upstream's `urn:stalwart:oauth:scope:*`). Advertised and
+// issued under these names only.
+pub const SCOPE_SECURITY: &str = "urn:xploresuite:oauth:scope:security";
+pub const SCOPE_SETTINGS: &str = "urn:xploresuite:oauth:scope:settings";
+pub const SCOPE_FULL: &str = "urn:xploresuite:oauth:scope:full";
+
+// alias: remove after XploreSuite 0.2.0
+// The same scopes under their names before the rename: still accepted in requests, in tokens and
+// grants issued before, and from external identity providers configured with them, and read as
+// the new names (OAuthScopes::from_name, OAuthScopes::canonical_name).
+pub const LEGACY_SCOPE_SECURITY: &str = "urn:stalwart:oauth:scope:security";
+pub const LEGACY_SCOPE_SETTINGS: &str = "urn:stalwart:oauth:scope:settings";
+pub const LEGACY_SCOPE_FULL: &str = "urn:stalwart:oauth:scope:full";
 
 const SUPPORTED_SCOPES: &[&str] = &[
     SCOPE_OPENID,

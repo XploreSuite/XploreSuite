@@ -1473,7 +1473,7 @@ export function AccountSecuritySettings() {
     // Even when Stalwart account-management isn't exposed (common for OAuth
     // sessions, whose tokens may lack the management capability), linking
     // the mobile app still works for every sign-in method: it runs through
-    // this webmail's own /api/auth/pair routes, not `urn:stalwart:jmap`. So
+    // this webmail's own /api/auth/pair routes, not the server's JMAP capability. So
     // show the linker above the "not available" note (except in Lite, which
     // has no server routes).
     // Use t.raw (not t) because the message is hand-injected HTML; passing it

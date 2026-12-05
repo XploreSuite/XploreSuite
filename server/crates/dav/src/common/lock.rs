@@ -526,7 +526,7 @@ impl LockRequestHandler for Server {
                 for cond in &if_.list {
                     match cond {
                         Condition::StateToken { token, .. } => {
-                            if token.starts_with("urn:stalwart:davsync:") {
+                            if Urn::try_extract_sync_id(token).is_some() {
                                 needs_sync_token = true;
                             } else {
                                 needs_lock_token = true;
@@ -635,7 +635,10 @@ impl LockRequestHandler for Server {
                             {
                                 continue 'outer;
                             }
-                        } else if !((resource_state.lock_tokens.iter().any(|t| t == token))
+                        } else if !((resource_state
+                            .lock_tokens
+                            .iter()
+                            .any(|held| lock_token_matches(held, token)))
                             ^ is_not)
                         {
                             continue 'outer;
@@ -672,6 +675,16 @@ impl LockRequestHandler for Server {
             },
         ))
     }
+}
+
+/// Whether a lock token from an If header names a lock the resource holds (`held`, always in the
+/// current format). XploreSuite: a token in the format before the rename (`urn:stalwart:davlock:`)
+/// names the same lock.
+fn lock_token_matches(held: &str, presented: &str) -> bool {
+    held == presented
+        || Urn::parse(presented)
+            .and_then(|urn| urn.try_unwrap_lock())
+            .is_some_and(|id| Urn::Lock(id).to_string() == held)
 }
 
 impl LockData {
@@ -1028,3 +1041,20 @@ impl Eq for ResourceState<'_> {}
 #[rustfmt::skip]
 #[path = "../../../../../stalwart-tests/unit/dav/src/common/lock/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_lock_token_alias_tests {
+    use super::lock_token_matches;
+    use crate::common::uri::Urn;
+
+    #[test]
+    fn old_format_lock_token_matches_the_held_lock() {
+        let held = Urn::Lock(0x5eed).to_string();
+        assert_eq!(held, "urn:xploresuite:davlock:5eed");
+        assert!(lock_token_matches(&held, "urn:xploresuite:davlock:5eed"));
+        assert!(lock_token_matches(&held, "urn:stalwart:davlock:5eed"));
+        assert!(!lock_token_matches(&held, "urn:stalwart:davlock:5eee"));
+        assert!(!lock_token_matches(&held, "urn:stalwart:davsync:5eed"));
+        assert!(!lock_token_matches(&held, "opaquelocktoken:5eed"));
+    }
+}

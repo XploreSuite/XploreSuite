@@ -43,6 +43,7 @@ wrong SMTP password.
 | `smtp_delivery_to_inbox` | Both messages reach bob's Inbox (JMAP poll, up to 60 s) |
 | `imap_login_select_fetch` | IMAPS LOGIN, SELECT INBOX, SEARCH SUBJECT, FETCH RFC822 (subject and body marker) |
 | `jmap_session_email_query_get` | `/jmap/session` (Basic auth): capabilities incl. calendars, contacts, filenode; Email/query + Email/get |
+| `jmap_capability_renamed_old_name_accepted` | the session lists `urn:xploresuite:jmap` in `primaryAccounts` and `accountCapabilities`, and its old name `urn:stalwart:jmap` with the same value (alias for one release); `x:Domain/query` succeeds with either name in `using`; an unknown capability is refused |
 | `caldav_put_get_event` | Discovery (`/.well-known/caldav`, principal, calendar-home-set, Depth 1), PUT a VEVENT, GET it back, compare |
 | `carddav_put_get_vcard` | Same for CardDAV and a vCard 4.0 |
 | `jmap_filenode_upload_download` | Upload a blob, FileNode/set a File, FileNode/get, download, byte-for-byte compare |
@@ -71,7 +72,7 @@ verify it (localhost test only).
    generated temporary admin, so no password is printed.
    `STALWART_RECOVERY_MODE_BIND=127.0.0.1` and `STALWART_RECOVERY_MODE_PORT`
    put the setup listener on the HTTP port. `x:Bootstrap/get` then
-   `x:Bootstrap/set` (POST `/jmap/`, capability `urn:stalwart:jmap`) sets the
+   `x:Bootstrap/set` (POST `/jmap/`, capability `urn:xploresuite:jmap`) sets the
    RocksDB data store and log folder inside the run folder, the hostname
    `mail.e2e.xploresuite.test`, the domain `e2e.xploresuite.test`, no ACME
    and no DKIM. The response holds the permanent `admin@e2e.xploresuite.test`

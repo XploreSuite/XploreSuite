@@ -591,6 +591,9 @@ impl TokenHandler for Server {
 
     fn grant_response(&self, response: GrantResponse<'_>) -> trc::Result<OAuthResponse> {
         let account_name = response.account_name;
+        // XploreSuite: scopes are issued under their new names, also when a refresh token issued
+        // before the rename still carries the old ones.
+        let scope = OAuthScopes::canonical_scope(response.scope);
 
         Ok(OAuthResponse {
             access_token: self.encode_grant_access_token(
@@ -608,10 +611,10 @@ impl TokenHandler for Server {
                     grant: response.refresh,
                     rotated_at: response.rotated_at,
                     credential_version: response.credential_version,
-                    scope: Some(response.scope),
+                    scope: Some(scope.as_ref()),
                 })?
                 .into(),
-            scope: response.scope.to_string(),
+            scope: scope.into_owned(),
             username: account_name.to_string(),
             id_token: response.id_token,
         })
@@ -765,3 +768,24 @@ fn verify_pkce(
 #[rustfmt::skip]
 #[path = "../../../../../../stalwart-tests/unit/http/src/auth/oauth/token/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_scope_alias_tests {
+    use super::is_scope_subset;
+
+    #[test]
+    fn old_and_new_scope_names_match_each_other() {
+        assert!(is_scope_subset(
+            "urn:stalwart:oauth:scope:full",
+            "openid urn:xploresuite:oauth:scope:full"
+        ));
+        assert!(is_scope_subset(
+            "urn:xploresuite:oauth:scope:security",
+            "openid urn:stalwart:oauth:scope:security"
+        ));
+        assert!(!is_scope_subset(
+            "urn:stalwart:oauth:scope:full",
+            "openid urn:xploresuite:oauth:scope:security"
+        ));
+    }
+}

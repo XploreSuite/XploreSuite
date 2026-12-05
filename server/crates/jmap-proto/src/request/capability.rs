@@ -24,13 +24,43 @@ use types::{
 };
 use utils::map::vec_map::VecMap;
 
+/// XploreSuite: the name of the server's own JMAP capability (upstream's `urn:stalwart:jmap`).
+pub const XS_JMAP_CAPABILITY: &str = "urn:xploresuite:jmap";
+
+// alias: remove after XploreSuite 0.2.0
+/// The capability's name before the rename. Accepted in `using` and listed in the session next to
+/// the new name (same value), so clients written for the old name keep working for one release.
+pub const LEGACY_XS_JMAP_CAPABILITY: &str = "urn:stalwart:jmap";
+
+/// Serializes a capability-keyed map (session `capabilities`, `primaryAccounts`, an account's
+/// `accountCapabilities`) and, when it holds the server's own capability, the same entry again
+/// under its old name (LEGACY_XS_JMAP_CAPABILITY).
+fn serialize_capability_map<V: serde::Serialize, S: serde::Serializer>(
+    map: &VecMap<Capability, V>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeMap;
+    // alias: remove after XploreSuite 0.2.0
+    let legacy = map.get(&Capability::Stalwart);
+    let mut out = serializer.serialize_map(Some(map.len() + usize::from(legacy.is_some())))?;
+    for (key, value) in map {
+        out.serialize_entry(key, value)?;
+    }
+    if let Some(value) = legacy {
+        out.serialize_entry(LEGACY_XS_JMAP_CAPABILITY, value)?;
+    }
+    out.end()
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Session {
     #[serde(rename(serialize = "capabilities"))]
+    #[serde(serialize_with = "serialize_capability_map")]
     pub capabilities: VecMap<Capability, Capabilities>,
     #[serde(rename(serialize = "accounts"))]
     pub accounts: VecMap<Id, Account>,
     #[serde(rename(serialize = "primaryAccounts"))]
+    #[serde(serialize_with = "serialize_capability_map")]
     pub primary_accounts: VecMap<Capability, Id>,
     #[serde(rename(serialize = "username"))]
     pub username: String,
@@ -58,6 +88,7 @@ pub struct Account {
     #[serde(rename(serialize = "isReadOnly"))]
     pub is_read_only: bool,
     #[serde(rename(serialize = "accountCapabilities"))]
+    #[serde(serialize_with = "serialize_capability_map")]
     pub account_capabilities: VecMap<Capability, Capabilities>,
 }
 
@@ -97,7 +128,9 @@ pub enum Capability {
     FileNode = 1 << 15,
     #[serde(rename(serialize = "urn:ietf:params:jmap:mail:share"))]
     MailShare = 1 << 16,
-    #[serde(rename(serialize = "urn:stalwart:jmap"))]
+    // XploreSuite: the server's own capability (XS_JMAP_CAPABILITY); the session also lists it
+    // under its old name (LEGACY_XS_JMAP_CAPABILITY, see serialize_capability_map).
+    #[serde(rename(serialize = "urn:xploresuite:jmap"))]
     Stalwart = 1 << 17,
     #[serde(rename(serialize = "urn:ietf:params:jmap:webpush-vapid"))]
     WebPushVapid = 1 << 18,
@@ -361,7 +394,7 @@ impl Capability {
             Capability::PrincipalsAvailability => "urn:ietf:params:jmap:principals:availability",
             Capability::FileNode => "urn:ietf:params:jmap:filenode",
             Capability::MailShare => "urn:ietf:params:jmap:mail:share",
-            Capability::Stalwart => "urn:stalwart:jmap",
+            Capability::Stalwart => XS_JMAP_CAPABILITY,
             Capability::WebPushVapid => "urn:ietf:params:jmap:webpush-vapid",
             Capability::EmailPush => "urn:ietf:params:jmap:emailpush",
             Capability::Metadata => "urn:ietf:params:jmap:metadata",
@@ -572,6 +605,8 @@ impl Capability {
             "urn:ietf:params:jmap:contacts:parse" => Capability::ContactsParse,
             "urn:ietf:params:jmap:calendars:parse" => Capability::CalendarsParse,
             "urn:ietf:params:jmap:mail:share" => Capability::MailShare,
+            "urn:xploresuite:jmap" => Capability::Stalwart,
+            // alias: remove after XploreSuite 0.2.0 (LEGACY_XS_JMAP_CAPABILITY)
             "urn:stalwart:jmap" => Capability::Stalwart,
             "urn:ietf:params:jmap:webpush-vapid" => Capability::WebPushVapid,
             "urn:ietf:params:jmap:emailpush" => Capability::EmailPush,
@@ -631,3 +666,90 @@ impl<'de> Deserialize<'de> for RequestedCapabilities {
 #[rustfmt::skip]
 #[path = "../../../../../stalwart-tests/unit/jmap-proto/src/request/capability/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod xs_capability_alias_tests {
+    use super::*;
+
+    fn requested(using: &str) -> RequestedCapabilities {
+        serde_json::from_str::<RequestedCapabilities>(using).unwrap()
+    }
+
+    #[test]
+    fn new_and_old_names_parse_to_the_same_capability() {
+        assert_eq!(Capability::parse(XS_JMAP_CAPABILITY), Some(Capability::Stalwart));
+        assert_eq!(Capability::parse(LEGACY_XS_JMAP_CAPABILITY), Some(Capability::Stalwart));
+        assert_eq!(Capability::parse("urn:xploresuite:jmap:x"), None);
+    }
+
+    #[test]
+    fn old_name_accepted_in_using() {
+        let req = requested(r#"["urn:ietf:params:jmap:core","urn:stalwart:jmap"]"#);
+        assert!(req.unknown.is_none());
+        assert!(req.ids.contains(Capability::Stalwart));
+        let req = requested(r#"["urn:ietf:params:jmap:core","urn:xploresuite:jmap"]"#);
+        assert!(req.unknown.is_none());
+        assert!(req.ids.contains(Capability::Stalwart));
+    }
+
+    #[test]
+    fn new_name_emitted() {
+        assert_eq!(Capability::Stalwart.as_str(), "urn:xploresuite:jmap");
+        assert_eq!(
+            serde_json::to_string(&Capability::Stalwart).unwrap(),
+            "\"urn:xploresuite:jmap\""
+        );
+    }
+
+    #[test]
+    fn session_lists_both_names_with_the_same_value() {
+        let mut base = BaseCapabilities::default();
+        base.session.append(
+            Capability::Core,
+            Capabilities::Empty(EmptyCapabilities::default()),
+        );
+        base.session.append(
+            Capability::Stalwart,
+            Capabilities::Empty(EmptyCapabilities::default()),
+        );
+        let mut session = Session::new("https://example.test", &base);
+        let id = Id::from(7u32);
+        session.primary_accounts.append(Capability::Stalwart, id);
+        let mut account_capabilities = VecMap::new();
+        account_capabilities.append(
+            Capability::Stalwart,
+            Capabilities::Empty(EmptyCapabilities::default()),
+        );
+        session.accounts.append(
+            id,
+            Account {
+                name: "a".into(),
+                is_personal: true,
+                is_read_only: false,
+                account_capabilities,
+            },
+        );
+        let json: serde_json::Value = serde_json::to_value(&session).unwrap();
+        for map in [
+            &json["capabilities"],
+            &json["primaryAccounts"],
+            &json["accounts"][id.to_string()]["accountCapabilities"],
+        ] {
+            assert!(map.get(XS_JMAP_CAPABILITY).is_some(), "{map}");
+            assert_eq!(map.get(XS_JMAP_CAPABILITY), map.get(LEGACY_XS_JMAP_CAPABILITY));
+        }
+        assert!(json["capabilities"].get("urn:ietf:params:jmap:core").is_some());
+    }
+
+    #[test]
+    fn session_without_the_capability_lists_neither_name() {
+        let mut base = BaseCapabilities::default();
+        base.session.append(
+            Capability::Core,
+            Capabilities::Empty(EmptyCapabilities::default()),
+        );
+        let json = serde_json::to_value(Session::new("https://example.test", &base)).unwrap();
+        assert!(json["capabilities"].get(XS_JMAP_CAPABILITY).is_none());
+        assert!(json["capabilities"].get(LEGACY_XS_JMAP_CAPABILITY).is_none());
+    }
+}

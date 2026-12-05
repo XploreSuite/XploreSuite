@@ -6,6 +6,7 @@ import { DEFAULT_CLIENT_ID, getClientSecret, getRequiredConfig } from '@/lib/oau
 import { JmapAuthVerificationError, verifyJmapIdentity } from '@/lib/auth/verify-jmap-auth';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { createAppPassword, deleteAppPassword } from '@/lib/impersonation/app-password';
+import { xsJmapValueIn } from '@/lib/protocol-names';
 
 // The password step-up for "Link mobile app": the desktop user types their
 // current password (and TOTP code), and the server uses it once to mint the
@@ -202,7 +203,7 @@ export async function mintGrantWithPassword(opts: PasswordGrantOptions): Promise
   }
   const isStalwart = Object.values(
     (session as { accounts?: Record<string, { accountCapabilities?: Record<string, unknown> }> }).accounts ?? {},
-  ).some((account) => !!account?.accountCapabilities?.['urn:stalwart:jmap']);
+  ).some((account) => !!xsJmapValueIn(account?.accountCapabilities));
 
   if (isStalwart) {
     try {

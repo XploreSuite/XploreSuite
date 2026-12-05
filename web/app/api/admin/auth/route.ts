@@ -14,6 +14,7 @@ import { fetchJmapServer } from '@/lib/stalwart/server-fetch';
 import { isBudgetRefusal, isStoredCredentialRefused, storedCredentialWorkedLately } from '@/lib/stalwart/stored-credential-budget';
 import { forwardedClientHeaders, loginClientAddress } from '@/lib/auth/client-address';
 import { configuredServerUrls, isListedAdminAccount, readAdminAccounts } from '@/lib/admin/admin-accounts';
+import { xsJmapCapabilityIn, xsJmapUsing } from '@/lib/protocol-names';
 
 /**
  * The shared store (#1066) can't be reached: the login limits can't be
@@ -30,7 +31,8 @@ function signInUnavailable(): NextResponse {
  * Check if the current user is a Stalwart admin by attempting an
  * admin-only JMAP method call. Stalwart v0.16 removed the REST management
  * API (including the /api/account permissions endpoint) and exposes all
- * administration through JMAP under the `urn:stalwart:jmap` capability.
+ * administration through JMAP under the server's own capability
+ * (`urn:xploresuite:jmap`, or its name before the rename: lib/protocol-names.ts).
  *
  * `x:Tenant/query` requires `sysTenantQuery`, which Stalwart's default roles
  * grant to the server-wide superuser only. The dashboard configures the
@@ -209,6 +211,7 @@ async function runStalwartAdminCheck(
 
     const session = await sessionRes.json() as {
       username?: unknown;
+      capabilities?: Record<string, unknown>;
       primaryAccounts?: Record<string, string>;
       accounts?: Record<string, { name?: unknown } | undefined>;
     };
@@ -217,7 +220,8 @@ async function runStalwartAdminCheck(
     const mailAccountName = mailAccountId ? session.accounts?.[mailAccountId]?.name : undefined;
     if (typeof mailAccountName === 'string') facts.accountName = mailAccountName;
 
-    const accountId = session.primaryAccounts?.['urn:stalwart:jmap']
+    const capability = xsJmapCapabilityIn(session.primaryAccounts) ?? xsJmapCapabilityIn(session.capabilities);
+    const accountId = (capability ? session.primaryAccounts?.[capability] : undefined)
       ?? mailAccountId
       ?? (session.primaryAccounts ? Object.values(session.primaryAccounts)[0] : undefined);
     if (!accountId) {
@@ -236,7 +240,7 @@ async function runStalwartAdminCheck(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        using: ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'],
+        using: xsJmapUsing(capability),
         methodCalls: [['x:Tenant/query', { accountId, limit: 1 }, '0']],
       }),
     }, creds.trusted);

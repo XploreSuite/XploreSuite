@@ -2,6 +2,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getActiveAccountSlot } from '@/lib/auth/active-account-slot';
 import { currentStoreEpoch } from '@/lib/store-epoch';
 import { getManagementCapability } from './management-capability';
+import { isXsJmapCapability } from '@/lib/protocol-names';
 import { isStalwartJmapPassthroughEnabled } from './principal';
 import { stalwartJmap, requireResult } from './jmap-passthrough';
 
@@ -57,7 +58,7 @@ export function createMaskedEmailManager() {
   if (!capability) return null;
   // The released Stalwart 1.x schema calls this field `enable`; the Inbuxa
   // registry calls it `enabled`. Normalize at the capability boundary only.
-  const enabledProperty = capability === 'urn:stalwart:jmap' ? 'enable' : 'enabled';
+  const enabledProperty = isXsJmapCapability(capability) ? 'enable' : 'enabled';
   const properties = ['id', 'accountId', 'email', 'forDomain', 'description', enabledProperty];
   const slot = getActiveAccountSlot() ?? 0;
   const epoch = currentStoreEpoch();
