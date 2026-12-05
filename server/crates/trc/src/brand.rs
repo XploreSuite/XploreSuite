@@ -27,7 +27,7 @@ macro_rules! brand_vendor {
 #[macro_export]
 macro_rules! brand_url {
     () => {
-        "https://github.com/xploresuite/xploresuite"
+        "https://github.com/XploreSuite/XploreSuite"
     };
 }
 

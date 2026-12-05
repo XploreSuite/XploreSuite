@@ -10,9 +10,9 @@ use gpui_kit::*;
 
 pub const NAME: &str = "XploreSuite";
 /// The AGPL-3.0 source offer (tokens.sourceUrl).
-pub const SOURCE_URL: &str = "https://github.com/xploresuite/xploresuite";
+pub const SOURCE_URL: &str = "https://github.com/XploreSuite/XploreSuite";
 /// Help > Help (tokens.helpUrl, else tokens.sourceUrl).
-pub const HELP_URL: &str = "https://github.com/xploresuite/xploresuite";
+pub const HELP_URL: &str = "https://github.com/XploreSuite/XploreSuite";
 pub const DOCS: &str = "XploreSuite Docs";
 pub const SHEETS: &str = "XploreSuite Sheets";
 pub const SLIDES: &str = "XploreSuite Slides";

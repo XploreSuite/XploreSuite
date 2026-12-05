@@ -7,6 +7,6 @@ JMAP, sign-in and token endpoints and needs no configuration.
 Build: {buildId}
 Locales: {locales}
 
-Source code (AGPL-3.0): https://github.com/xploresuite/xploresuite
+Source code (AGPL-3.0): https://github.com/XploreSuite/XploreSuite
 Licences and credits: LICENSE, NOTICE and THIRD_PARTY_LICENSES in this bundle, and
 About & licences in the app.

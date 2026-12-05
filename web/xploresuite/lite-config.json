@@ -7,7 +7,7 @@
   "loginLogoLightUrl": "/branding/xploresuite/lockup-light.svg",
   "loginLogoDarkUrl": "/branding/xploresuite/lockup-dark.svg",
   "loginCompanyName": "XploreSuite",
-  "sourceCodeUrl": "https://github.com/xploresuite/xploresuite",
+  "sourceCodeUrl": "https://github.com/XploreSuite/XploreSuite",
   "accountManagementUrl": "/account/",
   "noThirdPartyTraffic": true,
   "loginShowVersion": false

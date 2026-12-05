@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "versionNote": "XploreSuite's own version, the ONE source: the server binary (--version, banners, startup events, dashboard), Settings > About, the admin About, the office About, the web and office app manifests and the build artifacts' names read it. Upstream base versions are recorded only in UPSTREAM.md and the About credits.",
   "titlePattern": "{section} · XploreSuite",
-  "sourceUrl": "https://github.com/xploresuite/xploresuite",
-  "helpUrl": "https://github.com/xploresuite/xploresuite",
+  "sourceUrl": "https://github.com/XploreSuite/XploreSuite",
+  "helpUrl": "https://github.com/XploreSuite/XploreSuite",
   "helpUrlNote": "Help > Help in the office editor opens this page. Points at sourceUrl until a docs site exists; change it here only.",
   "sourceUrlNote": "AGPL-3.0 source offer shown in every UI (About & licences). Placeholder until the owner publishes the source; change it here only.",
   "products": {
