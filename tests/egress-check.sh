@@ -253,8 +253,10 @@ if MODE == "all":
                     if line.strip() and not line.startswith("#"):
                         entry = json.loads(line)
                         for key in ("url", "license_url"):
+                            # like the wasm, a resource may ship as its .br copy only (the server
+                            # serves the plain name from it); the bundle must hold one of the two
                             target = "assets/resources/" + entry.get(key, "")
-                            if "://" in entry.get(key, "") or target not in names:
+                            if "://" in entry.get(key, "") or (target not in names and target + ".br" not in names):
                                 problems.append(f"office-zip: {lst}: {entry.get('id')} {key} is not a file in the bundle: {entry.get(key)}")
 
 # ---- verdict ------------------------------------------------------------------
