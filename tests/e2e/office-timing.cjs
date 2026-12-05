@@ -102,7 +102,7 @@ async function finishSignIn(page, user, pw) {
     const url = new URL(page.url());
     // The app's own sign-in card ("Sign in", to the server) can show on any app path, not only /login.
     const signInCard = await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
-    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/login') && !signInCard;
+    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/auth/callback') && !url.pathname.includes('/login') && !signInCard;
     if (await page.locator('#password').isVisible().catch(() => false) && !submitted) {
       const u = page.locator('#username');
       if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);

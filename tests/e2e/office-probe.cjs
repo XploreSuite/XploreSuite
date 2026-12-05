@@ -23,7 +23,9 @@ for (const l of fs.readFileSync(path.join(ROOT, 'run/credentials.env'), 'utf8').
   await page.locator('#password').fill(C.ANITA_PASSWORD);
   await page.locator('#submit-btn').click();
   try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch {}
-  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 30000 });
+  // past the OAuth callback (/webmail/<locale>/auth/callback/) and into the mail view (its folder list)
+  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !/oauth|\/auth\/callback\/?$|\/login\/?$/.test(x.pathname), { timeout: 90000 });
+  await page.locator('[data-testid=folder-row]').first().waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForTimeout(4000);
   const step = process.argv[2] || 'files';
   if (step === 'home') {
