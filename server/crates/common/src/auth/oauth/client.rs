@@ -297,6 +297,7 @@ impl Server {
 
 /// The web app's OAuth client id, and the id it had before the rename.
 pub const WEB_CLIENT_ID: &str = "xploresuite-web";
+// alias: remove after XploreSuite 0.2.0 (with web_client_alias and is_same_client)
 pub const LEGACY_WEB_CLIENT_ID: &str = "bulwark-webmail";
 
 /// The other name of the web app's client, for either of its two names.
@@ -306,6 +307,13 @@ pub fn web_client_alias(client_id: &str) -> Option<&'static str> {
         LEGACY_WEB_CLIENT_ID => Some(WEB_CLIENT_ID),
         _ => None,
     }
+}
+
+/// Whether two client ids name the same client: equal, or the web app's two names. Codes,
+/// grants and refresh tokens issued to `bulwark-webmail` stay valid for `xploresuite-web` (and
+/// the reverse), so sessions survive the switch of the Application's oauthClientId.
+pub fn is_same_client(a: &str, b: &str) -> bool {
+    a == b || web_client_alias(a) == Some(b)
 }
 
 impl AppOriginPolicy<'_> {
@@ -484,7 +492,7 @@ mod tests;
 
 #[cfg(test)]
 mod web_client_alias_tests {
-    use super::{LEGACY_WEB_CLIENT_ID, WEB_CLIENT_ID, web_client_alias};
+    use super::{LEGACY_WEB_CLIENT_ID, WEB_CLIENT_ID, is_same_client, web_client_alias};
 
     #[test]
     fn the_two_web_client_names_find_each_other_and_nothing_else() {
@@ -494,5 +502,17 @@ mod web_client_alias_tests {
         assert_eq!(web_client_alias("XPLORESUITE-WEB"), None);
         assert_eq!(web_client_alias("bulwark-mobile"), None);
         assert_eq!(web_client_alias(""), None);
+    }
+
+    #[test]
+    fn same_client_both_ways() {
+        assert_eq!(WEB_CLIENT_ID, "xploresuite-web");
+        assert!(is_same_client(WEB_CLIENT_ID, LEGACY_WEB_CLIENT_ID));
+        assert!(is_same_client(LEGACY_WEB_CLIENT_ID, WEB_CLIENT_ID));
+        assert!(is_same_client(WEB_CLIENT_ID, WEB_CLIENT_ID));
+        assert!(is_same_client("other", "other"));
+        assert!(!is_same_client(WEB_CLIENT_ID, "other"));
+        assert!(!is_same_client("bulwark-mobile", WEB_CLIENT_ID));
+        assert!(!is_same_client("bulwark-mobile", LEGACY_WEB_CLIENT_ID));
     }
 }

@@ -235,7 +235,12 @@ impl WebApplications {
         self.applications
             .load()
             .iter()
-            .any(|app| app.oauth_client_id.as_deref() == Some(client_id))
+            // XploreSuite: the web app's client under either of its names (is_same_client).
+            .any(|app| {
+                app.oauth_client_id
+                    .as_deref()
+                    .is_some_and(|id| crate::auth::oauth::client::is_same_client(id, client_id))
+            })
     }
 
     pub fn is_first_party_client(

@@ -236,6 +236,70 @@ def domain_id(adm):
     raise SystemExit(f"provision: domain {DOMAIN} not found")
 
 
+WEB_CLIENT_ID = "xploresuite-web"
+
+
+def plan_apps(existing, a_dir):
+    """Wanted state of the Applications, as (create, update, destroy) for x:Application/set.
+
+    One web app (mail ... settings, admin and account console) on /webmail, /admin and /account
+    with oauthClientId xploresuite-web, plus office. An existing Application is updated in place
+    (its id, and so its unpacked bundle, stays); only the separate admin Application of earlier
+    builds, which held /admin and /account, is removed. Nothing else is destroyed."""
+    by_prefix = {}
+    for app in existing:
+        for p in (app.get("urlPrefix") or {}):
+            by_prefix[p] = app
+    want = {
+        "/webmail": {"description": "XploreSuite", "enable": True,
+                     "resourceUrl": "embedded://xploresuite-web",
+                     "urlPrefix": {"/webmail": True, "/admin": True, "/account": True},
+                     "unpackDirectory": os.path.join(a_dir, "apps", "webmail"),
+                     "oauthClientId": WEB_CLIENT_ID},
+        "/office": {"description": "XploreSuite Office", "enable": True,
+                    "resourceUrl": "embedded://xploresuite-office",
+                    "urlPrefix": {"/office": True}, "unpackDirectory": os.path.join(a_dir, "apps", "office")},
+    }
+    create, update, destroy = {}, {}, []
+    for prefix, obj in want.items():
+        owners = {by_prefix[p]["id"] for p in obj["urlPrefix"] if p in by_prefix}
+        keep = by_prefix[prefix]["id"] if prefix in by_prefix else (sorted(owners)[0] if owners else None)
+        if keep:
+            update[keep] = obj
+        else:
+            create[prefix.strip("/")] = obj
+        destroy += [i for i in owners if i != keep and i not in destroy]
+    return create, update, destroy
+
+
+def plan_clients(clients, public):
+    """Wanted state of the OAuth clients, as (create, update, destroy) for x:OAuthClient/set.
+
+    An Application that names a registered client (oauthClientId) makes that client
+    first-party: full scopes, no consent screen, and the id is handed to the page in
+    <meta name="oauth-client-id">. The one web app signs in once, on /webmail/oauth/callback,
+    whichever prefix it was opened under.
+    The client was registered as bulwark-webmail before the rename. That registration stays:
+    refresh tokens issued to it keep working, and the server treats either name as the other
+    (server/crates/common/src/auth/oauth/client.rs web_client_alias, is_same_client; alias:
+    remove after XploreSuite 0.2.0). Removed: clients registered by an earlier version of this
+    script under their document URL, and the client of the separate admin app of earlier builds."""
+    wanted = [{"clientId": WEB_CLIENT_ID, "description": "XploreSuite",
+               "redirectUris": {f"{public}/webmail/oauth/callback": True},
+               "postLogoutRedirectUris": {f"{public}/webmail/": True},
+               "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]
+    destroy = [c["id"] for c in clients if c.get("clientId", "").startswith("http://localhost:8080/")
+               or c.get("clientId") == "xploresuite-admin"]
+    create, update = {}, {}
+    for i, client in enumerate(wanted):
+        have = [c["id"] for c in clients if c.get("clientId") == client["clientId"]]
+        if have:
+            update[have[0]] = client
+        else:
+            create[f"c{i}"] = client
+    return create, update, destroy
+
+
 def apps_and_users(creds, create_users):
     adm = basic(creds["ADMIN_EMAIL"], creds["ADMIN_PASSWORD"])
     calls = []
@@ -249,57 +313,12 @@ def apps_and_users(creds, create_users):
         calls.append(["x:Account/set", {"create": users}, "u"])
 
     existing = jmap(adm, [["x:Application/query", {}, "q"], ["x:Application/get", {"#ids": {"resultOf": "q", "name": "x:Application/query", "path": "/ids"}}, "g"]])[1][1]["list"]
-    by_prefix = {}
-    for app in existing:
-        for p in (app.get("urlPrefix") or {}):
-            by_prefix[p] = app
-    # one web app (mail ... settings, admin and account console) on three prefixes, plus office
-    want = {
-        "/webmail": {"description": "XploreSuite", "enable": True,
-                     "resourceUrl": "embedded://xploresuite-web",
-                     "urlPrefix": {"/webmail": True, "/admin": True, "/account": True},
-                     "unpackDirectory": os.path.join(A, "apps", "webmail"),
-                     "oauthClientId": "xploresuite-web"},
-        "/office": {"description": "XploreSuite Office", "enable": True,
-                    "resourceUrl": "embedded://xploresuite-office",
-                    "urlPrefix": {"/office": True}, "unpackDirectory": os.path.join(A, "apps", "office")},
-    }
-    create, update, destroy_apps = {}, {}, []
-    for prefix, obj in want.items():
-        owners = {by_prefix[p]["id"] for p in obj["urlPrefix"] if p in by_prefix}
-        keep = by_prefix[prefix]["id"] if prefix in by_prefix else (sorted(owners)[0] if owners else None)
-        if keep:
-            update[keep] = obj
-        else:
-            create[prefix.strip("/")] = obj
-        # the separate admin Application of earlier builds held /admin and /account
-        destroy_apps += [i for i in owners if i != keep and i not in destroy_apps]
-    calls.append(["x:Application/set", {"create": create, "update": update, "destroy": destroy_apps}, "a"])
-
     clients = jmap(adm, [["x:OAuthClient/query", {}, "q"], ["x:OAuthClient/get", {"#ids": {"resultOf": "q", "name": "x:OAuthClient/query", "path": "/ids"}, "properties": ["clientId"]}, "g"]])[1][1]["list"]
-    # An Application that names a registered client (oauthClientId) makes that client
-    # first-party: full scopes, no consent screen, and the id is handed to the page in
-    # <meta name="oauth-client-id">. The one web app signs in once, on /webmail/oauth/callback,
-    # whichever prefix it was opened under.
-    # The client was registered as bulwark-webmail before the rename. That registration stays:
-    # refresh tokens issued to it keep working, and the server finds either registration under
-    # either name (server/crates/common/src/auth/oauth/client.rs web_client_alias).
-    wanted = [{"clientId": "xploresuite-web", "description": "XploreSuite",
-               "redirectUris": {f"{PUBLIC}/webmail/oauth/callback": True},
-               "postLogoutRedirectUris": {f"{PUBLIC}/webmail/": True},
-               "scopes": {"mail": True, "contacts": True, "calendars": True, "files": True}}]
-    # clients registered by an earlier version of this script under their document URL
-    # and the client of the separate admin app of earlier builds
-    destroy = [c["id"] for c in clients if c.get("clientId", "").startswith("http://localhost:8080/")
-               or c.get("clientId") == "xploresuite-admin"]
-    create, update = {}, {}
-    for i, client in enumerate(wanted):
-        have = [c["id"] for c in clients if c.get("clientId") == client["clientId"]]
-        if have:
-            update[have[0]] = client
-        else:
-            create[f"c{i}"] = client
+    # The client first, then the Application that names it (oauthClientId).
+    create, update, destroy = plan_clients(clients, PUBLIC)
     calls.append(["x:OAuthClient/set", {"create": create, "update": update, "destroy": destroy}, "o"])
+    create, update, destroy = plan_apps(existing, A)
+    calls.append(["x:Application/set", {"create": create, "update": update, "destroy": destroy}, "a"])
     calls.append(["x:Action/set", {"create": {"up": {"@type": "UpdateApps"}}}, "x"])
     jmap(adm, calls)
     log("users, applications, OAuth clients registered; UpdateApps triggered")

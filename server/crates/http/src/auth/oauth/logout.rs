@@ -8,7 +8,10 @@ use super::{
     authorize::{issuer, redirect_location},
     request_origin,
 };
-use common::{Server, auth::oauth::client::RequestOrigin};
+use common::{
+    Server,
+    auth::oauth::client::{RequestOrigin, is_same_client},
+};
 use http_proto::{
     HttpRequest, HttpResponse, HttpSessionData, form_urlencoded, request::fetch_body,
 };
@@ -119,7 +122,9 @@ impl EndSessionHandler for Server {
             None => None,
         };
         let client_id = match (params.client_id.as_deref(), hint_audience.as_deref()) {
-            (Some(client_id), Some(audience)) if client_id != audience => return Ok(None),
+            (Some(client_id), Some(audience)) if !is_same_client(client_id, audience) => {
+                return Ok(None);
+            }
             (Some(client_id), _) => client_id,
             (None, Some(audience)) => audience,
             (None, None) => return Ok(None),

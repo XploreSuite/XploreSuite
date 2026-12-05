@@ -16,7 +16,7 @@ use common::{
         RECOVERY_ADMIN_ID,
         oauth::{
             GrantType,
-            client::{ResolveContext, ResolveMode, ResolvedClient},
+            client::{ResolveContext, ResolveMode, ResolvedClient, is_same_client},
             grant::{GrantDeletion, GrantRotation, NewOAuthGrant, RECOVERY_ADMIN_GRANT_ID},
             is_issued_code,
             oidc::StandardClaims,
@@ -207,7 +207,7 @@ impl TokenHandler for Server {
             return Ok(revocation_response());
         };
         let Some(stored) = self.oauth_grant(grant.id).await?.filter(|stored| {
-            stored.account_id() == account_id && stored.grant.client_id == client_id
+            stored.account_id() == account_id && is_same_client(&stored.grant.client_id, client_id)
         }) else {
             return Ok(revocation_response());
         };
@@ -300,7 +300,7 @@ impl TokenHandler for Server {
             .unarchive::<OAuthCode>()
             .caused_by(trc::location!())?;
         if oauth.status != OAuthStatus::Authorized
-            || client_id != oauth.client_id
+            || !is_same_client(client_id, oauth.client_id.as_str())
             || redirect_uri != oauth.params
         {
             return Ok(TokenResponse::error(ErrorType::InvalidGrant));
@@ -370,7 +370,7 @@ impl TokenHandler for Server {
         let oauth = auth_code_
             .unarchive::<OAuthCode>()
             .caused_by(trc::location!())?;
-        if oauth.client_id != client_id {
+        if !is_same_client(oauth.client_id.as_str(), client_id) {
             return Ok(TokenResponse::error(ErrorType::InvalidGrant));
         }
 
@@ -450,7 +450,7 @@ impl TokenHandler for Server {
         else {
             return Ok(TokenResponse::error(ErrorType::InvalidGrant));
         };
-        if stored.grant.client_id != client_id {
+        if !is_same_client(&stored.grant.client_id, client_id) {
             return Ok(TokenResponse::error(ErrorType::InvalidGrant));
         }
 
