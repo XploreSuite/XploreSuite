@@ -7,7 +7,8 @@
 // root layout).
 //   section   the shell's override (XploreSuiteShell.setSection -> 'xs-sectionchange'), else the
 //             app the path belongs to (lib/xploresuite/current-app.ts, the shell's rule)
-//   apps      the grid: DEFAULT_SWITCHER_APPS, the shell tokens' list and order, labels translated
+//   apps      the grid: DEFAULT_SWITCHER_APPS, the shell tokens' list and order, labels translated,
+//             less the apps this session can't open (lib/xploresuite/suite-apps.ts, as the rail)
 //   mode      the product's one preference (lib/xploresuite/color-mode.ts)
 //   account   the signed-in user; signed out, or while the app lock holds: brand, section and mode
 //             toggle only (the shell's minimal bar), so nothing is reachable from a locked screen
@@ -29,6 +30,7 @@ import { isAppLockedNow } from "@/lib/app-lock/state";
 import { chooseColorMode, readColorMode, subscribeColorMode } from "@/lib/xploresuite/color-mode";
 import { appRelativePath, suiteAppForPath } from "@/lib/xploresuite/current-app";
 import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
+import { translateSuiteApps, useAvailableSuiteApps } from "@/lib/xploresuite/suite-apps";
 import { XsAbout } from "./xs-about";
 
 /** Phone below this (the app's desk breakpoint, globals.css --breakpoint-desk). */
@@ -67,22 +69,12 @@ export function XsTopBar() {
     about: t("top_bar.about"),
     signOut: t("sidebar.sign_out"),
   };
-  const appLabel: Record<string, string> = {
-    mail: t("sidebar.mail"),
-    calendar: t("sidebar.calendar"),
-    contacts: t("sidebar.contacts"),
-    files: t("sidebar.files"),
-    docs: t("top_bar.docs"),
-    sheets: t("top_bar.sheets"),
-    slides: t("top_bar.slides"),
-    account: t("top_bar.account"),
-    admin: t("sidebar.admin"),
-    settings: t("sidebar.settings"),
-  };
-  const apps: AppSwitcherApp[] = DEFAULT_SWITCHER_APPS.map((a) => ({ ...a, label: appLabel[a.id] ?? a.label }));
+  const allApps: AppSwitcherApp[] = translateSuiteApps(DEFAULT_SWITCHER_APPS, t);
   // the same on the server and while hydrating (a Lite page is prerendered without its mount)
   const appPath = appRelativePath(pathname);
-  const current = suiteAppForPath(apps, appPath);
+  const current = suiteAppForPath(allApps, appPath);
+  // the apps this session can open, by the rule the app rail reads too (lib/xploresuite/suite-apps.ts)
+  const apps = useAvailableSuiteApps(allApps, current?.id);
 
   // the shell's section override (office: "Docs" ...), cleared with ""
   const [override, setOverride] = React.useState("");

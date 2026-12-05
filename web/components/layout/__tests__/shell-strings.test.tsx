@@ -34,7 +34,8 @@ beforeEach(() => {
 describe('shell labels', () => {
   it('names the admin entry with the waiting update, in the rail, the tab bar and Mountain View', () => {
     const { unmount } = render(<NavigationRail collapsed />);
-    expect(screen.getByRole('link', { name: 'admin, update_important' })).toBeInTheDocument();
+    // the desktop rail names the suite's apps by the catalog's root keys, as the top bar's grid does
+    expect(screen.getByRole('link', { name: 'sidebar.admin, update_important' })).toBeInTheDocument();
     unmount();
     const bar = render(<NavigationRail orientation="horizontal" />);
     expect(screen.getByRole('link', { name: /update_important/ })).toBeInTheDocument();

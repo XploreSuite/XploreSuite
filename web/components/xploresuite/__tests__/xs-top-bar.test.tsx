@@ -15,6 +15,8 @@ const auth = vi.hoisted(() => ({
 }));
 const lock = vi.hoisted(() => ({ phase: "open", listeners: new Set<() => void>() }));
 const ui = vi.hoisted(() => ({ state: { sidebarCollapsed: false, toggleSidebarCollapsed: vi.fn() } }));
+// What the session can open (lib/xploresuite/suite-apps.ts): the console check and the office build.
+const suite = vi.hoisted(() => ({ admin: false, office: true }));
 
 function lookup(path: string): string {
   const v = path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
@@ -58,6 +60,11 @@ vi.mock("@/lib/app-lock/controller", () => ({
 }));
 vi.mock("@/lib/app-lock/state", () => ({ isAppLockedNow: () => false }));
 vi.mock("../xs-about", () => ({ XsAbout: () => <p>about-facts</p> }));
+vi.mock("@/hooks/use-stalwart-admin", () => ({ useStalwartAdmin: () => suite.admin }));
+vi.mock("@/components/xploresuite/office/xs-office", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isXsOfficeEnabled: () => suite.office,
+}));
 
 import { chooseColorMode } from "@/lib/xploresuite/color-mode";
 import { getTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
@@ -220,5 +227,64 @@ describe("XsTopBar", () => {
     signIn();
     render(<XsTopBar />);
     expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+  });
+});
+
+// The grid offers what the app rail lists (components/layout/navigation-rail.tsx): the one rule in
+// lib/xploresuite/suite-apps.ts.
+describe("XsTopBar app grid", () => {
+  const authState = auth.state as typeof auth.state & { client?: unknown };
+  const gates: Record<string, boolean> = {};
+  beforeEach(async () => {
+    const { useCalendarStore } = await import("@/stores/calendar-store");
+    const { usePolicyStore } = await import("@/stores/policy-store");
+    suite.admin = true;
+    suite.office = true;
+    for (const k of Object.keys(gates)) delete gates[k];
+    useCalendarStore.setState({ supportsCalendar: true });
+    usePolicyStore.setState({ isFeatureEnabled: (f: string) => gates[f] ?? true } as never);
+    authState.client = { supportsFiles: () => true, supportsContacts: () => true };
+    signIn();
+  });
+  afterEach(() => {
+    authState.client = undefined;
+  });
+
+  const gridApps = () => {
+    fireEvent.click(screen.getByRole("button", { name: "All apps" }));
+    return [...document.querySelectorAll<HTMLElement>(".xs-switcher-app")].map((a) => a.dataset.app);
+  };
+
+  it("everything available: every app, in DEFAULT_SWITCHER_APPS order", () => {
+    render(<XsTopBar />);
+    expect(gridApps()).toEqual(["mail", "calendar", "contacts", "files", "docs", "sheets", "slides", "account", "admin", "settings"]);
+  });
+
+  it("hides what this session can't open, as the rail does", async () => {
+    const { useCalendarStore } = await import("@/stores/calendar-store");
+    useCalendarStore.setState({ supportsCalendar: false });
+    gates.contactsEnabled = false;
+    suite.office = false;
+    suite.admin = false;
+    render(<XsTopBar />);
+    expect(gridApps()).toEqual(["mail", "files", "account", "settings"]);
+  });
+
+  it("a mail-only session: Mail, Account and Settings", async () => {
+    const { useCalendarStore } = await import("@/stores/calendar-store");
+    useCalendarStore.setState({ supportsCalendar: false });
+    authState.client = { supportsFiles: () => false, supportsContacts: () => false };
+    suite.admin = false;
+    render(<XsTopBar />);
+    expect(gridApps()).toEqual(["mail", "account", "settings"]);
+  });
+
+  it("keeps the app the page belongs to (the admin panel before the console check answers)", () => {
+    suite.admin = false;
+    nav.pathname = "/admin/users";
+    render(<XsTopBar />);
+    const apps = gridApps();
+    expect(apps).toContain("admin");
+    expect(document.querySelector('.xs-switcher-app[data-app="admin"]')?.getAttribute("aria-current")).toBe("page");
   });
 });

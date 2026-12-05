@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { IS_LITE } from "@/lib/lite";
+import { useLiteConsoleAdmin } from "@/lib/admin/lite-console-admin";
 import { useAccountStore } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -18,6 +19,19 @@ import { useAuthStore } from "@/stores/auth-store";
  * background, after the shell has rendered (#1532).
  */
 export function useStalwartAdmin(): boolean {
+  // Both hooks run in every build (each idles in the other's); IS_LITE is a build-time constant.
+  const server = useServerStalwartAdmin();
+  // Lite: the console's own rule, asked of Stalwart with the session's token (lib/admin/lite-console-admin.ts).
+  const lite = useLiteConsoleAdmin();
+  return IS_LITE ? lite : server;
+}
+
+/**
+ * The server build's check: GET /api/admin/auth (app/api/admin/auth/route.ts checkStalwartAdmin, a
+ * JMAP x:Tenant/query probe or the operator's admin account list). Since Stalwart 1.0.3 a
+ * superuser's webmail token carries only the data scopes and the probe refuses it (#1611).
+ */
+function useServerStalwartAdmin(): boolean {
   const [isStalwartAdmin, setIsStalwartAdmin] = useState(false);
   // The cookie slots of the connected logins, as a string the effect can key on.
   const connectedSlots = useAccountStore((s) => s.accounts
@@ -35,7 +49,7 @@ export function useStalwartAdmin(): boolean {
   const admin = useRef<{ slot: number; autoLogin: boolean } | null>(null);
 
   useEffect(() => {
-    // No admin console in the static Lite build.
+    // Lite asks Stalwart itself (useLiteConsoleAdmin).
     if (IS_LITE) return;
     const slots = connectedSlots ? connectedSlots.split(',').map(Number) : [];
     // A login that signed out is asked again should it, or another login in

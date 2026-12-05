@@ -43,6 +43,9 @@
 //                   .top); none = the whole mock.)
 //   screen names:   node scripts/ui-real-shots.mjs --list
 //   opt-in extras (e2e only, named in the caption): --tag-chips=on (the app's tag-chips list setting);
+//                   --suite-apps=on (the emulator's --suite-apps: the session offers calendars, contacts
+//                   and files, so the rail and the app grid list Calendar, Contacts and Files, and
+//                   Docs, Sheets and Slides when the bundle has the office editor; the apps are empty);
 //                   --org-policy=demo (the external-sender label/warning and a Confidential
 //                   classification label in the deployment's policy file); --list-settings=default
 //                   (the app's default list settings instead of the mock's)
@@ -258,6 +261,9 @@ const ORG_POLICY_DEMO = {
   },
 };
 const ORG_POLICY = SERVER === "e2e" && args["org-policy"] === "demo" ? ORG_POLICY_DEMO : null;
+// --suite-apps=on (e2e only): the emulator offers the calendar, contacts and files capabilities.
+const SUITE_APPS = SERVER === "e2e" && args["suite-apps"] === "on";
+if (args["suite-apps"] && args["suite-apps"] !== "on") fail("--suite-apps takes on");
 if (args["org-policy"] && args["org-policy"] !== "demo") fail("--org-policy takes demo");
 
 function fail(msg) {
@@ -367,7 +373,8 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { stopE
 async function startE2eServer() {
   const child = spawn(process.execPath, [join(here, "..", "e2e", "support", "xs-stalwart.mjs"), `--bundle=${BUNDLE}`, `--port=${E2E_PORT}`,
     "--prefixes=/webmail,/admin,/account", "--oauth-client-id=xploresuite-web",
-    `--seed=${resolve(args.seed || join(here, "..", "e2e", "support", "mock-mailbox.ts"))}`],
+    `--seed=${resolve(args.seed || join(here, "..", "e2e", "support", "mock-mailbox.ts"))}`,
+    ...(SUITE_APPS ? ["--suite-apps"] : [])],
     { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, XS_SEED_NOW: String(SEED_NOW), NODE_NO_WARNINGS: "1" } });
   emulator = child;
   for (let i = 0; i < 120; i++) {
@@ -568,7 +575,8 @@ function caption(sel) {
   lines.push((LIST_SETTINGS
     ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}, onboarding done`
     : "app settings: defaults")
-    + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : ""));
+    + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : "")
+    + (SUITE_APPS ? " · suite apps ON (--suite-apps=on): calendars, contacts and files offered, empty" : ""));
   const note = !args.url && (args.flow ? FLOWS[args.flow]?.note : SCREENS[args.screen]?.note);
   if (note) lines.push(note);
   return lines.join("\n");

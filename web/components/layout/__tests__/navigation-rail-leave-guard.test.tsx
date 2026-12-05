@@ -35,7 +35,7 @@ describe.each([
     const confirm = vi.fn(async () => false);
     off = registerLeaveGuard({ isDirty: () => true, confirm });
     render(<NavigationRail {...props} />);
-    const mail = screen.getAllByRole('link', { name: 'mail' })[0];
+    const mail = screen.getAllByRole('link', { name: props.orientation === 'horizontal' ? 'mail' : 'sidebar.mail' })[0];
     const click = fireEvent.click(mail);
     // fireEvent returns false when the default (navigating) was prevented.
     expect(click).toBe(false);
@@ -46,7 +46,7 @@ describe.each([
     const confirm = vi.fn(async () => false);
     off = registerLeaveGuard({ isDirty: () => false, confirm });
     render(<NavigationRail {...props} />);
-    fireEvent.click(screen.getAllByRole('link', { name: 'mail' })[0]);
+    fireEvent.click(screen.getAllByRole('link', { name: props.orientation === 'horizontal' ? 'mail' : 'sidebar.mail' })[0]);
     expect(confirm).not.toHaveBeenCalled();
   });
 });

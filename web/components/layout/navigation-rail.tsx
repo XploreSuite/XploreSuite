@@ -9,10 +9,8 @@ import { iconForName } from "@/components/icons";
 import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { useConfig } from "@/hooks/use-config";
 import { useThemeStore } from "@/stores/theme-store";
-import { useShallow } from "zustand/react/shallow";
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useResolvedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
@@ -26,7 +24,6 @@ import { quotaLevel, type StorageQuota } from "@/lib/quota";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
-import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { LazyKeyboardShortcutsModal } from "@/components/lazy-keyboard-shortcuts-modal";
 import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
@@ -47,6 +44,8 @@ import { usePrefetchAfterStart } from "@/hooks/use-prefetch-after-start";
 import { savePendingMailto } from "@/lib/protocol-handlers/session";
 import { APP_FAMILY, AppIcon, type AppId } from "@/components/ui/app-icons";
 import { appBadgeMark, useSidebarAppFramesStore } from "@/stores/sidebar-app-frames-store";
+import { DEFAULT_SWITCHER_APPS } from "@/components/ui/app-switcher";
+import { filterSuiteApps, translateSuiteApps, useSuiteAppAvailability } from "@/lib/xploresuite/suite-apps";
 
 /** The built-in apps and Settings, as the rail and its host name them. */
 export type RailItemId = 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings';
@@ -228,6 +227,7 @@ export function NavigationRail({
 }: NavigationRailProps) {
   const t = useTranslations("sidebar");
   const tGlobalSearch = useTranslations("global_search");
+  const tRoot = useTranslations();
   // The phone tab bar: toasts sit above it.
   const tabBarRef = useBottomControls(orientation === "horizontal");
   const pathname = usePathname();
@@ -250,10 +250,10 @@ export function NavigationRail({
   const router = useRouter();
   const { appLogoLightUrl, appLogoDarkUrl } = useConfig();
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
-  const { supportsCalendar } = useCalendarStore(useShallow((state) => ({ supportsCalendar: state.supportsCalendar })));
   const client = useAuthStore((s) => s.client);
-  const supportsFiles = client?.supportsFiles() ?? false;
-  const supportsContacts = client?.supportsContacts() ?? false;
+  // Which suite apps this session can open: the rule the top bar's app grid reads too.
+  const available = useSuiteAppAvailability();
+  const isStalwartAdmin = available.admin;
   const showRailAccountList = useSettingsStore((s) => s.showRailAccountList);
   const showAccessibilityButton = useSettingsStore((s) => s.showAccessibilityButton);
   const simpleMode = useSettingsStore((s) => s.simpleMode);
@@ -272,14 +272,11 @@ export function NavigationRail({
     router.push("/");
   }, [onCompose, router]);
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled('sidebarAppsEnabled'));
-  const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled('filesEnabled'));
-  const contactsEnabled = usePolicyStore((s) => s.isFeatureEnabled('contactsEnabled'));
-  const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarEnabled'));
   // Tasks as their own app (#1698): an entry of their own after the calendar.
   const tasksPolicyEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarTasksEnabled'));
   const enableCalendarTasks = useSettingsStore((s) => s.enableCalendarTasks);
   const showTasksApp = useSettingsStore((s) => s.showTasksApp);
-  const tasksAppHidden = !supportsCalendar || !calendarEnabled || !tasksPolicyEnabled || !enableCalendarTasks || !showTasksApp;
+  const tasksAppHidden = !available.calendar || !tasksPolicyEnabled || !enableCalendarTasks || !showTasksApp;
   // Operator-provided apps (#931) plus the user's own; the gate above only
   // removes the user's, so a pinned set still shows when custom apps are off.
   const visibleSidebarApps = useResolvedSidebarApps();
@@ -288,7 +285,6 @@ export function NavigationRail({
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
-  const isStalwartAdmin = useStalwartAdmin();
   const hasUpdate = useUpdateStore(selectHasUpdate);
   const updateSeverity = useUpdateStore((s) => s.status?.severity);
   const startUpdatePolling = useUpdateStore((s) => s.startPolling);
@@ -327,10 +323,10 @@ export function NavigationRail({
 
   const navItems: NavItem[] = [
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
-    { id: "calendar", icon: CalendarEvent, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
+    { id: "calendar", icon: CalendarEvent, labelKey: "calendar", href: "/calendar", hidden: !available.calendar },
     { id: "tasks", icon: ListTodo, labelKey: "tasks", href: "/tasks", hidden: tasksAppHidden },
-    { id: "contacts", icon: Users, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled },
-    { id: "files", icon: Folder, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled },
+    { id: "contacts", icon: Users, labelKey: "contacts", href: "/contacts", hidden: !available.contacts },
+    { id: "files", icon: Folder, labelKey: "files", href: "/files", hidden: !available.files },
   ];
 
   // When the host (e.g. the Pro shell) takes over navigation via `onNavigate`,
@@ -340,6 +336,21 @@ export function NavigationRail({
     : !activeAppId && pathname.startsWith("/settings");
 
   const visibleItems = navItems.filter((item) => !item.hidden);
+
+  // The desktop rail lists the suite's apps as the top bar's app grid does: DEFAULT_SWITCHER_APPS, its
+  // ids, order and names, by the same rule (lib/xploresuite/suite-apps.ts), less Settings and Account,
+  // which sit at the foot. Tasks, when they are an app of their own, follow Calendar (#1698). The
+  // phone tab bar keeps navItems.
+  const railApps: { id: string; label: string; href: string }[] = [];
+  for (const app of filterSuiteApps(
+    translateSuiteApps(DEFAULT_SWITCHER_APPS, tRoot).filter((a) => a.id !== "settings" && a.id !== "account"),
+    available,
+    adminActive ? "admin" : null,
+  )) {
+    railApps.push(app);
+    if (app.id === "calendar" && !tasksAppHidden) railApps.push({ id: "tasks", label: t("tasks"), href: "/tasks" });
+  }
+  const mailBadgeShown = inboxUnread > 0 && unreadCountStyle !== 'hidden';
 
   // Leave the next page load's skeleton a note of what this rail shows
   // (lib/boot-skeleton/hints.ts). Only once a session is up: before that the
@@ -356,7 +367,7 @@ export function NavigationRail({
     writeRailHints(items);
     // navItems is rebuilt every render; its inputs are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, supportsCalendar, calendarEnabled, tasksAppHidden, supportsContacts, contactsEnabled, supportsFiles, filesEnabled, sidebarAppsEnabled, !!onManageApps, isStalwartAdmin, showAccessibilityButton, quotaShown]);
+  }, [client, available.calendar, tasksAppHidden, available.contacts, available.files, sidebarAppsEnabled, !!onManageApps, isStalwartAdmin, showAccessibilityButton, quotaShown]);
 
   const getIsActive = (href: string, itemId: string) => {
     if (activeAppId) return false;
@@ -613,35 +624,68 @@ export function NavigationRail({
             <span className="xs-app-ic"><Search className="xs-ic" aria-hidden /></span>
           </RailItemButton>
         )}
-        {visibleItems.map((item) => {
-          const isActive = getIsActive(item.href, item.id);
+        {railApps.map((app) => {
+          const glyph = app.id as AppId;
+          const name = app.id === "mail" && mailBadgeShown ? tShell("name_unread", { name: app.label, count: inboxUnread }) : app.label;
+          const label = <span data-xs-rail-label="" aria-hidden="true" className="xs-app-lbl">{app.label}</span>;
+          if (app.id === "admin") {
+            // A hard navigation: /admin lives outside the [locale] tree.
+            return (
+              <a
+                key="admin"
+                href={`${getPathPrefix()}/admin`}
+                data-tour="nav-admin"
+                data-xs-rail-item=""
+                data-xs-app="admin"
+                data-active={adminActive ? "" : undefined}
+                data-family={APP_FAMILY.admin}
+                className="xs-app"
+                title={collapsed ? app.label : undefined}
+                aria-label={updateLabel ? `${app.label}, ${updateLabel}` : app.label}
+                aria-current={adminActive ? "page" : undefined}
+              >
+                {label}
+                {" "}
+                <span className="xs-app-ic">
+                  <AppIcon app="admin" />
+                  {hasUpdate && <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />}
+                </span>
+              </a>
+            );
+          }
+          // Docs, Sheets and Slides are views of Files (/files?office=...): like the grid, never
+          // the current app; Files is, there.
+          const office = app.href.includes("?");
+          const isActive = !office && getIsActive(app.href, app.id);
           return (
             <Link
               prefetch={prefetchLinks}
-              key={item.id}
-              href={item.href}
-              onClick={handleNavClick(item.id as RailItemId)}
-              data-tour={`nav-${item.id}`}
+              key={app.id}
+              href={app.href}
+              onClick={office
+                ? (e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }
+                : handleNavClick(app.id as RailItemId)}
+              data-tour={`nav-${app.id}`}
               // XploreSuite: the component library's app rail item (components/ui/styles/shell.css .xs-app:
               // the theme's colours, active fill or bar, colour tiles, labels; one app icon set).
               data-xs-rail-item=""
-              data-xs-app={item.id}
+              data-xs-app={app.id}
               data-active={isActive ? "" : undefined}
-              data-family={APP_FAMILY[item.id as AppId]}
+              data-family={APP_FAMILY[glyph]}
               className="xs-app"
               aria-current={isActive ? "page" : undefined}
-              aria-label={itemName(item)}
-              title={collapsed ? t(item.labelKey) : undefined}
+              aria-label={name}
+              title={collapsed ? app.label : undefined}
             >
-              <span data-xs-rail-label="" aria-hidden="true" className="xs-app-lbl">{t(item.labelKey)}</span>
+              {label}
               {" "}
               <span className="xs-app-ic">
-                <AppIcon app={item.id as AppId} />
-                {badgeShown(item) && (unreadCountStyle === 'dot' ? (
+                <AppIcon app={glyph} />
+                {app.id === "mail" && mailBadgeShown && (unreadCountStyle === 'dot' ? (
                   <span aria-hidden="true" data-testid="rail-unread-dot" className="xs-app-badge" data-dot="" />
                 ) : (
                   <span aria-hidden="true" className="xs-app-badge">
-                    {item.badge! > 99 ? "99+" : item.badge}
+                    {inboxUnread > 99 ? "99+" : inboxUnread}
                   </span>
                 ))}
               </span>
@@ -730,27 +774,8 @@ export function NavigationRail({
 
       <PluginSlot name="navigation-rail-bottom" />
 
-      {/* Footer: Admin + Settings + Help + Storage Quota + Sign Out + Push Status */}
+      {/* Footer (Admin is listed with the apps): Settings + Help + Storage Quota + Sign Out + Push Status */}
       <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1 w-full">
-        {(isStalwartAdmin || adminActive) && (
-          <a
-            href={`${getPathPrefix()}/admin`}
-            className="xs-app"
-            data-xs-app="admin"
-            data-family={APP_FAMILY.admin}
-            title={t("admin") || "Admin"}
-            aria-label={updateLabel ? `${t("admin") || "Admin"}, ${updateLabel}` : (t("admin") || "Admin")}
-            aria-current={adminActive ? "page" : undefined}
-          >
-            <span className="xs-app-lbl" aria-hidden="true">{t("admin") || "Admin"}</span>
-            {" "}
-            <span className="xs-app-ic">
-              <AppIcon app="admin" />
-              {hasUpdate && <span className="xs-app-badge" data-dot="" data-tone={updateImportant ? undefined : "warn"} aria-hidden="true" />}
-            </span>
-          </a>
-        )}
-
         <NotificationBell placement="side" />
 
         {showAccessibilityButton && (

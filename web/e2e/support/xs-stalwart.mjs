@@ -7,11 +7,18 @@
 //
 //   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=14190
 //     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web] [--seed=<module>]
+//     [--suite-apps]
 //
 // --seed: a module whose `fixtures` (records by JMAP type: Mailbox, Email, Thread, ...) replace the
 // built-in ones of those types and whose `blobs` ({blobId: {type, data}}) are served for download,
 // e.g. e2e/support/mock-mailbox.ts (the design mock's sample mail, for web/scripts/ui-real-shots.mjs).
 // Without it the mailbox holds no mail, as the e2e suite expects.
+//
+// --suite-apps (opt-in, off by default so no spec changes): the session also offers the calendars,
+// contacts and FileNode capabilities (server-wide, on the account, and as primary accounts), so the
+// web app lists Calendar, Contacts and Files (and Docs, Sheets, Slides with an office build) in its
+// rail and app grid. Their calls get the generic responder's answers: empty /get and /query lists,
+// /changes with nothing changed, /set that accepts; each app opens on its empty state.
 //
 // Two halves, one origin (as with a real Stalwart, the app is same-origin with
 // its server):
@@ -127,7 +134,14 @@ delete SCHEMA._comment;
 const ADMIN_PERMISSIONS = SCHEMA.enums.Permission.map((p) => p.name).filter((p) => !p.startsWith("bootstrap"));
 const SETUP_PERMISSIONS = ["bootstrapGet", "bootstrapUpdate"];
 
-function jmapSession() {
+/** The capabilities --suite-apps adds, each with the account-level object the web app reads. */
+const SUITE_APP_CAPABILITIES = {
+  "urn:ietf:params:jmap:calendars": {},
+  "urn:ietf:params:jmap:contacts": {},
+  "urn:ietf:params:jmap:filenode": {},
+};
+
+function jmapSession({ suiteApps = false } = {}) {
   const mailCapability = {
     maxMailboxesPerEmail: null, maxMailboxDepth: 10, maxSizeMailboxName: 255,
     maxSizeAttachmentsPerEmail: 50_000_000, emailQuerySortOptions: ["receivedAt", "from", "to", "subject", "size"],
@@ -144,6 +158,7 @@ function jmapSession() {
       "urn:ietf:params:jmap:vacationresponse": {},
       "urn:stalwart:jmap": {},
       "urn:ietf:params:jmap:metadata": {},
+      ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
     },
     accounts: {
       [E2E_ACCOUNT_ID]: {
@@ -156,6 +171,7 @@ function jmapSession() {
           "urn:ietf:params:jmap:vacationresponse": {},
           "urn:stalwart:jmap": {},
           "urn:ietf:params:jmap:metadata": { dataTypes: { Mailbox: { supportsVendorNamespaces: true, supportsPrivate: true } } },
+          ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
         },
       },
     },
@@ -165,6 +181,7 @@ function jmapSession() {
       "urn:ietf:params:jmap:submission": E2E_ACCOUNT_ID,
       "urn:ietf:params:jmap:vacationresponse": E2E_ACCOUNT_ID,
       "urn:stalwart:jmap": E2E_ACCOUNT_ID,
+      ...(suiteApps ? Object.fromEntries(Object.keys(SUITE_APP_CAPABILITIES).map((c) => [c, E2E_ACCOUNT_ID])) : {}),
     },
     username: E2E_USER,
     apiUrl: "/jmap/",
@@ -469,7 +486,7 @@ const token = (prefix) => `${prefix}-${base64url(randomBytes(18))}`;
 // The server
 // ---------------------------------------------------------------------------
 
-export function createXsStalwart({ entries, prefixes, oauthClientId }) {
+export function createXsStalwart({ entries, prefixes, oauthClientId, suiteApps = false }) {
   const home = prefixes[0];
   const state = {
     scenario: "admin",
@@ -633,7 +650,7 @@ ${hidden}
     const unauthorized = () => sendJson(res, 401, { type: "about:blank", status: 401, title: "Unauthorized" }, { "www-authenticate": 'Bearer realm="XploreSuite"' });
 
     if (method === "GET" && (path === "/.well-known/jmap" || path === "/jmap/session")) {
-      return grant ? sendJson(res, 200, jmapSession()) : unauthorized();
+      return grant ? sendJson(res, 200, jmapSession({ suiteApps })) : unauthorized();
     }
     if (method === "POST" && (path === "/jmap" || path === "/jmap/")) {
       if (!grant) return unauthorized();
@@ -763,6 +780,7 @@ async function main() {
   const port = Number(argValue(argv, "port") ?? 14190);
   const prefixes = (argValue(argv, "prefixes") ?? "/webmail,/admin,/account").split(",").map((p) => p.trim()).filter(Boolean);
   const oauthClientId = argValue(argv, "oauth-client-id") ?? "xploresuite-web";
+  const suiteApps = argv.includes("--suite-apps") || argValue(argv, "suite-apps") === "on";
   if (!bundle) {
     console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");
     process.exit(2);
@@ -778,13 +796,13 @@ async function main() {
     console.error(`[xs-stalwart] ${bundle} has no index.html at its root: not a Stalwart Application bundle`);
     process.exit(2);
   }
-  const server = createXsStalwart({ entries, prefixes, oauthClientId });
+  const server = createXsStalwart({ entries, prefixes, oauthClientId, suiteApps });
   server.on("error", (err) => {
     console.error(`[xs-stalwart] ${err.message}`);
     process.exit(1);
   });
   server.listen(port, HOST, () => {
-    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}`);
+    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? ", suite apps (calendars, contacts, files)" : ""}`);
   });
 }
 

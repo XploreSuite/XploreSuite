@@ -43,7 +43,7 @@ describe('Compose on the navigation rail', () => {
     const onCompose = vi.fn();
     render(<NavigationRail orientation="vertical" collapsed onCompose={onCompose} />);
     const button = compose()!;
-    const mail = screen.getByRole('link', { name: 'mail' });
+    const mail = screen.getByRole('link', { name: 'sidebar.mail' });
     expect(button.compareDocumentPosition(mail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(button);
     expect(onCompose).toHaveBeenCalledTimes(1);

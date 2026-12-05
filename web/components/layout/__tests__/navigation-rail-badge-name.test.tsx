@@ -24,6 +24,10 @@ vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => <a href={href} {...rest}>{children}</a>,
 }));
 
+// The desktop rail names the suite's apps by the catalog's root keys (sidebar.mail), as the top bar's
+// grid does (lib/xploresuite/suite-apps.ts); the phone tab bar by the sidebar namespace's (mail).
+const mailName = (orientation: string) => (orientation === 'horizontal' ? 'mail' : 'sidebar.mail');
+
 const { NavigationRail } = await import('../navigation-rail');
 const { useUpdateStore } = await import('@/stores/update-store');
 const { useEmailStore } = await import('@/stores/email-store');
@@ -42,7 +46,7 @@ describe.each([
 ] as const)('%s', (_name, props) => {
   it('names the Mail entry by its label and its unread count', () => {
     render(<NavigationRail {...props} />);
-    const link = screen.getAllByRole('link', { name: 'mail, 2 unread' })[0];
+    const link = screen.getAllByRole('link', { name: `${mailName(props.orientation)}, 2 unread` })[0];
     expect(screen.queryByRole('link', { name: '2' })).toBeNull();
     expect(link.textContent).toContain('2');
   });
@@ -50,7 +54,7 @@ describe.each([
   it('shows a dot instead of the number and keeps the count in the name', () => {
     useSettingsStore.setState({ unreadCountStyle: 'dot' });
     render(<NavigationRail {...props} />);
-    const link = screen.getAllByRole('link', { name: 'mail, 2 unread' })[0];
+    const link = screen.getAllByRole('link', { name: `${mailName(props.orientation)}, 2 unread` })[0];
     expect(link.querySelector('[data-testid="rail-unread-dot"]')).not.toBeNull();
     expect(link.textContent).not.toContain('2');
   });
@@ -58,7 +62,7 @@ describe.each([
   it('hides the count, and drops it from the name, when counts are hidden', () => {
     useSettingsStore.setState({ unreadCountStyle: 'hidden' });
     render(<NavigationRail {...props} />);
-    const link = screen.getAllByRole('link', { name: 'mail' })[0];
+    const link = screen.getAllByRole('link', { name: mailName(props.orientation) })[0];
     expect(screen.queryByTestId('rail-unread-dot')).toBeNull();
     expect(link.textContent).not.toContain('2');
   });
@@ -79,13 +83,13 @@ describe('Mail entry with several accounts', () => {
     await twoAccounts();
     useSettingsStore.setState({ unreadBadgeAllAccounts: true });
     render(<NavigationRail orientation="vertical" collapsed />);
-    expect(screen.getAllByRole('link', { name: 'mail, 7 unread' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'sidebar.mail, 7 unread' }).length).toBeGreaterThan(0);
   });
 
   it('counts the open account only when Notifications says so', async () => {
     await twoAccounts();
     useSettingsStore.setState({ unreadBadgeAllAccounts: false });
     render(<NavigationRail orientation="vertical" collapsed />);
-    expect(screen.getAllByRole('link', { name: 'mail, 2 unread' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'sidebar.mail, 2 unread' }).length).toBeGreaterThan(0);
   });
 });
