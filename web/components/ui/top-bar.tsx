@@ -378,7 +378,17 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
                 <AccountAvatar user={user} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="xs-acct" aria-label={L.account}>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="xs-acct"
+              aria-label={L.account}
+              // a press on the account button is the button's (open/close), not a press outside: a click
+              // that reopens the menu while it is still closing (Escape, then a quick click) is not undone
+              onPointerDownOutside={(e) => {
+                if ((e.target as Element | null)?.closest?.(".xs-top-av")) e.preventDefault();
+              }}
+            >
               <DropdownMenuLabel className="xs-acct-who">
                 <AccountAvatar user={user} size="lg" />
                 <span>
