@@ -29,7 +29,8 @@
 //
 // Output (--out): mail.png, mail-dark.png, calendar.png, files.png, docs.png, sheets.png,
 // slides.png, admin.png, themes.png, palette-quantised by sharp (libimagequant) to stay small; the
-// unprocessed captures are kept in <out>/raw/. 1440x900 CSS px at device scale 2, IST, en-US.
+// unprocessed captures are kept in <out>/raw/. 1440x900 CSS px at device scale 2 (--scale), the office
+// editor (docs, sheets, slides) at scale 1 (--office-scale), IST, en-US.
 // Every run puts itself in the server's test slot ($XS_RUN test; default ~/bin/xs-run when it exists).
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -75,6 +76,7 @@ const PORT = Number(args.port || 18480);
 const BUNDLE = args.bundle ? resolve(args.bundle) : null;
 const ONLY = args.only ? new Set(args.only.split(",")) : null;
 const SCALE = Number(args.scale || 2);
+const OFFICE_SCALE = Number(args["office-scale"] || 1);
 if ([8080, 3077, 3078].includes(PORT) || PORT < 1024 || PORT > 65000) fail(`--port ${PORT} is not allowed (8080 is instance A)`);
 const PORTS = { http: PORT, smtp: PORT + 1, submissions: PORT + 2, imaps: PORT + 3, pop3s: PORT + 4, sieve: PORT + 5, https: PORT + 6 };
 const BASE = `http://127.0.0.1:${PORT}`; // scripts talk to the server here
@@ -623,9 +625,9 @@ async function bundleRoutes(ctx) {
   });
 }
 
-async function newPage(browser, theme, mode) {
+async function newPage(browser, theme, mode, scale = SCALE) {
   const ctx = await browser.newContext({
-    viewport: { width: 1440, height: 900 }, deviceScaleFactor: SCALE, colorScheme: mode,
+    viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale, colorScheme: mode,
     serviceWorkers: "block", timezoneId: "Asia/Kolkata", locale: "en-US",
   });
   await bundleRoutes(ctx);
@@ -718,6 +720,11 @@ async function mailShot(browser, creds, theme, mode, name) {
 async function appShots(browser, creds, want) {
   const page = await newPage(browser, "calm-indigo", "light");
   const out = {};
+  const openFiles = async (p) => {
+    await p.goto(`${PUBLIC}/webmail/files`, { waitUntil: "domcontentloaded" });
+    await p.getByText("December procurement plan.docx").first().waitFor({ timeout: 60_000 });
+    await quiet(p, 2000);
+  };
   try {
     await signIn(page, `anitha@${DOMAIN}`, creds.users.anitha);
     await ensureTheme(page, "calm-indigo", "light", "/webmail/mail");
@@ -730,46 +737,35 @@ async function appShots(browser, creds, want) {
       await quiet(page, 2000);
       out.calendar = await shoot(page, "calendar");
     }
-    if (want("files") || want("docs") || want("sheets") || want("slides")) {
-      const openFiles = async () => {
-        await page.goto(`${PUBLIC}/webmail/files`, { waitUntil: "domcontentloaded" });
-        await page.getByText("December procurement plan.docx").first().waitFor({ timeout: 60_000 });
-        await quiet(page, 2000);
-      };
-      await openFiles();
-      if (want("files")) out.files = await shoot(page, "files");
-      for (const [key, file] of [["docs", "December procurement plan.docx"], ["sheets", "November purchases.xlsx"], ["slides", "Export plan 2027.pptx"]]) {
-        if (!want(key)) continue;
-        await openFiles();
-        await page.getByText(file).first().dblclick();
-        let ready = false;
-        for (let i = 0; i < 240 && !ready; i++) {
-          const e = page.locator("[data-testid=xs-office-editor]");
-          ready = (await e.count()) > 0 && (await e.getAttribute("data-phase")) === "ready";
-          if (!ready) await page.waitForTimeout(500);
-        }
-        if (!ready) problems.push(`${key}: the office editor did not report ready`);
-        await page.waitForTimeout(5000);
-        if (key === "docs") {
-          // the editor opens at a large zoom (141%) and draws its own UI (no DOM controls): press its
-          // status bar's zoom-out (-) a few times, slowly, as a pointer does
-          for (let n = 0; n < Number(args["docs-zoom-steps"] || 4); n++) {
-            await page.mouse.move(925, 875); await page.waitForTimeout(150);
-            await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up();
-            await page.waitForTimeout(600);
-          }
-          if (args.debug) await shoot(page, "docs-zoom");
-          await page.mouse.move(1200, 600);
-          await page.mouse.wheel(0, Number(args["docs-scroll"] || 0));
-          await page.waitForTimeout(800);
-          await page.mouse.move(2, 898);
-          await page.waitForTimeout(1500);
-        }
-        await page.mouse.move(2, 898);
-        out[key] = await shoot(page, key);
-      }
+    if (want("files")) {
+      await openFiles(page);
+      out.files = await shoot(page, "files");
     }
   } finally { await page.context().close(); }
+  // The office editor at device scale 1 (--office-scale): headless Chromium at scale 2 misreports
+  // the canvas size and the editor scales twice (its chrome doubled, documents opened at 141%).
+  const office = [["docs", "December procurement plan.docx"], ["sheets", "November purchases.xlsx"], ["slides", "Export plan 2027.pptx"]].filter(([k]) => want(k));
+  if (office.length) {
+    const op = await newPage(browser, "calm-indigo", "light", OFFICE_SCALE);
+    try {
+      await signIn(op, `anitha@${DOMAIN}`, creds.users.anitha);
+      await ensureTheme(op, "calm-indigo", "light", "/webmail/files");
+      for (const [key, file] of office) {
+        await openFiles(op);
+        await op.getByText(file).first().dblclick();
+        let ready = false;
+        for (let i = 0; i < 240 && !ready; i++) {
+          const e = op.locator("[data-testid=xs-office-editor]");
+          ready = (await e.count()) > 0 && (await e.getAttribute("data-phase")) === "ready";
+          if (!ready) await op.waitForTimeout(500);
+        }
+        if (!ready) problems.push(`${key}: the office editor did not report ready`);
+        await op.waitForTimeout(5000);
+        await op.mouse.move(2, 898);
+        out[key] = await shoot(op, key);
+      }
+    } finally { await op.context().close(); }
+  }
   if (want("admin")) {
     const adm = await newPage(browser, "calm-indigo", "light");
     try {
