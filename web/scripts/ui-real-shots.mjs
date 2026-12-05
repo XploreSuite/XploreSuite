@@ -6,7 +6,9 @@
 //
 // Environment (all optional):
 //   XS_RUN           a slot wrapper the run re-executes itself under as `$XS_RUN test node ...` (for a
-//                    shared machine where heavy jobs wait for a free slot). Unset: runs directly.
+//                    shared machine where heavy jobs wait for a free slot). Unset: ~/bin/xs-run, else
+//                    xs-run on PATH, when the host has one; none found: runs directly. XS_RUN=none
+//                    turns the wrapper off.
 //   XS_CREDENTIALS   the env file with the test accounts (RAHUL_EMAIL, RAHUL_PASSWORD, ...); default
 //                    run/credentials.env at the repository root (git-ignored).
 //   XS_UI_MOCK_FILE  the design mock page for pair-real (or --mock-file); default
@@ -26,8 +28,8 @@
 //       sign-in, its test accounts and their few seed messages); the app's own files below /webmail,
 //       /admin and /account come from the bundle by request interception; A is not changed.
 //   Screen paths are the same in both (the bundle's are below /webmail).
-// On a shared machine set XS_RUN: every run then puts itself in that wrapper's test slot (which waits
-// for a free slot) unless it already runs inside one.
+// On a shared machine with an xs-run wrapper every run puts itself in that wrapper's test slot (which
+// waits for a free slot) unless it already runs inside one.
 //
 //   one screen:     node scripts/ui-real-shots.mjs --screen=mail-list --theme=calm-indigo --mode=light \
 //                        --out=shots/real/mail-list-ci-l.png [--width=1440 --height=900] \
@@ -61,9 +63,10 @@
 import { chromium } from "playwright";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { homedir } from "node:os";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -71,7 +74,16 @@ const require = createRequire(import.meta.url);
 const { restoreSystemMode } = require(join(here, "..", "..", "scripts", "account-mode.cjs"));
 
 // Into the server's test slot first (xs-run waits for a free one); the inner run is marked.
-const XS_RUN = process.env.XS_RUN || "";
+function findXsRun() {
+  if (process.env.XS_RUN) return process.env.XS_RUN === "none" ? "" : process.env.XS_RUN;
+  const home = join(homedir(), "bin", "xs-run");
+  if (existsSync(home)) return home;
+  for (const dir of (process.env.PATH || "").split(delimiter)) {
+    if (dir && existsSync(join(dir, "xs-run"))) return join(dir, "xs-run");
+  }
+  return "";
+}
+const XS_RUN = findXsRun();
 // The inner run gets its own process group, so a stop of this run (Ctrl-C, `timeout`) stops all of
 // it: xs-run, the browser and the e2e emulator.
 if (!process.env.XS_REAL_SHOTS_IN_SLOT && XS_RUN && existsSync(XS_RUN)) {
