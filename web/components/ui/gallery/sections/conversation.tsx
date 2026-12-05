@@ -241,7 +241,7 @@ function SmartCardsDemo() {
               <>
                 <SmartCardText>Priya Menon asked for a new time.</SmartCardText>
                 <SmartCardText note>Note: “Could we make it 1:30?”</SmartCardText>
-                <Banner variant="warning">The sender is not the organiser of this meeting.</Banner>
+                <Banner layout="callout" variant="warning">The sender is not the organiser of this meeting.</Banner>
                 <SmartCardNote title="Proposed changes">
                   <KeyValueList layout="stacked" items={[{ label: "Time", value: "Fri 13:00 → Fri 13:30" }]} />
                 </SmartCardNote>

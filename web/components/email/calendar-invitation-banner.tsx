@@ -1218,14 +1218,14 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
 
           {/* Trust warning */}
           {showDetails && trustMessage && trustAssessment && (
-            <Banner variant={trustAssessment.level === 'warning' ? 'danger' : 'warning'} icon={<AlertCircle className="xs-ic" />}>
+            <Banner layout="callout" variant={trustAssessment.level === 'warning' ? 'danger' : 'warning'} icon={<AlertCircle className="xs-ic" />}>
               {trustMessage}
             </Banner>
           )}
 
           {/* A cancellation that may not remove the meeting */}
           {showDetails && cancelNotice && (
-            <Banner variant="warning" icon={<AlertCircle className="xs-ic" />}>{cancelNotice}</Banner>
+            <Banner layout="callout" variant="warning" icon={<AlertCircle className="xs-ic" />}>{cancelNotice}</Banner>
           )}
 
           {/* Proposed changes */}
@@ -1244,7 +1244,7 @@ function MessageInvitationBanner({ email, onForward }: CalendarInvitationBannerP
 
           {/* Action error */}
           {showDetails && actionError && (
-            <Banner variant="danger" icon={<AlertCircle className="xs-ic" />}>{actionError}</Banner>
+            <Banner layout="callout" variant="danger" icon={<AlertCircle className="xs-ic" />}>{actionError}</Banner>
           )}
         </>
       }
