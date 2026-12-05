@@ -18,8 +18,10 @@ const slot = (page: Page) => page.locator("[data-xs-top-search-slot]");
 const barField = (page: Page) => slot(page).locator("[data-search-input]");
 const listHeader = (page: Page) => page.locator("[data-mail-list-header]");
 const rows = (page: Page) => page.locator('[data-testid="email-list-item"]');
-/** The bar under the list naming what a search found ("3 results found", "No results found"). */
-const resultCount = (page: Page) => page.getByText(/results? found|conversations? found|^no results found$/i).first();
+/** The bar under the list naming what a search found (components/email/search-result-count.tsx): "3 results
+ *  found", "12+ conversations", "12 conversations (15 messages)", "No results found". */
+const resultCount = (page: Page) =>
+  page.getByText(/^(\d[\d,]*\+? (results?|conversations?)( found)?|no results found|\d[\d,]* conversations? \(\d[\d,]* messages?\))$/i).first();
 
 /** A word in the sample mail's newest conversation ("Cardamom for December"). */
 const TERM = "Cardamom";
@@ -85,8 +87,8 @@ for (const viewport of [
       const box = (await panel.boundingBox())!;
       expect(box.y, "the panel drops from the bar field").toBeGreaterThanOrEqual(field.y + field.height - 1);
       expect(box.y, "directly under it, not down in the list").toBeLessThan(field.y + field.height + 40);
-      // The list header's own filter button closes it again.
-      await listHeader(page).getByRole("button", { name: /^filters$/i }).click();
+      // The bar's button closes it again (on a narrower window the panel covers the list header's).
+      await slot(page).getByRole("button", { name: /^filters$/i }).click();
       await expect(panel).toBeHidden();
     });
 
@@ -132,7 +134,7 @@ for (const viewport of [
     // switch and runs again in the new folder (#553); the list header names the new folder.
     test("switching folder keeps the search and runs it there", async ({ page }) => {
       await searchFromBar(page, TERM);
-      await page.locator('[data-testid="folder-row"]').filter({ hasText: /^\s*sent\b/i }).first().click();
+      await page.getByRole("navigation", { name: "Folders" }).getByRole("button", { name: /^sent$/i }).click();
       await expect(listHeader(page).getByRole("heading", { level: 2 })).toHaveText(/sent/i);
       await expect(barField(page), "the query stays in the bar").toHaveValue(TERM);
       await expect(resultCount(page), "the search runs in the new folder").toBeVisible({ timeout: 30_000 });
