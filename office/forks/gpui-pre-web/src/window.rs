@@ -305,26 +305,17 @@ impl WebWindow {
             let dpr = inner.browser_window.device_pixel_ratio();
             let dpr_f32 = dpr as f32;
 
+            // XploreSuite: the device box only when it is in device pixels (not under an emulated scale factor); see canvas_size.
+            let device = inner.has_device_pixel_support.then(|| {
+                let size: web_sys::ResizeObserverSize = entry
+                    .device_pixel_content_box_size()
+                    .get(0)
+                    .unchecked_into();
+                (size.inline_size() as u32, size.block_size() as u32)
+            });
+            let rect = entry.content_rect();
             let (physical_width, physical_height, logical_width, logical_height) =
-                if inner.has_device_pixel_support {
-                    let size: web_sys::ResizeObserverSize = entry
-                        .device_pixel_content_box_size()
-                        .get(0)
-                        .unchecked_into();
-                    let pw = size.inline_size() as u32;
-                    let ph = size.block_size() as u32;
-                    let lw = pw as f64 / dpr;
-                    let lh = ph as f64 / dpr;
-                    (pw, ph, lw as f32, lh as f32)
-                } else {
-                    // Safari fallback: use contentRect (always CSS px).
-                    let rect = entry.content_rect();
-                    let lw = rect.width() as f32;
-                    let lh = rect.height() as f32;
-                    let pw = (lw as f64 * dpr).round() as u32;
-                    let ph = (lh as f64 * dpr).round() as u32;
-                    (pw, ph, lw, lh)
-                };
+                crate::canvas_size::canvas_size(device, (rect.width(), rect.height()), dpr);
 
             let scale_changed = inner.notify_scale.replace(false);
             let prev = inner.last_physical_size.get();

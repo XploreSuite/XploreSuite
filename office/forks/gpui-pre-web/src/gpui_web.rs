@@ -16,6 +16,8 @@ mod display;
 #[cfg(target_family = "wasm")]
 mod events;
 #[cfg(any(target_family = "wasm", test))]
+mod canvas_size; // XploreSuite: device pixels under an emulated scale factor
+#[cfg(any(target_family = "wasm", test))]
 mod glyph_cache;
 #[cfg(target_family = "wasm")]
 mod http_client;
