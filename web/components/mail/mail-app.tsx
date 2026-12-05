@@ -147,7 +147,11 @@ import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { DragDropProvider } from "@/contexts/drag-drop-context";
 import { jmapErrorType } from "@/lib/jmap/jmap-error";
 import { isFilterEmpty, isPluginMessageList, activeFilterCount, DEFAULT_SEARCH_FILTERS } from "@/lib/jmap/search-utils";
-import { SearchBox, type ContactSearchField } from "@/components/search/search-box";
+import { type ContactSearchField } from "@/components/search/search-box";
+import { MailSearchField, type MailSearchWiring } from "@/components/mail/mail-search-field";
+import { useTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
+import { PageHeader } from "@/components/ui/page-header";
+import { createPortal } from "react-dom";
 import { FilterPanelHost } from "@/components/search/filter-panel-host";
 import { SearchFilterPanel } from "@/components/search/search-filter-panel";
 import type { ContactSuggestion } from "@/lib/search-suggestions";
@@ -196,13 +200,12 @@ import { ResizeHandle } from "@/components/layout/resize-handle";
 import { withStableHandlers } from "@/components/ui/with-stable-handlers";
 import { Button } from "@/components/ui/button";
 import { AppSurface, BarButton, SkipLink, surfaceAttrs } from "@/components/ui/app-surface";
-import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { IconButton } from "@/components/ui/icon-button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
-import { ToolbarButton, ToolbarSearchAction } from "@/components/ui/toolbar";
+import { ToolbarButton } from "@/components/ui/toolbar";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useTitleBadgeCount } from "@/hooks/use-title-badge";
 import { mailTitleContext, mailboxTitleLine } from "@/lib/tab-title";
@@ -948,6 +951,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   // The node the Mountain View top bar renders under its search field; the filter
   // panel is portalled into it so it hangs off the control that opens it.
   const [filterAnchor, setFilterAnchor] = useState<HTMLDivElement | null>(null);
+  // The suite top bar's search slot (desktop and tablet): in the default layout
+  // the mail search and its filter panel go up into it, as in the mock.
+  const topBarSearchSlot = useTopBarSearchSlot();
+  const searchInBar = topBarSearchSlot !== null && !mvShell && !isMobile && !isEmbedded;
 
   // Builds the populated UnifiedAccountClient[] used by the unified-view
   // effects and one-shot actions in this page. Reads the settings at call time
@@ -5730,6 +5737,59 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   }
 
   // Get current mailbox name for mobile header
+  // The one mail search, wherever it is drawn: Mountain View's top bar, the
+  // suite top bar's slot, or the list header (phones, a Pro pane).
+  const mailSearch: MailSearchWiring = {
+    query: searchQuery,
+    onQueryChange: setSearchQuery,
+    onSubmit: handleSearch,
+    onClear: handleClearSearch,
+    onSelectContact: handleSelectContactSuggestion,
+    onToggleFilters: toggleAdvancedSearch,
+    filtersOpen: isAdvancedSearchOpen,
+    activeFilterCount: activeFilterCount(searchFilters),
+    disabled: isScheduledView,
+    onFilterAnchorChange: setFilterAnchor,
+  };
+  // In the list header the phone's full-screen search closes on a pick.
+  const headerSearch: MailSearchWiring = {
+    ...mailSearch,
+    onSubmit: (query) => { handleSearch(query); setMobileSearchOpen(false); },
+    onClear: () => { handleClearSearch(); setMobileSearchOpen(false); },
+    onSelectContact: (contact, field) => {
+      handleSelectContactSuggestion(contact, field);
+      setMobileSearchOpen(false);
+    },
+  };
+  // Select / Select all: one click ticks every loaded row, a second clears
+  // them, as Gmail's box does (mail-p2-11). The bar then offers the rest of the folder.
+  const selectAllButton = (
+    <ToolbarButton
+      onClick={() => {
+        if (selectedEmailKeys.size > 0) clearSelection();
+        else if (activeEmails.length > 0) selectAllEmails();
+      }}
+      disabled={isScheduledView}
+      active={selectedEmailKeys.size > 0}
+      label={selectedEmailKeys.size > 0 ? t('email_list.batch_actions.clear_selection') : t('email_list.batch_actions.select_all')}
+      title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
+    >
+      {selectedEmailKeys.size > 0 ? <CheckSquare /> : <Square />}
+    </ToolbarButton>
+  );
+  // The folder's actions, as the Mountain View list ⋮ has them.
+  const folderMenu = (
+    <MailFolderMenu
+      disabled={isScheduledView}
+      folderRole={conversationRole}
+      onRefresh={handleManualRefresh}
+      refreshDisabled={!client || isManualRefreshing}
+      onMarkFolderRead={selectedMailbox && selectedFolderHasUnread ? folderMenuMarkRead : undefined}
+      onMarkAllFoldersRead={folderMenuMarkAllRead}
+      onEmptyFolder={folderIsEmptyable && selectedMailbox ? folderMenuEmpty : undefined}
+    />
+  );
+  const currentMailboxUnread = mailboxes.find((m) => m.id === selectedMailbox)?.unreadEmails ?? 0;
   const currentMailboxName = isScheduledView
     ? t('sidebar.scheduled')
     : (() => {
@@ -6296,18 +6356,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         )}
         {mvShell && !fullscreenReading && (
           <MvTopBar
-            search={{
-              query: searchQuery,
-              onQueryChange: setSearchQuery,
-              onSubmit: handleSearch,
-              onClear: handleClearSearch,
-              onSelectContact: handleSelectContactSuggestion,
-              onToggleFilters: toggleAdvancedSearch,
-              filtersOpen: isAdvancedSearchOpen,
-              activeFilterCount: activeFilterCount(searchFilters),
-              disabled: isScheduledView,
-              onFilterAnchorChange: setFilterAnchor,
-            }}
+            search={mailSearch}
             onShowShortcuts={() => setShowShortcutsModal(true)}
             onManageApps={handleManageApps}
             onInlineApp={handleInlineApp}
@@ -6318,6 +6367,15 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             }
             allInboxesSelected={allInboxesSelected}
           />
+        )}
+        {/* The default layout's search in the suite top bar's slot (desktop, tablet). */}
+        {searchInBar && topBarSearchSlot && createPortal(
+          <MailSearchField
+            search={mailSearch}
+            place="bar"
+            title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
+          />,
+          topBarSearchSlot,
         )}
         <div className="flex flex-1 overflow-hidden">
         {/* Desktop Navigation Rail (hidden when embedded inside Pro shell, and
@@ -6548,7 +6606,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             {(!isMobile || mobileSearchOpen) && (
             <div className={cn(
               "xs-pane border-b",
-              isMobile && mobileSearchOpen && "fixed inset-0 z-50 overflow-y-auto pt-[var(--app-top-inset)] [.xs-has-bar_&]:top-[var(--xs-bar-h)]"
+              isMobile && mobileSearchOpen && "fixed inset-0 xs-below-bar z-50 overflow-y-auto pt-[var(--app-top-inset)]"
             )}>
               {isMobile && mobileSearchOpen && (
                 <div className="xs-pane h-14 px-2 flex items-center border-b">
@@ -6578,64 +6636,46 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   disabled={isScheduledView}
                 />
               ) : (
-              <div className="px-3 h-14 flex items-center">
-                <div className="flex items-center gap-1 w-full">
-                  {/* Select / Select All toggle */}
-                  <ToolbarButton
-                    onClick={() => {
-                      // One click ticks every loaded row, a second clears
-                      // them, as Gmail's box does (mail-p2-11). The bar then
-                      // offers the rest of the folder.
-                      if (selectedEmailKeys.size > 0) clearSelection();
-                      else if (activeEmails.length > 0) selectAllEmails();
-                    }}
-                    disabled={isScheduledView}
-                    active={selectedEmailKeys.size > 0}
-                    label={selectedEmailKeys.size > 0 ? t('email_list.batch_actions.clear_selection') : t('email_list.batch_actions.select_all')}
-                    title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
-                  >
-                    {selectedEmailKeys.size > 0 ? <CheckSquare /> : <Square />}
-                  </ToolbarButton>
-                  <SearchBox
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    autoFocus={isMobile && mobileSearchOpen}
-                    onSubmit={(query) => { handleSearch(query); setMobileSearchOpen(false); }}
-                    onClear={() => { handleClearSearch(); setMobileSearchOpen(false); }}
-                    onSelectContact={(contact, field) => {
-                      handleSelectContactSuggestion(contact, field);
-                      setMobileSearchOpen(false);
-                    }}
-                    disabled={isScheduledView}
-                    title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
-                    trailing={
-                      <ToolbarSearchAction
+              searchInBar ? (
+                // The search is in the top bar: the list header is the mock's,
+                // the folder's name and unread count, then the filter toggle and
+                // the folder's menu; select-all leads it.
+                <PageHeader
+                  size="list"
+                  data-mail-list-header=""
+                  lead={selectAllButton}
+                  title={currentMailboxName}
+                  count={!isScheduledView && currentMailboxUnread > 0 ? currentMailboxUnread : undefined}
+                  countLabel={t('shell.folder_unread', { count: currentMailboxUnread })}
+                  actions={
+                    <>
+                      <ToolbarButton
                         onClick={toggleAdvancedSearch}
                         disabled={isScheduledView}
                         active={isAdvancedSearchOpen || activeFilterCount(searchFilters) > 0}
-                        title={isScheduledView ? t('email_viewer.scheduled_actions_only') : t("advanced_search.toggle_filters")}
-                        aria-label={t("advanced_search.toggle_filters")}
                         aria-pressed={isAdvancedSearchOpen}
+                        label={t("advanced_search.toggle_filters")}
+                        title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
+                        data-list-filter-toggle=""
                       >
-                        <Filter className="w-4 h-4" />
-                        {!isAdvancedSearchOpen && activeFilterCount(searchFilters) > 0 && (
-                          <span className="absolute -top-2 -end-2">
-                            <Badge variant="count">{activeFilterCount(searchFilters)}</Badge>
-                          </span>
-                        )}
-                      </ToolbarSearchAction>
-                    }
+                        <Filter />
+                      </ToolbarButton>
+                      {folderMenu}
+                      <PluginActions surface="top-bar-actions" context={TOP_BAR_CONTEXT} compact className="flex-shrink-0 flex-nowrap" />
+                    </>
+                  }
+                />
+              ) : (
+              <div className="px-3 h-14 flex items-center">
+                <div className="flex items-center gap-1 w-full">
+                  {selectAllButton}
+                  <MailSearchField
+                    search={headerSearch}
+                    place="header"
+                    autoFocus={isMobile && mobileSearchOpen}
+                    title={isScheduledView ? t('email_viewer.scheduled_actions_only') : undefined}
                   />
-                  {/* The folder's actions, as the Mountain View list ⋮ has them. */}
-                  <MailFolderMenu
-                    disabled={isScheduledView}
-                    folderRole={conversationRole}
-                    onRefresh={handleManualRefresh}
-                    refreshDisabled={!client || isManualRefreshing}
-                    onMarkFolderRead={selectedMailbox && selectedFolderHasUnread ? folderMenuMarkRead : undefined}
-                    onMarkAllFoldersRead={folderMenuMarkAllRead}
-                    onEmptyFolder={folderIsEmptyable && selectedMailbox ? folderMenuEmpty : undefined}
-                  />
+                  {folderMenu}
                   {/* Plugin buttons (top-bar-actions). On phones they sit in
                       the header's overflow menu instead (MobileHeader). */}
                   {!isMobile && (
@@ -6643,13 +6683,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   )}
                 </div>
               </div>
-              )}
+              ))}
 
               {/* Filter Area. Under Mountain View the button that opens this
                   lives in the global top bar, so the panel drops from the
                   search field there rather than from the list header. */}
               {isAdvancedSearchOpen && (
-                <FilterPanelHost anchor={mvShell ? filterAnchor : null}>
+                <FilterPanelHost anchor={mvShell || searchInBar ? filterAnchor : null}>
                   {mvShell ? (
                     <MvSearchForm
                       filters={searchFilters}
@@ -6904,9 +6944,9 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               // Mobile: full screen overlay when active
               "max-desk:fixed max-desk:inset-0 max-desk:z-30",
               "max-desk:h-full max-desk:pt-[var(--app-top-inset)]",
-              // Below the shared bar (<xs-bar>, fixed over everything at the top), which
-              // otherwise covers the pane's first row: the composer's Send and Close on a phone.
-              "max-desk:[.xs-has-bar_&]:top-[var(--xs-bar-h)] max-desk:[.xs-has-bar_&]:h-auto",
+              // Below the shared bar (fixed over everything at the top; app/globals.css xs-below-bar),
+              // which otherwise covers the pane's first row: the composer's Send and Close on a phone.
+              "max-desk:xs-below-bar",
               isMobile && mobileView !== "viewer" && "max-desk:hidden",
               // Tablet/Desktop: relative. Pane-mobile instead overlays the
               // pane (absolute within the relative content row above) - the

@@ -73,6 +73,15 @@
 .xs-top-search input::-webkit-search-cancel-button { filter: grayscale(1); }
 /* a search slot that is not ours keeps the position */
 .xs-top-search-slot { display: flex; flex: 1 1 auto; min-width: 0; max-width: 440px; margin-inline-start: auto; }
+/* an app's own field in the slot (mail's ToolbarSearch): the bar field's height and colours */
+.xs-top-search-slot .xs-tbar-search { flex: 1 1 auto; }
+.xs-top-search-slot .xs-tbar-search > .xs-input {
+  height: 34px; background: var(--xs-c-search-bg); color: var(--xs-c-top-fg);
+  border-color: transparent; border-radius: var(--xs-r-search);
+}
+.xs-top-search-slot .xs-tbar-search > .xs-input:focus-visible { border-color: var(--xs-c-focus-top); }
+.xs-top-search-slot .xs-tbar-search > .xs-input::placeholder,
+.xs-top-search-slot .xs-tbar-search-ic { color: var(--xs-c-search-fg); opacity: 1; }
 .xs-top-search-btn { display: none; margin-inline-start: auto; }
 .xs-top-spacer { flex: 1 1 auto; }
 
