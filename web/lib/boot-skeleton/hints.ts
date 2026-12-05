@@ -6,7 +6,8 @@ import { BOOT_HINTS_KEY } from './keys';
  * admin rights, quota), which nothing else keeps across a reload. The boot
  * script turns it into `data-boot-rail` (lib/boot-skeleton/boot-script.ts).
  */
-export type RailHint = 'calendar' | 'tasks' | 'contacts' | 'files' | 'add-app' | 'admin' | 'a11y' | 'quota';
+export type RailHint = 'calendar' | 'tasks' | 'contacts' | 'files' | 'docs' | 'add-app' | 'admin' | 'a11y' | 'quota';
+// 'docs' stands for Docs, Sheets and Slides, which the rail lists together (lib/xploresuite/suite-apps.ts).
 
 let lastWritten: string | null = null;
 

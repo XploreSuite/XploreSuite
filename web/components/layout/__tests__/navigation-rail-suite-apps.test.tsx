@@ -142,6 +142,21 @@ describe('an app this session cannot open is not listed', () => {
   });
 });
 
+describe('the next boot\'s skeleton', () => {
+  it('is told whether Docs, Sheets and Slides were listed (one hint: docs)', async () => {
+    const { BOOT_HINTS_KEY } = await import('@/lib/boot-skeleton/keys');
+    const { resetRailHintsMemo } = await import('@/lib/boot-skeleton/hints');
+    resetRailHintsMemo();
+    const { unmount } = render(<NavigationRail orientation="vertical" collapsed />);
+    expect(JSON.parse(localStorage.getItem(BOOT_HINTS_KEY)!).rail).toEqual(expect.arrayContaining(['mail', 'files', 'docs', 'admin']));
+    unmount();
+    env.office = false;
+    resetRailHintsMemo();
+    render(<NavigationRail orientation="vertical" collapsed />);
+    expect(JSON.parse(localStorage.getItem(BOOT_HINTS_KEY)!).rail).not.toContain('docs');
+  });
+});
+
 describe('the phone tab bar keeps its items', () => {
   it('mail, calendar, contacts, files, the sidebar apps, admin; no Docs, Sheets or Slides', () => {
     const { container } = render(<NavigationRail orientation="horizontal" />);

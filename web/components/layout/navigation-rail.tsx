@@ -360,6 +360,7 @@ export function NavigationRail({
     if (!client) return;
     const items: RailHint[] = [];
     for (const item of navItems) if (item.id !== 'mail' && !item.hidden) items.push(item.id as RailHint);
+    if (available.docs) items.push('docs');
     if (sidebarAppsEnabled && onManageApps) items.push('add-app');
     if (isStalwartAdmin) items.push('admin');
     if (showAccessibilityButton) items.push('a11y');
@@ -367,7 +368,7 @@ export function NavigationRail({
     writeRailHints(items);
     // navItems is rebuilt every render; its inputs are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, available.calendar, tasksAppHidden, available.contacts, available.files, sidebarAppsEnabled, !!onManageApps, isStalwartAdmin, showAccessibilityButton, quotaShown]);
+  }, [client, available.calendar, tasksAppHidden, available.contacts, available.files, available.docs, sidebarAppsEnabled, !!onManageApps, isStalwartAdmin, showAccessibilityButton, quotaShown]);
 
   const getIsActive = (href: string, itemId: string) => {
     if (activeAppId) return false;

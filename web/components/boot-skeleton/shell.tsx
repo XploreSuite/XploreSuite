@@ -11,6 +11,7 @@ import {
   Accessibility,
   Bell,
   CalendarEvent,
+  FileText,
   ListTodo,
   Folder,
   Grid3x3,
@@ -18,9 +19,11 @@ import {
   Mail,
   Menu,
   Plus,
+  Presentation,
   Search,
   Settings,
   Shield,
+  Table,
   Users,
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -44,22 +47,38 @@ const DIVIDER = { borderColor: "var(--color-border)" } as const;
 /**
  * Hidden when the last session's rail didn't show the app (xploresuite-boot-hints).
  * Tasks are an app of their own only when the user chose that, so they show
- * only when the last rail had them.
+ * only when the last rail had them; Admin likewise. Docs, Sheets and Slides
+ * come and go together (Files' rule and the office build:
+ * lib/xploresuite/suite-apps.ts), so one hint, "docs", stands for the three.
+ * Without hints (a first visit) the apps of a full server are drawn, Admin not:
+ * most accounts aren't admins.
  */
-const APP_HIDE: Record<"calendar" | "tasks" | "contacts" | "files", string> = {
+const APP_HIDE: Record<Exclude<(typeof APPS)[number]["id"], "mail">, string> = {
   calendar: "boot-no-calendar:hidden",
   tasks: "hidden boot-rail-tasks:flex",
   contacts: "boot-no-contacts:hidden",
   files: "boot-no-files:hidden",
+  docs: "boot-no-office:hidden",
+  sheets: "boot-no-office:hidden",
+  slides: "boot-no-office:hidden",
+  admin: "hidden boot-rail-admin:flex",
 };
 
+/** The desktop rail's apps, as navigation-rail.tsx lists them (the top bar's app grid less Settings and Account). */
 const APPS = [
   { id: "mail", icon: Mail },
   { id: "calendar", icon: CalendarEvent },
   { id: "tasks", icon: ListTodo },
   { id: "contacts", icon: Users },
   { id: "files", icon: Folder },
+  { id: "docs", icon: FileText },
+  { id: "sheets", icon: Table },
+  { id: "slides", icon: Presentation },
+  { id: "admin", icon: Shield },
 ] as const;
+
+/** The phone tab bar's apps (before Admin and Settings). */
+const PHONE_APPS: ReadonlySet<string> = new Set(["mail", "calendar", "tasks", "contacts", "files"]);
 
 /**
  * The 56px vertical rail (NavigationRail collapsed). `className` decides at
@@ -100,7 +119,7 @@ export function RailSkeleton({
             </span>
           ) : null}
           {APPS.map(({ id, icon: Icon }) => (
-            <span key={id} data-sk-rail={id} className={cn(item(active === id), id !== "mail" && !(id === "tasks" && active === id) && APP_HIDE[id])}>
+            <span key={id} data-sk-rail={id} className={cn(item(active === id), id !== "mail" && active !== id && APP_HIDE[id])}>
               <Icon className={cn("w-[18px] h-[18px] flex-shrink-0", active === id && "text-primary")} />
             </span>
           ))}
@@ -109,9 +128,6 @@ export function RailSkeleton({
           </span>
         </div>
         <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1 text-muted-foreground">
-          <span className={cn(footerItem, active === "admin" ? "bg-primary/10 text-primary" : "hidden boot-rail-admin:flex")}>
-            <Shield className="w-[18px] h-[18px]" />
-          </span>
           <span className={footerItem}>
             <Bell className="w-[18px] h-[18px]" />
           </span>
@@ -154,8 +170,9 @@ export function BottomBarSkeleton({
   className?: string;
 }) {
   // The admin panel's own bar has its entry before Settings.
+  // The phone bar keeps its own apps (NavigationRail's navItems): no Docs, Sheets or Slides.
   const items: { id: RailActive; icon: typeof Mail }[] = [
-    ...APPS,
+    ...APPS.filter((app) => PHONE_APPS.has(app.id)),
     ...(active === "admin" ? [{ id: "admin" as const, icon: Shield }] : []),
     { id: "settings", icon: Settings },
   ];

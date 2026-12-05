@@ -46,8 +46,9 @@ describe('AppShellSkeleton under the Pro interface', () => {
     const shell = pro?.querySelector('[data-pro-shell]');
     const rail = shell?.firstElementChild;
     expect(classes(rail)).toEqual(expect.arrayContaining(['w-14', 'flex']));
-    // Mail, Calendar, Tasks (shown when the last rail had them), Contacts, Files, Settings.
-    expect(rail?.querySelectorAll('[data-sk-rail]')).toHaveLength(6);
+    // Mail, Calendar, Tasks (shown when the last rail had them), Contacts, Files, Docs, Sheets,
+    // Slides, Admin (when the last rail had it), Settings.
+    expect(rail?.querySelectorAll('[data-sk-rail]')).toHaveLength(10);
     const panes = pro?.querySelectorAll('[data-sk-pro-pane]') ?? [];
     expect([...panes].map((p) => p.getAttribute('data-sk-pro-pane'))).toEqual(['main', 'split']);
     for (const pane of panes) {
