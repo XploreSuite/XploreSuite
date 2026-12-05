@@ -57,7 +57,8 @@ test.describe("full-screen overlays on a phone (390x844)", () => {
 
   test("the full-screen search starts below the shared bar", async ({ page }) => {
     await page.getByRole("button", { name: /^Search mail/ }).first().click();
-    const search = page.locator(".xs-pane.fixed").filter({ has: page.getByRole("searchbox") }).first();
+    // The search field is a combobox (its suggestions); the fixed pane is the one that holds it.
+    const search = page.locator(".xs-pane.fixed").filter({ has: page.getByRole("combobox", { name: /^Search mail/ }) }).first();
     await expectBelowBar(page, search, "the full-screen search");
   });
 });
