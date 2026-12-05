@@ -11,7 +11,7 @@
  * work runs anyway: never worse than having no lock.
  */
 
-interface LockManagerLike {
+export interface LockManagerLike {
   request<T>(name: string, options: { signal?: AbortSignal; ifAvailable?: boolean }, callback: (lock: unknown) => T | Promise<T>): Promise<T>;
 }
 
@@ -29,7 +29,8 @@ export interface TokenLockTurn {
   contended: boolean;
 }
 
-function lockManager(): LockManagerLike | null {
+/** This browser's Web Locks, or null without them. */
+export function lockManager(): LockManagerLike | null {
   const locks = typeof navigator !== 'undefined' ? (navigator as { locks?: LockManagerLike }).locks : undefined;
   return locks && typeof locks.request === 'function' ? locks : null;
 }

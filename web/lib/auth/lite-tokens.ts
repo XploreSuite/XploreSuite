@@ -1,6 +1,7 @@
 import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
 import { generateCodeVerifier, generateCodeChallenge, generateState } from '@/lib/oauth/pkce';
 import { IS_LITE_STALWART, getLiteInjectedClientId } from '@/lib/lite';
+import { lockManager, type LockManagerLike } from '@/lib/auth/token-lock';
 import {
   STALWART_LOOPBACK_REDIRECT_URI,
   readStalwartLoginResponse,
@@ -112,11 +113,16 @@ interface StoredAccessToken {
  * A token as web storage holds it. `id` is new with every token, so a page can
  * tell whether the token it holds in memory is still the stored one (another
  * tab may have renewed it). `sealed` is the token sealed with the key, and
- * null for the moment between saving and sealing.
+ * null for the moment between saving and sealing. `sealingSince` (Unix ms)
+ * is set while it is null: when the writer started. The writer holds the
+ * Web Lock {@link sealLockName} of the id meanwhile, so a page load can tell
+ * a record another tab is still sealing from one a closed tab left behind.
+ * Records from before this have no `sealingSince`.
  */
 interface SealedRecord {
   id: string;
   sealed: string | null;
+  sealingSince?: number;
 }
 
 type RefreshRecord = Omit<StoredRefreshToken, 'refreshToken'> & SealedRecord;
@@ -237,7 +243,7 @@ function isPlainRefreshRecord(record: Record<string, unknown>): record is Record
 }
 
 function refreshFields(record: RefreshRecord): Omit<StoredRefreshToken, 'refreshToken'> {
-  const { id: _id, sealed: _sealed, ...fields } = record;
+  const { id: _id, sealed: _sealed, sealingSince: _since, ...fields } = record;
   return fields;
 }
 
@@ -249,9 +255,36 @@ const KEY_DB_NAME = 'xploresuite-lite-keys';
 const KEY_STORE = 'keys';
 const TOKEN_KEY_ID = 'tokens';
 
-/** How long a page waits for another tab that is still sealing the token it just stored. */
+/**
+ * How often, and how long, a page load looks again at a record another tab
+ * may still be sealing when it can't ask that tab's Web Lock: no Web Locks,
+ * a writer that has not taken its lock yet, or a record from before writers
+ * were stamped.
+ */
 const SEAL_WAIT_MS = 50;
 const SEAL_WAIT_ATTEMPTS = 40;
+
+/**
+ * The longest a writer keeps its record unsealed: past it, the writer gives
+ * up as on a failed seal (the record goes, the token stays in its page). A
+ * seal is one step on the key database (KEY_DB_TIMEOUT_MS), but it can queue
+ * behind others.
+ */
+const SEAL_LIMIT_MS = 20_000;
+
+/** How long after writing its record a writer may take to hold its seal lock. */
+const SEAL_LOCK_GRACE_MS = 1000;
+
+/**
+ * Without Web Locks: an unsealed record older than this has no live writer,
+ * since none keeps one past SEAL_LIMIT_MS.
+ */
+const SEAL_ABANDONED_MS = SEAL_LIMIT_MS + 10_000;
+
+/** The Web Lock a writer holds while it seals the record `id`. */
+function sealLockName(id: string): string {
+  return `xploresuite-token-seal:${id}`;
+}
 
 /**
  * How long one step on the key database may take. Some browsers take the
@@ -481,30 +514,134 @@ function storeSealed<T>(
   const store = storage(persistent ? 'local' : 'session');
   const id = newRecordId();
   removeRecords(prefix, slot);
-  if (!canSeal() || !writeJson(store, key, { ...fields, id, sealed: null })) {
+  if (!canSeal() || !writeJson(store, key, { ...fields, id, sealed: null, sealingSince: Date.now() })) {
     held.set(slot, { id, value, persistent, pageOnly: true });
     return Promise.resolve(false);
   }
   held.set(slot, { id, value, persistent });
-  return seal(secret).then((sealed) => {
+  const done = sealWithinLimit(secret).then((sealed) => {
     const current = readJson<Record<string, unknown>>(store, key);
     if (current?.id !== id) return true;
-    if (sealed && writeJson(store, key, { ...current, sealed })) return true;
+    const { sealingSince: _since, ...rest } = current;
+    if (sealed && writeJson(store, key, { ...rest, sealed })) return true;
     remove(store, key);
     const mine = held.get(slot);
     if (mine?.id === id) mine.pageOnly = true;
     return false;
   });
+  holdSealLock(id, done);
+  return done;
 }
 
-/** The slot's sealed record, waiting a little while another tab is still sealing it. */
-async function readSealedRecord(prefix: string, slot: number): Promise<{ record: Record<string, unknown> & SealedRecord & { sealed: string }; persistent: boolean } | null> {
+/** {@link seal}, or null once it has taken SEAL_LIMIT_MS; a seal finishing later is not used. */
+function sealWithinLimit(secret: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), SEAL_LIMIT_MS);
+    void seal(secret).then((sealed) => {
+      clearTimeout(timer);
+      resolve(sealed);
+    });
+  });
+}
+
+/**
+ * Holds the record's seal lock until `done`, so other tabs see a live writer.
+ * The name is the record's own, so nothing else waits for it: the lock is
+ * held within moments of the record being written (SEAL_LOCK_GRACE_MS).
+ */
+function holdSealLock(id: string, done: Promise<unknown>): void {
+  const locks = lockManager();
+  if (!locks) return;
+  try {
+    void locks.request(sealLockName(id), {}, () => done.catch(() => undefined)).catch(() => undefined);
+  } catch {
+    // No lock: other tabs judge the record by its age.
+  }
+}
+
+/** Whether a tab holds the seal lock of record `id`; null when the lock manager can't say. */
+async function sealLockHeld(locks: LockManagerLike, id: string): Promise<boolean | null> {
+  try {
+    return await locks.request(sealLockName(id), { ifAvailable: true }, (lock) => !lock);
+  } catch {
+    return null;
+  }
+}
+
+/** Resolves true once the seal lock of record `id` is free, false when `ms` pass first. */
+async function sealLockReleased(locks: LockManagerLike, id: string, ms: number): Promise<boolean> {
+  if (ms <= 0) return false;
+  const gaveUp = new AbortController();
+  const timer = setTimeout(() => gaveUp.abort(), ms);
+  try {
+    await locks.request(sealLockName(id), { signal: gaveUp.signal }, () => undefined);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Who is sealing an unsealed record: `locked`, a live tab holds its seal
+ * lock; `live`, its writer may still be at work (just started, or without
+ * Web Locks still young); `abandoned`, its writer is gone (the tab closed
+ * mid-save); `unknown`, a record from before writers were stamped.
+ */
+async function sealingWriter(record: SealedRecord): Promise<{ state: 'locked' | 'live' | 'abandoned' | 'unknown'; locks?: LockManagerLike }> {
+  const since = record.sealingSince;
+  if (typeof since !== 'number' || !Number.isFinite(since)) return { state: 'unknown' };
+  const age = Date.now() - since;
+  const locks = lockManager();
+  const held = locks ? await sealLockHeld(locks, record.id) : null;
+  if (held === true) return { state: 'locked', locks: locks! };
+  if (held === false) return { state: age >= 0 && age < SEAL_LOCK_GRACE_MS ? 'live' : 'abandoned' };
+  return { state: age >= 0 && age < SEAL_ABANDONED_MS ? 'live' : 'abandoned' };
+}
+
+/** Removes the slot's record `id` when it is still there unsealed: its writer is gone. */
+function dropAbandonedRecord(prefix: string, slot: number, id: string): void {
+  const key = `${prefix}${slot}`;
+  for (const kind of ['local', 'session'] as const) {
+    const store = storage(kind);
+    const record = readJson<Record<string, unknown>>(store, key);
+    if (record?.id === id && record.sealed === null) remove(store, key);
+  }
+}
+
+/**
+ * The slot's sealed record. One another tab is still sealing is waited for:
+ * while that tab holds its seal lock, up to the writer's own limit; then it
+ * is read again. One a closed tab left unsealed is removed at once (null),
+ * so no later page load waits on it. `busy` when a writer that may be alive
+ * still has it unsealed after the wait: the record is left alone, for the
+ * caller to treat as an outage rather than a sign-out.
+ */
+async function readSealedRecord(prefix: string, slot: number): Promise<{ record: Record<string, unknown> & SealedRecord & { sealed: string }; persistent: boolean } | null | 'busy'> {
+  const started = Date.now();
   for (let attempt = 0; ; attempt++) {
     const found = findRecord(prefix, slot);
     if (!found || !isSealedRecord(found.record)) return null;
     const { record, persistent } = found;
     if (typeof record.sealed === 'string') return { record: { ...record, sealed: record.sealed }, persistent };
-    if (attempt >= SEAL_WAIT_ATTEMPTS) return null;
+    const writer = await sealingWriter(record);
+    if (writer.state === 'abandoned') {
+      dropAbandonedRecord(prefix, slot, record.id);
+      return null;
+    }
+    if (writer.state === 'locked') {
+      if (await sealLockReleased(writer.locks!, record.id, started + SEAL_LIMIT_MS + SEAL_LOCK_GRACE_MS - Date.now())) continue;
+      return 'busy';
+    }
+    if (attempt >= SEAL_WAIT_ATTEMPTS) {
+      // A writer from before stamping had this long, as it always had.
+      if (writer.state === 'unknown') {
+        dropAbandonedRecord(prefix, slot, record.id);
+        return null;
+      }
+      return 'busy';
+    }
     await new Promise((resolve) => setTimeout(resolve, SEAL_WAIT_MS));
   }
 }
@@ -601,6 +738,8 @@ async function loadLiteRefreshToken(slot: number): Promise<StoredRefreshToken | 
   const known = readLiteRefreshToken(slot);
   if (known) return known;
   const found = await readSealedRecord(REFRESH_KEY_PREFIX, slot);
+  // Another tab is still storing this slot's session: not a sign-out, and nothing here may clear it.
+  if (found === 'busy') throw new LiteLoginError('token_exchange_failed', 503, 'another tab is still storing the session');
   if (!found) return null;
   const token = await unseal(found.record.sealed);
   if (!token) return null;
@@ -714,7 +853,7 @@ export function readLiteAccessToken(slot: number): { accessToken: string; expire
  */
 async function adoptStoredAccessToken(slot: number): Promise<{ accessToken: string; expiresIn: number } | null> {
   const found = await readSealedRecord(ACCESS_KEY_PREFIX, slot);
-  if (!found || holds(heldAccess.get(slot), found.record)) return null;
+  if (!found || found === 'busy' || holds(heldAccess.get(slot), found.record)) return null;
   const expiresAt = found.record.expiresAt;
   if (!usableAccessToken({ accessToken: '-', expiresAt: expiresAt as number })) return null;
   const token = await unseal(found.record.sealed);
