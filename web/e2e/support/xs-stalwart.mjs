@@ -39,6 +39,8 @@
 // Test control (not a Stalwart route, never mounted): /__xs-mock/
 //   POST /__xs-mock/reset              forget tokens and the log, scenario "admin"
 //   POST /__xs-mock/scenario?name=...  admin | setup | forbidden | schema-error
+//   POST /__xs-mock/suite-apps?on=1|0  the --suite-apps session (calendars, contacts, files) for this
+//                                      test; the next reset puts back what the server started with
 //   POST /__xs-mock/expire-access      every access token stops working (refresh tokens still do)
 //   POST /__xs-mock/expire-all         every access and refresh token stops working
 //   GET  /__xs-mock/log                requests seen (method, path, status), revoked and live refresh tokens
@@ -490,6 +492,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId, suiteApps =
   const home = prefixes[0];
   const state = {
     scenario: "admin",
+    suiteApps,
     codes: new Map(),
     access: new Map(),
     refresh: new Map(),
@@ -499,6 +502,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId, suiteApps =
 
   function reset() {
     state.scenario = "admin";
+    state.suiteApps = suiteApps;
     state.codes.clear();
     state.access.clear();
     state.refresh.clear();
@@ -650,7 +654,7 @@ ${hidden}
     const unauthorized = () => sendJson(res, 401, { type: "about:blank", status: 401, title: "Unauthorized" }, { "www-authenticate": 'Bearer realm="XploreSuite"' });
 
     if (method === "GET" && (path === "/.well-known/jmap" || path === "/jmap/session")) {
-      return grant ? sendJson(res, 200, jmapSession({ suiteApps })) : unauthorized();
+      return grant ? sendJson(res, 200, jmapSession({ suiteApps: state.suiteApps })) : unauthorized();
     }
     if (method === "POST" && (path === "/jmap" || path === "/jmap/")) {
       if (!grant) return unauthorized();
@@ -704,6 +708,10 @@ ${hidden}
       if (!["admin", "setup", "forbidden", "schema-error"].includes(name)) return sendJson(res, 400, { error: `unknown scenario ${name}` });
       state.scenario = name;
       return sendJson(res, 200, { ok: true, scenario: name });
+    }
+    if (path === "/suite-apps" && req.method === "POST") {
+      state.suiteApps = url.searchParams.get("on") === "1";
+      return sendJson(res, 200, { ok: true, suiteApps: state.suiteApps });
     }
     if (path === "/expire-access" && req.method === "POST") {
       state.access.clear();
