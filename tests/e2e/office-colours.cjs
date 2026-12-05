@@ -20,10 +20,11 @@
 // The editor's layers come from its layout query, window.XploreSuiteOfficeLayout() (CSS px of the
 // editor's page). A layer fails if any channel differs from the token by more than 2.
 // Theme: localStorage 'xs-style' (the page's runtime re-reads it; the editor's frame gets the storage
-// event); mode: the OS scheme (emulated), with the preference left at 'system'. Then, with the editor still open,
-// live switches as a user makes them: the top bar's light/dark toggle, and Settings > Appearance in another tab
-// (a theme, then Dark): the editor's chrome is the new tokens within XS_OFFICE_LIVE_MS (default 1000 ms, timed
-// until the menu bar changed), and the editor's page never navigates (no reload). Exit 0 only if every
+// event); mode: the OS scheme (emulated), with the account's preference set to System first (Settings). Then, with
+// the editor still open, live switches as a user makes them: the top bar's light/dark toggle, and Settings >
+// Appearance in another tab (a theme, then Dark): the editor has drawn with the change within XS_OFFICE_LIVE_MS
+// (default 1000 ms, timed in the editor's frame: two animation frames after its <html> took the change), its chrome
+// is then the new tokens, and the editor's page never navigates (no reload). Exit 0 only if every
 // layer passed; 2 = SKIP. All traffic goes to 127.0.0.1; nothing here deletes files.
 'use strict';
 const fs = require('fs');
@@ -107,7 +108,8 @@ function decodePng(buf) {
 /** The colours of a page area: the most common one and the share of each (counts by 'r,g,b'). */
 async function colours(page, clip) {
   const c = { x: Math.max(0, Math.round(clip.x)), y: Math.max(0, Math.round(clip.y)), width: Math.max(1, Math.round(clip.w)), height: Math.max(1, Math.round(clip.h)) };
-  const img = decodePng(await page.screenshot({ clip: c, animations: 'disabled', caret: 'hide' }));
+  // A software-rendered (SwiftShader) page under load can take long over a frame: a minute, not the 30 s default.
+  const img = decodePng(await page.screenshot({ clip: c, animations: 'disabled', caret: 'hide', timeout: 60000 }));
   const counts = new Map();
   for (let i = 0; i < img.px.length; i += img.bpp) {
     const k = `${img.px[i]},${img.px[i + 1]},${img.px[i + 2]}`;
@@ -184,9 +186,11 @@ async function setTheme(page, themeId, mode) {
   }, themeId);
 }
 
-/** Waits until the editor's frame shows the theme (its <html data-xs-theme>) and has drawn a few frames since. */
-async function settle(frame, themeId) {
-  await frame.waitForFunction((id) => document.documentElement.getAttribute('data-xs-theme') === id, themeId, { timeout: 20000 });
+/** Waits until the page and the editor's frame show the theme and mode (<html data-xs-theme/-mode>) and it has drawn a few frames since. */
+async function settle(frame, themeId, mode) {
+  const shows = ([id, m]) => document.documentElement.getAttribute('data-xs-theme') === id && document.documentElement.getAttribute('data-xs-mode') === m;
+  await frame.page().waitForFunction(shows, [themeId, mode], { timeout: 20000 });
+  await frame.waitForFunction(shows, [themeId, mode], { timeout: 20000 });
   await frame.evaluate(() => new Promise((r) => { let n = 0; const f = () => (++n >= 10 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
   await frame.page().waitForTimeout(600);
 }
@@ -201,7 +205,7 @@ async function measure(page, frameEl, frame, kind, tokens) {
   // The bar at the top of the page (the web app's .xs-top; the shared shell's bar on a page without the app), and the header.
   const box1 = (sel) => page.locator(sel).first().boundingBox({ timeout: 2000 }).catch(() => null);
   const top = await page.evaluate(() => {
-    const el = document.querySelector('.xs-top') || document.elementFromPoint(innerWidth / 2, 4)?.closest('header, [role=banner], .xs-bar, .xs-shell-bar');
+    const el = document.querySelector('.xs-top') || document.querySelector('xs-bar');
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height, what: `${el.tagName.toLowerCase()}.${String(el.className).split(' ').join('.')}` };
@@ -222,7 +226,13 @@ async function measure(page, frameEl, frame, kind, tokens) {
   if (kind !== 'xlsx') {
     const want = hexRgb(tokens.bg);
     if (!layout.desk) rows.push({ layer: 'desk', ok: false, detail: 'not found' });
-    else {
+    else if (kind === 'pptx') {
+      // The slide fills the view but for a strip around it: the strip above the slide (the one under it holds the slide's
+      // drop shadow, which shows on a light desk).
+      const d = layout.desk;
+      const col = await colours(page, at({ x: d.x + d.w * 0.4, y: d.y + 2, w: d.w * 0.5, h: 5 }));
+      rows.push({ layer: 'desk', ok: near(col.mode, want), got: hex(col.mode), want: tokens.bg, token: 'bg' });
+    } else {
       const col = await colours(page, at(layout.desk));
       const s = share(col, want);
       rows.push({ layer: 'desk', ok: s >= 0.05, got: `${(s * 100).toFixed(1)}% bg (most ${hex(col.mode)})`, want: tokens.bg, token: 'bg' });
@@ -232,22 +242,67 @@ async function measure(page, frameEl, frame, kind, tokens) {
 }
 
 /**
- * Waits until the editor's menu bar is the tokens' surface (one small screenshot a try, so the time is the editor's, not the
- * measuring's), or `ms` passed; then measures every layer. The rows, and the time from `t0` until the menu bar changed.
+ * Arms a probe in the editor's frame, before a live switch: when its <html data-xs-theme/-mode> next changes (the host passes the
+ * page's change on, and the engine takes it in the same task), the time of the second animation frame after it, when the editor
+ * has drawn with it. Read by `paintedAt`. Screenshots cannot time this: a software-rendered capture can take seconds.
  */
-async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
+async function armPaintProbe(frame) {
+  // The page's own <html> too, to tell the web app's share of the time (another tab's change reaching this page) from the editor's.
+  await frame.page().evaluate(() => {
+    if (window.__xsPageProbe) window.__xsPageProbe.disconnect();
+    window.__xsPageAt = null;
+    window.__xsPageProbe = new MutationObserver(() => { window.__xsPageProbe.disconnect(); window.__xsPageAt = Date.now(); });
+    window.__xsPageProbe.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xs-theme', 'data-xs-mode'] });
+  });
+  await frame.evaluate(() => {
+    if (window.__xsProbe) window.__xsProbe.disconnect();
+    window.__xsPaintedAt = null;
+    window.__xsProbe = new MutationObserver(() => {
+      window.__xsProbe.disconnect();
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.__xsPaintedAt = Date.now(); }));
+    });
+    window.__xsProbe.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xs-theme', 'data-xs-mode'] });
+  });
+}
+const paintedAt = (frame) => frame.evaluate(() => window.__xsPaintedAt);
+
+/**
+ * After a live switch at `t0` (with `armPaintProbe` armed before it): waits until the editor's menu bar is the tokens' surface
+ * (30 s at most), then measures every layer. The rows; `elapsed`, from `t0` until the editor drew with the change (the probe);
+ * `onPage`, until the page's own <html> took it; and `seen`, until a screenshot showed it.
+ */
+async function untilMatch(page, frameEl, frame, kind, tokens, t0) {
   const want = hexRgb(tokens.surface);
-  let elapsed;
+  let seen;
   for (;;) {
     const box = await frameEl.boundingBox();
     const bar = (await frame.evaluate(() => window.XploreSuiteOfficeLayout())).menuBar;
-    elapsed = Date.now() - t0;
-    if (bar && near((await colours(page, { x: box.x + bar.x, y: box.y + bar.y, w: bar.w, h: bar.h })).mode, want)) { elapsed = Date.now() - t0; break; }
-    if (elapsed > ms * 3) break;
+    if (bar && near((await colours(page, { x: box.x + bar.x, y: box.y + bar.y, w: bar.w, h: bar.h })).mode, want)) { seen = Date.now() - t0; break; }
+    if (Date.now() - t0 > 30000) break;
     await page.waitForTimeout(20);
   }
+  const at = await paintedAt(frame);
+  const pageAt = await page.evaluate(() => window.__xsPageAt);
   await page.waitForTimeout(300);
-  return { rows: await measure(page, frameEl, frame, kind, tokens), elapsed };
+  return { rows: await measure(page, frameEl, frame, kind, tokens), elapsed: at == null ? Infinity : at - t0, onPage: pageAt == null ? '-' : pageAt - t0, seen };
+}
+
+/** Picks the light/dark preference in Settings > Appearance in a tab of its own (it is the account's, so it outlives the page). */
+async function pickMode(ctx, base, creds, value) {
+  const tab = await ctx.newPage();
+  try {
+    await tab.goto(`${base}/webmail/settings/appearance`, { waitUntil: 'load' });
+    if (tab.url().includes('/login')) {
+      await finishSignIn(tab, creds.ALICE_EMAIL, creds.ALICE_PASSWORD);
+      await tab.goto(`${base}/webmail/settings/appearance`, { waitUntil: 'load' });
+    }
+    const choice = tab.locator(`[data-settings-section="theme"] button[data-option-value="${value}"]`);
+    await choice.waitFor({ state: 'visible', timeout: 60000 });
+    await choice.click();
+    await tab.waitForTimeout(1500); // the account's copy is written
+  } finally {
+    await tab.close();
+  }
 }
 
 (async () => {
@@ -266,6 +321,8 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
       page.on('pageerror', (e) => errors.push(e.message));
       try {
         await signIn(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+        // The mode follows the OS (emulated below): the account's preference may still hold a pick from an earlier kind's live switches.
+        await pickMode(ctx, inst.base, inst.creds, 'system');
         await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
         const button = page.locator(`[data-testid=xs-office-new-${kind}]`);
         await button.waitFor({ state: 'visible', timeout: 60000 });
@@ -282,7 +339,7 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
             const label = `${kind} ${theme.id} ${mode}`;
             try {
               await setTheme(page, theme.id, mode);
-              await settle(frame, theme.id);
+              await settle(frame, theme.id, mode);
               for (const r of await measure(page, frameEl, frame, kind, tokens)) rows.push({ label, ...r });
               if (SCREENS && SCREEN_SET.has(`${theme.id}/${mode}`)) {
                 await page.screenshot({ path: path.join(SCREENS, `${kind}-${theme.id}-${mode}.png`) });
@@ -298,19 +355,20 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
         page.on('framenavigated', (f) => navigations.push(f.url()));
         const tokensOf = (id, mode) => THEMES.find((t) => t.id === id).colors[mode];
         const live = async (label, t0, id, mode) => {
-          const { rows: got, elapsed } = await untilMatch(page, frameEl, frame, kind, tokensOf(id, mode), t0, LIVE_MS);
-          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${elapsed} ms)`, ...r, ok: r.ok && elapsed <= LIVE_MS });
+          const { rows: got, elapsed, onPage, seen } = await untilMatch(page, frameEl, frame, kind, tokensOf(id, mode), t0);
+          const when = `page ${onPage} ms, editor drawn ${elapsed} ms, screenshot ${seen ?? '-'} ms`;
+          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${when})`, ...r, ok: r.ok && elapsed <= LIVE_MS });
           await page.screenshot({ path: path.join(OUT, `${kind}-live-${label.replace(/\W+/g, '-')}.png`) });
         };
         // (a) the top bar's light/dark toggle (the web app's, or the shared shell's, which steps through its modes): pressed until the
         // page's mode changes; the editor must follow within the time.
         await page.evaluate(() => localStorage.setItem('xs-theme', 'system'));
         const modeNow = () => page.evaluate(() => document.documentElement.getAttribute('data-xs-mode'));
-        const toggle = page.locator('header button').filter({ has: page.locator('svg') }).and(page.locator('[aria-label*="mode" i], [aria-label*="theme" i], [aria-label*="dark" i], [aria-label*="light" i], [title*="mode" i], [title*="theme" i]')).first();
+        const toggle = page.locator('xs-bar [data-act="theme"], .xs-top button[aria-label="Switch to light mode"], .xs-top button[aria-label="Switch to dark mode"]').first();
         await toggle.waitFor({ state: 'visible', timeout: 10000 });
         const before = await modeNow();
         let t0 = Date.now();
-        for (let i = 0; i < 3 && (await modeNow()) === before; i++) { t0 = Date.now(); await toggle.click(); await page.waitForTimeout(30); }
+        for (let i = 0; i < 3 && (await modeNow()) === before; i++) { await armPaintProbe(frame); t0 = Date.now(); await toggle.click(); await page.waitForTimeout(30); }
         const themeNow = await page.evaluate(() => document.documentElement.getAttribute('data-xs-theme'));
         await live('top bar toggle', t0, themeNow, await modeNow());
         // (b) Settings > Appearance in another tab: a theme, then dark.
@@ -322,10 +380,12 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
         }
         const pick = other.locator('[data-testid=xs-theme-picker] [role=radio][data-theme-id="friendly-rounded"]');
         await pick.waitFor({ state: 'visible', timeout: 60000 });
+        await armPaintProbe(frame);
         t0 = Date.now();
         await pick.click();
         await live('settings theme in another tab', t0, 'friendly-rounded', await other.evaluate(() => document.documentElement.getAttribute('data-xs-mode')));
-        const dark = other.locator('[data-settings-section="theme"]').getByRole('radio', { name: 'Dark', exact: true });
+        const dark = other.locator('[data-settings-section="theme"] button[data-option-value="dark"]'); // Light / Dark / System buttons
+        await armPaintProbe(frame);
         t0 = Date.now();
         await dark.click();
         await live('settings mode in another tab', t0, 'friendly-rounded', 'dark');
@@ -335,6 +395,8 @@ async function untilMatch(page, frameEl, frame, kind, tokens, t0, ms) {
       } catch (e) {
         rows.push({ label: kind, layer: '*', ok: false, detail: e.message });
         await page.screenshot({ path: path.join(OUT, `${kind}-failed.png`) }).catch(() => {});
+        const tabs = ctx.pages().filter((p) => p !== page); // Settings in another tab, if that is where it stopped
+        for (const [i, t] of tabs.entries()) await t.screenshot({ path: path.join(OUT, `${kind}-failed-tab${i + 1}.png`) }).catch(() => {});
       }
       if (errors.length) console.log(`${kind}: page errors: ${errors.slice(0, 3).join(' | ')}`);
       await ctx.close();
