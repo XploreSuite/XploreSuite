@@ -79,20 +79,22 @@ fn fetch(typeface_id: &'static str, family: &'static str, cx: &mut App) {
     }
     let client = cx.http_client();
     cx.spawn(async move |cx: &mut AsyncApp| {
-        let mut files = Vec::new();
-        for weight in WEIGHTS {
-            let address = url(&base, typeface_id, family, weight);
-            match client.get(&address, gpui_kit::http_client::AsyncBody::empty(), true).await {
-                Ok(response) if response.status().is_success() => {
-                    let mut bytes = Vec::new();
-                    if futures::AsyncReadExt::read_to_end(&mut response.into_body(), &mut bytes).await.is_ok() && !bytes.is_empty() {
-                        files.push(bytes);
+        let addresses = WEIGHTS.map(|weight| url(&base, typeface_id, family, weight));
+        let files = fetch_all(&addresses, |address| {
+            let client = client.clone();
+            async move {
+                match client.get(&address, gpui_kit::http_client::AsyncBody::empty(), true).await {
+                    Ok(response) if response.status().is_success() => {
+                        let mut bytes = Vec::new();
+                        futures::AsyncReadExt::read_to_end(&mut response.into_body(), &mut bytes).await.map_err(|e| e.to_string())?;
+                        Ok(bytes)
                     }
+                    Ok(response) => Err(response.status().to_string()),
+                    Err(error) => Err(error.to_string()),
                 }
-                Ok(response) => log::warn!("UI font {address}: {}", response.status()),
-                Err(error) => log::warn!("UI font {address}: {error}"),
             }
-        }
+        })
+        .await;
         let _ = cx.update(|cx| {
             if files.is_empty() {
                 // Nothing came (offline, a bundle without the fonts): the fallback stays; a later theme change asks again.
@@ -104,6 +106,25 @@ fn fetch(typeface_id: &'static str, family: &'static str, cx: &mut App) {
         });
     })
     .detach();
+}
+
+/// The files at `addresses`, all asked for at once (one round trip for the typeface's weights, not one after another), in their
+/// order; one that fails or is empty is left out (logged), the others still count.
+async fn fetch_all<F, Fut>(addresses: &[String], get: F) -> Vec<Vec<u8>>
+where
+    F: Fn(String) -> Fut,
+    Fut: std::future::Future<Output = Result<Vec<u8>, String>>,
+{
+    let results = futures::future::join_all(addresses.iter().map(|address| get(address.clone()))).await;
+    let mut files = Vec::new();
+    for (address, result) in addresses.iter().zip(results) {
+        match result {
+            Ok(bytes) if !bytes.is_empty() => files.push(bytes),
+            Ok(_) => log::warn!("UI font {address}: empty"),
+            Err(error) => log::warn!("UI font {address}: {error}"),
+        }
+    }
+    files
 }
 
 #[cfg(test)]
@@ -121,6 +142,42 @@ mod tests {
         let loaded = vec!["IBM Plex Sans".to_string(), "inter".to_string()];
         assert_eq!(family_for("Inter", &loaded), "Inter");
         assert_eq!(family_for("Albert Sans", &loaded), FALLBACK);
+    }
+
+    /// The weights are asked for together: every request has started before any has answered; the answers keep their order, and
+    /// a failed or empty one is left out without losing the others.
+    #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
+    fn the_weights_are_fetched_at_once() {
+        use std::cell::{Cell, RefCell};
+        use std::task::{Context, Poll};
+        use std::future::Future as _;
+        let started = RefCell::new(Vec::<String>::new());
+        let answered = Cell::new(0usize);
+        let release = Cell::new(false);
+        let addresses = WEIGHTS.map(|w| url("https://x.example", "inter", "Inter", w));
+        let get = |address: String| {
+            started.borrow_mut().push(address.clone());
+            let (release, answered) = (&release, &answered);
+            futures::future::poll_fn(move |_| {
+                if !release.get() {
+                    return Poll::Pending;
+                }
+                answered.set(answered.get() + 1);
+                Poll::Ready(match address.rsplit('-').next() {
+                    Some("500.ttf") => Err("404 Not Found".to_string()),
+                    Some("600.ttf") => Ok(Vec::new()),
+                    _ => Ok(address.clone().into_bytes()),
+                })
+            })
+        };
+        let mut all = std::pin::pin!(fetch_all(&addresses, get));
+        let mut context = Context::from_waker(futures::task::noop_waker_ref());
+        assert!(all.as_mut().poll(&mut context).is_pending());
+        assert_eq!(*started.borrow(), addresses.to_vec(), "every weight asked for before any answered");
+        assert_eq!(answered.get(), 0);
+        release.set(true);
+        let Poll::Ready(files) = all.as_mut().poll(&mut context) else { panic!("all answered, still pending") };
+        assert_eq!(files, vec![addresses[0].clone().into_bytes(), addresses[3].clone().into_bytes()]);
     }
 
     /// Every theme names a typeface whose TTFs tools/office-ui-fonts.py made (office/asset/ui-fonts/<id>/).
