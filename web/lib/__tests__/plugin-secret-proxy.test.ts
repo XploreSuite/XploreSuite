@@ -239,7 +239,7 @@ describe('proxy', () => {
       ['PROPFIND', '/.well-known/caldav', '<propfind/>'],
       ['PROPFIND', '/remote.php/dav/', '<propfind/>'],
     ]);
-    expect(res.headers.get('x-bulwark-url')).toBe(`${origin}/remote.php/dav/`);
+    expect(res.headers.get('x-xploresuite-url')).toBe(`${origin}/remote.php/dav/`);
   });
 
   it('refuses a WebDAV move to another server', async () => {

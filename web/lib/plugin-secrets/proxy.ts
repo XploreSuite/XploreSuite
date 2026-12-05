@@ -16,6 +16,7 @@ import { declaredUserCredential } from './known-plugins';
 import { declarationOf, settingForServer } from './sealed';
 import { isStoredDataUnavailable } from '@/lib/stored-data-errors';
 import { credentialAllowedInMode } from '@/lib/outgoing-hosts';
+import { HEADER_PREFIX, LEGACY_HEADER_PREFIX } from '@/lib/legacy-data-names';
 
 /** Largest request body the proxy forwards (one upload chunk). */
 export const MAX_PROXY_REQUEST_BYTES = 100 * 1024 * 1024;
@@ -42,7 +43,8 @@ const DROP_REQUEST_HEADERS = new Set([
   'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'forwarded', 'via',
   'content-length', 'accept-encoding', 'expect', 'priority',
 ]);
-const DROP_REQUEST_PREFIXES = ['x-forwarded-', 'x-real-', 'sec-', 'proxy-', 'x-bulwark-', 'cf-'];
+// Our own headers under both names (LEGACY_HEADER_PREFIX: a page loaded before the rename).
+const DROP_REQUEST_PREFIXES = ['x-forwarded-', 'x-real-', 'sec-', 'proxy-', HEADER_PREFIX.toLowerCase(), LEGACY_HEADER_PREFIX.toLowerCase(), 'cf-'];
 
 /** Response headers passed back to the plugin. */
 const PASS_RESPONSE_HEADERS = new Set([
@@ -421,7 +423,7 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
     const status = upstream.status;
     const outHeaders = responseHeaders(upstream);
     // Where a redirect on the same server ended up (CalDAV discovery needs it).
-    if (currentUrl !== target.toString()) outHeaders.set('x-bulwark-url', currentUrl);
+    if (currentUrl !== target.toString()) outHeaders.set('x-xploresuite-url', currentUrl);
     if (!upstream.body) {
       audit(status, 0);
       release();

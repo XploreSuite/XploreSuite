@@ -1,4 +1,5 @@
 import { debug } from '@/lib/debug';
+import { DRAFT_LABEL_HEADER, LEGACY_DRAFT_LABEL_HEADER } from '@/lib/classification/labels';
 
 /**
  * Extra headers plugins add to an outgoing message (OutgoingEmail.headers),
@@ -73,7 +74,9 @@ export function customHeaderProperties(headers: unknown): Record<string, string>
  * with the admin's extra header, and withLabelHeaders below lets the
  * label's own win over anything left.
  */
-export const LABEL_HEADER_NAMES = ['sio-label', 'sio-label-history', 'sensitivity', 'x-bulwark-label'] as const;
+export const LABEL_HEADER_NAMES: readonly string[] = [
+  'sio-label', 'sio-label-history', 'sensitivity', DRAFT_LABEL_HEADER.toLowerCase(), LEGACY_DRAFT_LABEL_HEADER.toLowerCase(),
+];
 
 /** `headers` (OutgoingEmail.headers) without the label headers and `extra` names. */
 export function withoutLabelHeaders(

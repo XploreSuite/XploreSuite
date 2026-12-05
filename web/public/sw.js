@@ -234,12 +234,20 @@ async function cachedDocument(url) {
 }
 
 /**
- * The cache of the build that answered (the X-Bulwark-Build header): after a
+ * One of our headers: its name, else its name before the rename (a server or a
+ * page from before it). lib/legacy-data-names.ts ownHeader.
+ */
+function ownHeader(headers, name) {
+  return headers.get(name) || headers.get("x-" + LEGACY_PREFIX + name.slice("x-xploresuite".length));
+}
+
+/**
+ * The cache of the build that answered (the X-XploreSuite-Build header): after a
  * deploy the old worker still fetches the new build's pages and chunks, which
  * belong in the new build's cache, not in its own.
  */
 function shellCacheFor(response) {
-  const build = response.headers.get("x-bulwark-build") || "";
+  const build = ownHeader(response.headers, "x-xploresuite-build") || "";
   return /^[\w.-]{1,80}$/.test(build) ? SHELL_CACHE_PREFIX + build : SHELL_CACHE;
 }
 
@@ -295,7 +303,7 @@ function offlineRoute(request) {
   const url = new URL(request.url);
   if (request.mode === "navigate" && appPagePath(url) !== null) return respondWithDocument;
   // The app lock asks whether a reload would land anywhere, and has to hear what a reload would.
-  if (request.headers.get("x-bulwark-reload-probe") && appPagePath(url) !== null) return respondWithDocument;
+  if (ownHeader(request.headers, "x-xploresuite-reload-probe") && appPagePath(url) !== null) return respondWithDocument;
   if (staticPath(url)) return respondWithStatic;
   if (url.origin === self.location.origin && url.pathname === BASE_PATH + "/api/config") return respondWithConfig;
   return null;

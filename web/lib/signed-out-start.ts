@@ -22,6 +22,7 @@
 
 import { LEGACY_PREFIX } from '@/lib/legacy-names';
 import { locales } from '@/i18n/routing';
+import { legacyHeaderName } from '@/lib/legacy-data-names';
 
 /** Set by the page script while the browser keeps accounts a start could restore. */
 export const LOCAL_COOKIE = 'xploresuite_local';
@@ -34,6 +35,8 @@ export const START_COOKIE = 'xploresuite_start';
 export const LEGACY_LOCAL_COOKIE = `${LEGACY_PREFIX}_local`;
 /** lib/app-lock/sign-out.ts COOKIES_TO_CLEAR_KEY: a sign-out whose cookies may still be there. */
 const COOKIES_TO_CLEAR_KEY = 'xploresuite-cookies-to-clear';
+/** The app lock's reload probe (lib/app-lock/controller.ts pageReachable). */
+const RELOAD_PROBE = 'x-xploresuite-reload-probe';
 
 export interface StartRequest {
   method: string;
@@ -53,8 +56,10 @@ export interface StartRequest {
 
 function isPageLoad(r: StartRequest): boolean {
   if (r.method !== 'GET') return false;
-  // The router's own requests (RSC, prefetches) and the app lock's probe aren't page loads.
-  if (r.header('rsc') !== null || r.header('next-router-prefetch') !== null || r.header('x-bulwark-reload-probe') !== null) return false;
+  // The router's own requests (RSC, prefetches) and the app lock's probe (under
+  // either name: a page loaded before the rename sends the old one) aren't page loads.
+  if (r.header('rsc') !== null || r.header('next-router-prefetch') !== null
+    || r.header(RELOAD_PROBE) !== null || r.header(legacyHeaderName(RELOAD_PROBE)) !== null) return false;
   // Only a top-level page: a portal's frame may sign in through its bridge.
   // A browser that doesn't say (Safari before 16.4) can't be told from a
   // frame by its Accept header, so it starts the mail view as before.

@@ -17,18 +17,22 @@
  * No SIO-Label-History: it needs who changed it and when, and RFC 7444
  * says it may leak.
  *
- * Drafts keep the user's choice in `X-Bulwark-Label` (the label id, or
- * `none` for a choice of no label), the way they keep the priority.
+ * Drafts keep the user's choice in `X-XploreSuite-Label` (the label id, or
+ * `none` for a choice of no label), the way they keep the priority. A draft
+ * saved before the rename has it under LEGACY_DRAFT_LABEL_HEADER, read the same.
  */
 
 import type { ClassificationLabel, OrganisationPolicy } from '@/lib/admin/organisation-policy';
 import { stripSubjectPrefixes } from '@/lib/subject-prefix';
+import { legacyHeaderName } from '@/lib/legacy-data-names';
 
 export type LabelsPolicy = OrganisationPolicy['labels'];
 
 export const SIO_LABEL_HEADER = 'SIO-Label';
 export const SENSITIVITY_HEADER = 'Sensitivity';
-export const DRAFT_LABEL_HEADER = 'X-Bulwark-Label';
+export const DRAFT_LABEL_HEADER = 'X-XploreSuite-Label';
+/** DRAFT_LABEL_HEADER of drafts saved before the rename: read, never written. */
+export const LEGACY_DRAFT_LABEL_HEADER = legacyHeaderName(DRAFT_LABEL_HEADER);
 /** A draft whose sender picked "no label". */
 export const NO_LABEL = 'none';
 
@@ -193,7 +197,7 @@ function header(headers: HeaderRecord, name: string): string | undefined {
  * saved before labels).
  */
 export function draftLabelChoice(headers: HeaderRecord): string | null | undefined {
-  const value = header(headers, DRAFT_LABEL_HEADER)?.trim();
+  const value = (header(headers, DRAFT_LABEL_HEADER) || header(headers, LEGACY_DRAFT_LABEL_HEADER))?.trim();
   if (!value) return undefined;
   return value === NO_LABEL ? null : value;
 }

@@ -374,7 +374,7 @@ describe('locking', () => {
     await lockedAndReloaded();
     const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [string, RequestInit];
     expect(init.method).toBe('GET');
-    expect(new Headers(init.headers).get('x-bulwark-reload-probe')).toBe('1');
+    expect(new Headers(init.headers).get('x-xploresuite-reload-probe')).toBe('1');
   });
 
   it('a 5xx counts as out of reach: a reload would land on the error page', async () => {

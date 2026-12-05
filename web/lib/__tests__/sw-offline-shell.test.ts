@@ -21,7 +21,7 @@ async function shellOn(caches: FakeCaches, on: boolean) {
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('the app lock\'s question whether a reload would land anywhere', () => {
-  const probe = new Headers({ 'x-bulwark-reload-probe': '1' });
+  const probe = new Headers({ 'x-xploresuite-reload-probe': '1' });
 
   it('is answered from the shell while offline: a reload would work', async () => {
     const caches = new FakeCaches();
@@ -38,6 +38,9 @@ describe('the app lock\'s question whether a reload would land anywhere', () => 
     online = false;
     const answer = await worker.request({ url: `${ORIGIN}/mail`, headers: probe });
     expect(answer?.status).toBe(200);
+    // A page loaded before the rename asks under the old name.
+    const old = await worker.request({ url: `${ORIGIN}/mail`, headers: new Headers({ 'x-bulwark-reload-probe': '1' }) });
+    expect(old?.status).toBe(200);
   });
 
   it('gives the 5xx through: a reload would land on that', async () => {

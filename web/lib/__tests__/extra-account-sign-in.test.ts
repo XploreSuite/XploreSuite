@@ -102,13 +102,15 @@ describe('login pre-check for a server that is only an extra account (#1687)', (
     expect(status).toBe(200);
     expect(body).toEqual({ result: 'ok' });
     const toProxy = fetched().find((c) => c.url.startsWith(PROXY))!;
-    const claims = checkGrant(toProxy.headers['X-Bulwark-Login-Grant'], SECRET);
+    const claims = checkGrant(toProxy.headers['X-XploreSuite-Login-Grant'], SECRET);
+    // The same grant under the old name, which the separate legacy-proxy reads.
+    expect(toProxy.headers['X-Bulwark-Login-Grant']).toBe(toProxy.headers['X-XploreSuite-Login-Grant']);
     expect(claims).toMatchObject({ aud: PROXY, sub: 'bob@gmx.test', pri: 'bob@family.test' });
     expect(claims.iat as number).toBeGreaterThanOrEqual(before);
     expect((claims.exp as number) - (claims.iat as number)).toBe(60);
     expect(String(claims.jti).length).toBeGreaterThanOrEqual(16);
     // The main server's own check carries no grant.
-    expect(fetched().filter((c) => c.url.startsWith(MAIN)).every((c) => !c.headers['X-Bulwark-Login-Grant'])).toBe(true);
+    expect(fetched().filter((c) => c.url.startsWith(MAIN)).every((c) => !c.headers['X-XploreSuite-Login-Grant'] && !c.headers['X-Bulwark-Login-Grant'])).toBe(true);
   });
 
   it('without a secret, still needs the main sign-in but sends no grant', async () => {
@@ -116,6 +118,7 @@ describe('login pre-check for a server that is only an extra account (#1687)', (
     contexts.set(0, { serverUrl: MAIN, username: 'bob@family.test', authHeader: 'Bearer good' });
     const { status } = await verify({ serverUrl: PROXY, username: 'bob@gmx.test', password: 'pw' });
     expect(status).toBe(200);
+    expect(fetched().find((c) => c.url.startsWith(PROXY))!.headers['X-XploreSuite-Login-Grant']).toBeUndefined();
     expect(fetched().find((c) => c.url.startsWith(PROXY))!.headers['X-Bulwark-Login-Grant']).toBeUndefined();
   });
 
@@ -123,7 +126,7 @@ describe('login pre-check for a server that is only an extra account (#1687)', (
     const { status, body } = await verify({ serverUrl: MAIN, username: 'bob@family.test', password: 'pw' });
     expect(status).toBe(200);
     expect(body).toEqual({ result: 'ok' });
-    expect(fetched().every((c) => !c.headers['X-Bulwark-Login-Grant'])).toBe(true);
+    expect(fetched().every((c) => !c.headers['X-XploreSuite-Login-Grant'] && !c.headers['X-Bulwark-Login-Grant'])).toBe(true);
   });
 });
 

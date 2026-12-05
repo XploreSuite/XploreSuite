@@ -121,11 +121,15 @@ describe('the subject prefix', () => {
 
 describe('drafts', () => {
   it('keep the pick, "none" and nothing apart', () => {
-    expect(draftLabelProperty('confidential')).toEqual({ 'header:X-Bulwark-Label:asText': 'confidential' });
-    expect(draftLabelProperty(null)).toEqual({ 'header:X-Bulwark-Label:asText': 'none' });
+    expect(draftLabelProperty('confidential')).toEqual({ 'header:X-XploreSuite-Label:asText': 'confidential' });
+    expect(draftLabelProperty(null)).toEqual({ 'header:X-XploreSuite-Label:asText': 'none' });
     expect(draftLabelProperty(undefined)).toEqual({});
     expect(draftLabelChoice({ 'X-Bulwark-Label': ' confidential' })).toBe('confidential');
     expect(draftLabelChoice({ 'x-bulwark-label': 'none' })).toBeNull();
+    expect(draftLabelChoice({ 'X-XploreSuite-Label': 'secret' })).toBe('secret');
+    expect(draftLabelChoice({ 'x-xploresuite-label': 'none' })).toBeNull();
+    // A draft saved before the rename keeps its label; the current name wins over the old one.
+    expect(draftLabelChoice({ 'X-XploreSuite-Label': 'public', 'X-Bulwark-Label': 'secret' })).toBe('public');
     expect(draftLabelChoice({})).toBeUndefined();
   });
 });

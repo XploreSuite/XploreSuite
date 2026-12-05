@@ -336,7 +336,7 @@ describe('DELETE /api/plugin-secrets', () => {
 describe('POST /api/plugin-proxy', () => {
   it('passes the request on with the method and capture header', async () => {
     const res = await proxyCall('plugin=nextcloud&credential=cloud&url=https%3A%2F%2Fcloud.example.org%2Flogin%2Fv2%2Fpoll', {
-      'x-bulwark-method': 'POST', 'x-bulwark-capture': '{"secret":"appPassword","username":"loginName"}',
+      'x-xploresuite-method': 'POST', 'x-xploresuite-capture': '{"secret":"appPassword","username":"loginName"}',
     });
 
     expect(res.status).toBe(200);
@@ -355,6 +355,8 @@ describe('POST /api/plugin-proxy', () => {
     sameOrigin = false;
     expect((await proxyCall('plugin=nextcloud&credential=cloud&url=https%3A%2F%2Fa.example')).status).toBe(403);
     sameOrigin = true;
+    expect((await proxyCall('plugin=nextcloud&credential=cloud&url=https%3A%2F%2Fa.example', { 'x-xploresuite-capture': '{"secret":"a.b"}' })).status).toBe(400);
+    // A page loaded before the rename sends the old names: read the same.
     expect((await proxyCall('plugin=nextcloud&credential=cloud&url=https%3A%2F%2Fa.example', { 'x-bulwark-capture': '{"secret":"a.b"}' })).status).toBe(400);
     expect(proxied).toEqual([]);
   });

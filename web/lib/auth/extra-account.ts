@@ -6,10 +6,13 @@
  * isn't extra-only itself.
  *
  * With `LOGIN_GRANT_SECRET` set, the credential check Bulwark's server makes
- * for such a sign-in also carries a login grant in `X-Bulwark-Login-Grant`:
+ * for such a sign-in also carries a login grant in `X-XploreSuite-Login-Grant`:
  * a short-lived token signed with that secret, which a legacy-proxy with the
  * same secret needs before it takes an address it has no account for
  * (legacy-proxy src/auth/loginGrant.ts). The browser never sees the grant.
+ * The same grant also goes under the header's name from before the rename
+ * (LEGACY_LOGIN_GRANT_HEADER): the legacy-proxy is a separate program that
+ * reads that one.
  *
  * Grant format, shared with the proxy: `bwg1.<payload>.<signature>`, payload
  * base64url JSON { aud, sub, pri, iat, exp, jti }, signature base64url
@@ -26,8 +29,10 @@ import { fetchJmapSessionIdentity } from '@/lib/auth/verify-jmap-auth';
 import { readCurrentStalwartAuthContext } from '@/lib/stalwart/auth-context';
 import { isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import { logger } from '@/lib/logger';
+import { legacyHeaderName } from '@/lib/legacy-data-names';
 
-export const LOGIN_GRANT_HEADER = 'X-Bulwark-Login-Grant';
+export const LOGIN_GRANT_HEADER = 'X-XploreSuite-Login-Grant';
+export const LEGACY_LOGIN_GRANT_HEADER = legacyHeaderName(LOGIN_GRANT_HEADER);
 /** How long a grant is good for. The proxy allows 30 seconds of clock difference on top. */
 export const LOGIN_GRANT_LIFETIME_SEC = 60;
 /** The shortest secret the proxy accepts. */
@@ -119,8 +124,6 @@ export async function checkExtraAccountSignIn(
     logger.warn('LOGIN_GRANT_SECRET is shorter than 32 characters; no login grant is sent');
     return { ok: true, headers: {} };
   }
-  return {
-    ok: true,
-    headers: { [LOGIN_GRANT_HEADER]: mintLoginGrant(secret, { aud: entry.url, sub: username, pri: primary.account }) },
-  };
+  const grant = mintLoginGrant(secret, { aud: entry.url, sub: username, pri: primary.account });
+  return { ok: true, headers: { [LOGIN_GRANT_HEADER]: grant, [LEGACY_LOGIN_GRANT_HEADER]: grant } };
 }

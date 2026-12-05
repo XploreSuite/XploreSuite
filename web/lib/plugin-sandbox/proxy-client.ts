@@ -6,6 +6,7 @@
 import type { InstalledPlugin } from '../plugin-types';
 import { apiFetch, withBasePath } from '../browser-navigation';
 import { requestConnect, forgetCredentials, credentialOverview } from './connect-dialog';
+import { ownHeader } from '../legacy-data-names';
 
 /** Where streamed chunks and upload progress go: the iframe that asked. */
 export interface StreamSink {
@@ -151,7 +152,7 @@ function sendWithProgress(url: string, method: string, headers: Record<string, s
     xhr.open('POST', url);
     xhr.responseType = 'arraybuffer';
     for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
-    xhr.setRequestHeader('x-bulwark-method', method);
+    xhr.setRequestHeader('x-xploresuite-method', method);
     xhr.upload.onprogress = (e) => onProgress(e.loaded, e.lengthComputable ? e.total : 0);
     xhr.onload = () => {
       const h = new Headers();
@@ -182,7 +183,7 @@ export async function proxyFetch(plugin: InstalledPlugin, args: unknown[], sink:
   const query = new URLSearchParams({ plugin: plugin.id, credential: credentialId, url: target });
   const url = withBasePath(`/api/plugin-proxy?${query}`);
   const headers: Record<string, string> = { ...(init.headers ?? {}) };
-  if (init.capture) headers['x-bulwark-capture'] = JSON.stringify(init.capture);
+  if (init.capture) headers['x-xploresuite-capture'] = JSON.stringify(init.capture);
 
   const controller = new AbortController();
   const untrack = track(plugin.id, streamId, controller);
@@ -197,14 +198,14 @@ export async function proxyFetch(plugin: InstalledPlugin, args: unknown[], sink:
     } else {
       res = await apiFetch(`/api/plugin-proxy?${query}`, {
         method: 'POST',
-        headers: { ...headers, 'x-bulwark-method': method },
+        headers: { ...headers, 'x-xploresuite-method': method },
         body: (init.body ?? undefined) as BodyInit | undefined,
         signal: controller.signal,
       });
     }
 
     const result: ProxyResult = { status: res.status, ok: res.ok, headers: headersOf(res) };
-    const proxyRefused = !!res.headers.get('x-bulwark-proxy-error');
+    const proxyRefused = !!ownHeader(res.headers, 'x-xploresuite-proxy-error');
 
     if (responseType === 'stream' && sink && res.body && res.ok) {
       streaming = true;
@@ -229,7 +230,7 @@ export async function proxyFetch(plugin: InstalledPlugin, args: unknown[], sink:
 
     const bytes = await readCapped(res, MAX_PROXY_BUFFERED_BYTES);
     if (proxyRefused) {
-      result.proxyError = res.headers.get('x-bulwark-proxy-error') ?? 'refused';
+      result.proxyError = ownHeader(res.headers, 'x-xploresuite-proxy-error') ?? 'refused';
       try {
         result.body = (JSON.parse(new TextDecoder().decode(bytes)) as { error?: string }).error ?? '';
       } catch {

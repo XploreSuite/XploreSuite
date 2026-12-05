@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { SettingsPolicy, FeatureGates, SettingRestriction, ThemePolicy, ColorMode } from '@/lib/admin/types';
-import { DEFAULT_POLICY, DEFAULT_THEME_POLICY, POLICY_DOMAINS_HEADER, POLICY_SCOPE_HEADER } from '@/lib/admin/types';
+import { DEFAULT_POLICY, DEFAULT_THEME_POLICY, LEGACY_POLICY_DOMAINS_HEADER, LEGACY_POLICY_SCOPE_HEADER, POLICY_DOMAINS_HEADER, POLICY_SCOPE_HEADER } from '@/lib/admin/types';
 import { apiFetch } from '@/lib/browser-navigation';
 import { IS_LITE, IS_LITE_STALWART, LITE_POLICY_PATH, withLiteBuildId } from '@/lib/lite';
 import { applyLitePolicy } from '@/lib/lite-config';
@@ -227,8 +227,10 @@ export const usePolicyStore = create<PolicyState>()((set, get) => ({
       if (res.ok) {
         const data = await res.json();
         if (request !== policyRequest) return;
-        const partial = res.headers?.get?.(POLICY_SCOPE_HEADER) === 'public';
-        const domainsHeader = res.headers?.get?.(POLICY_DOMAINS_HEADER);
+        // Either name: a server from before the rename sends the old ones.
+        const header = (name: string, legacy: string) => res.headers?.get?.(name) ?? res.headers?.get?.(legacy);
+        const partial = header(POLICY_SCOPE_HEADER, LEGACY_POLICY_SCOPE_HEADER) === 'public';
+        const domainsHeader = header(POLICY_DOMAINS_HEADER, LEGACY_POLICY_DOMAINS_HEADER);
         const scopeDomains = typeof domainsHeader === 'string' ? domainsHeader.split(',').filter(Boolean) : null;
         // Lite has no /api/config: error reporting is set in policy.json.
         if (IS_LITE) configureErrorReporting(liteErrorReporting(data));

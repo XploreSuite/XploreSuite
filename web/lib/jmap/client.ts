@@ -5653,7 +5653,7 @@ export class JMAPClient implements IJMAPClient {
     inReplyTo?: string[],
     references?: string[],
     // `classification`: the composer's label choice (an id, null for none),
-    // kept in X-Bulwark-Label so a re-opened draft restores it.
+    // kept in X-XploreSuite-Label so a re-opened draft restores it.
     options?: { priority?: MessagePriority; accountId?: string; previousDraftAccountId?: string; classification?: string | null; keywords?: string[] },
   ): Promise<string> {
     // A draft for a group identity belongs in the group's Drafts, like its

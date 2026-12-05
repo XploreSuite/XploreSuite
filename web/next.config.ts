@@ -147,7 +147,7 @@ const nextConfig: NextConfig = {
                 { key: "X-Powered-By", value: "bulwarkmail.org" },
                 // Which build answered (#523): the service worker files a page
                 // or a chunk under that build, not under its own.
-                { key: "X-Bulwark-Build", value: buildId },
+                { key: "X-XploreSuite-Build", value: buildId },
               ],
             },
             {

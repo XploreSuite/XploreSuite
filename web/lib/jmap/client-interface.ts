@@ -490,7 +490,7 @@ export interface IJMAPClient {
      * so the replaced version is destroyed there (default: the primary
      * account). Draft ids are only unique within one account.
      * `classification`: the label choice (an id, null for none) kept in
-     * X-Bulwark-Label.
+     * X-XploreSuite-Label.
      */
     options?: { priority?: MessagePriority; accountId?: string; previousDraftAccountId?: string; classification?: string | null; keywords?: string[] },
   ): Promise<string>;

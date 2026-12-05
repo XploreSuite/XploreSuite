@@ -61,7 +61,7 @@ describe('the worker moves the old caches', () => {
     const source = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8');
     // Comments aside (they are stripped from the bundle): code only.
     const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/.*$/gm, '$1');
-    // (X-Bulwark-* request headers are the server protocol, allowed by tests/brand_check.py.)
-    expect(code).not.toMatch(/stalwart|(?<!x-)bulwark/i);
+    // Old header names too are spelled backwards (lib/legacy-data-names.ts).
+    expect(code).not.toMatch(/stalwart|bulwark/i);
   });
 });

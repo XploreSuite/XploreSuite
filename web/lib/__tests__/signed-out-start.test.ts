@@ -64,6 +64,8 @@ describe('signedOutStartTarget', () => {
     expect(signedOutStartTarget(req({ method: 'HEAD' }))).toBeNull();
     expect(signedOutStartTarget(req({ headers: { rsc: '1' } }))).toBeNull();
     expect(signedOutStartTarget(req({ headers: { 'next-router-prefetch': '1' } }))).toBeNull();
+    expect(signedOutStartTarget(req({ headers: { 'x-xploresuite-reload-probe': '1' } }))).toBeNull();
+    // A page loaded before the rename sends the probe under its old name.
     expect(signedOutStartTarget(req({ headers: { 'x-bulwark-reload-probe': '1' } }))).toBeNull();
     expect(signedOutStartTarget(req({ headers: { 'sec-fetch-dest': 'iframe' } }))).toBeNull();
     expect(signedOutStartTarget(req({ headers: { 'sec-fetch-dest': 'empty' } }))).toBeNull();

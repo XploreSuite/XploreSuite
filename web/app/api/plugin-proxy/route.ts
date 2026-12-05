@@ -9,6 +9,7 @@ import { getPlugin } from '@/lib/admin/plugin-registry';
 import { ProxyError, adminEnteredOrigin, proxyRequest, type CaptureSpec } from '@/lib/plugin-secrets/proxy';
 import { getPluginConfig } from '@/lib/admin/plugin-config';
 import { bootGateResponse } from '@/lib/shared-store/boot-gate';
+import { ownHeader } from '@/lib/legacy-data-names';
 
 const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
 const FIELD_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
@@ -29,14 +30,16 @@ function parseCapture(raw: string | null): CaptureSpec | null | undefined {
  * POST /api/plugin-proxy?plugin=<id>&credential=<id>&url=<target>
  *
  * Forwards a plugin's request to `url` with the named credential added. The
- * target method goes in `X-Bulwark-Method` (default GET); the request body
+ * target method goes in `X-XploreSuite-Method` (default GET); the request body
  * and headers are passed through, minus cookies, auth and transport headers.
- * `X-Bulwark-Capture: {"secret":"appPassword","username":"loginName"}` stores
+ * `X-XploreSuite-Capture: {"secret":"appPassword","username":"loginName"}` stores
  * those JSON fields of the response as the credential instead of returning
  * them (Nextcloud Login Flow v2).
  *
  * Called by the host page on a plugin's behalf, never by the sandboxed
  * plugin itself (its iframe has an opaque origin and is refused here).
+ * A page loaded before the rename sends the headers under their old names
+ * (legacyHeaderName); they are read the same.
  */
 export async function POST(request: NextRequest) {
   // The proxy doesn't run for this route, so it applies the boot gate itself.
@@ -72,13 +75,13 @@ export async function POST(request: NextRequest) {
       // Marked as the proxy's own refusal, like its other errors, so a
       // plugin can tell it from the service answering 403.
       const refused = thirdPartyRefusal('The plugin proxy');
-      refused.headers.set('x-bulwark-proxy-error', 'no-third-party-traffic');
+      refused.headers.set('x-xploresuite-proxy-error', 'no-third-party-traffic');
       return refused;
     }
   }
-  const capture = parseCapture(request.headers.get('x-bulwark-capture'));
+  const capture = parseCapture(ownHeader(request.headers, 'x-xploresuite-capture'));
   if (capture === null) {
-    return NextResponse.json({ error: 'Invalid X-Bulwark-Capture header', code: 'bad_capture' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid X-XploreSuite-Capture header', code: 'bad_capture' }, { status: 400 });
   }
 
   try {
@@ -87,7 +90,7 @@ export async function POST(request: NextRequest) {
       pluginId,
       credentialId,
       url,
-      method: request.headers.get('x-bulwark-method') ?? 'GET',
+      method: ownHeader(request.headers, 'x-xploresuite-method') ?? 'GET',
       headers: request.headers,
       body: request.body,
       capture,
@@ -97,7 +100,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof ProxyError) {
       // Marks the proxy's own refusals, so the plugin can tell them from the
       // upstream server's errors.
-      const headers: Record<string, string> = { 'cache-control': 'no-store', 'x-bulwark-proxy-error': error.code };
+      const headers: Record<string, string> = { 'cache-control': 'no-store', 'x-xploresuite-proxy-error': error.code };
       const retryAfter = (error as ProxyError & { retryAfter?: number }).retryAfter;
       if (retryAfter) headers['retry-after'] = String(retryAfter);
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status, headers });

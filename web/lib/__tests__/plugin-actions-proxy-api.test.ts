@@ -279,7 +279,7 @@ describe('proxy.fetch', () => {
     expect(res).toMatchObject({ status: 200, ok: true, body: { ok: 1 } });
     const [url, init] = apiFetch.mock.calls[0];
     expect(url).toBe('/api/plugin-proxy?plugin=p1&credential=cloud&url=https%3A%2F%2Fcloud.example.org%2Focs%2Fv2.php%2Fcloud%2Fuser');
-    expect(init.headers).toMatchObject({ 'OCS-APIRequest': 'true', 'x-bulwark-method': 'GET' });
+    expect(init.headers).toMatchObject({ 'OCS-APIRequest': 'true', 'x-xploresuite-method': 'GET' });
   });
 
   it('refuses a credential the manifest does not declare, and plugins without http:proxy', async () => {
@@ -290,7 +290,7 @@ describe('proxy.fetch', () => {
 
   it('tells the plugin when the proxy itself refused', async () => {
     apiFetch.mockResolvedValue(new Response('{"error":"Too many requests","code":"rate_limited"}', {
-      status: 429, headers: { 'content-type': 'application/json', 'x-bulwark-proxy-error': 'rate_limited' },
+      status: 429, headers: { 'content-type': 'application/json', 'x-xploresuite-proxy-error': 'rate_limited' },
     }));
 
     const res = await dispatchApiCall(proxied, 'proxy.fetch', ['cloud', 'https://cloud.example.org/x', {}]);

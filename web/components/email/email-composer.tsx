@@ -370,7 +370,7 @@ export interface ComposerDraftData {
    */
   linkParams?: Record<string, string>;
   /**
-   * Classification label of a re-opened draft (X-Bulwark-Label): an id,
+   * Classification label of a re-opened draft (X-XploreSuite-Label): an id,
    * null for "no label", absent when the draft says nothing.
    */
   classification?: string | null;

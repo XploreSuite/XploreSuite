@@ -2,6 +2,7 @@
 
 import type { OrganisationPolicy } from './organisation-policy';
 import type { PolicyScope } from './policy-scopes';
+import { legacyHeaderName } from '@/lib/legacy-data-names';
 
 /**
  * Operator-authored admin record. Lives in admin.json under the config dir
@@ -269,13 +270,17 @@ export interface SettingsPolicy {
 }
 
 /** Set to `public` on a policy answered with the pre-login subset. */
-export const POLICY_SCOPE_HEADER = 'X-Bulwark-Policy-Scope';
+export const POLICY_SCOPE_HEADER = 'X-XploreSuite-Policy-Scope';
 
 /**
  * The domains a policy's scopes were picked for (comma-separated); absent
  * when it holds every scope (admin, or a server that can't tell users apart).
  */
-export const POLICY_DOMAINS_HEADER = 'X-Bulwark-Policy-Domains';
+export const POLICY_DOMAINS_HEADER = 'X-XploreSuite-Policy-Domains';
+
+/** The two headers under their names from before the rename: read, never sent. */
+export const LEGACY_POLICY_SCOPE_HEADER = legacyHeaderName(POLICY_SCOPE_HEADER);
+export const LEGACY_POLICY_DOMAINS_HEADER = legacyHeaderName(POLICY_DOMAINS_HEADER);
 
 export const DEFAULT_POLICY: SettingsPolicy = {
   restrictions: {},

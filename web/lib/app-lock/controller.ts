@@ -539,7 +539,7 @@ async function pageReachable(): Promise<boolean> {
     const response = await fetch(window.location.href, {
       method: 'GET',
       cache: 'no-store',
-      headers: { 'x-bulwark-reload-probe': '1' },
+      headers: { 'x-xploresuite-reload-probe': '1' },
       signal: AbortSignal.timeout(RELOAD_PROBE_MS),
     });
     void response.body?.cancel().catch(() => {});
