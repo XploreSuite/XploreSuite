@@ -1493,7 +1493,11 @@ export function EmailList({
   // rail; Mountain View has Compose in its folder column. A spacer and not
   // padding on the list: padding is a minimum height the list can't go under,
   // and on a short screen it pushed the rows over the tab bar.
-  const composeButtonRoom = !mountainViewList && (!isDesktopPane || isEmbeddedList || floatingCompose) ? <div aria-hidden="true" className="h-20" /> : null;
+  // Room under the last row for the floating Compose (48-56px high, 16px off the edge), so the
+  // last row scrolls clear of it. The button floats on phones and in a Pro pane in every layout
+  // (Mountain View's too), and on a desktop when Compose is set to float, except in Mountain View,
+  // whose desktop has Compose in its folder column.
+  const composeButtonRoom = !isDesktopPane || isEmbeddedList || (floatingCompose && !mountainViewList) ? <div aria-hidden="true" data-compose-room="" className="h-20" /> : null;
 
   return (
     <RowTranslatorsProvider>
