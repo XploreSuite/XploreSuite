@@ -18,7 +18,9 @@ class DisplayCss(unittest.TestCase):
 
     def test_only_hidden_unprefixed_and_every_breakpoint_variant(self):
         css = gen.build()
-        self.assertIn('[class*="xs-"][class~="hidden"] { display: none !important; }', css)
+        self.assertIn('[class*="xs-"][class*="xs-"][class*="xs-"][class*="xs-"][class*="xs-"][class~="hidden"] { display: none; }', css)
+        # An inline style.display (a toolbar's overflow pass) must beat these rules: never !important.
+        self.assertNotIn("!important", css)
         self.assertNotIn('[class~="flex"]', css)
         for bp in ("desk", "sm", "md", "lg", "xl", "2xl"):
             self.assertIn(f'[class~="{bp}:hidden"]', css)
@@ -26,7 +28,7 @@ class DisplayCss(unittest.TestCase):
 
     def test_position_utilities_win_unprefixed_and_per_breakpoint(self):
         css = gen.build()
-        self.assertIn('[class*="xs-"][class~="absolute"] { position: absolute !important; }', css)
+        self.assertIn('[class*="xs-"][class*="xs-"][class*="xs-"][class*="xs-"][class*="xs-"][class~="absolute"] { position: absolute; }', css)
         self.assertIn('[class~="md:sticky"]', css)
 
     def test_no_escaped_class_selectors(self):

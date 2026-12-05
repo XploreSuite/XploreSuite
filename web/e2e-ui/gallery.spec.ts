@@ -122,6 +122,16 @@ test("display utilities: a screen can show and hide a library element per breakp
           b.remove();
           return p;
         })(),
+        // A run-time inline hide (a toolbar's overflow pass) beats a screen's show utility.
+        inlineHide: (() => {
+          const b = document.createElement("button");
+          b.className = "xs-btn hidden sm:inline-flex";
+          b.style.display = "none";
+          document.body.appendChild(b);
+          const d = getComputedStyle(b).display;
+          b.remove();
+          return d;
+        })(),
       };
     });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -132,6 +142,7 @@ test("display utilities: a screen can show and hide a library element per breakp
   expect(wide.maxDeskHidden).not.toBe("none");
   expect(wide.hidden).toBe("none");
   expect(wide.absolute).toBe("absolute");
+  expect(wide.inlineHide).toBe("none");
   await page.setViewportSize({ width: 390, height: 800 });
   const narrow = await probe();
   expect(narrow.mdHidden).not.toBe("none");
