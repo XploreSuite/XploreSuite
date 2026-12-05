@@ -14,9 +14,11 @@
 //      the permissions reach (visibleLayouts), less the account's own layout: Stalwart's schema has
 //      one ("Account": its password, app passwords, passkeys, mailboxes, calendars, mail rules,
 //      ...) that every account sees, an admin or not. It is told by what it holds, not by its name:
-//      a layout with one of the console's PERSONAL_ONLY_OBJECTS (x:AccountPassword ...) is the
-//      account's own. An admin is shown another layout (Management, Settings), or the first-run
-//      setup wizard (decideSetup).
+//      the layout linking the most of the console's PERSONAL_ONLY_OBJECTS (x:AccountPassword ...;
+//      instance A's Account links all six, Management and Settings none). An admin is shown a link
+//      in another layout (Management, Settings) that is not itself a personal-only object (an admin
+//      layout that also links, say, x:AccountPassword still counts by its other links), or the
+//      first-run setup wizard (decideSetup).
 // The console's modules are imported when the check runs, so the web bundle carries none of them.
 // One answer per account for the session (memory and sessionStorage); forgotten on sign-out and
 // when the account changes. Pending, failed or refused: not an admin (nothing shown, nothing then
@@ -65,6 +67,19 @@ export async function checkLiteConsoleAdmin(deps: LiteConsoleAdminDeps): Promise
   }
 }
 
+/** Every view a layout links, in its containers too. */
+type LayoutEntry = { link: { viewName: string } } | { container: { items: LayoutEntry[] } } | { type: "link"; viewName: string } | { type: "container"; items: LayoutEntry[] };
+function layoutLinks(items: readonly unknown[]): string[] {
+  const out: string[] = [];
+  for (const raw of items as LayoutEntry[]) {
+    if ("link" in raw) out.push(raw.link.viewName);
+    else if ("container" in raw) out.push(...layoutLinks(raw.container.items));
+    else if (raw.type === "link") out.push(raw.viewName);
+    else if (raw.type === "container") out.push(...layoutLinks(raw.items));
+  }
+  return out;
+}
+
 /** The console's own code, loaded on first use. */
 export async function consoleDeps(): Promise<LiteConsoleAdminDeps> {
   const [client, layout, perms, setup, nav, resolver] = await Promise.all([
@@ -76,6 +91,7 @@ export async function consoleDeps(): Promise<LiteConsoleAdminDeps> {
     import("@admin/lib/schemaResolver"),
   ]);
   type Schema = Parameters<typeof layout.visibleLayouts>[0];
+  type Layout = Schema["layouts"][number];
   return {
     fetchAccountInfo: () => client.fetchAccountInfo(),
     fetchSchema: () => client.fetchSchema(),
@@ -85,13 +101,16 @@ export async function consoleDeps(): Promise<LiteConsoleAdminDeps> {
       const schema = nav.withXsNavigation(raw as Schema);
       const checkers = perms.createPermissionCheckers(permissions);
       const visible = layout.visibleLayouts(schema, checkers.canGet, checkers.hasPermission);
-      // the account's own layout: the one that links a personal-only object
-      const personal = new Set(
-        perms.PERSONAL_ONLY_OBJECTS.map((name) => resolver.resolveObject(schema, name)?.permissionPrefix).filter((p): p is string => !!p),
-      );
-      const isAccountsOwn = (l: (typeof visible)[number]) =>
-        layout.findFirstVisibleLinkInLayout(schema, l, (prefix) => personal.has(prefix), () => false) !== null;
-      if (visible.some((l) => !isAccountsOwn(l))) return true;
+      const prefixOf = (name: string) => resolver.resolveObject(schema, name)?.permissionPrefix;
+      const personalPrefixes = new Set(perms.PERSONAL_ONLY_OBJECTS.map(prefixOf).filter((p): p is string => !!p));
+      const isPersonal = (viewName: string) => personalPrefixes.has(prefixOf(viewName) ?? "");
+      const links = (l: Layout) => layoutLinks(l.items);
+      const personalCount = (l: Layout) => links(l).filter(isPersonal).length;
+      // the account's own layout: the one linking the most personal-only objects (none: no such layout)
+      const own = schema.layouts.reduce<Layout | null>((best, l) => (personalCount(l) > (best ? personalCount(best) : 0) ? l : best), null);
+      const adminLink = (l: Layout) =>
+        links(l).some((v) => !isPersonal(v) && layout.isLinkVisible(schema, v, checkers.canGet, checkers.hasPermission));
+      if (visible.some((l) => l !== own && adminLink(l))) return true;
       const canViewBootstrap = perms.canAccessView(schema, "x:Bootstrap", "Get", checkers);
       return setup.decideSetup({ schemaLoaded: true, canViewBootstrap, visibleLayoutCount: visible.length }) === "wizard";
     },

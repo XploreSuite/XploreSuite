@@ -98,6 +98,26 @@ describe('checkLiteConsoleAdmin', () => {
     expect(await checkLiteConsoleAdmin(await admin.build())).toBe(true);
   });
 
+  it('an admin layout that also links a personal-only object still makes an admin; the personal link alone does not', async () => {
+    // Management links x:AccountPassword (managing others' passwords) beside x:Domain; the account's
+    // own layout links more personal-only objects, so it stays the one set aside
+    const schema = () => {
+      const s = withAccountPages();
+      s.objects['x:AccountPassword'] = { type: 'object', description: 'Passwords', permissionPrefix: 'accountPassword' };
+      const layouts = s.layouts as unknown as { name: string; items: unknown[] }[];
+      layouts.find((l) => l.name === 'Management')!.items.unshift({ link: { name: 'Passwords', icon: 'key', viewName: 'x:AccountPassword' } });
+      layouts.find((l) => l.name === 'Account')!.items.push({ link: { name: 'Password', icon: 'lock', viewName: 'x:AccountPassword' } });
+      return s;
+    };
+    const plain = ['appPasswordGet', 'accountPasswordGet', 'accountPasswordUpdate', 'jmapMailboxGet', 'jmapMailboxQuery'];
+    const user = deps({ account: async () => ({ permissions: plain }), schema: async () => schema() });
+    expect(await checkLiteConsoleAdmin(await user.build())).toBe(false);
+    const admin = deps({ account: async () => ({ permissions: [...plain, ...ADMIN] }), schema: async () => schema() });
+    expect(await checkLiteConsoleAdmin(await admin.build())).toBe(true);
+    const domainsOnly = deps({ account: async () => ({ permissions: [...plain, 'domainGet', 'domainQuery'] }), schema: async () => schema() });
+    expect(await checkLiteConsoleAdmin(await domainsOnly.build())).toBe(true);
+  });
+
   it.each([
     ['/api/account fails', { account: async () => { throw new Error('network'); } }],
     ['/api/account answers no JSON object', { account: async () => null as never }],
