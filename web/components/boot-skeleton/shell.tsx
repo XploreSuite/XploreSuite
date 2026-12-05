@@ -172,7 +172,7 @@ export function BottomBarSkeleton({
   // The admin panel's own bar has its entry before Settings.
   // The phone bar keeps its own apps (NavigationRail's navItems): no Docs, Sheets or Slides.
   const items: { id: RailActive; icon: typeof Mail }[] = [
-    ...APPS.filter((app) => PHONE_APPS.has(app.id)),
+    ...APPS.filter((app): app is Extract<(typeof APPS)[number], { id: RailApp }> => PHONE_APPS.has(app.id)),
     ...(active === "admin" ? [{ id: "admin" as const, icon: Shield }] : []),
     { id: "settings", icon: Settings },
   ];
