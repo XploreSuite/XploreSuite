@@ -39,6 +39,11 @@ vi.mock('@/components/email/email-composer', () => ({
     </div>
   ),
 }));
+// The mail page warms these chunks once the list is up, without waiting for
+// them: loaded for real, their module trees can still be arriving after the
+// last test, when the test environment is gone (EnvironmentTeardownError).
+vi.mock('@/components/email/thread-conversation-view', () => ({ ThreadConversationView: () => null }));
+vi.mock('@/components/files/file-preview-modal', () => ({ FilePreviewModal: () => null }));
 vi.mock('@/components/layout/sidebar', () => ({ Sidebar: () => null }));
 vi.mock('@/components/layout/navigation-rail', () => ({ NavigationRail: () => null }));
 vi.mock('@/components/layout/calendar-event-notification-toaster', () => ({ CalendarEventNotificationToaster: () => null }));
