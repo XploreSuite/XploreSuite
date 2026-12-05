@@ -99,7 +99,9 @@ async function finishSignIn(page, user, pw) {
   let settled = 0; // polls in a row in the app (the app redirects to its sign-in page after it loads)
   while (Date.now() < deadline) {
     const url = new URL(page.url());
-    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/login');
+    // The app's own sign-in card ("Sign in", to the server) can show on any app path, not only /login.
+    const signInCard = await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
+    const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/login') && !signInCard;
     if (await page.locator('#password').isVisible().catch(() => false) && !submitted) {
       const u = page.locator('#username');
       if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
@@ -108,7 +110,7 @@ async function finishSignIn(page, user, pw) {
       submitted = true;
     } else if (await page.locator('#allow-btn').isVisible().catch(() => false)) {
       await page.locator('#allow-btn').click();
-    } else if (url.pathname.includes('/login') && await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false)) {
+    } else if (signInCard) {
       await page.getByRole('button', { name: /^sign in$/i }).click();
     } else if (inApp) {
       if (++settled >= 8) return;
@@ -124,11 +126,14 @@ async function finishSignIn(page, user, pw) {
 /** Files, signed in. A reload that lands on the app's sign-in page signs in again (the server's session). */
 async function openFiles(page, base, user, pw) {
   await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
-  for (let i = 0; i < 2 && page.url().includes('/login'); i++) {
+  const signInShown = async () => page.url().includes('/login')
+    || await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
+  await page.waitForTimeout(1000);
+  for (let i = 0; i < 2 && await signInShown(); i++) {
     await finishSignIn(page, user, pw);
     await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
   }
-  if (page.url().includes('/login')) throw new Error(`not signed in: ${page.url()}`);
+  if (await signInShown()) throw new Error(`not signed in: ${page.url()}`);
   // Files settled: the New buttons are there and the address stays the same for 2 s (the app may
   // still redirect once after it loads).
   await page.locator('[data-testid=xs-office-new-docx]').waitFor({ state: 'visible', timeout: 60000 });
@@ -142,8 +147,11 @@ async function openFiles(page, base, user, pw) {
 
 /** Network counters of the page (CDP): requests and encoded bytes, read as deltas. */
 async function netCounter(cdp) {
-  const c = { requests: 0, bytes: 0 };
-  cdp.on('Network.requestWillBeSent', () => { c.requests += 1; });
+  const c = { requests: 0, bytes: 0, log: [] };
+  cdp.on('Network.requestWillBeSent', (e) => {
+    c.requests += 1;
+    if (c.log.length < 2000) c.log.push({ at: Date.now(), url: e.request.url });
+  });
   cdp.on('Network.loadingFinished', (e) => { c.bytes += e.encodedDataLength || 0; });
   return c;
 }
@@ -165,6 +173,14 @@ async function createOnce(page, net, ext, mode) {
   const origin = await page.evaluate(() => {
     performance.clearMarks();
     window.__xsClick = undefined;
+    window.__xsTyped = undefined;
+    // Main-thread tasks over 50 ms (the editor's same-origin frame shares the thread): what a late keystroke waits for.
+    window.__xsLong = [];
+    window.__xsLongObs?.disconnect();
+    try {
+      window.__xsLongObs = new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__xsLong.push([e.startTime, e.duration]); });
+      window.__xsLongObs.observe({ type: 'longtask' });
+    } catch { /* no longtask timing */ }
     document.addEventListener('pointerdown', () => { window.__xsClick ??= performance.now(); }, { capture: true, once: true });
     return performance.timeOrigin;
   });
@@ -189,6 +205,7 @@ async function createOnce(page, net, ext, mode) {
     const box = await frame.boundingBox();
     await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.38);
   }
+  await page.evaluate(() => { window.__xsTyped = performance.now(); });
   await page.keyboard.type('x');
   if (ext === 'xlsx') await page.keyboard.press('Enter');
   await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-save') === 'dirty', null, 30000, 'typed character');
@@ -196,12 +213,25 @@ async function createOnce(page, net, ext, mode) {
     const click = window.__xsClick;
     if (typeof click !== 'number') return { reloaded: true, origin: performance.timeOrigin };
     const at = (n) => { const m = performance.getEntriesByName(`xs-office:${n}`).pop(); return m ? Math.max(0, Math.round(m.startTime - click)) : null; };
-    return { origin: performance.timeOrigin, row: at('row'), jmap: at('created'), editor: at('editor-ready'), loaded: at('loaded'), editable: Math.round(performance.now() - click) };
+    const now = performance.now();
+    const loadedAt = performance.getEntriesByName('xs-office:loaded').pop()?.startTime ?? click;
+    // long tasks after the document was shown, until the typed character landed
+    const late = window.__xsLong.filter(([t, d]) => t + d > loadedAt && t < now);
+    return {
+      origin: performance.timeOrigin, row: at('row'), jmap: at('created'), editor: at('editor-ready'), loaded: at('loaded'),
+      typed: typeof window.__xsTyped === 'number' ? Math.round(window.__xsTyped - click) : null,
+      editable: Math.round(now - click),
+      busy: Math.round(late.reduce((sum, [, d]) => sum + d, 0)), longest: Math.round(Math.max(0, ...late.map(([, d]) => d))),
+      loadedEpoch: performance.timeOrigin + loadedAt, endEpoch: performance.timeOrigin + now,
+    };
   });
   // The page was loaded again between the click and now (or the click never reached it): no number.
   if (t.reloaded || t.origin !== origin) throw new Error(`the page reloaded during the create (${page.url()})`);
   delete t.origin;
-  return { ext, mode, ...t, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
+  // requests sent after the document was shown (what the first keystroke may wait on)
+  const lateRequests = net.log.filter((r) => r.at > t.loadedEpoch && r.at <= t.endEpoch).map((r) => r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 120));
+  delete t.loadedEpoch; delete t.endEpoch;
+  return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
 }
 
 /** One file out of a zip (central directory; stored or deflated), or null. */
@@ -352,6 +382,10 @@ async function saveAndBack(page) {
     console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
   }
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
+  console.log('after the document was shown, until the typed character landed:');
+  for (const r of rows.filter((x) => !x.error)) {
+    console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests${r.lateRequests.length ? ': ' + r.lateRequests.slice(0, 8).join(' ') : ''}`);
+  }
   if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
   if (paperA4) console.log(`paper: ${paperA4.what} ${paperA4.ok ? 'PASS' : 'FAIL'}`);
   for (const f of failures) console.log(`FAIL ${f}`);
