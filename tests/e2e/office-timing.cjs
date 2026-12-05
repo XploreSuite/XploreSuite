@@ -148,11 +148,20 @@ async function openFiles(page, base, user, pw) {
 /** Network counters of the page (CDP): requests and encoded bytes, read as deltas. */
 async function netCounter(cdp) {
   const c = { requests: 0, bytes: 0, log: [] };
+  const byId = new Map();
   cdp.on('Network.requestWillBeSent', (e) => {
     c.requests += 1;
-    if (c.log.length < 2000) c.log.push({ at: Date.now(), url: e.request.url });
+    if (c.log.length < 2000) {
+      const r = { at: Date.now(), url: e.request.url, type: e.type, bytes: null, ms: null };
+      c.log.push(r);
+      byId.set(e.requestId, r);
+    }
   });
-  cdp.on('Network.loadingFinished', (e) => { c.bytes += e.encodedDataLength || 0; });
+  cdp.on('Network.loadingFinished', (e) => {
+    c.bytes += e.encodedDataLength || 0;
+    const r = byId.get(e.requestId);
+    if (r) { r.bytes = e.encodedDataLength || 0; r.ms = Date.now() - r.at; }
+  });
   return c;
 }
 
@@ -181,6 +190,21 @@ async function createOnce(page, net, ext, mode) {
       window.__xsLongObs = new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__xsLong.push([e.startTime, e.duration]); });
       window.__xsLongObs.observe({ type: 'longtask' });
     } catch { /* no longtask timing */ }
+    // Long animation frames name the scripts that ran in them (Chrome 123+).
+    window.__xsLoaf = [];
+    window.__xsLoafObs?.disconnect();
+    try {
+      window.__xsLoafObs = new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) {
+          window.__xsLoaf.push({
+            start: e.startTime, duration: e.duration, blocking: e.blockingDuration,
+            scripts: (e.scripts || []).sort((a, b) => b.duration - a.duration).slice(0, 3)
+              .map((x) => `${Math.round(x.duration)}ms ${x.invokerType}:${x.invoker || ''} ${x.sourceFunctionName || ''}@${(x.sourceURL || '').split('/').pop()}:${x.sourceCharPosition ?? ''}`),
+          });
+        }
+      });
+      window.__xsLoafObs.observe({ type: 'long-animation-frame' });
+    } catch { /* no LoAF */ }
     document.addEventListener('pointerdown', () => { window.__xsClick ??= performance.now(); }, { capture: true, once: true });
     return performance.timeOrigin;
   });
@@ -205,7 +229,17 @@ async function createOnce(page, net, ext, mode) {
     const box = await frame.boundingBox();
     await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.38);
   }
-  await page.evaluate(() => { window.__xsTyped = performance.now(); });
+  await page.evaluate(() => {
+    window.__xsTyped = performance.now();
+    window.__xsKey = null;
+    // When the key reaches the editor's page, and how long it waited in the queue (same clock: the frame's).
+    const w = document.querySelector('iframe[data-testid=xs-office-frame][data-shown="1"]')?.contentWindow;
+    if (w) {
+      w.addEventListener('keydown', (e) => {
+        window.__xsKey ??= { handledEpoch: w.performance.timeOrigin + w.performance.now(), queuedMs: Math.round(w.performance.now() - e.timeStamp), target: e.target?.tagName };
+      }, { capture: true, once: true });
+    }
+  });
   await page.keyboard.type('x');
   if (ext === 'xlsx') await page.keyboard.press('Enter');
   await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-save') === 'dirty', null, 30000, 'typed character');
@@ -222,6 +256,10 @@ async function createOnce(page, net, ext, mode) {
       typed: typeof window.__xsTyped === 'number' ? Math.round(window.__xsTyped - click) : null,
       editable: Math.round(now - click),
       busy: Math.round(late.reduce((sum, [, d]) => sum + d, 0)), longest: Math.round(Math.max(0, ...late.map(([, d]) => d))),
+      key: window.__xsKey ? { at: Math.round(window.__xsKey.handledEpoch - performance.timeOrigin - click), queuedMs: window.__xsKey.queuedMs, target: window.__xsKey.target } : null,
+      frames: window.__xsLoaf.filter((f) => f.start + f.duration > loadedAt && f.start < now)
+        .sort((a, b) => b.duration - a.duration).slice(0, 4)
+        .map((f) => ({ at: Math.round(f.start - click), ms: Math.round(f.duration), blocking: Math.round(f.blocking), scripts: f.scripts })),
       loadedEpoch: performance.timeOrigin + loadedAt, endEpoch: performance.timeOrigin + now,
     };
   });
@@ -229,7 +267,9 @@ async function createOnce(page, net, ext, mode) {
   if (t.reloaded || t.origin !== origin) throw new Error(`the page reloaded during the create (${page.url()})`);
   delete t.origin;
   // requests sent after the document was shown (what the first keystroke may wait on)
-  const lateRequests = net.log.filter((r) => r.at > t.loadedEpoch && r.at <= t.endEpoch).map((r) => r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 120));
+  const clickEpoch = t.loadedEpoch - (t.loaded ?? 0);
+  const lateRequests = net.log.filter((r) => r.at > t.loadedEpoch && r.at <= t.endEpoch)
+    .map((r) => `+${Math.round(r.at - clickEpoch)}ms ${r.type || ''} ${r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 100)} ${r.bytes ?? '?'}B ${r.ms ?? '?'}ms`);
   delete t.loadedEpoch; delete t.endEpoch;
   return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
 }
@@ -384,7 +424,9 @@ async function saveAndBack(page) {
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
   console.log('after the document was shown, until the typed character landed:');
   for (const r of rows.filter((x) => !x.error)) {
-    console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests${r.lateRequests.length ? ': ' + r.lateRequests.slice(0, 8).join(' ') : ''}`);
+    console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, reached the editor at ${r.key ? `${r.key.at} ms (queued ${r.key.queuedMs} ms, on ${r.key.target})` : 'never seen'}, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests`);
+    for (const q of r.lateRequests.slice(0, 15)) console.log(`      request ${q}`);
+    for (const f of r.frames || []) console.log(`      long frame at ${f.at} ms: ${f.ms} ms (blocking ${f.blocking}) ${f.scripts.join(' | ')}`);
   }
   if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
   if (paperA4) console.log(`paper: ${paperA4.what} ${paperA4.ok ? 'PASS' : 'FAIL'}`);
