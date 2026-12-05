@@ -6849,7 +6849,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             {(!isMobile || mobileSearchOpen) && (
             <div className={cn(
               "xs-pane border-b",
-              isMobile && mobileSearchOpen && "fixed inset-0 z-50 overflow-y-auto pt-[var(--app-top-inset)]"
+              isMobile && mobileSearchOpen && "fixed inset-0 z-50 overflow-y-auto pt-[var(--app-top-inset)] [.xs-has-bar_&]:top-[var(--xs-bar-h)]"
             )}>
               {isMobile && mobileSearchOpen && (
                 <div className="xs-pane h-14 px-2 flex items-center border-b">
@@ -7205,6 +7205,9 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               // Mobile: full screen overlay when active
               "max-desk:fixed max-desk:inset-0 max-desk:z-30",
               "max-desk:h-full max-desk:pt-[var(--app-top-inset)]",
+              // Below the shared bar (<xs-bar>, fixed over everything at the top), which
+              // otherwise covers the pane's first row: the composer's Send and Close on a phone.
+              "max-desk:[.xs-has-bar_&]:top-[var(--xs-bar-h)] max-desk:[.xs-has-bar_&]:h-auto",
               isMobile && mobileView !== "viewer" && "max-desk:hidden",
               // Tablet/Desktop: relative. Pane-mobile instead overlays the
               // pane (absolute within the relative content row above) - the
