@@ -304,3 +304,12 @@ describe("PageHeader", () => {
     expect(screen.getByText("12")).toBeInTheDocument();
   });
 });
+
+describe("TopBar: the app grid's foot", () => {
+  it("names About with the bar's own label (translated), not the panel's English default", async () => {
+    render(<TopBar labels={{ apps: "Alle Apps", about: "Über & Lizenzen" }} onAbout={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Alle Apps" }));
+    expect(await screen.findByRole("button", { name: "Über & Lizenzen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "About & licences" })).toBeNull();
+  });
+});

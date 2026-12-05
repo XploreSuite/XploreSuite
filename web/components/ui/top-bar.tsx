@@ -353,7 +353,7 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
       <div className="xs-top-tools">
         {tools}
         {apps !== false ? (
-          <AppSwitcher apps={apps || undefined} current={currentApp} linkAs={linkAs} onAbout={onAbout} label={L.apps}>
+          <AppSwitcher apps={apps || undefined} current={currentApp} linkAs={linkAs} onAbout={onAbout} aboutLabel={L.about} label={L.apps}>
             <button type="button" className="xs-icon-btn" aria-label={L.apps} title={L.apps} aria-haspopup="dialog">
               <AppIcon app="grid" />
             </button>
