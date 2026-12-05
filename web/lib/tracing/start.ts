@@ -13,6 +13,7 @@ import {
 } from '@opentelemetry/sdk-trace';
 import { context, propagation, trace, type Context } from '@opentelemetry/api';
 import { markTracingActive } from './config';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 import { scrubAttributes, scrubSpanName, type Attributes } from './scrub';
 
 /**
@@ -56,7 +57,7 @@ export class ScrubbingSpanProcessor implements SpanProcessor {
 export function createProvider(exporter: SpanExporter, batch = true): TracerProvider {
   const resource = resourceFromAttributes({
     'service.name': process.env.OTEL_SERVICE_NAME?.trim() || 'xploresuite-web',
-    'service.version': process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0',
+    'service.version': XS_VERSION || '0.0.0', // XploreSuite's version, as the server's OTLP resource
   }).merge(detectResources({ detectors: [envDetector] }));
   const inner: SpanProcessor = batch ? new BatchSpanProcessor({ exporter }) : new SimpleSpanProcessor({ exporter });
   return new TracerProvider({ resource, spanProcessors: [new ScrubbingSpanProcessor(inner)] });

@@ -12,6 +12,12 @@ import { separateDiskStore, type SeparateDiskStore } from './helpers/separate-di
 // id, one login list and one state for the deployment.
 
 vi.mock('@/lib/admin/third-party-mode', () => ({ isNoThirdPartyTrafficOn: async () => false }));
+// The running version is XploreSuite's (brand/brand.json XS_VERSION), read at call time.
+const brand = vi.hoisted(() => ({ version: '1.20.0' }));
+vi.mock('@/components/xploresuite/xs-brand.generated', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/xploresuite/xs-brand.generated')>()),
+  get XS_VERSION() { return brand.version; },
+}));
 
 let disks: string;
 let store: SeparateDiskStore;
@@ -95,19 +101,19 @@ describe('version check with a shared store', () => {
     const answer = (current: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(status(current, '1.21.0')))));
     const { checkOnce, loadState, freshStatus } = await import('@/lib/version-check');
 
-    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.20.0');
+    brand.version = '1.20.0';
     answer('1.20.0');
     expect((await checkOnce()).ok).toBe(true);
 
     onReplica('b');
-    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.21.0');
+    brand.version = '1.21.0';
     answer('1.21.0');
     expect((await checkOnce()).ok).toBe(true);
     expect(freshStatus(await loadState())).toMatchObject({ current: '1.21.0', updateAvailable: false });
 
     // A replica still on the old version keeps showing its banner.
     onReplica('a');
-    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.20.0');
+    brand.version = '1.20.0';
     expect(freshStatus(await loadState())).toMatchObject({ current: '1.20.0', updateAvailable: true });
   });
 });

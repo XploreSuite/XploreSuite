@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import { logger } from '@/lib/logger';
 import { canSeeInstanceDetails } from '@/lib/auth/instance-details';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 const MEMORY_WARNING_THRESHOLD = 0.85;
 const MEMORY_CRITICAL_THRESHOLD = 0.95;
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
 
     if (detailed) {
       response.uptime = process.uptime();
-      response.version = process.env.npm_package_version || '0.1.0';
+      response.version = XS_VERSION; // XploreSuite's version (brand/brand.json)
       response.memory = {
         heapUsed: memUsage.heapUsed,
         heapTotal: memUsage.heapTotal,

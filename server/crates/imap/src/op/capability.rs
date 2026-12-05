@@ -87,19 +87,7 @@ impl<T: SessionStream> Session<T> {
         self.write_bytes(
             StatusResponse::completed(Command::Id)
                 .with_tag(arguments.tag)
-                .serialize(
-                    concat!(
-                        "* ID (\"name\" \"",
-                        trc::brand_name!(),
-                        "\" \"version\" \"1.0.0\" \"vendor\" \"",
-                        trc::brand_vendor!(),
-                        "\" \"support-url\" \"",
-                        trc::brand_url!(),
-                        "\")\r\n"
-                    )
-                    .as_bytes()
-                    .to_vec(),
-                ),
+                .serialize(ID_RESPONSE.as_bytes().to_vec()),
         )
         .await
     }
@@ -131,5 +119,31 @@ impl<T: SessionStream> Session<T> {
                 .serialize(response),
         )
         .await
+    }
+}
+
+/// The IMAP ID answer (RFC 2971): XploreSuite's name, version (brand/brand.json), vendor and URL.
+static ID_RESPONSE: &str = concat!(
+    "* ID (\"name\" \"",
+    trc::brand_name!(),
+    "\" \"version\" \"",
+    trc::brand_version!(),
+    "\" \"vendor\" \"",
+    trc::brand_vendor!(),
+    "\" \"support-url\" \"",
+    trc::brand_url!(),
+    "\")\r\n"
+);
+
+#[cfg(test)]
+mod id_tests {
+    #[test]
+    fn id_names_the_product_version() {
+        assert!(
+            super::ID_RESPONSE.contains(concat!("\"version\" \"", trc::brand_version!(), "\"")),
+            "{}",
+            super::ID_RESPONSE
+        );
+        assert!(!super::ID_RESPONSE.contains(env!("CARGO_PKG_VERSION")));
     }
 }

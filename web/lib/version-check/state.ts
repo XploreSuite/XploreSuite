@@ -4,6 +4,7 @@ import { getStore, type CollectionOptions } from '@/lib/shared-store';
 import { isStoreUnavailable } from '@/lib/stored-data-errors';
 import type { UpdateStatus, VersionCheckStateFile } from './types';
 import { DEFAULT_VERSION_ENDPOINT } from './types';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 function getDir(): string {
   return process.env.VERSION_CHECK_DATA_DIR ||
@@ -90,8 +91,12 @@ export function effectiveEndpoint(state: VersionCheckStateFile): string {
   return state.endpoint || DEFAULT_VERSION_ENDPOINT;
 }
 
+/**
+ * The version the update check reports and compares: XploreSuite's own (brand/brand.json), read at
+ * call time. Not NEXT_PUBLIC_APP_VERSION, which is the plugin API version (plugins and marketplace).
+ */
 export function getCurrentVersion(): string {
-  return (process.env.NEXT_PUBLIC_APP_VERSION || '').trim();
+  return (XS_VERSION || '').trim();
 }
 
 // A persisted status describes the build that was running when it was written.

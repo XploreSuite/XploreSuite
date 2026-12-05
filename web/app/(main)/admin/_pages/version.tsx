@@ -18,10 +18,17 @@ import { Badge, type BadgeTone } from '@/components/admin/badge';
 import { useAdminFeedback } from '@/components/admin/feedback';
 import { adminPageDef } from '@/lib/admin/admin-nav';
 import { apiFetch } from '@/lib/browser-navigation';
-import type { UpdateStatus, UpdateSeverity } from '@/lib/version-check/types';
+import type { UpdateStatus, UpdateSeverity, UpdateCheckOff } from '@/lib/version-check/types';
+import { Callout } from '@/components/ui/banner';
+import { ReleaseStageBadge } from '@/components/xploresuite/release-stage-badge';
 
 interface VersionAdminStatus {
+  /** XploreSuite's version (brand/brand.json). */
   current: string;
+  /** The plugin API version: plugin and marketplace compatibility only, never "the version". */
+  pluginApi?: string | null;
+  /** Why the server asks no release endpoint (the default), or null when it checks. */
+  checksOff?: UpdateCheckOff | null;
   build: string;
   endpoint: string;
   defaultEndpoint: string;
@@ -45,6 +52,19 @@ function timeAgo(iso: string | null): string {
   const h = Math.floor(m / 60);
   if (h < 48) return `${h} hours ago`;
   return `${Math.floor(h / 24)} days ago`;
+}
+
+/** Why update checks are off, in words. */
+export function checksOffText(off: UpdateCheckOff): string {
+  switch (off) {
+    case 'disabled-by-env':
+      return 'BULWARK_UPDATE_CHECK=off is set, so this server asks no release endpoint.';
+    case 'no-third-party-traffic':
+      return 'NO_THIRD_PARTY_TRAFFIC is on, so this server asks no release endpoint. See Users > Security.';
+    case 'no-endpoint':
+    default:
+      return 'No release endpoint is set, so this server asks nobody. Set BULWARK_UPDATE_CHECK_URL to your own release endpoint to turn checks on.';
+  }
 }
 
 function severityChip(severity: UpdateSeverity): { label: string; tone: BadgeTone; Icon: typeof CheckCircle2 } {
@@ -92,10 +112,13 @@ export function VersionPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action: 'check-now' }),
       });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; off?: UpdateCheckOff };
       setMessage(j.ok
         ? { type: 'success', text: 'Update check completed.' }
-        : { type: 'error', text: `Failed: ${j.error ?? 'unknown'}` });
+        // Checks went off meanwhile: no error, the refreshed page says so.
+        : j.off
+          ? null
+          : { type: 'error', text: `Failed: ${j.error ?? 'unknown'}` });
       await refresh();
     } finally {
       setChecking(false);
@@ -106,7 +129,7 @@ export function VersionPage() {
     <AdminPageHeader
       title={PAGE.label}
       description={PAGE.description}
-      actions={(
+      actions={data?.checksOff ? undefined : (
         <Button type="button" size="sm" className="gap-2" disabled={checking || loading} onClick={() => void checkNow()}>
           {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           Check now
@@ -137,7 +160,8 @@ export function VersionPage() {
     );
   }
 
-  const status = data.status;
+  const checksOff = data.checksOff ?? null;
+  const status = checksOff ? null : data.status;
   const chip = severityChip(status?.severity ?? 'none');
   const ChipIcon = chip.Icon;
   const releaseUrl = status?.url ?? null;
@@ -149,12 +173,26 @@ export function VersionPage() {
 
 
       <div className="space-y-10">
+        {checksOff && (
+          <Callout variant="info" title="Update checks are off" data-testid="update-checks-off">
+            {checksOffText(checksOff)}
+          </Callout>
+        )}
         <SettingsSection id="status" title="Status">
-          <SettingItem label="Severity">
-            <Badge tone={chip.tone} icon={<ChipIcon className="h-3 w-3" />}>{chip.label}</Badge>
-          </SettingItem>
-          <SettingItem label="Running" description={data.build !== 'unknown' ? `Build ${data.build}` : undefined}>
-            <span className="text-sm font-mono text-foreground">{data.current}</span>
+          {!checksOff && (
+            <SettingItem label="Severity">
+              <Badge tone={chip.tone} icon={<ChipIcon className="h-3 w-3" />}>{chip.label}</Badge>
+            </SettingItem>
+          )}
+          <SettingItem
+            label="Running"
+            description={[
+              data.build !== 'unknown' ? `Build ${data.build}` : null,
+              data.pluginApi ? `Plugin API ${data.pluginApi}` : null,
+            ].filter(Boolean).join(' · ') || undefined}
+          >
+            <span className="text-sm font-mono text-foreground" data-testid="running-version">{data.current}</span>
+            <ReleaseStageBadge version={data.current} className="ms-2 align-middle" />
           </SettingItem>
           {newer && (
             <SettingItem label="Latest release">
@@ -179,6 +217,7 @@ export function VersionPage() {
           )}
         </SettingsSection>
 
+        {!checksOff && (
         <SettingsSection id="schedule" title="Schedule" description="Hourly polling with ±5 minute jitter.">
           <SettingItem label="Last checked">
             <span className="text-sm text-foreground">{timeAgo(data.lastCheckedAt)}</span>
@@ -195,6 +234,7 @@ export function VersionPage() {
             </SettingItem>
           )}
         </SettingsSection>
+        )}
 
         <SettingsSection
           id="source"

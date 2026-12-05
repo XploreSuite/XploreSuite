@@ -2,11 +2,14 @@ import { create } from 'zustand';
 import { apiFetch } from '@/lib/browser-navigation';
 import { IS_LITE } from '@/lib/lite';
 import type { UpdateStatus, UpdateSeverity } from '@/lib/version-check/types';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 const POLL_INTERVAL_MS = 15 * 60 * 1000;
 
 interface UpdateState {
   status: UpdateStatus | null;
+  /** The server asks no release endpoint (the default): nothing to poll. */
+  checksOff?: boolean;
   loading: boolean;
   lastFetchedAt: number | null;
 
@@ -19,6 +22,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 let inFlight: Promise<void> | null = null;
 
 interface ApiResponse {
+  checksOff?: boolean;
   status: UpdateStatus | null;
   lastCheckedAt: string | null;
   lastSuccessAt: string | null;
@@ -38,9 +42,12 @@ export const useUpdateStore = create<UpdateState>()((set, get) => ({
         if (!res.ok) return;
         const body = (await res.json()) as ApiResponse;
         set({
-          status: body.status,
+          status: body.checksOff ? null : body.status,
+          checksOff: body.checksOff === true,
           lastFetchedAt: Date.now(),
         });
+        // Checks are off on the server: stop asking until the next page load.
+        if (body.checksOff) get().stopPolling();
       } catch {
         // Silent - banner just won't appear, no need to disrupt the UI.
       } finally {
@@ -53,7 +60,7 @@ export const useUpdateStore = create<UpdateState>()((set, get) => ({
 
   startPolling: () => {
     // The update check is served by the Node.js backend; the static build has none.
-    if (IS_LITE || pollTimer) return;
+    if (IS_LITE || pollTimer || get().checksOff) return;
     void get().fetchStatus();
     pollTimer = setInterval(() => {
       void get().fetchStatus();
@@ -86,7 +93,7 @@ export interface BannerInfo {
 // the old version as outdated (#913). The server drops those too; this is the
 // last line of defence against a response cached in the browser.
 function isStale(st: UpdateStatus): boolean {
-  const running = (process.env.NEXT_PUBLIC_APP_VERSION || '').trim();
+  const running = (XS_VERSION || '').trim();
   return !!running && st.current !== running;
 }
 

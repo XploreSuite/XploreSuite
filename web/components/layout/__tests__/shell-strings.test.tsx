@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 // Shell labels come from the translations (keys in tests), and the admin
 // entry says that an update is waiting instead of a dot nobody hears.
@@ -26,7 +27,7 @@ const { useUpdateStore } = await import('@/stores/update-store');
 beforeEach(() => {
   useUpdateStore.setState({
     startPolling: vi.fn(),
-    status: { updateAvailable: true, severity: 'security', current: process.env.NEXT_PUBLIC_APP_VERSION ?? '', latest: '9.9.9' },
+    status: { updateAvailable: true, severity: 'security', current: XS_VERSION, latest: '9.9.9' },
   } as never);
 });
 

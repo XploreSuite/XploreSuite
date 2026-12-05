@@ -16,7 +16,7 @@ import type { Email } from '@/lib/jmap/types';
 import { base64Body, displayName, encodeHeaderWord, headerAtom, randomToken, rfc5322Date } from '@/lib/mdn';
 import { deliveryAddresses } from '@/lib/reply-identity';
 import { reportSubject, type ArfInput } from './phishing-report';
-import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+import { XS_PRODUCT, XS_VERSION } from "@/components/xploresuite/xs-brand.generated";
 
 export interface ArfParts {
   /** Everything before the original's bytes. */
@@ -26,7 +26,7 @@ export interface ArfParts {
 }
 
 function appVersion(): string {
-  return (process.env.NEXT_PUBLIC_APP_VERSION || '').trim() || 'unknown';
+  return (XS_VERSION || '').trim() || 'unknown'; // XploreSuite's version (brand/brand.json)
 }
 
 /** "Reported-Domain": the domain of the original's From, when it has one. */

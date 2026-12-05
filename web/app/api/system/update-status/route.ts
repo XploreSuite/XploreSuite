@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkOnce, freshStatus, loadState } from '@/lib/version-check';
+import { checkOnce, freshStatus, loadState, updateChecksOff } from '@/lib/version-check';
 import { configManager } from '@/lib/admin/config-manager';
 import { canSeeInstanceDetails } from '@/lib/auth/instance-details';
 import { storedDataUnavailableResponse } from '@/lib/stored-data-errors';
@@ -38,9 +38,13 @@ export async function GET(request: NextRequest) {
     status = configManager.get<boolean>('loginShowVersion', true) ? { ...status, advisory: null } : null;
   }
 
+  // With checks off (the default: no endpoint) the browser stops polling this route.
+  const checksOff = (await updateChecksOff(state)) !== null;
+
   return NextResponse.json(
     {
-      status,
+      checksOff,
+      status: checksOff ? null : status,
       lastCheckedAt: state.lastCheckedAt,
       lastSuccessAt: state.lastSuccessAt,
     },

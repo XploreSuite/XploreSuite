@@ -13,6 +13,7 @@ vi.mock('@/lib/browser-navigation', () => ({
 
 import { AdminShell } from '../admin-shell';
 import { useUpdateStore } from '@/stores/update-store';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 function setDesktop(desktop: boolean) {
   window.matchMedia = vi.fn((query: string) => ({
@@ -81,7 +82,7 @@ describe('AdminShell', () => {
   // readers don't announce.
   it('announces a waiting update on the Version entry', () => {
     useUpdateStore.setState({
-      status: { updateAvailable: true, severity: 'minor', current: process.env.NEXT_PUBLIC_APP_VERSION ?? '', latest: '9.9.9' },
+      status: { updateAvailable: true, severity: 'minor', current: XS_VERSION, latest: '9.9.9' },
       startPolling: () => {},
     } as never);
     render(shell({ authenticated: true, isStalwartAutoLogin: false }));
@@ -92,7 +93,7 @@ describe('AdminShell', () => {
   // Translated like the same dot on the navigation rail (shell namespace).
   it('names an important update in the language of the user', () => {
     useUpdateStore.setState({
-      status: { updateAvailable: true, severity: 'security', current: process.env.NEXT_PUBLIC_APP_VERSION ?? '', latest: '9.9.9' },
+      status: { updateAvailable: true, severity: 'security', current: XS_VERSION, latest: '9.9.9' },
       startPolling: () => {},
     } as never);
     render(shell({ authenticated: true, isStalwartAutoLogin: false }));

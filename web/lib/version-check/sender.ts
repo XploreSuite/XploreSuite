@@ -5,7 +5,7 @@ import {
 } from './state';
 import { isSharedMode } from '@/lib/shared-store';
 import { fetchStatus } from './fetcher';
-import type { UpdateStatus } from './types';
+import type { UpdateCheckOff, UpdateStatus, VersionCheckStateFile } from './types';
 import { isNoThirdPartyTrafficOn } from '@/lib/admin/third-party-mode';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -32,6 +32,17 @@ function timer(): TimerState {
 /** What checkOnce reports while NO_THIRD_PARTY_TRAFFIC is on. */
 export const NO_THIRD_PARTY_ERROR = 'off: no third-party traffic';
 
+/**
+ * Whether this server asks a release endpoint at all. XploreSuite builds have no default endpoint, so
+ * checks are off until an operator sets BULWARK_UPDATE_CHECK_URL to their own release endpoint.
+ */
+export async function updateChecksOff(state?: VersionCheckStateFile): Promise<UpdateCheckOff | null> {
+  if (disabledByEnv()) return 'disabled-by-env';
+  if (!effectiveEndpoint(state ?? await loadState())) return 'no-endpoint';
+  if (await isNoThirdPartyTrafficOn()) return 'no-third-party-traffic';
+  return null;
+}
+
 function jitteredDelay(base: number): number {
   const j = (Math.random() * 2 - 1) * JITTER_MS;
   return Math.max(60_000, base + j);
@@ -41,13 +52,15 @@ export async function checkOnce(opts?: { reason?: string }): Promise<{
   ok: boolean;
   status?: UpdateStatus;
   error?: string;
+  /** Set when checks are off: nothing was asked, and that is not a failure. */
+  off?: UpdateCheckOff;
 }> {
-  if (disabledByEnv()) return { ok: false, error: 'disabled by env' };
-  if (await isNoThirdPartyTrafficOn()) return { ok: false, error: NO_THIRD_PARTY_ERROR };
+  if (disabledByEnv()) return { ok: false, error: 'disabled by env', off: 'disabled-by-env' };
+  if (await isNoThirdPartyTrafficOn()) return { ok: false, error: NO_THIRD_PARTY_ERROR, off: 'no-third-party-traffic' };
 
   const state = await loadState();
   const endpoint = effectiveEndpoint(state);
-  if (!endpoint) return { ok: false, error: 'endpoint blank' };
+  if (!endpoint) return { ok: false, error: 'endpoint blank', off: 'no-endpoint' };
 
   const current = getCurrentVersion();
   if (!current) return { ok: false, error: 'current version unset' };

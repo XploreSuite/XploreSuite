@@ -16,7 +16,6 @@ import { join, relative, sep } from "node:path";
 import { isMainModule, resolveRepoRoot } from "./lib.mjs";
 
 export const LITE_BUILT_IN_HOSTS = [
-  "version.telemetry.bulwarkmail.org",
   "notifications.relay.bulwarkmail.org",
   "extensions.bulwarkmail.org",
   "connector.bulwarkmail.org",

@@ -31,6 +31,10 @@ describe('versionSummary (admin overview)', () => {
     expect(versionSummary(running('9.9.9-fork', '1.20.0', false, 'unknown'))).toEqual({ tone: 'muted' });
   });
 
+  it('says update checks are off instead of claiming anything', () => {
+    expect(versionSummary({ current: '0.1.0-alpha.1', status: null, checksOff: 'no-endpoint' })).toEqual({ text: 'Update checks are off', tone: 'muted' });
+  });
+
   it('shows no line before the version has loaded', () => {
     expect(versionSummary(null)).toEqual({ tone: 'muted' });
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Email, Identity } from '@/lib/jmap/types';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 import { buildArfParts, buildArfReportBlob, rawEncoding } from '../phishing-report-arf';
 import { sendPhishingReport } from '../phishing-report';
 
@@ -32,6 +33,7 @@ describe('buildArfParts', () => {
     expect(head).toContain('Content-Type: message/feedback-report\r\n');
     expect(head).toContain('\r\nFeedback-Type: fraud\r\n');
     expect(head).toMatch(/\r\nUser-Agent: XploreSuite-Mail\/\S+\r\n/);
+    expect(head).toContain(`User-Agent: XploreSuite-Mail/${XS_VERSION}\r\n`);
     expect(head).toContain('\r\nVersion: 1\r\n');
     expect(head).toContain('\r\nArrival-Date: Thu, 01 Oct 2026 10:00:00 +0000\r\n');
     expect(head).toContain('\r\nOriginal-Rcpt-To: alice@example.org\r\n');

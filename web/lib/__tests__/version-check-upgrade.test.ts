@@ -7,6 +7,13 @@ import type { UpdateStatus, VersionCheckStateFile } from '@/lib/version-check/ty
 
 let dir: string;
 
+// The running version is XploreSuite's (brand/brand.json XS_VERSION), read at call time.
+const brand = vi.hoisted(() => ({ version: '1.9.0' }));
+vi.mock('@/components/xploresuite/xs-brand.generated', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/xploresuite/xs-brand.generated')>()),
+  get XS_VERSION() { return brand.version; },
+}));
+
 function statusFor(current: string, latest: string, updateAvailable: boolean): UpdateStatus {
   return {
     schema: 1,
@@ -33,7 +40,7 @@ describe('version-check across an upgrade (#913)', () => {
   beforeEach(async () => {
     dir = await mkdtemp(path.join(os.tmpdir(), 'bulwark-version-check-'));
     process.env.VERSION_CHECK_DATA_DIR = dir;
-    process.env.NEXT_PUBLIC_APP_VERSION = '1.9.0';
+    brand.version = '1.9.0';
     delete process.env.BULWARK_UPDATE_CHECK;
     process.env.BULWARK_UPDATE_CHECK_URL = 'https://version.invalid/';
   });
@@ -45,7 +52,6 @@ describe('version-check across an upgrade (#913)', () => {
     vi.resetModules();
     vi.unstubAllGlobals();
     delete process.env.VERSION_CHECK_DATA_DIR;
-    delete process.env.NEXT_PUBLIC_APP_VERSION;
     delete process.env.BULWARK_UPDATE_CHECK_URL;
     await rm(dir, { recursive: true, force: true });
   });
@@ -70,7 +76,7 @@ describe('version-check across an upgrade (#913)', () => {
     });
 
     it('keeps the status when the running version is unknown', async () => {
-      delete process.env.NEXT_PUBLIC_APP_VERSION;
+      brand.version = '';
       const { freshStatus } = await import('@/lib/version-check');
       const status = statusFor('1.7.8', '1.9.0', true);
       const state = {

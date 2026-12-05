@@ -1,6 +1,9 @@
 // Update-status payload returned by the version server. Mirrors
 // repos/dashboard/version-server/src/registry.ts LookupResult.
 
+/** Why update checks are off: nothing is asked. */
+export type UpdateCheckOff = 'disabled-by-env' | 'no-endpoint' | 'no-third-party-traffic';
+
 export type UpdateSeverity = 'normal' | 'security' | 'deprecated' | 'none' | 'unknown';
 
 export interface UpdateStatus {

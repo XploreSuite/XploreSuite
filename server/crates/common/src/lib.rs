@@ -720,3 +720,17 @@ pub const DEFAULT_LOGO_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAcIAAABRCAMAAAB2Q
     4HSeGAenCDBzTExZ0C2xNnW9tGP0aEnq2RNRZDVuyWP0uBKulHMiUnM8JARE4dvp/OkJpJSe0xuP\r\n\
     ef/O5t8BlGffsKzEOTTG9XDI3vXL9nM8SDzM8vN6l86nxKZCziMjsdx7MPrSSfuzvL5MOMxyTH7d\r\n\
     kOxkcL7RRhtttNFGG2200Ub/If0DrtIVT4+09ukAAAAASUVORK5CYII=";
+
+#[cfg(test)]
+mod product_version_tests {
+    // What the server shows or sends (User-Agent, the SMTP daemon name used by milters and hooks,
+    // --version and the banners through the same macro) names XploreSuite's version from
+    // brand/brand.json, never the upstream crate version, which stays for data compatibility.
+    #[test]
+    fn shown_versions_are_the_product_version() {
+        for shown in [super::USER_AGENT, super::DAEMON_NAME] {
+            assert!(shown.ends_with(trc::brand_version!()), "{shown}");
+            assert!(!shown.contains(env!("CARGO_PKG_VERSION")), "{shown}");
+        }
+    }
+}

@@ -51,6 +51,7 @@ vi.mock('@/lib/version-check', () => ({
   checkOnce: vi.fn(),
   loadState: async () => ({ status: STATUS, lastCheckedAt: null, lastSuccessAt: null }),
   freshStatus: (state: { status: unknown }) => state.status,
+  updateChecksOff: async () => null,
 }));
 const themeRegistry = vi.hoisted(() => ({ themes: [] as Record<string, unknown>[] }));
 vi.mock('@/lib/admin/plugin-registry', () => ({

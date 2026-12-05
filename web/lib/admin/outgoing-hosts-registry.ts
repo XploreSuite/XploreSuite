@@ -49,11 +49,14 @@ export const OUTGOING_HOSTS: readonly OutgoingHost[] = [
   },
   {
     id: 'version-check',
-    host: 'version.telemetry.bulwarkmail.org',
-    files: ['lib/version-check/types.ts'],
+    host: '<endpoint the admin sets>',
+    // No built-in release endpoint (DEFAULT_VERSION_ENDPOINT in lib/version-check/types.ts is
+    // empty): the host is the one the operator sets in BULWARK_UPDATE_CHECK_URL; no literal in the source.
+    literals: [],
+    files: [],
     side: 'server',
-    usedBy: 'Hourly check for a newer Bulwark release, shown to admins.',
-    off: 'BULWARK_UPDATE_CHECK=off, or BULWARK_UPDATE_CHECK_URL= (empty).',
+    usedBy: 'Hourly check for a newer XploreSuite release, shown to admins.',
+    off: 'Off by default: nothing is asked until BULWARK_UPDATE_CHECK_URL is set. BULWARK_UPDATE_CHECK=off, or BULWARK_UPDATE_CHECK_URL= (empty).',
     inMode: 'Not checked; System > Updates says why. Checks resume when the switch goes off.',
     lite: false,
   },

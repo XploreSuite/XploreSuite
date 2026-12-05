@@ -60,6 +60,9 @@ describe('health route', () => {
 
     expect(response.status).toBe(200);
     expect(payload.status).toBe('degraded');
+    // XploreSuite's version (brand/brand.json), not the web package's.
+    const { XS_VERSION } = await import('@/components/xploresuite/xs-brand.generated');
+    expect(payload.version).toBe(XS_VERSION);
     expect(payload.memory).toMatchObject({
       heapUsed: 4_000_000_000,
       heapTotal: 4_100_000_000,

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 import client from '@prometheus-io/client';
 import { routeGroup } from '@/lib/route-groups';
+import { XS_VERSION } from '@/components/xploresuite/xs-brand.generated';
 
 /**
  * Prometheus metrics for /api/metrics, off unless METRICS_TOKEN (or
@@ -57,7 +58,7 @@ export function metrics(): Metrics {
   if (g[KEY]) return g[KEY];
   const registry = new client.Registry();
   client.collectDefaultMetrics({ register: registry, prefix: 'bulwark_' });
-  const version = process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0';
+  const version = XS_VERSION || '0.0.0'; // XploreSuite's version (brand/brand.json)
   const build = process.env.NEXT_PUBLIC_GIT_COMMIT || process.env.BULWARK_BUILD || 'unknown';
   new client.Gauge({ name: 'bulwark_build_info', help: 'Bulwark version and build; always 1', labelNames: ['version', 'build'], registers: [registry] })
     .set({ version, build }, 1);

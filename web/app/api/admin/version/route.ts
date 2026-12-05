@@ -8,6 +8,8 @@ import {
   freshStatus,
   disabledByEnv,
   DEFAULT_VERSION_ENDPOINT,
+  getCurrentVersion,
+  updateChecksOff,
 } from '@/lib/version-check';
 import { isNoThirdPartyTrafficOn } from '@/lib/admin/third-party-mode';
 import { storedDataUnavailableResponse } from '@/lib/stored-data-errors';
@@ -24,7 +26,11 @@ export async function GET(request: NextRequest) {
     const state = await loadState();
     return NextResponse.json(
       {
-        current: process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0',
+        // XploreSuite's version (brand/brand.json). The plugin API version is for plugin and
+        // marketplace compatibility only and is never shown as "the version".
+        current: getCurrentVersion() || '0.0.0',
+        pluginApi: process.env.NEXT_PUBLIC_APP_VERSION || null,
+        checksOff: await updateChecksOff(state),
         build: process.env.NEXT_PUBLIC_GIT_COMMIT || 'unknown',
         endpoint: effectiveEndpoint(state),
         defaultEndpoint: DEFAULT_VERSION_ENDPOINT,

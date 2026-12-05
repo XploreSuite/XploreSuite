@@ -12,6 +12,7 @@ import { formatAuditDetail } from '@/lib/admin/audit-format';
 import { adminPageDef, adminPath } from '@/lib/admin/admin-nav';
 import { apiFetch } from '@/lib/browser-navigation';
 import type { UpdateStatus } from '@/lib/version-check/types';
+import { ReleaseStageBadge } from '@/components/xploresuite/release-stage-badge';
 import { cn } from '@/lib/utils';
 
 interface AdminStatus {
@@ -31,8 +32,11 @@ interface ConfigData {
 }
 
 interface VersionData {
+  /** XploreSuite's version (brand/brand.json), not the plugin API version. */
   current: string;
   status: UpdateStatus | null;
+  /** Why the server asks no release endpoint (the default), or null when it checks. */
+  checksOff?: string | null;
 }
 
 interface InstancesData {
@@ -57,7 +61,9 @@ export function storageSummary(data: InstancesData | null): { value: string; des
  * after a release or on a beta. A version the server doesn't know gets no line.
  */
 export function versionSummary(version: VersionData | null): { text?: string; tone: StatTone } {
-  if (!version || version.status?.severity === 'unknown') return { tone: 'muted' };
+  if (!version) return { tone: 'muted' };
+  if (version.checksOff) return { text: 'Update checks are off', tone: 'muted' };
+  if (version.status?.severity === 'unknown') return { tone: 'muted' };
   const { updateAvailable, latest, severity } = version.status ?? {};
   if (!updateAvailable || !latest) return { text: 'Up to date', tone: 'muted' };
   return { text: `v${latest} available`, tone: severity === 'security' || severity === 'deprecated' ? 'danger' : 'warning' };
@@ -128,7 +134,7 @@ export function DashboardPage() {
     }
     if (versionRes?.ok) {
       const data = await versionRes.json();
-      if (typeof data?.current === 'string') setVersion({ current: data.current, status: data.status ?? null });
+      if (typeof data?.current === 'string') setVersion({ current: data.current, status: data.status ?? null, checksOff: data.checksOff ?? null });
     }
     if (instancesRes?.ok) {
       const data = await instancesRes.json();
@@ -191,7 +197,7 @@ export function DashboardPage() {
           <StatTile label="Themes" value={themeCount} href={adminPath('themes')} />
           <StatTile
             label="Version"
-            value={version?.current ?? '-'}
+            value={version ? <>{version.current}<ReleaseStageBadge version={version.current} className="ms-2 align-middle" /></> : '-'}
             href={adminPath('version')}
             sub={versionSub.text}
             subTone={versionSub.tone}
