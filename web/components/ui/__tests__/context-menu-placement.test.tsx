@@ -25,7 +25,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  window.bulwarkDesktop = undefined;
   document.documentElement.dir = '';
 });
 

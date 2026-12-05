@@ -17,7 +17,6 @@ let viewport = { width: 1000, height: 570 };
 let entry = { left: 300, top: 480, width: 220, height: 32 };
 let sub = { width: 260, height: 60 };
 const ROW = 80;
-let menuBar: HTMLElement | null = null;
 
 const observers = new Set<() => void>();
 class ManualResizeObserver {
@@ -61,8 +60,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   observers.clear();
-  menuBar?.remove();
-  menuBar = null;
 });
 
 function openRules(count = 12) {
@@ -130,16 +127,6 @@ describe('a submenu taller than the window', () => {
     expect(panel.style.top).toBe('10px');
     expect(list.className).toContain('overflow-y-auto');
     expect(list.style.maxHeight).toBe(`${570 - 20 - 2}px`);
-  });
-
-  it('stays below the desktop app\'s menu bar', () => {
-    menuBar = document.createElement('div');
-    menuBar.dataset.windowMenuBar = '';
-    document.body.appendChild(menuBar);
-    sub.height = 12 * ROW + 10;
-    const { panel, list } = openRules();
-    expect(panel.style.top).toBe('36px');
-    expect(list.style.maxHeight).toBe(`${570 - 10 - 36 - 2}px`);
   });
 
   it('scrolls the row the arrow keys move to into view', () => {
@@ -225,7 +212,7 @@ describe('placeSubmenu', () => {
     expect(placeSubmenu({ item: wide, size: { width: 400, height: 100 }, viewport: viewportSize }).x).toBe(590);
   });
 
-  it('below the desktop app\'s title row', () => {
+  it('below the installed app\'s title row', () => {
     expect(placeSubmenu({ item, size: { width: 260, height: 900 }, viewport: viewportSize, topEdge: 40 })).toEqual({ x: 520, y: 44, maxHeight: 570 - 10 - 44 });
   });
 });

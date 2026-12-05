@@ -10,8 +10,6 @@ import { useTour } from "@/components/tour/tour-provider";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useDeviceDetection } from "@/hooks/use-media-query";
-import { isDesktopApp } from "@/lib/desktop/bridge";
-import { formatShortcutCombo } from "@/lib/shortcut-keys";
 
 import { ONBOARDING_KEY } from "@/lib/welcome-tips";
 
@@ -64,7 +62,6 @@ export function sidebarTipApps(locale: string, names: { calendar?: string; conta
  */
 export function WelcomeBanner({ variant = "list" }: { variant?: "list" | "pane" }) {
   const t = useTranslations("welcome");
-  const tDesktop = useTranslations("uxp2_desktop");
   const tSidebar = useTranslations("sidebar");
   const locale = useLocale();
   const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled("calendarEnabled"));
@@ -112,9 +109,7 @@ export function WelcomeBanner({ variant = "list" }: { variant?: "list" | "pane" 
   // A Callout (banner.tsx) in the tip colours: a strip above the list, a card in the empty pane.
   const tips = (
     <ul>
-      {/* The desktop app answers the keys Windows mail apps use, not single letters (desktop-p2-12). */}
-      <li>{isMobile ? t("tip_compose_touch") : isDesktopApp() ? tDesktop("tip_compose_keys", { keys: formatShortcutCombo("Mod + N") }) : t("tip_compose")}</li>
-      {!isMobile && isDesktopApp() && <li>{tDesktop("tip_palette_keys", { keys: formatShortcutCombo("Mod + K") })}</li>}
+      <li>{isMobile ? t("tip_compose_touch") : t("tip_compose")}</li>
       {!isMobile && <li>{t("tip_shortcuts")}</li>}
       <li>{t(isMobile ? "tip_sidebar_apps_touch" : "tip_sidebar_apps", {
         apps: sidebarTipApps(locale, {

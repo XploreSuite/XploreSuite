@@ -1,9 +1,20 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { dialogSurfacesAvailable, openDialogSurface, type DialogSurface } from "@/lib/desktop/dialog-surface";
-import { XS_PRODUCT } from "@/components/xploresuite/xs-brand.generated";
+
+/**
+ * A window of its own that a dialog is drawn in. Nothing opens one in the web app, so
+ * every dialog is drawn in the page; the type stays for the callers' window branches.
+ */
+export interface DialogSurface {
+  name: string;
+  win: Window;
+  doc: Document;
+  /** Where the dialog is drawn. */
+  root: HTMLElement;
+  close: () => void;
+}
 
 /**
  * The dialog window the tree below is drawn in, or null over the page. Menus and popovers
@@ -33,69 +44,15 @@ export function useOwnerWindow(): Window | null {
   return typeof window === "undefined" ? null : window;
 }
 
-const noChanges = () => () => {};
-
 export type DialogSurfaceState =
   | { mode: "page" }
   /** The window is being made: draw nothing yet. */
   | { mode: "pending" }
   | { mode: "window"; surface: DialogSurface };
 
-/**
- * A modal dialog's place while `isOpen`: a window of its own in the desktop app, the page
- * elsewhere. `onClose` runs when the user closes the window itself (Alt+F4, Cmd+W). If
- * the shell won't take the window, the dialog falls back to the page for this time.
- */
-export function useDialogSurface(isOpen: boolean, { title, onClose, inPage = false }: { title: string; onClose: () => void; inPage?: boolean }): DialogSurfaceState {
-  const parent = useContext(DialogSurfaceContext);
-  const available = useSyncExternalStore(noChanges, dialogSurfacesAvailable, () => false);
-  const [surface, setSurface] = useState<DialogSurface | null>(null);
-  const [failed, setFailed] = useState(false);
-  const latest = useRef({ title, onClose });
-  useLayoutEffect(() => {
-    latest.current = { title, onClose };
-  });
-  const wanted = isOpen && available && !failed && !inPage;
-
-  useLayoutEffect(() => {
-    if (!wanted) return;
-    const opener = parent?.win ?? window;
-    const opened = openDialogSurface(opener, {
-      title: latest.current.title,
-      onUserClose: () => {
-        latest.current.onClose();
-        // A modal that stays open after that (one that can't be closed just now, such as
-        // the end of a session) comes back over the page rather than vanishing.
-        setSurface(null);
-        setFailed(true);
-      },
-      onFailed: () => {
-        setSurface(null);
-        setFailed(true);
-      },
-    });
-    if (!opened) {
-      setFailed(true);
-      return;
-    }
-    setSurface(opened);
-    return () => {
-      opened.close();
-      setSurface(null);
-    };
-  }, [wanted, parent]);
-
-  useEffect(() => {
-    if (surface) surface.doc.title = title || XS_PRODUCT;
-  }, [surface, title]);
-
-  // The next time it opens, try the window again.
-  useEffect(() => {
-    if (!isOpen) setFailed(false);
-  }, [isOpen]);
-
-  if (!wanted) return { mode: "page" };
-  return surface ? { mode: "window", surface } : { mode: "pending" };
+/** A modal dialog's place while open: the page. */
+export function useDialogSurface(_isOpen: boolean, _options: { title: string; onClose: () => void; inPage?: boolean }): DialogSurfaceState {
+  return { mode: "page" };
 }
 
 /** Draws `children` into the dialog window, with the context for what's inside. */
@@ -104,15 +61,11 @@ export function DialogSurfacePortal({ surface, children }: { surface: DialogSurf
 }
 
 /**
- * For a modal that draws its own overlay instead of using Dialog: in the desktop app the
- * whole overlay goes into a window of its own, where the element marked
- * `data-modal-backdrop` turns transparent (the window behind is disabled instead of
- * dimmed). The overlay keeps its markup, its handlers and its focus trap. Mount it only
- * while the modal is open, or pass `open`.
+ * For a modal that draws its own overlay instead of using Dialog. The overlay keeps its
+ * markup, its handlers and its focus trap. Mount it only while the modal is open, or pass
+ * `open`.
  */
-export function ModalWindow({ open = true, title, onClose, children }: { open?: boolean; title: string; onClose: () => void; children: ReactNode }) {
-  const surface = useDialogSurface(open, { title, onClose });
-  if (!open || surface.mode === "pending") return null;
-  if (surface.mode === "window") return <DialogSurfacePortal surface={surface.surface}>{children}</DialogSurfacePortal>;
+export function ModalWindow({ open = true, children }: { open?: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  if (!open) return null;
   return <>{children}</>;
 }
