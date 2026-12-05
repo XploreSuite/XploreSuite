@@ -228,6 +228,12 @@ function formatDateUncached(
   const daysAgo = Math.round(
     (Date.UTC(nowWall.year, nowWall.month - 1, nowWall.day) - Date.UTC(dWall.year, dWall.month - 1, dWall.day)) / 86400000,
   );
+  // Yesterday is named, in the UI language ("Yesterday 18:20", "Gestern 18:20"),
+  // the way the list's date groups name it; the other days of the week keep their weekday.
+  if (daysAgo === 1) {
+    const yesterday = new Intl.RelativeTimeFormat(uiLocale, { numeric: "auto" }).format(-1, "day");
+    return `${yesterday.charAt(0).toLocaleUpperCase(uiLocale)}${yesterday.slice(1)} ${timeStr}`;
+  }
   if (daysAgo >= 0 && daysAgo < 7) {
     // German Intl outputs "Fr." with a trailing dot for `weekday: 'short'`;
     // strip it so the result reads cleanly next to the time.
