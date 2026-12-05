@@ -113,13 +113,22 @@ describe('ReaderMorePanel', () => {
 });
 
 describe('attachment parts', () => {
+  it('is named by the file name on screen first, then what a click does (WCAG 2.5.3)', () => {
+    render(<AttachmentOpen action="Download"><span>Invoice KS-2291.pdf</span> <span>184 KB</span></AttachmentOpen>);
+    const button = screen.getByRole('button');
+    expect(button).toHaveAccessibleName('Invoice KS-2291.pdf 184 KB, Download');
+    expect(button).not.toHaveAttribute('aria-label');
+    // The action is read, not shown.
+    expect(screen.getByText(', Download', { exact: false })).toHaveClass('xs-sr');
+  });
+
   it('opens a file unless locked (then announced, not run)', () => {
     const onClick = vi.fn();
-    const { rerender } = render(<AttachmentOpen aria-label="Open invoice.pdf" onClick={onClick}>invoice.pdf</AttachmentOpen>);
-    fireEvent.click(screen.getByRole('button', { name: 'Open invoice.pdf' }));
+    const { rerender } = render(<AttachmentOpen action="Open" onClick={onClick}>invoice.pdf</AttachmentOpen>);
+    fireEvent.click(screen.getByRole('button', { name: 'invoice.pdf, Open' }));
     expect(onClick).toHaveBeenCalledTimes(1);
-    rerender(<AttachmentOpen aria-label="Open invoice.pdf" locked onClick={onClick}>invoice.pdf</AttachmentOpen>);
-    const locked = screen.getByRole('button', { name: 'Open invoice.pdf' });
+    rerender(<AttachmentOpen action="Downloads are off" locked onClick={onClick}>invoice.pdf</AttachmentOpen>);
+    const locked = screen.getByRole('button', { name: 'invoice.pdf, Downloads are off' });
     expect(locked).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(locked);
     expect(onClick).toHaveBeenCalledTimes(1);

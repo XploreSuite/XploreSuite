@@ -8,7 +8,7 @@
 //   <ReaderNotice tone="info" icon={<Image />} label="External content" title="Pictures are off" actions={...} />
 //   <ReaderDockButton icon={<Reply />} label="Reply" onClick={...} />
 //   <ReaderMorePanel open={open} label="More actions">...MenuPanelItem rows...</ReaderMorePanel>
-//   <AttachmentOpen label="Open invoice.pdf">...name, size...</AttachmentOpen>
+//   <AttachmentOpen action="Download">...name, size...</AttachmentOpen>   (named "invoice.pdf 184 KB, Download")
 //   <AttachmentChipButton pill={false}>...</AttachmentChipButton>
 import * as React from "react";
 import { cn } from "@/lib/cn";
@@ -124,10 +124,16 @@ ReaderMorePanel.displayName = "ReaderMorePanel";
 export interface AttachmentOpenProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** The file cannot be opened (downloads are off): announced, not clickable. */
   locked?: boolean;
+  /**
+   * What a click does ("Preview", "Download", or why it can't), read after the visible name. Give this
+   * rather than an aria-label: the accessible name then starts with the words on screen (WCAG 2.5.3,
+   * axe label-content-name-mismatch), so "Click Invoice KS-2291.pdf" works for voice control.
+   */
+  action?: React.ReactNode;
 }
 
 /** The button of an attachment tile (.xs-att): covers the whole tile, so a click on the preview opens the file too. */
-const AttachmentOpen = React.forwardRef<HTMLButtonElement, AttachmentOpenProps>(({ locked, onClick, type = "button", className, ...props }, ref) => (
+const AttachmentOpen = React.forwardRef<HTMLButtonElement, AttachmentOpenProps>(({ locked, action, onClick, type = "button", className, children, ...props }, ref) => (
   <button
     ref={ref}
     type={type}
@@ -136,7 +142,10 @@ const AttachmentOpen = React.forwardRef<HTMLButtonElement, AttachmentOpenProps>(
     data-slot="attachment-open"
     className={cn("xs-att-open", className)}
     {...props}
-  />
+  >
+    {children}
+    {action ? <span className="xs-sr">, {action}</span> : null}
+  </button>
 ));
 AttachmentOpen.displayName = "AttachmentOpen";
 

@@ -109,8 +109,9 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
   const tRename = useTranslations("attachment_rename");
   // Opens nothing: no preview, and downloads are off.
   const locked = (attachment: T) => downloadsOff && !opensPreview(attachment);
-  const openLabel = (attachment: T, name: string) =>
-    opensPreview(attachment) ? t("preview_named", { name }) : locked(attachment) ? tDevice("download_off_named", { name }) : t("download_named", { name });
+  // Read after the file name the tile shows, so the button's name starts with the words on screen.
+  const openAction = (attachment: T) =>
+    opensPreview(attachment) ? tFiles("preview") : locked(attachment) ? tDevice("downloads_off") : t("download");
   // One row of tiles; the rest behind "Show N more" until it is clicked,
   // for this message's files only.
   const listKey = attachments.map((a) => a.id).join("|");
@@ -146,7 +147,7 @@ export function ReaderAttachments<T extends ReaderAttachmentItem>({
         <AttachmentOpen
           onClick={() => onOpen(attachment)}
           locked={locked(attachment)}
-          aria-label={openLabel(attachment, name)}
+          action={openAction(attachment)}
         >
           <span className="xs-att-name" dir="auto">
             <span className="truncate">{stem}</span>

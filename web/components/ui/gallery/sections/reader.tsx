@@ -147,7 +147,7 @@ function AttachmentDemo() {
         <div className="grid grid-cols-2 gap-2" style={{ width: 560 }}>
           <div className="xs-att">
             <div className="xs-att-thumb xs-ftype-pdf" aria-hidden="true"><FileText /><span className="xs-att-kind">PDF</span></div>
-            <AttachmentOpen aria-label="Open Invoice KS-2291.pdf">
+            <AttachmentOpen action="Download">
               <span className="xs-att-name">Invoice KS-2291.pdf</span>
               <span className="xs-att-meta">184 KB</span>
             </AttachmentOpen>
@@ -157,9 +157,9 @@ function AttachmentDemo() {
           </div>
           <div className="xs-att">
             <div className="xs-att-thumb xs-ftype-sheet" aria-hidden="true"><FileText /><span className="xs-att-kind">XLSX</span></div>
-            <AttachmentOpen aria-label="Open Price list Dec.xlsx" locked>
+            <AttachmentOpen action="Downloads are off on this device" locked>
               <span className="xs-att-name">Price list Dec.xlsx</span>
-              <span className="xs-att-meta">Downloads are off on this device</span>
+              <span className="xs-att-meta">212 KB</span>
             </AttachmentOpen>
           </div>
           <AttachmentTileButton>
