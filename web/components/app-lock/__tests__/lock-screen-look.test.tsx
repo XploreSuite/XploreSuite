@@ -120,7 +120,8 @@ describe('the app\'s skeleton behind the lock card', () => {
     expect(backdrop).not.toBeNull();
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
     expect(backdrop).toHaveAttribute('inert');
-    expect(backdrop!.querySelectorAll('.sk-shape').length).toBeGreaterThan(20);
+    // The mail skeleton draws library Skeleton shapes (.xs-skel-line) since 85fcb78d; older parts still .sk-shape.
+    expect(backdrop!.querySelectorAll('.sk-shape, .xs-skel-line').length).toBeGreaterThan(20);
     // Behind: first in the overlay, before the band and the card.
     const card = overlay.querySelector('[data-app-lock-card]')!;
     expect(card).toContainElement(screen.getByTestId('app-lock-pin'));
@@ -161,7 +162,7 @@ describe('the app\'s skeleton behind the lock card', () => {
   });
 
   it('stands still, and goes for the plain background with more contrast or forced colours', () => {
-    expect(ruleBody(LOCK_CSS, '[data-app-lock-backdrop] .sk-shape')).toMatch(/animation: none;/);
+    expect(ruleBody(LOCK_CSS, '[data-app-lock-backdrop] :is(.sk-shape, .xs-skel-line)')).toMatch(/animation: none;/);
     expect(ruleBody(LOCK_CSS, ':root[data-contrast="more"] [data-app-lock-backdrop]')).toMatch(/display: none;/);
     expect(LOCK_CSS).toMatch(/@media \(prefers-contrast: more\) \{\s*:root:not\(\[data-contrast="normal"\]\) \[data-app-lock-backdrop\] \{\s*display: none;/);
     expect(LOCK_CSS).toMatch(/@media \(forced-colors: active\) \{\s*\[data-app-lock-backdrop\] \{\s*display: none;/);

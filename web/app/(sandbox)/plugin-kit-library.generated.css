@@ -13,6 +13,13 @@
 .xs-ic[data-size="sm"] { width: 16px; height: 16px; }
 .xs-ic[data-size="xs"] { width: 14px; height: 14px; }
 .xs-ic[data-size="lg"] { width: 20px; height: 20px; }
+.xs-ic[data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-ic[data-tone="primary"] { color: var(--xs-c-link); }
+.xs-ic[data-tone="warn"] { color: var(--xs-c-warn-fg); }
+.xs-ic[data-tone="ok"] { color: var(--xs-c-ok-fg); }
+.xs-ic[data-tone="bad"] { color: var(--xs-c-bad-fg); }
+.xs-ic[data-tone="unread"] { color: var(--xs-c-unread); }
+.xs-ic[data-fill] { fill: currentColor; }
 :dir(rtl) .xs-ic[data-flip-rtl] { transform: scaleX(-1); }
 /* from components/ui/styles/actions.css */
 .xs-btn {
@@ -112,6 +119,11 @@
 .xs-btn-group[data-attached] > .xs-btn:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
 .xs-btn-group[data-attached] > .xs-btn:focus-visible { z-index: 1; }
 .xs-btn-group[data-align="end"] { justify-content: flex-end; }
+.xs-btn[data-variant="secondary"][data-tone="danger"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); border-color: var(--xs-c-bad-fg);
+}
+.xs-btn[data-variant="quiet"][data-tone="muted"] { color: var(--xs-c-muted); }
+.xs-btn[data-variant="quiet"][data-tone="muted"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--xs-c-text); }
 /* from components/ui/styles/inputs.css */
 .xs-label { font-size: calc(var(--xs-fs) - 1px); font-weight: 600; color: var(--xs-c-text); }
 .xs-hint { margin: 0; font-size: 12px; color: var(--xs-c-muted); }
