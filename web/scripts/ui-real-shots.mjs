@@ -140,8 +140,9 @@ const SCREENS = {
         if (await rows.nth(i).locator("[data-thread-count]").count()) picked = i;
       }
       if (picked < 0) fail("no conversation with more than one message in the inbox");
-      await rows.nth(picked).click();
-      await page.waitForSelector('[data-testid="thread-email-row"]', { timeout: 30000 });
+      // the reading pane shows the whole conversation (with the seeded mail: Rajesh Pillai's four)
+      const sender = (await rows.nth(picked).innerText()).split("\n").map((l) => l.trim()).find(Boolean);
+      await openRow(page, sender);
     },
   },
   "mail-compose": {
