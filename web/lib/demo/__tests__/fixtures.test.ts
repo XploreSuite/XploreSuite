@@ -155,9 +155,9 @@ describe('demo fixtures: structure', () => {
     const senders = new Set(personal.emails.flatMap((e) => e.from ?? []).map((a) => a.email));
     const cast = PORTRAITS.filter((p) => senders.has(p.email));
     expect(cast.length).toBeGreaterThanOrEqual(5);
-    for (const p of cast) expect(photoOf(p.email), p.name).toBe(`/demo/portraits/${p.portrait}.jpg`);
-    expect(photoOf(NORA_PERSONAL.email)).toBe('/demo/portraits/nora-lindqvist.jpg');
-    expect(photoOf(NORA.email)).toBe('/demo/portraits/nora-lindqvist.jpg');
+    for (const p of cast) expect(photoOf(p.email), p.name).toBe(`/demo/portraits/${p.portrait}.svg`);
+    expect(photoOf(NORA_PERSONAL.email)).toBe('/demo/portraits/nora-lindqvist.svg');
+    expect(photoOf(NORA.email)).toBe('/demo/portraits/nora-lindqvist.svg');
   });
 });
 
@@ -181,7 +181,7 @@ describe('demo fixtures: files behind the data', () => {
 
   it('every portrait exists and is small', () => {
     for (const p of PORTRAITS) {
-      const file = path.join(PUBLIC, 'demo', 'portraits', `${p.portrait}.jpg`);
+      const file = path.join(PUBLIC, 'demo', 'portraits', `${p.portrait}.svg`);
       expect(fs.existsSync(file), `${p.name}: ${file}`).toBe(true);
       expect(fs.statSync(file).size).toBeLessThan(30_000);
     }

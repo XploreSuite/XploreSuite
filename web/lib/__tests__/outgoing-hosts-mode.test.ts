@@ -8,7 +8,6 @@ import { OUTGOING_HOSTS } from '@/lib/admin/outgoing-hosts-registry';
 import {
   isBuiltInHost,
   mapsLinksAllowed,
-  sampleAvatarsAllowed,
   senderFaviconsAllowed,
   wkdAllowed,
 } from '@/lib/outgoing-hosts';
@@ -111,7 +110,6 @@ const probes: Record<string, () => Promise<boolean>> = {
   },
   maps: async () => mapsLinksAllowed(),
   wkd: async () => wkdAllowed(),
-  'dev-avatars': async () => sampleAvatarsAllowed(),
 };
 
 beforeAll(() => {

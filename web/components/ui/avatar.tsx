@@ -15,11 +15,9 @@ import { useContactPhotoSrc } from "@/hooks/use-contact-photo";
 import { avatarHooks } from "@/lib/plugin-hooks";
 import { withBasePath } from "@/lib/browser-navigation";
 import { IS_LITE } from "@/lib/lite";
-import { avatarUrlAllowed, sampleAvatarsAllowed, senderFaviconsAllowed } from "@/lib/outgoing-hosts";
+import { avatarUrlAllowed, senderFaviconsAllowed } from "@/lib/outgoing-hosts";
 import { useNoThirdPartyTraffic } from "@/hooks/use-third-party-mode";
 import { useFaviconRefreshStore, failedFaviconDomains, failedBrandDomains } from "@/stores/favicon-refresh-store";
-
-const IS_DEV = process.env.NODE_ENV !== "production";
 
 // Known multi-part TLDs where the "main" domain includes one extra label.
 // e.g. "newsletter.example.co.uk" → "example.co.uk", not "co.uk".
@@ -186,54 +184,17 @@ export function avatarColor(name?: string, email?: string): string {
   return generateAvatarColor(key);
 }
 
-// Dev-only: common first names to infer gender for demo portrait selection
-const FEMALE_NAMES: Set<string> = IS_DEV ? new Set([
-  "alice", "emily", "sarah", "priya", "carol", "anna", "maria", "emma", "olivia",
-  "sophia", "isabella", "mia", "charlotte", "amelia", "harper", "ella", "grace",
-  "chloe", "luna", "lily", "zoey", "hannah", "nora", "riley", "elena", "maya",
-  "claire", "victoria", "natalie", "rachel", "jessica", "jennifer", "lisa",
-  "karen", "nancy", "betty", "sandra", "ashley", "margaret", "dorothy",
-  "julia", "laura", "susan", "andrea", "diana", "marie", "sophie",
-]) : new Set();
-
-const MALE_NAMES: Set<string> = IS_DEV ? new Set([
-  "bob", "marcus", "alex", "david", "james", "john", "robert", "michael",
-  "william", "richard", "joseph", "thomas", "charles", "daniel", "matthew",
-  "anthony", "mark", "steven", "paul", "andrew", "kevin", "brian", "george",
-  "timothy", "jason", "ryan", "jacob", "gary", "eric", "peter", "frank",
-  "samuel", "benjamin", "henry", "patrick", "jack", "noah", "liam", "oliver",
-  "lucas", "ethan", "mason", "logan", "leo", "max", "oscar", "hugo",
-]) : new Set();
-
-function inferGender(name: string | undefined, hash: number): "women" | "men" {
-  if (name) {
-    const firstName = name.trim().split(/\s+/)[0].toLowerCase();
-    if (FEMALE_NAMES.has(firstName)) return "women";
-    if (MALE_NAMES.has(firstName)) return "men";
-  }
-  return hash % 2 === 0 ? "women" : "men";
-}
-
-// Dev-only: custom avatar URLs for specific demo senders
-const CUSTOM_AVATARS: Record<string, string> = IS_DEV ? {
-  "newsletter@launchweekly.com": "https://img.freepik.com/premium-vector/swoosh-letter-lw-logo-design-business-company-identity-water-wave-lw-logo-with-modern-trendy_754537-799.jpg?w=360",
-  "hello@launchpad.example": "https://img.freepik.com/premium-vector/swoosh-letter-lw-logo-design-business-company-identity-water-wave-lw-logo-with-modern-trendy_754537-799.jpg?w=360",
-  "news@techdigest.example": "https://img.freepik.com/premium-vector/technology-letter-t-logo-design-template_125964-1249.jpg?w=360",
-  "alice@example.com": "https://randomuser.me/api/portraits/thumb/women/44.jpg",
-  "bob@example.org": "https://randomuser.me/api/portraits/thumb/men/32.jpg",
-  "carol@example.com": "https://randomuser.me/api/portraits/thumb/women/68.jpg",
-} : {};
-
-// Mock-server-only: for personal-domain emails, deterministically pick a randomuser.me portrait.
-// Returns null for ~30% of addresses so not everyone has a photo.
-function getProfilePictureUrl(email: string, domain: string, devMode: boolean, name?: string): string | null {
-  if (!devMode || !sampleAvatarsAllowed()) return null;
+// Mock-server-only: for personal-domain emails, deterministically pick one of
+// the sample illustrations in public/demo/avatars/ (01..24.svg, drawn by
+// scripts/demo-assets/generate-art.mjs). Returns null for ~30% of addresses so
+// not everyone has a photo.
+const SAMPLE_AVATARS = 24;
+function getProfilePictureUrl(email: string, domain: string, devMode: boolean): string | null {
+  if (!devMode) return null;
   if (!PERSONAL_DOMAINS.has(domain)) return null;
   const h = emailHash(email);
   if (h % 10 < 3) return null; // ~30% get no photo
-  const gender = inferGender(name, h);
-  const id = h % 100;
-  return `https://randomuser.me/api/portraits/thumb/${gender}/${id}.jpg`;
+  return withBasePath(`/demo/avatars/${String((h % SAMPLE_AVATARS) + 1).padStart(2, "0")}.svg`);
 }
 
 export type AvatarSize = "xs" | "sm" | "top" | "md" | "lg" | "xl";
@@ -393,14 +354,13 @@ export function Avatar({ name, email, contactPhoto, size = "md", tone = "person"
   const domainFailed = faviconDomain ? failedFaviconDomains.has(faviconDomain) : false;
 
 
-  const profilePic = email && domain ? getProfilePictureUrl(email, domain, devMode, name) : null;
+  const profilePic = email && domain ? getProfilePictureUrl(email, domain, devMode) : null;
   // Sender favicons come from the /api/favicon proxy, absent in the static
   // build and off while third-party traffic is (#903).
   const showFavicon =
     !IS_LITE && senderFaviconsAllowed() && !disableFavicon && senderFavicons && faviconDomain && !PERSONAL_DOMAINS.has(faviconDomain) && !imgError && !domainFailed;
 
-  // Priority: contact photo > BIMI logo > plugin avatar (e.g. Gravatar) > custom avatar > profile picture > company favicon > initials
-  const customAvatar = devMode && email && sampleAvatarsAllowed() ? CUSTOM_AVATARS[email.toLowerCase()] : null;
+  // Priority: contact photo > BIMI logo > plugin avatar (e.g. Gravatar) > profile picture > company favicon > initials
   // Gravatar and the like are outside hosts: initials instead in the no-third-party mode.
   const pluginAvatar = pluginAvatarFailed || !avatarUrlAllowed(pluginAvatarUrl) ? null : pluginAvatarUrl;
   // BIMI logos come from /api/bimi under the same switches as favicons, and
@@ -409,7 +369,7 @@ export function Avatar({ name, email, contactPhoto, size = "md", tone = "person"
   const showBrand =
     !IS_LITE && senderFaviconsAllowed() && senderFavicons && !!brandDomain && domain === brandDomain && brandDomain !== failedBrand && !failedBrandDomains.has(brandDomain);
   const brandSrc = showBrand ? withBasePath(`/api/bimi?domain=${encodeURIComponent(brandDomain!)}${faviconRefreshedAt ? `&v=${faviconRefreshedAt}` : ""}`) : null;
-  const photoSrc = resolvedContactPhoto || brandSrc || pluginAvatar || customAvatar || profilePic || null;
+  const photoSrc = resolvedContactPhoto || brandSrc || pluginAvatar || profilePic || null;
   const faviconSrc = !imgError && !domainFailed && showFavicon ? withBasePath(`/api/favicon?domain=${encodeURIComponent(faviconDomain!)}${faviconRefreshedAt ? `&v=${faviconRefreshedAt}` : ""}`) : null;
   const imgSrc = disableImages ? null : (photoSrc || faviconSrc);
   const isFavicon = imgSrc !== null && imgSrc === faviconSrc;
@@ -431,11 +391,11 @@ export function Avatar({ name, email, contactPhoto, size = "md", tone = "person"
       return;
     }
     setImgError(true);
-    // If this was a favicon URL (not a contact photo, plugin avatar, custom avatar or profile pic), remember the domain
-    if (faviconDomain && !resolvedContactPhoto && !pluginAvatar && !customAvatar && !profilePic) {
+    // If this was a favicon URL (not a contact photo, plugin avatar or profile pic), remember the domain
+    if (faviconDomain && !resolvedContactPhoto && !pluginAvatar && !profilePic) {
       failedFaviconDomains.add(faviconDomain);
     }
-  }, [imgSrc, pluginAvatar, faviconDomain, resolvedContactPhoto, brandSrc, brandDomain, customAvatar, profilePic, setFailedBrand, setImgError, setPluginAvatarFailed]);
+  }, [imgSrc, pluginAvatar, faviconDomain, resolvedContactPhoto, brandSrc, brandDomain, profilePic, setFailedBrand, setImgError, setPluginAvatarFailed]);
 
   const initialsBackground = fallbackColor ?? accountColor ?? avatarColor(name, email);
 

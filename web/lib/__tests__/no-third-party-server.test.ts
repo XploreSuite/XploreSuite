@@ -342,7 +342,7 @@ describe('review follow-ups', () => {
     expect(await getDirectoryUrl()).toBe('https://extensions.bulwarkmail.org');
   });
 
-  it('leaves the sample contact photos out of the mock server in the mode', async () => {
+  it('serves the mock server\'s sample contact photos from the app itself, in the mode too', async () => {
     process.env.DEV_MOCK_JMAP = 'true';
     process.env.NEXT_PUBLIC_DEV_MOCK_JMAP = 'true';
     try {
@@ -353,12 +353,14 @@ describe('review follow-ups', () => {
           { params: Promise.resolve({ path: ['api'] }) },
         );
         const list = (await res.json()).methodResponses[0][1].list as Array<{ media?: Record<string, { uri?: string }> }>;
-        return list.flatMap((c) => Object.values(c.media ?? {}).map((m) => m.uri ?? '')).filter((uri) => uri.includes('randomuser.me'));
+        return list.flatMap((c) => Object.values(c.media ?? {}).map((m) => m.uri ?? ''));
       };
       await setMode(false);
-      expect((await photos()).length).toBeGreaterThan(0);
+      const off = await photos();
+      expect(off.length).toBeGreaterThan(0);
+      for (const uri of off) expect(uri).toMatch(/^\/demo\/avatars\/\d{2}\.svg$/);
       await setMode(true);
-      expect(await photos()).toEqual([]);
+      expect(await photos()).toEqual(off);
     } finally {
       delete process.env.DEV_MOCK_JMAP;
       delete process.env.NEXT_PUBLIC_DEV_MOCK_JMAP;

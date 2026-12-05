@@ -7,8 +7,8 @@
  * personal account on her own domain (a second login) and the company's
  * shared Support mailbox (delegated to her, no login of its own).
  *
- * Portraits are Unsplash photos (free to use under the Unsplash License),
- * resized to 256px and served from public/demo/portraits/.
+ * Portraits are our own head-and-shoulders illustrations (SVG), drawn by
+ * scripts/demo-assets/generate-art.mjs and served from public/demo/portraits/.
  */
 import { withBasePath } from '@/lib/browser-navigation';
 import type { EmailAddress } from '@/lib/jmap/types';
@@ -79,7 +79,7 @@ export const PORTRAITS: Person[] = [
 // Through withBasePath: a Lite bundle mounted at /webmail must ask for
 // /webmail/demo/portraits/..., or the request leaves the bundle.
 export const portraitUri = (person: Person): string | undefined =>
-  person.portrait ? withBasePath(`/demo/portraits/${person.portrait}.jpg`) : undefined;
+  person.portrait ? withBasePath(`/demo/portraits/${person.portrait}.svg`) : undefined;
 
 /** Plain address, without the fixture-only fields, for From/To lists. */
 export const addr = (person: Person): EmailAddress => ({ name: person.name, email: person.email });

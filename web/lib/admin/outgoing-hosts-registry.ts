@@ -147,17 +147,6 @@ export const OUTGOING_HOSTS: readonly OutgoingHost[] = [
     inMode: 'The lookup is refused.',
     lite: false,
   },
-  {
-    id: 'dev-avatars',
-    host: 'randomuser.me',
-    literals: ['randomuser.me', 'img.freepik.com'],
-    files: ['components/ui/avatar.tsx', 'app/api/dev-jmap/[...path]/route.ts'],
-    side: 'browser',
-    usedBy: 'Sample sender and contact photos, only with the built-in mock server (DEV_MOCK_JMAP=true).',
-    off: 'Don\'t run the mock server.',
-    inMode: 'Not shown.',
-    lite: false,
-  },
 ];
 
 /**
@@ -184,7 +173,6 @@ export const NON_REQUEST_HOSTS: readonly { host: string; files: readonly string[
   { host: 'tabler.io', why: 'icon credit link', files: ['app/(main)/admin/_pages/policy.tsx'] },
   { host: 'www.youtube-nocookie.com', why: 'example in a comment', files: ['lib/plugin-types.ts'] },
   { host: 'acme-portal.vercel.app', why: 'sample message text', files: ['stores/email-store.ts'] },
-  { host: 'randomuser.me', why: 'docs links in a comment of the mock server', files: ['app/api/dev-jmap/[...path]/route.ts'] },
   { host: 'schema.org', why: 'vocabulary names in booking markup, matched and never requested', files: ['lib/structured-mail/extract.ts'] },
 ];
 

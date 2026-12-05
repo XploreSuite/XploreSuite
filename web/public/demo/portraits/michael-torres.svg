@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<!-- Michael Torres (demo person): an illustration drawn by web/scripts/demo-assets/generate-art.mjs (XploreSuite, AGPL-3.0-only) -->
+<rect width="256" height="256" fill="#f3ecd2"/>
+<path d="M76 118c0-40 22-66 52-66s52 26 52 66v86H76z" fill="#8a5a33"/>
+<path d="M40 256c0-50 38-82 88-82s88 32 88 82z" fill="#8c3f5d"/>
+<path d="M112 150h32v34c0 9-7 16-16 16s-16-7-16-16z" fill="#8a5638"/>
+<path d="M112 172c10 6 22 6 32 0v-8h-32z" fill="#000000" fill-opacity=".08"/>
+
+<ellipse cx="128" cy="112" rx="40" ry="48" fill="#8a5638"/>
+<path d="M88 106c0-30 18-50 40-50s40 20 40 50c-10-16-24-24-40-24s-30 8-40 24z" fill="#8a5a33"/>
+</svg>

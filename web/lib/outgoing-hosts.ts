@@ -19,8 +19,6 @@ export const BUILT_IN_HOSTNAMES: readonly string[] = [
   'icons.duckduckgo.com',
   'api.mymemory.translated.net',
   'www.google.com',
-  'randomuser.me',
-  'img.freepik.com',
   'redirector.gvt1.com',
 ];
 
@@ -55,11 +53,6 @@ export function mapsLinksAllowed(): boolean {
 
 /** OpenPGP WKD lookups at the recipient's domain. */
 export function wkdAllowed(): boolean {
-  return !noThirdPartyTraffic();
-}
-
-/** Sample photos of the mock server. */
-export function sampleAvatarsAllowed(): boolean {
   return !noThirdPartyTraffic();
 }
 

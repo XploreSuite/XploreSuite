@@ -2,8 +2,9 @@ import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { setNoThirdPartyTraffic } from '@/lib/third-party-mode';
 
-// #903: the mock server's sample photos come from randomuser.me and
-// img.freepik.com; none of them while third-party traffic is off.
+// The mock server's sample photos are our own illustrations under
+// /demo/avatars/, served by the app itself: no outside host, so they show
+// whether or not third-party traffic is off (#903).
 
 vi.mock('@/hooks/use-config', () => ({ useConfig: () => ({ devMode: true }) }));
 
@@ -21,19 +22,22 @@ function sampleImages(): string[] {
   );
   const srcs = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '');
   unmount();
-  return srcs.filter((src) => /randomuser\.me|img\.freepik\.com/.test(src));
+  return srcs.filter((src) => src.includes('/demo/'));
 }
 
 afterEach(() => setNoThirdPartyTraffic(false));
 
 describe('mock server sample photos', () => {
-  it('show with third-party traffic allowed', () => {
-    expect(sampleImages().length).toBeGreaterThan(0);
+  it('are local illustrations', () => {
+    const srcs = sampleImages();
+    expect(srcs.length).toBeGreaterThan(0);
+    for (const src of srcs) expect(src).toMatch(/^\/demo\/avatars\/\d{2}\.svg$/);
   });
 
-  it('are left out with no third-party traffic', () => {
+  it('still show with no third-party traffic: they never leave the app', () => {
+    const before = sampleImages();
     setNoThirdPartyTraffic(true);
-    expect(sampleImages()).toEqual([]);
+    expect(sampleImages()).toEqual(before);
   });
 });
 

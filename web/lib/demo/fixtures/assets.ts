@@ -5,10 +5,10 @@
  * fixture test checks they match. Regenerate the generated ones with
  * `node scripts/demo-assets/generate.mjs`.
  *
- * The photos are CC0 from Wikimedia Commons ("Wedding couple (1294004)",
- * "Wedding couple (1293575)", "Men drinking", "Lake Mountain Landscape",
- * "Team members of startup"); prototype-v3.png is drawn for the demo; the
- * rest is rendered by the generator.
+ * The photos (wedding-*.jpg, vacation.jpg, team-photo.jpg) are our own flat
+ * illustrations, drawn by `node scripts/demo-assets/generate-art.mjs`;
+ * prototype-v3.png is drawn for the demo; the rest is rendered by the
+ * generator.
  *
  * beacon-security-signoff.eml is a real S/MIME signed message (detached
  * signature, multipart/signed) and .p7s its signature part. Alice's
@@ -42,11 +42,11 @@ export const DEMO_ASSETS = {
   'demo-blob-launch-deck': { path: '/demo/beacon-launch-deck.pptx', name: 'Beacon-launch.pptx', type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', size: 99675 },
   'demo-blob-meeting-notes': { path: '/demo/meeting-notes.md', name: 'meeting-notes.md', type: 'text/markdown', size: 560 },
   'demo-blob-todo': { path: '/demo/todo.txt', name: 'todo.txt', type: 'text/plain', size: 275 },
-  'demo-blob-wedding-1': { path: '/demo/wedding-001.jpg', name: 'wedding-001.jpg', type: 'image/jpeg', size: 170392 },
-  'demo-blob-wedding-2': { path: '/demo/wedding-014-mom-dad.jpg', name: 'wedding-014-mom-dad.jpg', type: 'image/jpeg', size: 154740 },
-  'demo-blob-wedding-3': { path: '/demo/wedding-038-the-toast.jpg', name: 'wedding-038-the-toast.jpg', type: 'image/jpeg', size: 133897 },
-  'demo-blob-vacation': { path: '/demo/vacation.jpg', name: 'lake-como.jpg', type: 'image/jpeg', size: 91949 },
-  'demo-blob-team-photo': { path: '/demo/team-photo.jpg', name: 'team-offsite.jpg', type: 'image/jpeg', size: 71066 },
+  'demo-blob-wedding-1': { path: '/demo/wedding-001.jpg', name: 'wedding-001.jpg', type: 'image/jpeg', size: 85819 },
+  'demo-blob-wedding-2': { path: '/demo/wedding-014-mom-dad.jpg', name: 'wedding-014-mom-dad.jpg', type: 'image/jpeg', size: 51896 },
+  'demo-blob-wedding-3': { path: '/demo/wedding-038-the-toast.jpg', name: 'wedding-038-the-toast.jpg', type: 'image/jpeg', size: 88556 },
+  'demo-blob-vacation': { path: '/demo/vacation.jpg', name: 'lake-como.jpg', type: 'image/jpeg', size: 74154 },
+  'demo-blob-team-photo': { path: '/demo/team-photo.jpg', name: 'team-offsite.jpg', type: 'image/jpeg', size: 85601 },
   'demo-blob-security-signoff': { path: '/demo/beacon-security-signoff.eml', name: 'Beacon security review signed off.eml', type: 'message/rfc822', size: 4054 },
   'demo-blob-security-signoff-p7s': { path: '/demo/beacon-security-signoff.p7s', name: 'smime.p7s', type: 'application/pkcs7-signature', size: 1865 },
 } as const satisfies Record<string, DemoAsset>;

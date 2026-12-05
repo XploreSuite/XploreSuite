@@ -50,7 +50,7 @@ function person(id: string, book: string, p: Person, context: 'work' | 'private'
     kind: 'individual',
     name: { components: [{ kind: 'given', value: p.given }, { kind: 'surname', value: p.surname }] },
     emails,
-    ...(photo ? { media: { photo1: { kind: 'photo', uri: photo, mediaType: 'image/jpeg' } } } : {}),
+    ...(photo ? { media: { photo1: { kind: 'photo', uri: photo, mediaType: 'image/svg+xml' } } } : {}),
     ...rest,
   };
 }
