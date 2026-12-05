@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Email, Mailbox } from '@/lib/jmap/types';
@@ -43,6 +45,8 @@ const email = {
 
 afterEach(() => useSettingsStore.setState({ interfaceLayout: 'default' }));
 
+const readerCss = readFileSync(path.resolve(__dirname, '../../ui/styles/reader.css'), 'utf8');
+
 describe('reader subject (#1704)', () => {
   for (const layout of ['mountain-view', 'default'] as const) {
     it(`leaves room for the font around a scrolling subject (${layout})`, () => {
@@ -54,8 +58,12 @@ describe('reader subject (#1704)', () => {
       expect(subject.textContent).toBe('Your files are ready!');
       const classes = subject.className.split(/\s+/);
       expect(classes).toContain('overflow-y-auto');
-      // Padding and an equal negative margin: room inside, no shift outside.
-      expect(classes).toEqual(expect.arrayContaining(['py-1', '-my-1']));
+      // Padding and an equal negative margin: room inside, no shift outside. The library's
+      // .xs-reader-subject holds both (a screen's py-1/-my-1 lost to its margin reset).
+      expect(classes).toContain('xs-reader-subject');
+      const rule = /\.xs-reader-subject \{([^}]*)\}/.exec(readerCss)![1];
+      expect(rule).toMatch(/margin:\s*-4px 0/);
+      expect(rule).toMatch(/padding-block:\s*4px/);
     });
   }
 });

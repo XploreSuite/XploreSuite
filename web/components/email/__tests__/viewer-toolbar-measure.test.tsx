@@ -93,4 +93,54 @@ describe('toolbar overflow measuring', () => {
     });
     expect(widthReads).toBeGreaterThan(0);
   });
+
+  it('measures again when a webfont arrives, so wider labels cannot push ⋮ out', async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      const { rerender } = render(pane(full('a')));
+      await settle();
+      rerender(pane(full('b')));
+      await settle();
+      widthReads = 0;
+      await act(async () => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(widthReads).toBeGreaterThan(0);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
+  it('measures again when the theme changes the face', async () => {
+    const { rerender } = render(pane(full('a')));
+    await settle();
+    rerender(pane(full('b')));
+    await settle();
+    widthReads = 0;
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent('xs-themechange', { detail: {} }));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(widthReads).toBeGreaterThan(0);
+  });
+
+  it('keeps ⋮ in a toolbar too narrow for its buttons: the others give way, ⋮ never shrinks', async () => {
+    // Each group is far wider than the (zero-width) row: everything optional must go.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.closest('[class*="@container/reader-toolbar"]') ? 600 : 0;
+    });
+    const { getAllByRole } = render(pane(full('narrow')));
+    await settle();
+    const more = getAllByRole('button', { name: 'more_actions' })[0];
+    const holder = more.parentElement as HTMLElement;
+    expect(holder).toHaveClass('shrink-0');
+    expect(holder.closest('[data-overflow-item]')).toBeNull();
+    expect(holder.style.display).not.toBe('none');
+    // and something did give way into it
+    const toolbar = more.closest('[class*="@container/reader-toolbar"]') as HTMLElement;
+    const items = Array.from(toolbar.querySelectorAll<HTMLElement>('[data-overflow-item]'));
+    expect(items.some((item) => item.style.display === 'none')).toBe(true);
+  });
 });

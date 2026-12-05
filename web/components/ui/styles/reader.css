@@ -4,7 +4,7 @@
  *
  *   <div class="xs-reader">                                   the pane: surface, text colour
  *   <div class="xs-reader-band" data-edge="bottom|top|both">  a row of the pane (toolbar, subject, sender, strips)
- *   <h2 class="xs-reader-subject" [data-style="plain"]>       the mock's .h2
+ *   <h2 class="xs-reader-subject" [data-style="plain"]>  <button class="xs-icon-btn xs-reader-subject-star">
  *   <div class="xs-reader-scroll" [data-ground="sunken"]>      the scrolling content
  *   <div class="xs-reader-card">                               the reading card (Settings > Reading)
  *   <div class="xs-reader-body" data-canvas="app|light|none">  where the mail body is drawn
@@ -28,11 +28,16 @@
 
 /* the mock's .h2: the display font, the theme's heading weight, body + 6px */
 .xs-reader-subject {
-  margin: 0;
+  /* the padding, taken back by the margin, holds the display face's ascent and descent where they
+     reach past the line height, so a one-line subject in a scrolling header shows no scroll bar */
+  margin: -4px 0; padding-block: 4px;
   font-family: var(--xs-font-display); font-weight: var(--xs-h-weight);
   font-size: calc(var(--xs-fs) + 6px); line-height: 1.25; letter-spacing: -0.01em;
   color: var(--xs-c-text); overflow-wrap: anywhere;
 }
+/* the star on the subject's line: centred on its first line (the line box is (fs + 6px) x 1.25,
+   the icon button 34px), however many lines the subject wraps to */
+.xs-reader-subject-star { margin-block: calc((var(--xs-fs) + 6px) * 0.625 - 17px); }
 /* plain: the conversation layout's lighter subject (body font, regular weight) */
 .xs-reader-subject[data-style="plain"] { font-family: var(--xs-font-ui); font-weight: 400; font-size: calc(var(--xs-fs) + 8px); line-height: 1.27; letter-spacing: 0; }
 

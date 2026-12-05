@@ -49,6 +49,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { MenuPanelItem, MenuPanelSeparator, MenuPanelLabel } from "@/components/ui/dropdown-menu";
+import { subscribeTheme } from "@/components/ui/theme/theme-runtime";
 import { ReaderSubject, ReaderNotice, ReaderDockButton, ReaderAvatarButton, ReaderFold, ReaderStar, ReaderMorePanel } from "@/components/ui/reader";
 import { IconButton } from "@/components/ui/icon-button";
 import { Avatar } from "@/components/ui/avatar";
@@ -2539,6 +2540,17 @@ export function EmailViewer({
     });
     mutationObserver.observe(el, { childList: true, subtree: true });
 
+    // The labels' widths change without a resize or a mutation when a webfont
+    // arrives after the first measurement, or a theme swaps the face (Albert
+    // Sans is wider than Inter): measure again, or ⋮ is pushed out of the row.
+    const remeasure = () => {
+      measuredToolbarRef.current.clear();
+      scheduleCalculate();
+    };
+    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+    fonts?.addEventListener?.('loadingdone', remeasure);
+    const stopTheme = subscribeTheme(remeasure);
+
     // Initial synchronous calculation to avoid flash
     calculate();
 
@@ -2547,6 +2559,8 @@ export function EmailViewer({
       resizeObserver.disconnect();
       slotObserver.disconnect();
       mutationObserver.disconnect();
+      fonts?.removeEventListener?.('loadingdone', remeasure);
+      stopTheme();
     };
   }, [
     toolbarPosition,
@@ -5199,7 +5213,7 @@ export function EmailViewer({
 
         {/* More: the message's action list (R6). On a desktop the ContextMenu,
             on a phone the More panel. */}
-        <div ref={moreMenuRef} className={cn("relative", mvViewer && "order-9")}>
+        <div ref={moreMenuRef} className={cn("relative shrink-0", mvViewer && "order-9")}>
           <Button
             ref={moreButtonRef}
             variant="ghost"
@@ -5429,7 +5443,7 @@ export function EmailViewer({
                     The padding, taken back by the margin, holds the font's ascent and descent where
                     they reach past the line height (Segoe UI at Mountain View's 22/28), which
                     otherwise put a scroll bar beside every one-line subject (#1704). */}
-                <ReaderSubject dir="auto" plain={mvViewer} className="break-words min-w-0 max-h-[35dvh] overflow-y-auto py-1 -my-1">
+                <ReaderSubject dir="auto" plain={mvViewer} className="break-words min-w-0 max-h-[35dvh] overflow-y-auto">
                   {email.subject || t('no_subject')}
                 </ReaderSubject>
                 {/* Mountain View: the folder the message sits in, as a chip on the subject line. */}
@@ -5447,7 +5461,7 @@ export function EmailViewer({
                     title={isStarred ? t('tooltips.unstar') : t('tooltips.star')}
                     aria-pressed={!!isStarred}
                     data-testid="subject-star"
-                    className="flex-shrink-0 -my-1"
+                    className="xs-reader-subject-star"
                   >
                     <ReaderStar icon={Star} on={!!isStarred} />
                   </IconButton>
