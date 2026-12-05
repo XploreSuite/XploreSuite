@@ -207,7 +207,7 @@ async function createOnce(page, net, ext, mode) {
         for (const e of l.getEntries()) {
           window.__xsLoaf.push({
             start: e.startTime, duration: e.duration, blocking: e.blockingDuration,
-            scripts: (e.scripts || []).sort((a, b) => b.duration - a.duration).slice(0, 3)
+            scripts: [...(e.scripts || [])].sort((a, b) => b.duration - a.duration).slice(0, 3)
               .map((x) => `${Math.round(x.duration)}ms ${x.invokerType}:${x.invoker || ''} ${x.sourceFunctionName || ''}@${(x.sourceURL || '').split('/').pop()}:${x.sourceCharPosition ?? ''}`),
           });
         }
