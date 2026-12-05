@@ -10,7 +10,7 @@
 import type { SyncContext, Syncer } from '../area';
 import { deleteObject, putObject } from '../engine/core-schema';
 import { runChangesLoop } from '../engine/changes';
-import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
+import { hasNoteKeyword } from '@/lib/team-mailboxes/hidden-folders';
 import { JmapMethodError, responseFor, type MethodCall } from '../engine/transport';
 import {
   deleteEmail,
@@ -44,7 +44,7 @@ function windowFilter(ctx: SyncContext): Record<string, unknown> | undefined {
  * (full list, sweep, changes) leaves them out.
  */
 function isNote(email: EmailObject): boolean {
-  return Boolean((email.keywords as Record<string, boolean> | undefined)?.[NOTE_KEYWORD]);
+  return hasNoteKeyword(email.keywords as Record<string, boolean> | undefined);
 }
 
 function inWindow(ctx: SyncContext, email: EmailObject): boolean {

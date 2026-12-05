@@ -54,7 +54,7 @@ describe('assigning', () => {
     const entryId = await result.timeline;
     expect(entryId).toBeTruthy();
     expect(entries()).toEqual([{ kind: 'assigned', mentions: ['cj'] }]);
-    expect(server.notes.get(entryId!)!.create['header:X-Bulwark-Note-For:asText']).toBe('<orig-1@client.example>');
+    expect(server.notes.get(entryId!)!.create['header:X-XploreSuite-Note-For:asText']).toBe('<orig-1@client.example>');
   });
 
   it('assigns to me with my own principal id, and says it was me', async () => {

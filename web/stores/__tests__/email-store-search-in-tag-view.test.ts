@@ -132,11 +132,11 @@ describe('searching inside a tag view narrows the tag', () => {
 
     expect(useEmailStore.getState().emails.map(e => e.id).sort()).toEqual(['grp-1', 'own-1']);
     // Only the team notes are left out.
-    for (const f of filtersOf(client)) expect(f).toEqual({ notKeyword: '$bulwark-note' });
+    for (const f of filtersOf(client)) expect(f).toEqual({ operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] });
   });
 
   it('sends quoted phrases and prefixes as conditions of their own on every tag-view path', async () => {
-    const expected = { operator: 'AND', conditions: [{ text: '"invoice team"' }, { text: 'inv*' }, { notKeyword: '$bulwark-note' }] };
+    const expected = { operator: 'AND', conditions: [{ text: '"invoice team"' }, { text: 'inv*' }, { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] }] };
     const steps: Array<() => Promise<void>> = [
       () => useEmailStore.getState().searchEmails(client, '"invoice team" inv*'),
       () => useEmailStore.getState().fetchEmails(client, ownInbox.id),

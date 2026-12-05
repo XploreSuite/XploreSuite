@@ -35,7 +35,7 @@ const makeAccount = (
   ...over,
 });
 
-const NOT_A_NOTE = { notKeyword: '$bulwark-note' };
+const NOT_A_NOTE = { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] };
 const ownMailboxes = [mb('inbox', 'Inbox')];
 const groupMailboxes = [mb('group:g-inbox', 'Abrir Chamados', 'g-inbox')];
 

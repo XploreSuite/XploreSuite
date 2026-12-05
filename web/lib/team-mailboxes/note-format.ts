@@ -5,15 +5,18 @@
  *
  *   From: the person who wrote it          To: the group's address
  *   Subject: Note: <subject of the message it is about>
- *   Message-ID: <uuid@notes.bulwark.invalid>
- *   X-Bulwark-Note-For: <Message-ID of that message>
- *   X-Bulwark-Note-Thread: <its thread id in the group account>
- *   X-Bulwark-Note-Kind: note | assigned | unassigned | done | reopened
- *   X-Bulwark-Note-Mentions: <principal ids, comma-separated>
- *   X-Bulwark-Note-Author: <the writer's principal id>, so members can be
+ *   Message-ID: <uuid@notes.xploresuite.invalid>
+ *   X-XploreSuite-Note-For: <Message-ID of that message>
+ *   X-XploreSuite-Note-Thread: <its thread id in the group account>
+ *   X-XploreSuite-Note-Kind: note | assigned | unassigned | done | reopened
+ *   X-XploreSuite-Note-Mentions: <principal ids, comma-separated>
+ *   X-XploreSuite-Note-Author: <the writer's principal id>, so members can be
  *     mentioned once they wrote a note, where no names list or directory
  *     knows their id
- *   keywords $seen, $bulwark-note, and $bulwark-mention-<id> per mention
+ *   keywords $seen, $xploresuite-note, and $xploresuite-mention-<id> per mention
+ *   (notes written before the rename have the old keywords and header
+ *   names, LEGACY_KEYWORD_PREFIX and LEGACY_HEADER_PREFIX; they are read
+ *   and matched the same)
  *
  * The For header ties the note to its message by Message-ID, which survives
  * moves between folders and accounts; a message without one is keyed
@@ -31,38 +34,88 @@
  * nowhere; clients before it drop the unknown kind.
  */
 
-import { NOTE_KEYWORD } from './hidden-folders';
+import { HEADER_PREFIX, LEGACY_HEADER_PREFIX, LEGACY_KEYWORD_PREFIX } from '@/lib/legacy-data-names';
+import { NOTE_KEYWORD, anyKeyword } from './hidden-folders';
 
 export type NoteKind = 'note' | 'assigned' | 'unassigned' | 'done' | 'reopened' | 'member';
 export const NOTE_KINDS: readonly NoteKind[] = ['note', 'assigned', 'unassigned', 'done', 'reopened', 'member'];
 
+/**
+ * The domain of a note's own Message-ID and of MEMBER_KEY. Notes from before
+ * the rename have the old product's domain there; nothing looks a note up by
+ * it (notes are found by folder, keyword and headers), so they read the same.
+ */
+const NOTES_DOMAIN = 'notes.xploresuite.invalid';
+
 /** The For value of a `member` entry: no message has it, so no conversation shows it. */
-export const MEMBER_KEY = 'member@notes.bulwark.invalid';
+export const MEMBER_KEY = `member@${NOTES_DOMAIN}`;
 
 /** Longest note that can be written. Longer ones from other clients are shown cut. */
 export const MAX_NOTE_CHARS = 4000;
 
+const MENTION_PREFIX = '$xploresuite-mention-';
+const LEGACY_MENTION_PREFIX = `${LEGACY_KEYWORD_PREFIX}mention-`;
+
 /** The keyword a note carries for each member it mentions. */
 export function mentionKeyword(principalId: string): string {
-  return `$bulwark-mention-${principalId.toLowerCase()}`;
+  return `${MENTION_PREFIX}${principalId.toLowerCase()}`;
 }
 
 /** On a message that has notes (for the With notes filter). */
-export const NOTES_KEYWORD = '$bulwark-notes';
+export const NOTES_KEYWORD = '$xploresuite-notes';
+/** NOTES_KEYWORD on messages marked before the rename: recognised, never written. */
+export const LEGACY_NOTES_KEYWORD = `${LEGACY_KEYWORD_PREFIX}notes`;
 
-const H_FOR = 'header:X-Bulwark-Note-For:asText';
-const H_THREAD = 'header:X-Bulwark-Note-Thread:asText';
-const H_KIND = 'header:X-Bulwark-Note-Kind:asText';
-const H_MENTIONS = 'header:X-Bulwark-Note-Mentions:asText';
-const H_AUTHOR = 'header:X-Bulwark-Note-Author:asText';
+/** A filter condition: a message (or, with someInThreadHaveKeyword, its conversation) mentions `principalId`, under either name. */
+export function mentionCondition(principalId: string, condition: 'hasKeyword' | 'someInThreadHaveKeyword' = 'hasKeyword'): Record<string, unknown> {
+  const id = principalId.toLowerCase();
+  return anyKeyword(condition, [`${MENTION_PREFIX}${id}`, `${LEGACY_MENTION_PREFIX}${id}`]);
+}
 
-/** The note headers as Email/get properties (the push preview reads them without the rest). */
-export const NOTE_HEADER_PROPERTIES = { for: H_FOR, thread: H_THREAD, kind: H_KIND, mentions: H_MENTIONS, author: H_AUTHOR } as const;
+/** A filter condition: a conversation has notes, under either name. */
+export function withNotesCondition(): Record<string, unknown> {
+  return anyKeyword('someInThreadHaveKeyword', [NOTES_KEYWORD, LEGACY_NOTES_KEYWORD]);
+}
+
+/** Whether a keyword is one the notes put on the message they are about (With notes, a mention), under either name. */
+export function isNoteMarkKeyword(keyword: string): boolean {
+  return keyword === NOTES_KEYWORD || keyword === LEGACY_NOTES_KEYWORD
+    || keyword.startsWith(MENTION_PREFIX) || keyword.startsWith(LEGACY_MENTION_PREFIX);
+}
+
+const NOTE_HEADERS = { for: 'Note-For', thread: 'Note-Thread', kind: 'Note-Kind', mentions: 'Note-Mentions', author: 'Note-Author' } as const;
+export type NoteHeader = keyof typeof NOTE_HEADERS;
+
+const headerProperties = (prefix: string) => Object.fromEntries(
+  Object.entries(NOTE_HEADERS).map(([key, name]) => [key, `header:${prefix}${name}:asText`]),
+) as Record<NoteHeader, string>;
+
+/** The note headers as Email/get properties, under the names a note is written with. */
+export const NOTE_HEADER_PROPERTIES: Readonly<Record<NoteHeader, string>> = headerProperties(HEADER_PREFIX);
+/** The same headers on notes written before the rename. */
+const LEGACY_NOTE_HEADER_PROPERTIES: Readonly<Record<NoteHeader, string>> = headerProperties(LEGACY_HEADER_PREFIX);
+
+/** Every note header under both names: what a read of notes asks for (the push preview asks for these without the rest). */
+export const NOTE_HEADER_READ_PROPERTIES: readonly string[] = [
+  ...Object.values(NOTE_HEADER_PROPERTIES), ...Object.values(LEGACY_NOTE_HEADER_PROPERTIES),
+];
+
+/** A note header of an Email/get answer (NOTE_HEADER_READ_PROPERTIES): the current name, else the one from before the rename. */
+export function noteHeader(raw: Record<string, unknown>, header: NoteHeader): unknown {
+  const value = raw[NOTE_HEADER_PROPERTIES[header]];
+  return typeof value === 'string' && value.trim() ? value : raw[LEGACY_NOTE_HEADER_PROPERTIES[header]];
+}
+
+const H_FOR = NOTE_HEADER_PROPERTIES.for;
+const H_THREAD = NOTE_HEADER_PROPERTIES.thread;
+const H_KIND = NOTE_HEADER_PROPERTIES.kind;
+const H_MENTIONS = NOTE_HEADER_PROPERTIES.mentions;
+const H_AUTHOR = NOTE_HEADER_PROPERTIES.author;
 
 /** What the index reads of a note: no body, no preview (megabytes for a big team). */
-export const NOTE_INDEX_PROPERTIES = [
-  'id', 'receivedAt', 'from', 'keywords', 'mailboxIds', 'messageId', 'subject', H_FOR, H_THREAD, H_KIND, H_MENTIONS, H_AUTHOR,
-] as const;
+export const NOTE_INDEX_PROPERTIES: readonly string[] = [
+  'id', 'receivedAt', 'from', 'keywords', 'mailboxIds', 'messageId', 'subject', ...NOTE_HEADER_READ_PROPERTIES,
+];
 
 export interface NoteAuthor {
   name: string;
@@ -127,7 +180,7 @@ function newMessageId(): string {
   const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  return `${random}@notes.bulwark.invalid`;
+  return `${random}@${NOTES_DOMAIN}`;
 }
 
 export interface NoteDraft {
@@ -197,8 +250,8 @@ export function parseMentions(value: unknown): string[] {
  */
 export function parseNote(raw: Record<string, unknown>): NoteEntry | null {
   const id = str(raw.id);
-  const forValue = str(raw[H_FOR]);
-  const kind = str(raw[H_KIND])?.toLowerCase() as NoteKind | undefined;
+  const forValue = str(noteHeader(raw, 'for'));
+  const kind = str(noteHeader(raw, 'kind'))?.toLowerCase() as NoteKind | undefined;
   if (!id || !forValue || !kind || !NOTE_KINDS.includes(kind)) return null;
   const key = stripAngles(forValue);
   if (!key) return null;
@@ -211,11 +264,11 @@ export function parseNote(raw: Record<string, unknown>): NoteEntry | null {
     id,
     messageId: typeof messageIds[0] === 'string' ? stripAngles(messageIds[0]) : null,
     key,
-    threadId: str(raw[H_THREAD]),
+    threadId: str(noteHeader(raw, 'thread')),
     kind,
-    author: { name: str(from?.name) ?? '', email: authorEmail.toLowerCase(), ...(parseMentions(raw[H_AUTHOR])[0] ? { id: parseMentions(raw[H_AUTHOR])[0] } : {}) },
+    author: { name: str(from?.name) ?? '', email: authorEmail.toLowerCase(), ...(parseMentions(noteHeader(raw, 'author'))[0] ? { id: parseMentions(noteHeader(raw, 'author'))[0] } : {}) },
     at: Number.isFinite(at) ? at : 0,
-    mentions: parseMentions(raw[H_MENTIONS]),
+    mentions: parseMentions(noteHeader(raw, 'mentions')),
   };
   const subject = typeof raw.subject === 'string' ? raw.subject.replace(/^\s*Note:\s?/, '') : undefined;
   if (subject !== undefined) entry.subject = subject;

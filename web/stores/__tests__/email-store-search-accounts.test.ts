@@ -20,7 +20,7 @@ import type { IJMAPClient } from '@/lib/jmap/client-interface';
 // acting on them routes to the owning account.
 
 // Every folder-less query leaves the team notes out, in every scope.
-const NOT_A_NOTE = { notKeyword: '$bulwark-note' };
+const NOT_A_NOTE = { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] };
 const textNotANote = (text: string) => ({ operator: 'AND', conditions: [{ text }, NOT_A_NOTE] });
 
 const ownInbox = { id: 'inbox', name: 'Inbox', role: 'inbox', isShared: false } as Mailbox;

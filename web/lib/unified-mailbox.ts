@@ -3,7 +3,7 @@ import { CROSS_EXCLUDED_ROLES } from '@/lib/jmap/types';
 import type { IJMAPClient, SearchEmailsResult, SearchRequestOptions } from '@/lib/jmap/client-interface';
 import type { DeferredSnippetBatch } from '@/lib/search-snippet';
 import { andFilters, textConditions, textFilter } from '@/lib/jmap/search-utils';
-import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
+import { notANoteCondition } from '@/lib/team-mailboxes/hidden-folders';
 import { compareEmails, type SortLevel } from '@/lib/message-list-order';
 
 export interface UnifiedAccountClient {
@@ -174,7 +174,7 @@ export function withFolderlessExclusion(
   account: UnifiedAccountClient,
   excludeTrashAndJunk: boolean,
 ): Record<string, unknown> {
-  const out = andFilters(filter, { notKeyword: NOTE_KEYWORD });
+  const out = andFilters(filter, notANoteCondition());
   const ids = [
     ...(account.client.hiddenMailboxIds?.(account.jmapAccountId) ?? []),
     ...(excludeTrashAndJunk ? trashAndJunkIds(account) : []),

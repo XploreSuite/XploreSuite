@@ -119,7 +119,7 @@ describe('label views during refresh and navigation', () => {
     const client = clientFor([email('voice')]);
     await useEmailStore.getState().refreshCurrentMailbox(client);
     // Without the team notes, which never show under a tag.
-    const notANote = { notKeyword: '$bulwark-note' };
+    const notANote = { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] };
     expect(client.getEmails).toHaveBeenCalledWith(undefined, undefined, 2, 0, keyword, true, notANote, []);
     expect(client.getEmails).toHaveBeenCalledWith(undefined, 'owner', 2, 0, keyword, true, notANote, []);
   });

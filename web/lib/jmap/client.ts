@@ -21,6 +21,7 @@ import { batched, batchedBySize, itemsPerRequest } from "./request-limits";
 import { keywordPointer, pointerToken } from "./patch-pointer";
 import { FirstTouchGate } from "./first-touch-gate";
 import { debug } from "@/lib/debug";
+import { LEGACY_KEYWORDS_CAPABILITY } from "@/lib/legacy-data-names";
 import { normalizeCalendarEventLike, normalizeStalwartPropertyNames, parseDurationSeconds } from "@/lib/calendar-event-normalization";
 import { SYNTHETIC_ID_PROBE, RECURRENCE_BASE_PROPERTIES, hydrateRecurrenceInstances, isServerRecurrenceInstance } from "@/lib/recurrence-instances";
 import { isTaskLikeObject, type ScannedCalendarObject } from "@/lib/calendar-component-detection";
@@ -492,7 +493,12 @@ const SUBMISSION_USING = [
   'urn:ietf:params:jmap:submission',
 ] as const;
 
-export const KEYWORDS_CAPABILITY = 'https://bulwarkmail.com/ns/jmap/keywords';
+/**
+ * The capability of Keyword/get: a server's own list of an account's keywords,
+ * with counts. A server from before the rename advertises it under
+ * LEGACY_KEYWORDS_CAPABILITY, which is used the same way (keywordsCapability).
+ */
+export const KEYWORDS_CAPABILITY = 'https://xploresuite.org/ns/jmap/keywords';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type JMAPResponseResult = Record<string, any>;
@@ -3470,10 +3476,22 @@ export class JMAPClient implements IJMAPClient {
     return result;
   }
 
+  /**
+   * The Keyword/get capability the server offers the account: the current
+   * name, else the one from before the rename. Null when it offers neither.
+   */
+  private keywordsCapability(accountId?: string): string | null {
+    for (const capability of [KEYWORDS_CAPABILITY, LEGACY_KEYWORDS_CAPABILITY]) {
+      if (this.hasCapability(capability) && this.hasAccountCapability(capability, accountId)) return capability;
+    }
+    return null;
+  }
+
   /** Whether the server reports every keyword's total and unread in Keyword/get. */
   private countsKeywords(accountId: string): boolean {
-    const capability = this.capabilities[KEYWORDS_CAPABILITY] as { supportsCounts?: unknown } | undefined;
-    return capability?.supportsCounts === true && this.hasAccountCapability(KEYWORDS_CAPABILITY, accountId);
+    const name = this.keywordsCapability(accountId);
+    const capability = name ? this.capabilities[name] as { supportsCounts?: unknown } | undefined : undefined;
+    return capability?.supportsCounts === true;
   }
 
   /**
@@ -3493,7 +3511,7 @@ export class JMAPClient implements IJMAPClient {
     try {
       const response = await this.request(
         [["Keyword/get", { accountId, ids: tagIds.map((id) => `$label:${id}`) }, "0"]],
-        ["urn:ietf:params:jmap:core", KEYWORDS_CAPABILITY],
+        ["urn:ietf:params:jmap:core", this.keywordsCapability(accountId) ?? KEYWORDS_CAPABILITY],
       );
       const [method, result] = response.methodResponses?.[0] ?? [];
       if (method !== 'Keyword/get' || !Array.isArray(result?.list)) return null;
@@ -3614,11 +3632,9 @@ export class JMAPClient implements IJMAPClient {
     onProgress?: (scanned: number, total: number) => void;
     signal?: AbortSignal;
   }): Promise<KeywordDiscoveryResult> {
-    const supportsKeywordGet =
-      this.hasCapability(KEYWORDS_CAPABILITY) &&
-      this.hasAccountCapability(KEYWORDS_CAPABILITY);
+    const keywordsCapability = this.keywordsCapability();
 
-    if (!supportsKeywordGet) {
+    if (!keywordsCapability) {
       const scan = await this.discoverKeywords(options);
       // Stalwart 1.0 sets an attachment keyword on every message; it is not a
       // label anyone applied.
@@ -3643,7 +3659,7 @@ export class JMAPClient implements IJMAPClient {
 
     const response = await this.request(
       [["Keyword/get", { accountId: this.accountId }, "0"]],
-      ["urn:ietf:params:jmap:core", KEYWORDS_CAPABILITY],
+      ["urn:ietf:params:jmap:core", keywordsCapability],
     );
     const [method, result] = response.methodResponses?.[0] ?? [];
     if (method !== 'Keyword/get' || !Array.isArray(result?.list)) {

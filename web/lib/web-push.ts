@@ -15,7 +15,7 @@ import { noThirdPartyTraffic } from '@/lib/third-party-mode';
 import { IS_LITE } from '@/lib/lite';
 import { serviceWorkerUrl, SW_SCOPE } from '@/lib/app-update';
 import { forgetRelayRegistration, keepRelayRegistration, readRelayRegistrations } from '@/lib/pwa-notify/worker-state';
-import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
+import { notANoteCondition } from '@/lib/team-mailboxes/hidden-folders';
 import {
   EMPTY_NOTIFICATION_MUTES,
   isAccountMuted,
@@ -235,7 +235,7 @@ export async function buildEmailPushConfig(
     // Team notes (lib/team-mailboxes/hidden-folders.ts) are never pushed as
     // mail. Stalwart only applies this to delivered mail today; a note
     // written by another client through IMAP or Email/import reaches it too.
-    const conditions: Record<string, unknown>[] = [{ notKeyword: '$junk' }, { notKeyword: NOTE_KEYWORD }];
+    const conditions: Record<string, unknown>[] = [{ notKeyword: '$junk' }, notANoteCondition()];
     if (inboxOnly) {
       const inboxId = inboxByAccount.get(accountId);
       // The primary account always has an Inbox; missing it means its

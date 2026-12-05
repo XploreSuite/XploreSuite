@@ -17,10 +17,34 @@
  * with that exact name in a shared account is hidden too.
  */
 
+import { LEGACY_KEYWORD_PREFIX } from '@/lib/legacy-data-names';
+
 export const TEAM_NOTES_FOLDER_NAME = 'Team notes';
 
 /** Every note message carries it (and `$seen`). */
-export const NOTE_KEYWORD = '$bulwark-note';
+export const NOTE_KEYWORD = '$xploresuite-note';
+/** The same keyword on notes written before the rename: recognised, never written. */
+export const LEGACY_NOTE_KEYWORD = `${LEGACY_KEYWORD_PREFIX}note`;
+
+/** Whether a message's keywords mark it as a team note, under either name. */
+export function hasNoteKeyword(keywords: Readonly<Record<string, unknown>> | null | undefined): boolean {
+  return keywords?.[NOTE_KEYWORD] === true || keywords?.[LEGACY_NOTE_KEYWORD] === true;
+}
+
+/** A filter condition: `condition` of any of `keywords` (the name and the one from before the rename). */
+export function anyKeyword(condition: 'hasKeyword' | 'someInThreadHaveKeyword', keywords: readonly string[]): Record<string, unknown> {
+  return { operator: 'OR', conditions: keywords.map((keyword) => ({ [condition]: keyword })) };
+}
+
+/** A filter condition: the message is a team note. */
+export function noteCondition(): Record<string, unknown> {
+  return anyKeyword('hasKeyword', [NOTE_KEYWORD, LEGACY_NOTE_KEYWORD]);
+}
+
+/** A filter condition: the message is no team note (has neither keyword). */
+export function notANoteCondition(): Record<string, unknown> {
+  return { operator: 'NOT', conditions: [{ hasKeyword: NOTE_KEYWORD }, { hasKeyword: LEGACY_NOTE_KEYWORD }] };
+}
 
 interface RawFolder {
   name?: string | null;
@@ -66,7 +90,7 @@ export function withoutHiddenFolders<T extends RawFolder & { isShared?: boolean 
  * account's raw JMAP ids, never the store's `accountId:id` form.
  */
 export function hiddenFolderClause(hiddenIds: readonly string[] = []): Record<string, unknown> {
-  const keyword = { notKeyword: NOTE_KEYWORD };
+  const keyword = notANoteCondition();
   if (hiddenIds.length === 0) return keyword;
   return { operator: 'AND', conditions: [keyword, { inMailboxOtherThan: [...hiddenIds] }] };
 }

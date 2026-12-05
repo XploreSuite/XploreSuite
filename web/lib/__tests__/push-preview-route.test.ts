@@ -283,6 +283,7 @@ let sent: Call[][] = [];
 
 function matches(email: Stored, filter: Record<string, unknown>): boolean {
   if (filter.operator === 'AND') return (filter.conditions as Record<string, unknown>[]).every((c) => matches(email, c));
+  if (filter.operator === 'OR') return (filter.conditions as Record<string, unknown>[]).some((c) => matches(email, c));
   if (filter.operator === 'NOT') return !(filter.conditions as Record<string, unknown>[]).some((c) => matches(email, c));
   if ('inMailbox' in filter) return email.mailboxIds[filter.inMailbox as string] === true;
   if ('inThread' in filter) return email.threadId === filter.inThread;
@@ -340,11 +341,14 @@ function mockTeamServer() {
   });
 }
 
-function note(id: string, opts: { kind?: string; mentions?: string[]; age?: number } = {}): Stored {
+/** A team note; `legacy`: written before the rename, with the old keywords and header names. */
+function note(id: string, opts: { kind?: string; mentions?: string[]; age?: number; legacy?: boolean } = {}): Stored {
   const mentions = opts.mentions ?? ['a'];
   const kind = opts.kind ?? 'note';
-  const keywords: Record<string, boolean> = { $seen: true, '$bulwark-note': true };
-  for (const m of mentions) keywords[`$bulwark-mention-${m}`] = true;
+  const prefix = opts.legacy ? '$bulwark-' : '$xploresuite-';
+  const header = opts.legacy ? 'X-Bulwark-' : 'X-XploreSuite-';
+  const keywords: Record<string, boolean> = { $seen: true, [`${prefix}note`]: true };
+  for (const m of mentions) keywords[`${prefix}mention-${m}`] = true;
   return {
     id, accountId: 'g', threadId: `own-${id}`, receivedAt: ago(opts.age ?? 20_000),
     mailboxIds: { notes: true }, keywords,
@@ -352,10 +356,10 @@ function note(id: string, opts: { kind?: string; mentions?: string[]; age?: numb
     subject: 'Note: Offer for the Mulberry project',
     preview: 'Waiting for the signed copy',
     messageId: [`${id}@notes.bulwark.invalid`],
-    'header:X-Bulwark-Note-For:asText': ' <offer@client.example>',
-    'header:X-Bulwark-Note-Thread:asText': 'T1',
-    'header:X-Bulwark-Note-Kind:asText': kind,
-    'header:X-Bulwark-Note-Mentions:asText': mentions.join(', '),
+    [`header:${header}Note-For:asText`]: ' <offer@client.example>',
+    [`header:${header}Note-Thread:asText`]: 'T1',
+    [`header:${header}Note-Kind:asText`]: kind,
+    [`header:${header}Note-Mentions:asText`]: mentions.join(', '),
   };
 }
 
@@ -394,6 +398,11 @@ describe('push preview for team notes', () => {
   describe('a push that names the note', () => {
     it('tells the member it mentions, and opens the message it is about', async () => {
       store.push(note('n1', { mentions: ['a', 'b'] }));
+      expect(await callRoute('g', 'n1')).toEqual({ status: 200, body: { skip: true, mention: MENTION, slot: 0, login: expect.any(String) } });
+    });
+
+    it('tells of a note written before the rename (old keywords) the same', async () => {
+      store.push(note('n1', { mentions: ['a', 'b'], legacy: true }));
       expect(await callRoute('g', 'n1')).toEqual({ status: 200, body: { skip: true, mention: MENTION, slot: 0, login: expect.any(String) } });
     });
 
@@ -443,6 +452,12 @@ describe('push preview for team notes', () => {
       const { body } = await callRoute('g');
       expect(body).toMatchObject({ mention: MENTION, email: { id: 'new' }, unreadTotal: 2, slot: 0 });
       expect(body.skip).toBeUndefined();
+    });
+
+    it('finds the newest mention among notes written before the rename too', async () => {
+      store.push(note('n0', { age: 40 * 60_000 }), note('n1', { age: 30 * 60_000, legacy: true }));
+      store.push(mail('new', { age: 60_000 }));
+      expect((await callRoute('g')).body).toMatchObject({ mention: MENTION, email: { id: 'new' }, unreadTotal: 2, slot: 0 });
     });
 
     it('answers skip for a push that comes late, as long as no mail is newer than the note', async () => {
@@ -548,7 +563,7 @@ describe('push preview for team notes', () => {
       expect(body).toMatchObject({ email: { id: 'mine' }, unreadTotal: 1 });
       expect(body.mention).toBeUndefined();
       const queries = sent.flat().filter(([name]) => name === 'Email/query').map(([, args]) => args.filter);
-      expect(queries).toEqual([{ operator: 'AND', conditions: [{ inMailbox: 'inbox' }, { notKeyword: '$seen' }, { notKeyword: '$bulwark-note' }] }]);
+      expect(queries).toEqual([{ operator: 'AND', conditions: [{ inMailbox: 'inbox' }, { notKeyword: '$seen' }, { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] }] }]);
     });
   });
 });

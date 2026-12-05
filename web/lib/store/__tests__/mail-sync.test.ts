@@ -105,11 +105,12 @@ describe('full sync', () => {
   it('never keeps a team note, in the full listing or from changes', async () => {
     const server = new FakeJmap();
     server.addEmail({ id: 'mail' });
-    server.addEmail({ id: 'note-1', keywords: { $seen: true, '$bulwark-note': true } });
+    server.addEmail({ id: 'note-1', keywords: { $seen: true, '$xploresuite-note': true } });
     const db = openMemoryStore();
     await engineFor(server, db).requestSync();
     expect(db.all('SELECT id FROM email').map((r) => r.id)).toEqual(['mail']);
 
+    // A note written before the rename, with the old keyword.
     server.addEmail({ id: 'note-2', keywords: { $seen: true, '$bulwark-note': true } });
     server.addEmail({ id: 'mail-2' });
     await engineFor(server, db).requestSync();

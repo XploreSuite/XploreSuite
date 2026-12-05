@@ -36,10 +36,11 @@ import {
   type KeywordPatch,
 } from '@/lib/team-mailboxes/keywords';
 import { addToTeamNames, useTeamNamesStore, type Person } from '@/lib/team-mailboxes/names';
-import { NOTE_KEYWORD, TEAM_NOTES_FOLDER_NAME, isTeamNotesFolder } from '@/lib/team-mailboxes/hidden-folders';
+import { TEAM_NOTES_FOLDER_NAME, hasNoteKeyword, isTeamNotesFolder } from '@/lib/team-mailboxes/hidden-folders';
 import {
   MEMBER_KEY,
   NOTES_KEYWORD,
+  isNoteMarkKeyword,
   NOTE_INDEX_PROPERTIES,
   buildNoteEmail,
   isOwnNote,
@@ -346,7 +347,7 @@ export async function applyChanges(key: string): Promise<void> {
   for (const raw of fetched) {
     const keywords = raw.keywords as Record<string, boolean> | undefined;
     const boxes = Object.keys((raw.mailboxIds as Record<string, boolean> | undefined) ?? {});
-    const inNotes = boxes.some((id) => folderIds.has(id)) || keywords?.[NOTE_KEYWORD] === true;
+    const inNotes = boxes.some((id) => folderIds.has(id)) || hasNoteKeyword(keywords);
     if (!inNotes) {
       if (latest.notes[raw.id as string]) leftFolder.push(raw.id as string);
       continue;
@@ -924,7 +925,8 @@ export async function repairOriginalKeywords(
     const want: Record<string, boolean> = {};
     if (notes.length > 0) want[NOTES_KEYWORD] = true;
     for (const n of notes) for (const id of n.mentions) want[mentionKeyword(id)] = true;
-    const have = Object.keys(message.keywords ?? {}).filter((k) => k === NOTES_KEYWORD || k.startsWith('$bulwark-mention-'));
+    // Marks from before the rename are among them: they are swapped for the current ones.
+    const have = Object.keys(message.keywords ?? {}).filter(isNoteMarkKeyword);
     const patch: Record<string, boolean | null> = {};
     for (const k of Object.keys(want)) if (!message.keywords?.[k]) patch[keywordPointer(k)] = true;
     for (const k of have) if (!want[k]) patch[keywordPointer(k)] = null;

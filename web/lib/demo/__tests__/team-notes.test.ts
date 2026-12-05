@@ -50,7 +50,7 @@ describe('demo team notes', () => {
     const created = await client.createTeamNote(SUPPORT_ACCOUNT_ID, {
       mailboxIds: { [SMB.notes]: true }, keywords: { $seen: true },
       from: [{ name: 'Nora Lindqvist', email: 'nora@meridianlabs.example' }], subject: 'Note: Invoice address change',
-      'header:X-Bulwark-Note-For:asText': '<x@y>', 'header:X-Bulwark-Note-Kind:asText': 'note',
+      'header:X-XploreSuite-Note-For:asText': '<x@y>', 'header:X-XploreSuite-Note-Kind:asText': 'note',
       bodyStructure: { type: 'text/plain', partId: '1' }, bodyValues: { '1': { value: 'Changed in the CRM.' } },
     });
     expect((await index(client)).map((n) => n.id)).toContain(created.id);

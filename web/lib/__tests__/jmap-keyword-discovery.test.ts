@@ -260,6 +260,31 @@ describe('JMAPClient.discoverKeywords', () => {
     });
   });
 
+  it('uses Keyword/get on a server that offers it under the name from before the rename', async () => {
+    expect(KEYWORDS_CAPABILITY).toBe('https://xploresuite.org/ns/jmap/keywords');
+    const OLD = 'https://bulwarkmail.com/ns/jmap/keywords';
+    const session = makeSession();
+    fetchSpy.mockResolvedValueOnce(jsonResponse({
+      ...session,
+      capabilities: { ...session.capabilities, [OLD]: { supportsCounts: true } },
+      accounts: { 'acct-1': { ...session.accounts['acct-1'], accountCapabilities: { [OLD]: {} } } },
+    }));
+    const client = JMAPClient.withBearer('https://mail.example.com', 'token123', 'user@test.com');
+    await client.connect();
+    fetchSpy.mockReset();
+    const bodies: Array<{ using: string[]; methodCalls: Array<[string, Record<string, unknown>, string]> }> = [];
+    fetchSpy.mockImplementation((async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(init.body as string));
+      return jsonResponse({ methodResponses: [['Keyword/get', { accountId: 'acct-1', totalEmails: 1, list: [], notFound: [] }, '0']] });
+    }) as never);
+
+    await client.getKeywords();
+    await client.getTagCounts(['work']);
+
+    expect(bodies.map((b) => b.methodCalls[0][0])).toEqual(['Keyword/get', 'Keyword/get']);
+    for (const body of bodies) expect(body.using).toEqual(['urn:ietf:params:jmap:core', OLD]);
+  });
+
   it('falls back to scanning on ordinary JMAP servers', async () => {
     const client = await connectedClient();
     recordRequests(() => page(['m1'], [{ '$label:work': true, $seen: true }], 1));

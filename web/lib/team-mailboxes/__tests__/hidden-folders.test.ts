@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JMAPClient } from '@/lib/jmap/client';
 import {
   HiddenFolderRegistry,
+  NOTE_KEYWORD,
+  hasNoteKeyword,
   hiddenFolderClause,
+  noteCondition,
   isTeamNotesFolder,
   splitHiddenFolders,
   withoutHiddenFolders,
@@ -53,10 +56,24 @@ describe('splitHiddenFolders and withoutHiddenFolders', () => {
 
 describe('hiddenFolderClause', () => {
   it('always leaves notes out by keyword, and by folder once the ids are known', () => {
-    expect(hiddenFolderClause()).toEqual({ notKeyword: '$bulwark-note' });
+    expect(hiddenFolderClause()).toEqual({ operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] });
     expect(hiddenFolderClause(['n'])).toEqual({
-      operator: 'AND', conditions: [{ notKeyword: '$bulwark-note' }, { inMailboxOtherThan: ['n'] }],
+      operator: 'AND', conditions: [{ operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] }, { inMailboxOtherThan: ['n'] }],
     });
+  });
+});
+
+describe('the note keyword', () => {
+  it('is written under the new name, and a note from before the rename is one too', () => {
+    expect(NOTE_KEYWORD).toBe('$xploresuite-note');
+    expect(hasNoteKeyword({ $seen: true, '$xploresuite-note': true })).toBe(true);
+    expect(hasNoteKeyword({ $seen: true, '$bulwark-note': true })).toBe(true);
+    expect(hasNoteKeyword({ $seen: true, '$bulwark-notes': true })).toBe(false);
+    expect(hasNoteKeyword(undefined)).toBe(false);
+  });
+
+  it('finds notes by either name in a query', () => {
+    expect(noteCondition()).toEqual({ operator: 'OR', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] });
   });
 });
 

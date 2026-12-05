@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_NOTE_CHARS,
+  NOTE_HEADER_PROPERTIES,
+  NOTE_INDEX_PROPERTIES,
   buildNoteEmail,
+  isNoteMarkKeyword,
   isOwnNote,
+  mentionCondition,
+  withNotesCondition,
   noteKeyFor,
   noteLength,
   noteSubject,
@@ -21,11 +26,11 @@ function serverCopy(email: Record<string, unknown>, id = 'n1'): Record<string, u
     keywords: email.keywords,
     mailboxIds: email.mailboxIds,
     messageId: (email.messageId as string[]).map((m) => m),
-    'header:X-Bulwark-Note-For:asText': email['header:X-Bulwark-Note-For:asText'],
-    'header:X-Bulwark-Note-Thread:asText': email['header:X-Bulwark-Note-Thread:asText'] ?? null,
-    'header:X-Bulwark-Note-Kind:asText': email['header:X-Bulwark-Note-Kind:asText'],
-    'header:X-Bulwark-Note-Mentions:asText': email['header:X-Bulwark-Note-Mentions:asText'] ?? null,
-    'header:X-Bulwark-Note-Author:asText': email['header:X-Bulwark-Note-Author:asText'] ?? null,
+    'header:X-XploreSuite-Note-For:asText': email['header:X-XploreSuite-Note-For:asText'],
+    'header:X-XploreSuite-Note-Thread:asText': email['header:X-XploreSuite-Note-Thread:asText'] ?? null,
+    'header:X-XploreSuite-Note-Kind:asText': email['header:X-XploreSuite-Note-Kind:asText'],
+    'header:X-XploreSuite-Note-Mentions:asText': email['header:X-XploreSuite-Note-Mentions:asText'] ?? null,
+    'header:X-XploreSuite-Note-Author:asText': email['header:X-XploreSuite-Note-Author:asText'] ?? null,
     textBody: [{ partId: '1' }],
     bodyValues: { '1': { value: (email.bodyValues as Record<string, { value: string }>)['1'].value } },
   };
@@ -39,17 +44,17 @@ describe('note message format', () => {
     });
     expect(email).toMatchObject({
       mailboxIds: { notes: true },
-      keywords: { $seen: true, '$bulwark-note': true, '$bulwark-mention-hv': true, '$bulwark-mention-hw': true },
+      keywords: { $seen: true, '$xploresuite-note': true, '$xploresuite-mention-hv': true, '$xploresuite-mention-hw': true },
       to: [{ email: 'tm-team@example.org' }],
       subject: 'Note: Re: Offer for the Mulberry project',
-      'header:X-Bulwark-Note-For:asText': '<CAF1x@mail.client.example>',
-      'header:X-Bulwark-Note-Kind:asText': 'note',
-      'header:X-Bulwark-Note-Mentions:asText': 'hv, hw',
+      'header:X-XploreSuite-Note-For:asText': '<CAF1x@mail.client.example>',
+      'header:X-XploreSuite-Note-Kind:asText': 'note',
+      'header:X-XploreSuite-Note-Mentions:asText': 'hv, hw',
     });
     // Never threaded into the customer's conversation.
     expect(email).not.toHaveProperty('inReplyTo');
     expect(email).not.toHaveProperty('references');
-    expect(messageId).toMatch(/@notes\.bulwark\.invalid$/);
+    expect(messageId).toMatch(/@notes\.xploresuite\.invalid$/);
 
     const note = parseNote(serverCopy(email));
     expect(note).toEqual({
@@ -65,7 +70,7 @@ describe('note message format', () => {
       mailboxId: 'notes', author: { ...author, id: 'CA' }, groupAddress: 'tm-team@example.org', subject: 'Offer',
       key: 'k@client.example', kind: 'note', text: 'mine',
     });
-    expect(email['header:X-Bulwark-Note-Author:asText']).toBe('ca');
+    expect(email['header:X-XploreSuite-Note-Author:asText']).toBe('ca');
     expect(parseNote(serverCopy(email))?.author).toEqual({ ...author, id: 'ca' });
   });
 
@@ -81,8 +86,8 @@ describe('note message format', () => {
     const { email } = buildNoteEmail({
       mailboxId: 'n', author, groupAddress: 'g@x', subject: 's', key: 'k', kind: 'assigned', mentions: ['hv'], text: 'ignored',
     });
-    expect(email.keywords).toEqual({ $seen: true, '$bulwark-note': true });
-    expect(email['header:X-Bulwark-Note-Mentions:asText']).toBe('hv');
+    expect(email.keywords).toEqual({ $seen: true, '$xploresuite-note': true });
+    expect(email['header:X-XploreSuite-Note-Mentions:asText']).toBe('hv');
     const entry = parseNote(serverCopy(email));
     expect(entry).toMatchObject({ kind: 'assigned', mentions: ['hv'], text: '' });
   });
@@ -107,13 +112,28 @@ describe('note message format', () => {
   it('ignores messages that are not usable notes', () => {
     const { email } = buildNoteEmail({ mailboxId: 'n', author, groupAddress: 'g', subject: 's', key: 'k', kind: 'note', text: 'x' });
     const good = serverCopy(email);
-    expect(parseNote({ ...good, 'header:X-Bulwark-Note-For:asText': null })).toBeNull();
-    expect(parseNote({ ...good, 'header:X-Bulwark-Note-For:asText': '<>' })).toBeNull();
-    expect(parseNote({ ...good, 'header:X-Bulwark-Note-Kind:asText': 'chat' })).toBeNull();
+    expect(parseNote({ ...good, 'header:X-XploreSuite-Note-For:asText': null })).toBeNull();
+    expect(parseNote({ ...good, 'header:X-XploreSuite-Note-For:asText': '<>' })).toBeNull();
+    expect(parseNote({ ...good, 'header:X-XploreSuite-Note-Kind:asText': 'chat' })).toBeNull();
     expect(parseNote({ ...good, from: [] })).toBeNull();
     // Header values from other clients: folded spaces, upper case kind, bare For.
-    expect(parseNote({ ...good, 'header:X-Bulwark-Note-For:asText': '  abc@x ', 'header:X-Bulwark-Note-Kind:asText': ' Done ' }))
+    expect(parseNote({ ...good, 'header:X-XploreSuite-Note-For:asText': '  abc@x ', 'header:X-XploreSuite-Note-Kind:asText': ' Done ' }))
       .toMatchObject({ key: 'abc@x', kind: 'done', text: '' });
+  });
+
+  it('reads a note written before the rename (old header names) the same, and asks for both names', () => {
+    const { email } = buildNoteEmail({
+      mailboxId: 'n', author: { ...author, id: 'ca' }, groupAddress: 'g', subject: 'Offer', key: 'k@x', threadId: 't9', kind: 'note', mentions: ['hv'], text: 'hi',
+    });
+    const current = serverCopy(email);
+    const old: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(current)) old[key.replace('X-XploreSuite-Note-', 'X-Bulwark-Note-')] = value;
+    expect(Object.keys(old).some((k) => k.includes('XploreSuite'))).toBe(false);
+    expect(parseNote(old)).toEqual(parseNote(current));
+    // Asked for both, an answer has null under the name the note lacks.
+    const both = { ...old, ...Object.fromEntries(Object.values(NOTE_HEADER_PROPERTIES).map((p) => [p, null])) };
+    expect(parseNote(both)).toEqual(parseNote(current));
+    expect(NOTE_INDEX_PROPERTIES).toEqual(expect.arrayContaining(['header:X-XploreSuite-Note-For:asText', 'header:X-Bulwark-Note-For:asText']));
   });
 
   it('reads mentions leniently and keeps only ids', () => {
@@ -129,5 +149,16 @@ describe('note message format', () => {
     expect(isOwnNote({ author: { name: '', email: 'tm-alice@example.org' } }, 'TM-Alice@example.org')).toBe(true);
     expect(isOwnNote({ author: { name: '', email: 'tm-alice@example.org' } }, 'tm-bob@example.org')).toBe(false);
     expect(isOwnNote({ author: { name: '', email: 'tm-alice@example.org' } }, null)).toBe(false);
+  });
+});
+
+describe('the keywords notes put on the message they are about', () => {
+  it('match the old names too, in queries and on the message', () => {
+    expect(mentionCondition('HV')).toEqual({ operator: 'OR', conditions: [{ hasKeyword: '$xploresuite-mention-hv' }, { hasKeyword: '$bulwark-mention-hv' }] });
+    expect(withNotesCondition()).toEqual({
+      operator: 'OR', conditions: [{ someInThreadHaveKeyword: '$xploresuite-notes' }, { someInThreadHaveKeyword: '$bulwark-notes' }],
+    });
+    for (const k of ['$xploresuite-notes', '$bulwark-notes', '$xploresuite-mention-hv', '$bulwark-mention-hv']) expect(isNoteMarkKeyword(k)).toBe(true);
+    for (const k of ['$xploresuite-note', '$bulwark-note', '$seen', '$label:notes']) expect(isNoteMarkKeyword(k)).toBe(false);
   });
 });

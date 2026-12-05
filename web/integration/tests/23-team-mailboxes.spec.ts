@@ -323,7 +323,7 @@ test('alice sees the note, mentions bob, bob sees it live and is told, carol is 
   await expect(toast(carol, /mentioned you/)).toHaveCount(0);
   const notes = await notesOn(NOTED);
   expect(notes).toHaveLength(3);
-  expect(notes.some((n) => Object.keys(n.keywords).some((k) => k.startsWith('$bulwark-mention-')))).toBe(true);
+  expect(notes.some((n) => Object.keys(n.keywords).some((k) => k.startsWith('$xploresuite-mention-')))).toBe(true);
   await Promise.all([alice, bob, carol].map((p) => p.context().close()));
 });
 

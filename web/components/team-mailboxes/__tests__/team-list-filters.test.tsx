@@ -46,7 +46,12 @@ describe('team list filters', () => {
 
   it('asks the server about the conversation for notes and mentions', () => {
     expect(teamFilterCondition('open', 'me')).toEqual({ notKeyword: '$done' });
-    expect(teamFilterCondition('mentions', 'Me')).toEqual({ someInThreadHaveKeyword: '$bulwark-mention-me' });
-    expect(teamFilterCondition('notes', 'me')).toEqual({ someInThreadHaveKeyword: '$bulwark-notes' });
+    // Either name: messages marked before the rename carry the old keywords.
+    expect(teamFilterCondition('mentions', 'Me')).toEqual({
+      operator: 'OR', conditions: [{ someInThreadHaveKeyword: '$xploresuite-mention-me' }, { someInThreadHaveKeyword: '$bulwark-mention-me' }],
+    });
+    expect(teamFilterCondition('notes', 'me')).toEqual({
+      operator: 'OR', conditions: [{ someInThreadHaveKeyword: '$xploresuite-notes' }, { someInThreadHaveKeyword: '$bulwark-notes' }],
+    });
   });
 });

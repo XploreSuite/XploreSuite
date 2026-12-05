@@ -13,7 +13,7 @@
 
 import { create } from 'zustand';
 import { DONE_KEYWORD, assignedKeyword } from './keywords';
-import { NOTES_KEYWORD, mentionKeyword } from './note-format';
+import { mentionCondition, withNotesCondition } from './note-format';
 
 export type TeamListFilterKey = 'open' | 'mine' | 'mentions' | 'notes';
 export const TEAM_LIST_FILTERS: readonly TeamListFilterKey[] = ['open', 'mine', 'mentions', 'notes'];
@@ -42,8 +42,8 @@ export function teamFilterCondition(key: TeamListFilterKey, selfId: string): Rec
   switch (key) {
     case 'open': return { notKeyword: DONE_KEYWORD };
     case 'mine': return { hasKeyword: assignedKeyword(selfId) };
-    case 'mentions': return { someInThreadHaveKeyword: mentionKeyword(selfId) };
-    case 'notes': return { someInThreadHaveKeyword: NOTES_KEYWORD };
+    case 'mentions': return mentionCondition(selfId, 'someInThreadHaveKeyword');
+    case 'notes': return withNotesCondition();
   }
 }
 

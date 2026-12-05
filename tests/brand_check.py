@@ -88,14 +88,12 @@ ALLOW = [
                               "never sent to recipients (labels go out as SIO-Label)"),
     (r"org\.bulwarkmail\.(?:desktop|mobile)\b[\w.-]*", "desktop-app bundle id (policy profiles) and the mobile app's redirect URI "
                                                       "scheme, registered by the separate apps (not ours to rename)"),
-    (r"https://bulwarkmail\.com/ns/jmap/[\w/-]+", "JMAP keyword namespace URI stored on messages"),
     (r"bulwarkmail://", "mobile-app pairing URL scheme inside a QR code"),
     (r"Software\\\\+Policies\\\\+Bulwark\\\\+Desktop", "Windows registry path of desktop-app policies"),
     (r"urn:stalwart:jmap", "alias: remove after XploreSuite 0.2.0. The JMAP session (live section) lists the server's "
                            "capability under its old name too, next to urn:xploresuite:jmap, for clients written "
                            "before the rename (server/crates/jmap-proto/src/request/capability.rs "
                            "LEGACY_XS_JMAP_CAPABILITY). No bundle carries it: web/lib/protocol-names.ts turns it at run time"),
-    (r"\$bulwark-(?:notes?|mention-[\w$-]*)", "JMAP keywords stored on messages already on servers (team notes, mentions)"),
     (r"[\w.$-]*@notes\.bulwark\.invalid", "sender address of team notes stored in messages already on servers"),
     (r"bulwark-(?:ooo-|out-of-office|sm-)[\w${}<>-]*(?:@structured\.bulwark)?|@structured\.bulwark|[\w$<>{}.-]*\.plugin\.bulwark",
      "calendar event UIDs and keywords stored on servers (out-of-office event, events from structured mail, "

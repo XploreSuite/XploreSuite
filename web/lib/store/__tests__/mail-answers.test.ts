@@ -8,6 +8,7 @@ import { headerValue, parseHeaderProperty } from '../mail/headers';
 import { FAKE_SESSION, JMAP_ACCOUNT } from './helpers/fake-jmap';
 import { FakeJmapMail } from './helpers/fake-jmap-mail';
 import { openMemoryStore } from './helpers/node-adapter';
+import { withNotesCondition } from '@/lib/team-mailboxes/note-format';
 
 const EVERYTHING = { ...DEFAULT_SCOPE, days: null };
 
@@ -239,11 +240,12 @@ describe('Email/query filters and sorts', () => {
   it('finds every message of a conversation where one of them has the keyword (team mailbox filters)', async () => {
     const server = new FakeJmapMail({ mailboxes: [{ id: 'inbox', name: 'Inbox', role: 'inbox' }, { id: 'sent', name: 'Sent', role: 'sent' }] });
     server.addEmail({ id: 'q', threadId: 't1', mailboxIds: { inbox: true }, keywords: {}, receivedAt: '2026-10-01T00:00:00Z' });
+    // Marked before the rename: the filter asks for either name.
     server.addEmail({ id: 'r', threadId: 't1', mailboxIds: { sent: true }, keywords: { '$bulwark-notes': true }, receivedAt: '2026-10-02T00:00:00Z' });
     server.addEmail({ id: 's', threadId: 't2', mailboxIds: { inbox: true }, keywords: {}, receivedAt: '2026-10-03T00:00:00Z' });
     const { engine } = engineFor(server);
     await engine.requestSync();
-    const filter = { operator: 'AND', conditions: [{ inMailbox: 'inbox' }, { someInThreadHaveKeyword: '$bulwark-notes' }] };
+    const filter = { operator: 'AND', conditions: [{ inMailbox: 'inbox' }, withNotesCondition()] };
     expect(await ids(engine, { filter, sort: [{ property: 'receivedAt', isAscending: false }] })).toEqual(['q']);
   });
 

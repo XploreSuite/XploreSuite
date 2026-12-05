@@ -16,7 +16,7 @@ import type { IJMAPClient } from '@/lib/jmap/client-interface';
 const label = 'work';
 const keyword = `$label:${label}`;
 // Every folder-less query leaves the team notes out.
-const NOT_A_NOTE = { notKeyword: '$bulwark-note' };
+const NOT_A_NOTE = { operator: 'NOT', conditions: [{ hasKeyword: '$xploresuite-note' }, { hasKeyword: '$bulwark-note' }] };
 
 const ownInbox = { id: 'inbox', name: 'Inbox', role: 'inbox', isShared: false } as Mailbox;
 const ownArchive = { id: 'archive', name: 'Archive', role: 'archive', isShared: false } as Mailbox;

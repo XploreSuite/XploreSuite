@@ -17,8 +17,8 @@ import { DisallowedUrlError } from '@/lib/security/url-guard';
 import { UPSTREAM_JSON_MAX_BYTES, UpstreamBodyTooLargeError, readJsonCapped } from '@/lib/security/capped-body';
 import { serverDevicePolicy } from '@/lib/admin/server-device-policy';
 import { loginFingerprint } from '@/lib/pwa-notify/login-fingerprint';
-import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
-import { NOTE_HEADER_PROPERTIES as H, mentionKeyword, parseMentions, stripAngles } from '@/lib/team-mailboxes/note-format';
+import { hasNoteKeyword, notANoteCondition, noteCondition } from '@/lib/team-mailboxes/hidden-folders';
+import { NOTE_HEADER_READ_PROPERTIES, mentionCondition, noteHeader, parseMentions, stripAngles } from '@/lib/team-mailboxes/note-format';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,7 +33,7 @@ export const dynamic = 'force-dynamic';
 const MENTION_LOOKBACK_MS = 60 * 60_000;
 
 /** What says a message is a note and whom it mentions; nothing about its author or topic. */
-const NOTE_PROPERTIES = ['keywords', 'messageId', H.kind, H.mentions, H.for, H.thread];
+const NOTE_PROPERTIES = ['keywords', 'messageId', ...NOTE_HEADER_READ_PROPERTIES];
 
 /** "You were mentioned": the note, and the message it is about. */
 interface NoteMention {
@@ -66,7 +66,7 @@ function textValue(value: unknown): string | null {
 }
 
 function isNote(raw: RawEmail): boolean {
-  return (raw.keywords as Record<string, unknown> | undefined)?.[NOTE_KEYWORD] === true;
+  return hasNoteKeyword(raw.keywords as Record<string, unknown> | undefined);
 }
 
 /**
@@ -75,10 +75,10 @@ function isNote(raw: RawEmail): boolean {
  * header, and that is no mention.
  */
 function mentionIn(raw: RawEmail, principalId: string, redacted: boolean, own: readonly string[]): NoteMention | null {
-  if (textValue(raw[H.kind])?.toLowerCase() !== 'note') return null;
-  if (!parseMentions(raw[H.mentions]).includes(principalId)) return null;
+  if (textValue(noteHeader(raw, 'kind'))?.toLowerCase() !== 'note') return null;
+  if (!parseMentions(noteHeader(raw, 'mentions')).includes(principalId)) return null;
   const noteId = textValue(raw.id);
-  const forKey = stripAngles(textValue(raw[H.for]) ?? '');
+  const forKey = stripAngles(textValue(noteHeader(raw, 'for')) ?? '');
   if (!noteId || !forKey) return null;
   const sender = Array.isArray(raw.from) ? (raw.from[0] as { name?: unknown; email?: unknown } | undefined) : undefined;
   // Mentioning yourself tells nobody. Without the sender read (the policy), the server checks it.
@@ -86,7 +86,7 @@ function mentionIn(raw: RawEmail, principalId: string, redacted: boolean, own: r
   const mention: NoteMention = { noteId, forKey };
   const messageId = Array.isArray(raw.messageId) && typeof raw.messageId[0] === 'string' ? stripAngles(raw.messageId[0]) : '';
   if (messageId) mention.messageId = messageId;
-  const threadId = textValue(raw[H.thread]);
+  const threadId = textValue(noteHeader(raw, 'thread'));
   if (threadId) mention.threadId = threadId;
   if (!redacted) {
     const from = textValue(sender?.name) ?? textValue(sender?.email);
@@ -132,7 +132,7 @@ function noteLookups(accountId: string, principalId: string, own: readonly strin
       accountId,
       filter: {
         operator: 'AND',
-        conditions: [{ hasKeyword: NOTE_KEYWORD }, { hasKeyword: mentionKeyword(principalId) }, { after: since(MENTION_LOOKBACK_MS) }, ...notFrom(own)],
+        conditions: [noteCondition(), mentionCondition(principalId), { after: since(MENTION_LOOKBACK_MS) }, ...notFrom(own)],
       },
       sort: [{ property: 'receivedAt', isAscending: false }],
       limit: 1,
@@ -142,7 +142,7 @@ function noteLookups(accountId: string, principalId: string, own: readonly strin
       '#ids': { resultOf: 'mq', name: 'Email/query', path: '/ids' },
       properties: [...(redacted ? ['id', 'receivedAt'] : ['id', 'receivedAt', 'from', 'subject']), ...NOTE_PROPERTIES],
     }, 'mg'],
-    ...newestOf(accountId, { hasKeyword: NOTE_KEYWORD }, 'n'),
+    ...newestOf(accountId, noteCondition(), 'n'),
     ...(inboxId ? newestOf(accountId, { inMailbox: inboxId }, 'i') : []),
   ];
   return calls;
@@ -492,7 +492,7 @@ export async function GET(request: NextRequest) {
               conditions: [
                 { inMailbox: inboxId },
                 { notKeyword: '$seen' },
-                { notKeyword: NOTE_KEYWORD },
+                notANoteCondition(),
               ],
             },
             sort: [{ property: 'receivedAt', isAscending: false }],
@@ -615,7 +615,7 @@ export async function GET(request: NextRequest) {
       if (mentioned && redacted && own.length > 0 && delivered.threadId) {
         const answer = await jmap([['Email/query', {
           accountId,
-          filter: { operator: 'AND', conditions: [{ inThread: delivered.threadId }, { hasKeyword: NOTE_KEYWORD }, ...notFrom(own)] },
+          filter: { operator: 'AND', conditions: [{ inThread: delivered.threadId }, noteCondition(), ...notFrom(own)] },
           limit: 1,
         }, 'own']]).catch(() => []);
         const ids = answer.find(([name, , id]) => name === 'Email/query' && id === 'own')?.[1]?.ids;

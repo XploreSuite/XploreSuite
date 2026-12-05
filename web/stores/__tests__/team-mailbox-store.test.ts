@@ -97,11 +97,11 @@ describe('writing notes', () => {
     expect(server.folders.find((f) => f.id === 'notes')?.shareWith).toEqual({ reader: { mayReadItems: true } });
     const stored = server.notes.get(id!)!.create;
     expect(stored.from).toEqual([{ name: 'Alice Archer', email: 'tm-alice@example.org' }]);
-    expect(stored['header:X-Bulwark-Note-For:asText']).toBe('<orig-1@client.example>');
+    expect(stored['header:X-XploreSuite-Note-For:asText']).toBe('<orig-1@client.example>');
     expect(team().notes[id!]).toMatchObject({ text: 'waiting for Mabel', mentions: ['hv'], kind: 'note' });
     expect(pendingOf(team(), [target.key])).toEqual([]);
     await vi.waitFor(() => expect(server.keywordPatches).toEqual([
-      { ids: ['mail-1'], patch: { 'keywords/$bulwark-notes': true, 'keywords/$bulwark-mention-hv': true } },
+      { ids: ['mail-1'], patch: { 'keywords/$xploresuite-notes': true, 'keywords/$xploresuite-mention-hv': true } },
     ]));
   });
 
@@ -147,7 +147,7 @@ describe('writing notes', () => {
     await ensureTeamLoaded(ref, server.client());
     const id = await writeNote(ref.key, target, { kind: 'assigned', mentions: ['hv'] });
     expect(team().notes[id!]).toMatchObject({ kind: 'assigned', text: '', mentions: ['hv'] });
-    expect(server.notes.get(id!)!.create.keywords).toEqual({ $seen: true, '$bulwark-note': true });
+    expect(server.notes.get(id!)!.create.keywords).toEqual({ $seen: true, '$xploresuite-note': true });
     expect(server.keywordPatches).toEqual([]);
   });
 });
@@ -253,12 +253,32 @@ describe('the filter keywords on the message', () => {
 
     await repairOriginalKeywords(ref.key, [
       { id: 'mail-1', key: target.key, keywords: { $seen: true } },
-      { id: 'mail-2', key: 'gone@x', keywords: { '$bulwark-notes': true, '$bulwark-mention-hv': true } },
+      { id: 'mail-2', key: 'gone@x', keywords: { '$xploresuite-notes': true, '$xploresuite-mention-hv': true } },
     ]);
 
     expect(server.keywordPatches).toEqual([
-      { ids: ['mail-1'], patch: { 'keywords/$bulwark-notes': true, 'keywords/$bulwark-mention-hw': true } },
-      { ids: ['mail-2'], patch: { 'keywords/$bulwark-notes': null, 'keywords/$bulwark-mention-hv': null } },
+      { ids: ['mail-1'], patch: { 'keywords/$xploresuite-notes': true, 'keywords/$xploresuite-mention-hw': true } },
+      { ids: ['mail-2'], patch: { 'keywords/$xploresuite-notes': null, 'keywords/$xploresuite-mention-hv': null } },
+    ]);
+  });
+
+  it('swaps the marks written before the rename for the current ones', async () => {
+    const server = new FakeTeamServer();
+    server.addNotesFolder();
+    bobNote(server, target.key, 'ask @mabel', { mentions: ['hw'] });
+    await ensureTeamLoaded(ref, server.client());
+
+    await repairOriginalKeywords(ref.key, [
+      { id: 'mail-1', key: target.key, keywords: { '$bulwark-notes': true, '$bulwark-mention-hw': true } },
+      { id: 'mail-2', key: 'gone@x', keywords: { '$bulwark-notes': true } },
+    ]);
+
+    expect(server.keywordPatches).toEqual([
+      { ids: ['mail-1'], patch: {
+        'keywords/$xploresuite-notes': true, 'keywords/$xploresuite-mention-hw': true,
+        'keywords/$bulwark-notes': null, 'keywords/$bulwark-mention-hw': null,
+      } },
+      { ids: ['mail-2'], patch: { 'keywords/$bulwark-notes': null } },
     ]);
   });
 });

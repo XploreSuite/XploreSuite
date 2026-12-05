@@ -10,7 +10,7 @@
  * Yusuf's thread was marked done yesterday.
  */
 import type { Email } from '@/lib/jmap/types';
-import { NOTE_HEADER_PROPERTIES as H, noteKeyFor, type NoteKind } from '@/lib/team-mailboxes/note-format';
+import { NOTE_HEADER_PROPERTIES as H, mentionKeyword, noteKeyFor, type NoteKind } from '@/lib/team-mailboxes/note-format';
 import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
 import { ago, at } from './mail';
 import { SMB, SUPPORT_ACCOUNT_ID } from './mailboxes';
@@ -67,7 +67,7 @@ export function createDemoTeamNotes(emails: readonly Email[]): DemoTeamNote[] {
     const email = emails.find((e) => e.id === spec.about);
     if (!email) continue;
     const keywords: Record<string, boolean> = { $seen: true, [NOTE_KEYWORD]: true };
-    if (spec.kind === 'note') for (const id of spec.mentions ?? []) keywords[`$bulwark-mention-${id}`] = true;
+    if (spec.kind === 'note') for (const id of spec.mentions ?? []) keywords[mentionKeyword(id)] = true;
     const note: DemoTeamNote = {
       id: `demo-note-${spec.id}`,
       receivedAt: spec.at,
@@ -76,7 +76,7 @@ export function createDemoTeamNotes(emails: readonly Email[]): DemoTeamNote[] {
       from: [{ name: spec.author.name, email: spec.author.email }],
       to: [{ name: null, email: SUPPORT.email }],
       subject: `Note: ${email.subject ?? ''}`,
-      messageId: [`demo-note-${spec.id}@notes.bulwark.invalid`],
+      messageId: [`demo-note-${spec.id}@notes.xploresuite.invalid`],
       [H.for]: `<${noteKeyFor(email, SUPPORT_ACCOUNT_ID)}>`,
       [H.thread]: email.threadId,
       [H.kind]: spec.kind,

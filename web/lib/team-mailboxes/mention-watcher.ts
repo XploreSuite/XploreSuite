@@ -15,7 +15,7 @@ import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import type { StateChange } from '@/lib/jmap/types';
 import { subscribePushStateChanges } from '@/lib/push-events';
 import { debug } from '@/lib/debug';
-import { NOTE_KEYWORD } from './hidden-folders';
+import { hasNoteKeyword } from './hidden-folders';
 import { NOTE_INDEX_PROPERTIES, isOwnNote, parseNote, type NoteEntry } from './note-format';
 import type { TeamRef } from './team';
 
@@ -107,7 +107,7 @@ export async function check(watch: Watch): Promise<void> {
   const me = client.getAccountId().toLowerCase();
   const own = client.getUsername();
   for (const raw of list) {
-    if ((raw.keywords as Record<string, boolean> | undefined)?.[NOTE_KEYWORD] !== true) continue;
+    if (!hasNoteKeyword(raw.keywords as Record<string, boolean> | undefined)) continue;
     const note = parseNote(raw);
     if (!note || note.kind !== 'note' || !note.mentions.includes(me) || isOwnNote(note, own)) continue;
     if (watch.told.has(note.id) || Date.now() - note.at > FRESH_MS) continue;
