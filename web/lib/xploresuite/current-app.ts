@@ -11,7 +11,6 @@ export interface SuiteApp {
   id: string;
   label: string;
   href: string;
-  icon?: string;
 }
 
 /** The path as the shell compares it. */
