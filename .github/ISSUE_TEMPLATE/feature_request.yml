@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest something XploreSuite should do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Please search existing issues first, so related ideas stay in one place.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Mail
+        - Calendar
+        - Contacts
+        - Files and sharing
+        - Docs, Sheets or Slides
+        - Account
+        - Admin console
+        - Server or mail protocols
+        - Build, tests or deployment
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How would you like it to work?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options you considered
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Who would use this, how often, and anything else that helps.
