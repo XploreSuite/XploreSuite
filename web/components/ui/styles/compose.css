@@ -26,7 +26,9 @@
 /* ---------------------------------------------------------------- the recipient field */
 .xs-compose-field {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  min-height: 32px; padding: 2px; margin: -2px;
+  /* a library input's inline padding (.xs-input: 10px); the negative start margin keeps the text in
+     line with the Subject text below it, the box reaching into the label column's gap */
+  min-height: 32px; padding: 2px 10px; margin: -2px; margin-inline-start: -10px;
   border-radius: var(--xs-r-input);
   cursor: text;
   transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
