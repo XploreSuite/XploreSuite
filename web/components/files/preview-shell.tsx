@@ -133,7 +133,7 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
       aria-modal="true"
       aria-label={name}
       aria-describedby={source ? sourceId : undefined}
-      className={`fixed inset-0 ${LAYER_CLASS[layer]} flex flex-col bg-black/80`}
+      className={`fixed inset-0 xs-below-bar ${LAYER_CLASS[layer]} flex flex-col bg-black/80`}
       onClick={closeOnBackdrop ? closeFromBackdrop : undefined}
     >
       {/* Full-screen under `viewport-fit=cover`: the bar pads itself out of

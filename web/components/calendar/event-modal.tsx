@@ -353,7 +353,7 @@ export function EventModal({
   const isPaneScoped = useIsPaneScoped();
   const mobileRootClass = isPaneScoped
     ? "absolute inset-0 z-40 flex flex-col bg-background"
-    : "fixed inset-0 z-50 flex flex-col bg-background pt-[var(--titlebar-inset)]";
+    : "fixed inset-0 xs-below-bar z-50 flex flex-col bg-background pt-[var(--titlebar-inset)]";
   const isEdit = !!event;
   // What the form starts from: the event, or for a copy the event copied.
   const seed = event ?? copyOf;

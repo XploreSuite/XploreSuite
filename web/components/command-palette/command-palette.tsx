@@ -337,7 +337,7 @@ function CommandPalette({ onClose, onShowShortcuts }: { onClose: () => void; onS
 
   return (
     <div
-      className="xs-scrim fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh] max-sm:p-0 max-sm:pt-0"
+      className="xs-scrim fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh] max-sm:p-0 max-sm:pt-0 max-sm:xs-below-bar"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div

@@ -89,7 +89,8 @@ export function Drawer({
 
   return createPortal(
     <div
-      className="xs-scrim fixed inset-0 z-[60] flex justify-end"
+      // Below the shared top bar (app/globals.css xs-below-bar), phone and desktop: the panel's header and Close stay clear of it.
+      className="xs-scrim fixed inset-0 xs-below-bar z-[60] flex justify-end"
       data-state={state}
       // Leaving: not part of the page any more, nothing in it takes a click or the focus.
       inert={!isOpen || undefined}

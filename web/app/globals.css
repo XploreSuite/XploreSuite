@@ -215,6 +215,19 @@
    see-through bg-amber-500/10 took on the row's colour, so on an unread,
    selected or hovered row the tag text fell below 4.5:1. On the plain page
    it looks the same as before. */
+/* A full-screen fixed pane (inset-0) starts below the shared top bar: the bar is fixed over
+   everything at the top (height --xs-bar-h, html.xs-has-bar while it is there), and a fixed pane
+   ignores the body's padding for it, so without this the bar covers the pane's first row (a
+   phone's Send and Close, a preview's Close). The one way to say it, with any variant
+   (max-desk:xs-below-bar). Scrims behind a centred dialog don't need it. height: auto so a pane
+   that also says h-full fills from here to the bottom instead of running past it. */
+@utility xs-below-bar {
+  html.xs-has-bar & {
+    top: var(--xs-bar-h, 0px);
+    height: auto;
+  }
+}
+
 @utility tag-fill-* {
   --tag-fill: --alpha(--value(--color-*) / 10%);
   background-color: var(--color-background);

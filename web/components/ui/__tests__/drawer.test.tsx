@@ -92,4 +92,11 @@ describe('Drawer', () => {
     expect(panel).toHaveAttribute('data-static');
     expect(panel).toHaveAttribute('data-size', 'lg');
   });
+
+  it('starts below the shared top bar, phone and desktop (xs-below-bar on its fixed layer)', () => {
+    render(<Drawer isOpen onClose={() => {}} title="Supplier"><p>x</p></Drawer>);
+    const layer = screen.getByRole('dialog', { name: 'Supplier' }).parentElement!;
+    expect(layer.className).toMatch(/\bfixed\b/);
+    expect(layer.className).toMatch(/(^|\s)xs-below-bar(\s|$)/);
+  });
 });

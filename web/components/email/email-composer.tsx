@@ -5658,7 +5658,7 @@ export function EmailComposer({
         className,
         // Over everything but dialogs (z-60) and toasts.
         // At the folder sidebar's z-50 and after it in the page, so over it (compose-p2-5).
-        maximized && "fixed inset-0 top-[var(--titlebar-inset)] z-50 h-auto",
+        maximized && "fixed inset-0 top-[var(--titlebar-inset)] xs-below-bar z-50 h-auto",
       )}
       data-maximized={maximized || undefined}
       onKeyDownCapture={handleComposerKeyDown}
