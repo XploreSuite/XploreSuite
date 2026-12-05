@@ -529,7 +529,7 @@ function caption(sel) {
     } catch { code = `bundle ${BUNDLE}`; }
   }
   if (!code) code = `dev server ${BASE}`;
-  lines.push(`${code} · server ${SERVER === "e2e" ? "e2e emulator, mock mailbox" : SERVER === "a" ? "instance A" : "dev"} · times IST`);
+  lines.push(`${code} · server ${SERVER === "e2e" ? `e2e emulator, mock mailbox, clock ${new Date(SEED_NOW + 5.5 * 3600_000).toISOString().slice(0, 10)} 11:30` : SERVER === "a" ? "instance A" : "dev"} · times IST`);
   lines.push((LIST_SETTINGS
     ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}, onboarding done`
     : "app settings: defaults")
