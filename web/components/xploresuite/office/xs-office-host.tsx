@@ -12,16 +12,15 @@ import { FilePlus, FileSpreadsheet, FileText, Loader2, Presentation, RefreshCw }
 import { Button } from "@/components/ui/button";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { cn, formatFileSize } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings-store";
 import {
   EXT_OF_KIND, KIND_OF_EXT, bootEditParam, NEW_LABEL, UNTITLED, extOf, isOfficeName, kindLabel, readOfficeParams, useXsOfficeStore,
   writeOfficeParams, xsShell, type OfficeExt, type OfficeHomeKind,
 } from "./xs-office";
 import { initialLinkSearch } from "@/hooks/use-lite-link-segments";
 import { listRecentOfficeFiles, type OfficeNodeInfo, type RecentOfficeFile } from "./xs-office-jmap";
-import { XsOfficeEditor, useXsOfficeEditorOptions, type XsOfficeShareProps } from "./xs-office-editor";
+import { XsOfficeEditor, newDocumentIsLetter, useXsOfficeEditorOptions, type XsOfficeShareProps } from "./xs-office-editor";
 import { prewarmEditor } from "./xs-office-frame-pool";
-import { paperRegion, prefetchBlankTemplates, usesLetterPaper } from "./xs-office-templates";
+import { prefetchBlankTemplates } from "./xs-office-templates";
 
 /** What, under the pointer or the focus, means an office document is about to open: New, an office file's row. */
 function aboutToOpen(el: Element | null): boolean {
@@ -45,7 +44,7 @@ function usePrewarm(enabled: boolean): void {
       if (done) return;
       if (prewarmEditor(options)) {
         done = true;
-        prefetchBlankTemplates(fetch, usesLetterPaper(paperRegion(useSettingsStore.getState().dateLocale)));
+        prefetchBlankTemplates(fetch, newDocumentIsLetter());
       }
     };
     type IdleWindow = Window & { requestIdleCallback?(cb: () => void, o?: { timeout: number }): number; cancelIdleCallback?(id: number): void };

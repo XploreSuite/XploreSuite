@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { blankTemplate, paperRegion, prefetchBlankTemplates, resetBlankTemplatesForTest, userRegion, usesLetterPaper } from '../xs-office-templates';
+import { blankTemplate, prefetchBlankTemplates, resetBlankTemplatesForTest } from '../xs-office-templates';
 
 const zip = (n = 300) => { const b = new Uint8Array(n); b[0] = 0x50; b[1] = 0x4b; return b.buffer; };
 const respond = (files: Record<string, ArrayBuffer | number>) => vi.fn(async (url: string) => {
@@ -44,27 +44,7 @@ describe('blank templates', () => {
     expect((await blankTemplate('xlsx', respond({ 'blank.xlsx': zip(310) }), true))?.byteLength).toBe(310);
   });
 
-  it('the region comes from the browser language', () => {
-    expect(userRegion('en')).toBe('US');
-    expect(userRegion('fr-CA')).toBe('CA');
-    expect(userRegion('de')).toBe('DE');
-    expect(usesLetterPaper('US')).toBe(true);
-    expect(usesLetterPaper('GB')).toBe(false);
-    expect(usesLetterPaper(null)).toBe(false);
-  });
-
-  it("the user's date order in Settings decides before the browser language", () => {
-    // Month/Day/Year chosen in Settings: Letter, even with a British browser
-    expect(usesLetterPaper(paperRegion('en-US', 'en-GB'))).toBe(true);
-    // Day/Month/Year chosen: A4, even with an American browser
-    expect(usesLetterPaper(paperRegion('en-GB', 'en-US'))).toBe(false);
-    // auto / ISO: the browser language
-    expect(usesLetterPaper(paperRegion('auto', 'en-US'))).toBe(true);
-    expect(usesLetterPaper(paperRegion('iso', 'en-IN'))).toBe(false);
-    expect(usesLetterPaper(paperRegion('auto', 'es-MX'))).toBe(true);
-  });
-
-  it('the background prefetch fetches the Letter blank for a Letter user', async () => {
+  it('the background prefetch fetches the Letter blank for a Letter user, and only A4 otherwise', async () => {
     const asked: string[] = [];
     const f = (async (url: string) => {
       asked.push(String(url).split('/').pop()!);
@@ -74,5 +54,11 @@ describe('blank templates', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(asked).toContain('blank-letter.docx');
     expect(asked).not.toContain('blank.docx');
+    resetBlankTemplatesForTest();
+    asked.length = 0;
+    prefetchBlankTemplates(f, false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toContain('blank.docx');
+    expect(asked).not.toContain('blank-letter.docx');
   });
 });

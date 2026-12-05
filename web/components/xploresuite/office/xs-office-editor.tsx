@@ -27,6 +27,8 @@ import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNodeRights } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useLocaleStore } from "@/stores/locale-store";
+import { resolvePaperSize } from "@/lib/paper-size";
 import { redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import {
   KIND_OF_EXT, MAX_OPEN_BYTES, UNTITLED, checkOfficeName, extOf, isEditableName, isOfficeName, kindLabel, mimeOf, nextRequestId, useXsOfficeStore, xsShell,
@@ -40,7 +42,7 @@ import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-d
 import {
   acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type IbisEvent, type Lease, type SessionHost,
 } from "./xs-office-frame-pool";
-import { blankTemplate, paperRegion, usesLetterPaper } from "./xs-office-templates";
+import { blankTemplate } from "./xs-office-templates";
 import { XsOfficeHeader, type SaveState } from "./xs-office-header";
 
 const READ_ONLY_SHARED = "This file is shared with you read-only. You can download a copy.";
@@ -89,6 +91,11 @@ function mark(what: string): void {
 }
 function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === "AbortError";
+}
+
+/** A new Document starts on US Letter (blank-letter.docx), not A4: Settings > Paper size, Auto = the locale's region. */
+export function newDocumentIsLetter(): boolean {
+  return resolvePaperSize(useSettingsStore.getState().paperSize, useLocaleStore.getState().locale) === "letter";
 }
 
 /** The editor's options of this page (who works, what the device policy allows): the warm editor is started with them. */
@@ -400,8 +407,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
           // Made even when the page closed meanwhile (the click asked for a file, and Files lists
           // it); one create per click, however often this effect runs.
           const { made, blank } = await createOnce(requestId, async () => {
-            // Letter or A4 from the user's region (Settings first, then the browser).
-            let bytes = await blankTemplate(target.ext, fetch, usesLetterPaper(paperRegion(useSettingsStore.getState().dateLocale)));
+            let bytes = await blankTemplate(target.ext, fetch, newDocumentIsLetter());
             // An office bundle without blank templates: the engine makes the empty document.
             bytes ??= await blankFromEngine(target.ext as OfficeExt, editorOptions);
             // The click's key goes with the file; a second try of the same click looks for it first.
