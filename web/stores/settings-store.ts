@@ -50,6 +50,7 @@ import { PLUGIN_SYNC_FIELD } from '@/lib/plugin-sync';
 import { exportPluginSync, importPluginSync, onPluginSyncChange, setPluginSyncAccount } from '@/lib/plugin-sandbox/synced-prefs';
 import { nextStamp } from '@/lib/settings-metadata-sync';
 import { setNumberFormatPreference, type NumberFormat } from '@/lib/number-format';
+import { isPaperSize, type PaperSize } from '@/lib/paper-size';
 import { getDesktopBridge } from '@/lib/desktop/bridge';
 import { forgetSignedOutChoices, signedOutChoices } from '@/lib/signed-out-choices';
 import { isValidKeywordDefinitionId, MAX_KEYWORD_LABEL_LENGTH } from '@/lib/keyword-nesting';
@@ -853,6 +854,8 @@ interface SettingsState extends AccessibilitySettings {
   dateLocale: DateLocale;
   /** XploreSuite: how numbers (file sizes, quotas) are written; 'auto' follows the language. lib/number-format.ts */
   numberFormat: NumberFormat;
+  /** XploreSuite: the page size a new Document starts with; 'auto' follows the locale's region. lib/paper-size.ts */
+  paperSize: PaperSize;
   /** XploreSuite: a toast when someone shares an address book with you or changes your access to one. */
   contactsShareNotifications: boolean;
   /** XploreSuite: a toast when someone shares a folder or file (documents too) with you or changes your access. */
@@ -1283,6 +1286,7 @@ const DEFAULT_SETTINGS = {
   dateFormat: 'smart' as DateFormat,
   dateLocale: 'auto' as DateLocale,
   numberFormat: 'auto' as NumberFormat,
+  paperSize: 'auto' as PaperSize,
   contactsShareNotifications: true,
   filesShareNotifications: true,
   timeFormat: '24h' as TimeFormat,
@@ -1654,6 +1658,7 @@ function isAllowedPolicyValue(key: string, value: unknown, restriction?: Setting
   if (key === 'replyQuoteDisplay' && !isReplyQuoteDisplay(value)) return false;
   if (key === 'messageDoubleClick' && !MESSAGE_DOUBLE_CLICK.includes(value as MessageDoubleClick)) return false;
   if (key === 'density' && !isDensity(value)) return false;
+  if (key === 'paperSize' && !isPaperSize(value)) return false;
   if (key === 'calendarMonthTimedEvents' && !MONTH_TIMED_EVENT_STYLES.includes(value as MonthTimedEventStyle)) return false;
   if (key === 'defaultEventLength' && !isEventLength(value)) return false;
   if (!isAllowedAccessibilityValue(key, value)) return false;
@@ -1941,6 +1946,7 @@ export const useSettingsStore = create<SettingsState>()(
           dateFormat: state.dateFormat,
           dateLocale: state.dateLocale,
           numberFormat: state.numberFormat,
+          paperSize: state.paperSize,
           contactsShareNotifications: state.contactsShareNotifications,
           filesShareNotifications: state.filesShareNotifications,
           timeFormat: state.timeFormat,
@@ -2290,6 +2296,9 @@ export const useSettingsStore = create<SettingsState>()(
                 return;
               }
               if (key === 'density' && !isDensity(settings[key])) {
+                return;
+              }
+              if (key === 'paperSize' && !isPaperSize(settings[key])) {
                 return;
               }
               // Validity of the zone id itself is checked at use time
@@ -2794,6 +2803,7 @@ export const useSettingsStore = create<SettingsState>()(
             }
             // Left behind by a newer build (a downgrade) or a newer synced copy.
             if (!isDensity(state.density)) state.density = 'regular';
+            if (!isPaperSize(state.paperSize)) state.paperSize = 'auto';
             if (!isSearchDefaultScope(state.searchDefaultScope)) {
               state.searchDefaultScope = 'all';
             }

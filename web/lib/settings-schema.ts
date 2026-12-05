@@ -203,6 +203,8 @@ const ENTRIES: SettingSchemaEntry[] = [
   // XploreSuite: Language & region > Number format (lib/number-format.ts).
   choice('numberFormat', 'general', 'xs_settings.region.number_format.label',
     opts('xs_settings.region.number_format.', ['auto', 'en-IN', 'en-US', 'de-DE', 'fr-FR', 'de-CH'], { 'en-IN': 'in', 'en-US': 'us', 'de-DE': 'de', 'fr-FR': 'fr', 'de-CH': 'ch' })),
+  // XploreSuite: Language & region > Paper size (lib/paper-size.ts): the page size of a new Document.
+  choice('paperSize', 'general', 'xs_settings.region.paper_size.label', opts('xs_settings.region.paper_size.', ['auto', 'a4', 'letter'])),
   entry('timeZone', 'general', `${LR}time_zone.label`, { type: 'timeZone' }),
   choice('firstDayOfWeek', 'general', `${LR}first_day.label`,
     opts('calendar.days.', [1, 6, 0], { 1: 'monday', 6: 'saturday', 0: 'sunday' })),
