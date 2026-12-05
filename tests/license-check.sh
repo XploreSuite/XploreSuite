@@ -131,7 +131,7 @@ URL="github.com/stalwartlabs/""webui/releases"
 # The one sentence that may name the identifier (server/ and web/admin/MODIFICATIONS.md; vendor/{stalwart,webui}/ before).
 ELECTION="Upstream offers this code under AGPL-3.0-only OR $ID; XploreSuite elects and distributes it under AGPL-3.0-only."
 # First commit held to the strict rule in --history: vendor(stalwart,webui): apply AGPL-only relabel.
-STRICT_FROM=41410e930b126eb931665f729e26ced9ac9058e2
+STRICT_FROM=65da46586b92a193b153b4ed7078b7763000d826
 # Fingerprints of the removed WebUI enterprise modules (upstream v2.1.2 src/features/dashboard/**,
 # src/features/tracing/**): absent from the stripped AGPL tree, present in upstream's SEL files.
 FINGERPRINTS="x:""Trace
@@ -177,6 +177,8 @@ for p in docs/stalwart-enterprise-removal.md docs/webui-enterprise-removal.md UP
     allow "$p" '(?:LICENSES/)?@ID@(?:\\)?\.txt'
     allow "$p" 'SPDX-License-Identifier:(?:\[\[:space:\]\]\*|\\s\*)@ID@'
 done
+# README's "Built on" section names the licence Stalwart is also offered under, to say we don't use it.
+allow README.md                         'Stalwart Enterprise License \(SEL\)'
 allow docs/stalwart-enterprise-removal.md '"is NOT open source soft[w]are"'
 # The WebUI removal doc and the Stalwart strip tool name the removed enterprise object type.
 allow docs/webui-enterprise-removal.md    '`x:Tra[c]e`'
