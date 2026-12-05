@@ -34,31 +34,70 @@ describe('PaneTabStrip / PaneTab', () => {
     expect(cal).not.toHaveAttribute('data-focused');
   });
 
-  it('closes without activating the tab, and has no close button when not closable', () => {
+  it('closes from its mark without activating the tab, and has no mark when not closable', () => {
     const onClick = vi.fn();
     const onClose = vi.fn();
-    render(
+    const { container } = render(
       <PaneTabStrip>
         <PaneTab label="Invoice 2214" selected onClick={onClick} onClose={onClose} closeLabel="Close tab" />
         <PaneTab label="Inbox" />
       </PaneTabStrip>,
     );
-    const close = screen.getByRole('button', { name: 'Close tab' });
-    expect(close).toHaveAttribute('tabindex', '0');
-    fireEvent.click(close);
+    const marks = container.querySelectorAll('[data-pane-tab-close]');
+    expect(marks).toHaveLength(1);
+    fireEvent.click(marks[0]);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
-  it('keeps the close button of an inactive tab out of the tab order', () => {
-    render(
+  // axe nested-interactive: a tab holds nothing focusable; the close mark is for the mouse, Delete closes.
+  it('holds nothing interactive: the close mark is hidden from assistive tech and not focusable', () => {
+    const { container } = render(
       <PaneTabStrip>
         <PaneTab label="Inbox" selected />
         <PaneTab label="Quote" onClose={() => {}} closeLabel="Close tab" />
       </PaneTabStrip>,
     );
-    expect(screen.getByRole('button', { name: 'Close tab' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.querySelector('button, a[href], input, select, textarea, [tabindex]')).toBeNull();
+    }
+    const mark = container.querySelector('[data-pane-tab-close]')!;
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark).toHaveAttribute('title', 'Close tab');
+  });
+
+  it('closes a closable tab with Delete and says so; other keys and unclosable tabs are left alone', () => {
+    const onClose = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <PaneTabStrip>
+        <PaneTab label="Inbox" selected aria-keyshortcuts="Alt+Shift+ArrowLeft" />
+        <PaneTab label="Quote" onClose={onClose} onKeyDown={onKeyDown} aria-keyshortcuts="Alt+Shift+ArrowLeft" />
+      </PaneTabStrip>,
+    );
+    const [inbox, quote] = screen.getAllByRole('tab');
+    expect(quote).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowLeft Delete');
+    expect(inbox).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowLeft');
+    fireEvent.keyDown(quote, { key: 'Backspace' });
+    fireEvent.keyDown(quote, { key: 'Delete', shiftKey: true });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(quote, { key: 'Delete' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(inbox, { key: 'Delete' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the screen's own key handler take Delete first", () => {
+    const onClose = vi.fn();
+    render(
+      <PaneTabStrip>
+        <PaneTab label="Quote" selected onClose={onClose} onKeyDown={(e) => e.preventDefault()} />
+      </PaneTabStrip>,
+    );
+    fireEvent.keyDown(screen.getByRole('tab'), { key: 'Delete' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('passes keys and drag handlers through and shows drop markers', () => {

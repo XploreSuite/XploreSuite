@@ -99,6 +99,29 @@ describe('MoveFolderList', () => {
     expect(screen.getByText('no_match')).toBeTruthy();
   });
 
+  // axe aria-required-children: the dialog's listbox owns only named groups and options.
+  it('in the dialog, names its groups and holds only groups and options, even when nothing matches', () => {
+    render(
+      <MoveFolderList
+        variant="dialog"
+        listLabel="Move to"
+        model={buildMoveMenu(long, { currentMailboxId: 'inbox', recentIds: () => ['y2025'] })}
+        onPick={vi.fn()}
+      />,
+    );
+    const listbox = screen.getByRole('listbox', { name: 'Move to' });
+    const recent = screen.getByRole('group', { name: 'recent' });
+    expect(recent).toHaveAttribute('data-move-recent');
+    expect(recent.contains(screen.getByRole('option', { name: /Archive \/ 2025/ }))).toBe(true);
+    expect(screen.queryByRole('separator')).toBeNull();
+    const allowed = new Set(['group', 'option', 'presentation']);
+    expect(Array.from(listbox.querySelectorAll('[role]')).filter((el) => !allowed.has(el.getAttribute('role')!))).toEqual([]);
+
+    fireEvent.change(screen.getByTestId('move-filter'), { target: { value: 'nothing like it' } });
+    const note = screen.getByRole('option', { name: 'no_match' });
+    expect(note).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('indents subfolders on the reading side in the phone panel', () => {
     render(<MoveFolderList variant="panel" model={buildMoveMenu(short, {})} onPick={vi.fn()} />);
     const row = screen.getByTestId('move-to:y2025');

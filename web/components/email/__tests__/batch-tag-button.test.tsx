@@ -24,7 +24,9 @@ describe('BatchTagButton', () => {
     button.focus();
     act(() => { fireEvent.click(button); });
 
-    const menu = screen.getByRole('menu', { name: 'Tag' });
+    // The panel holds the tag filter as well as rows: a group named like the button around the menu of rows.
+    const menu = screen.getByRole('group', { name: 'Tag' });
+    expect(menu.querySelector('[role="menu"]')).not.toBeNull();
     const items = screen.getAllByRole('menuitemcheckbox');
     expect(items[0]).toHaveFocus();
     fireEvent.keyDown(items[0], { key: 'ArrowDown' });

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { OptionGroupLabel, OptionList, OptionRow, OptionSeparator } from "../option-list";
+import { OptionGroup, OptionList, OptionRow, OptionSeparator } from "../option-list";
 
 function folders(onPick = vi.fn()) {
   render(
     <OptionList label="Move to">
-      <OptionGroupLabel>Recent</OptionGroupLabel>
-      <OptionRow disabled onClick={() => onPick("inbox")}>Inbox</OptionRow>
-      <OptionRow onClick={() => onPick("invoices")}>Invoices</OptionRow>
-      <OptionSeparator />
+      <OptionGroup label="Recent">
+        <OptionRow disabled onClick={() => onPick("inbox")}>Inbox</OptionRow>
+        <OptionRow onClick={() => onPick("invoices")}>Invoices</OptionRow>
+        <OptionSeparator />
+      </OptionGroup>
       <div className="ps-4">
         <OptionRow onClick={() => onPick("suppliers")}>Suppliers</OptionRow>
       </div>
@@ -27,7 +28,21 @@ describe("OptionList", () => {
     expect(inbox).toBeDisabled();
     expect(invoices).toHaveAttribute("tabindex", "0");
     expect(suppliers).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByRole("separator")).toHaveClass("xs-listbox-sep");
+  });
+
+  // axe aria-required-children: a listbox owns only groups and options.
+  it("owns only named groups and options; the rule between groups is drawn only", () => {
+    folders();
+    const listbox = screen.getByRole("listbox", { name: "Move to" });
+    const recent = screen.getByRole("group", { name: "Recent" });
+    expect(listbox.contains(recent)).toBe(true);
+    expect(recent.querySelectorAll('[role="option"]')).toHaveLength(2);
+    expect(screen.queryByRole("separator")).toBeNull();
+    const rule = listbox.querySelector(".xs-listbox-sep")!;
+    expect(rule).toHaveAttribute("aria-hidden", "true");
+    expect(rule).not.toHaveAttribute("role");
+    const roles = Array.from(listbox.querySelectorAll("[role]")).map((el) => el.getAttribute("role"));
+    expect(new Set(roles)).toEqual(new Set(["group", "presentation", "option"]));
   });
 
   it("moves with the arrows, Home and End, past disabled rows and through wrappers; the focused option is selected", () => {

@@ -40,7 +40,8 @@
 .xs-text[data-size="lg"] { font-size: calc(var(--xs-fs) + 3px); line-height: 1.3; }
 .xs-text[data-tone="default"] { color: var(--xs-c-text); }
 .xs-text[data-tone="muted"] { color: var(--xs-c-muted); }
-.xs-text[data-tone="subtle"] { color: var(--xs-c-ctrl); }
+/* subtle text still reads: the control-border colour (--xs-c-ctrl) fell below 4.5:1, so text takes the muted colour */
+.xs-text[data-tone="subtle"] { color: var(--xs-c-muted); }
 .xs-text[data-tone="primary"] { color: var(--xs-c-link); }
 .xs-text[data-tone="bad"] { color: var(--xs-c-bad-fg); }
 .xs-text[data-tone="ok"] { color: var(--xs-c-ok-fg); }

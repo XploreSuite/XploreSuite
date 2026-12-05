@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Archive, Ban, Clock, File, Folder, FolderSearch, Inbox, Send, Trash2, Users, type AppIcon } from "@/components/icons";
 import { ContextMenuHeader, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from "@/components/ui/context-menu";
-import { OptionGroupLabel, OptionList, OptionRow, OptionSeparator } from "@/components/ui/option-list";
+import { OptionGroup, OptionGroupLabel, OptionList, OptionRow, OptionSeparator } from "@/components/ui/option-list";
 import { PickerRow } from "@/components/ui/picker-row";
 import { SearchField } from "@/components/ui/search-field";
 import { Separator } from "@/components/ui/separator";
@@ -224,6 +224,18 @@ export function MoveFolderList({
       <ContextMenuHeader>{text}</ContextMenuHeader>
     );
 
+  // A named group of rows: in the dialog's listbox a role="group" named by its label (a listbox owns
+  // only groups and options), elsewhere the label drawn above the rows.
+  const group = (attrs: Record<string, string>, text: string, opts: { title?: string; icon?: React.ReactNode }, rows: React.ReactNode) =>
+    dialog ? (
+      <OptionGroup {...attrs} label={text} labelProps={{ title: opts.title }}>{rows}</OptionGroup>
+    ) : (
+      <div {...attrs}>
+        {groupLabel(text, opts)}
+        {rows}
+      </div>
+    );
+
   const body = (
     <>
       {model.heading && (
@@ -232,21 +244,31 @@ export function MoveFolderList({
         </div>
       )}
 
-      {recent.length > 0 && (
-        <div data-move-recent="">
-          {groupLabel(t("recent"), { icon: panel ? <Clock className="xs-ic" data-size="xs" aria-hidden="true" /> : undefined })}
+      {recent.length > 0 && group(
+        { "data-move-recent": "" },
+        t("recent"),
+        { icon: panel ? <Clock className="xs-ic" data-size="xs" aria-hidden="true" /> : undefined },
+        <>
           {recent.map((node) => {
             const label = [...node.path, labelOf(node)].join(" / ");
             return row({ ...node, children: [] }, label, `recent-${node.id}`, label);
           })}
           {separator}
-        </div>
+        </>,
       )}
 
       {tree(nodes)}
 
       {nothing && (
-        <Text as="div" tone="muted" className={panel ? "px-4 py-3" : "px-3 py-2"}>{t("no_match")}</Text>
+        // In the dialog's listbox the note is an option that can't be picked, so the list is never empty.
+        <Text
+          as="div"
+          tone="muted"
+          className={panel ? "px-4 py-3" : "px-3 py-2"}
+          {...(dialog ? { role: "option", "aria-disabled": true, "aria-selected": false, "data-fixed-selection": "" } : {})}
+        >
+          {t("no_match")}
+        </Text>
       )}
 
       {others.length > 0 && (variant === "menu" ? (
@@ -265,10 +287,9 @@ export function MoveFolderList({
         </>
       ) : (
         others.map((account) => (
-          <div key={account.accountId} data-move-account={account.accountId}>
-            {groupLabel(account.name, { title: account.name })}
-            {tree(account.nodes)}
-          </div>
+          <Fragment key={account.accountId}>
+            {group({ "data-move-account": account.accountId }, account.name, { title: account.name }, tree(account.nodes))}
+          </Fragment>
         ))
       ))}
 

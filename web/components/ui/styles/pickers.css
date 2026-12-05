@@ -85,7 +85,8 @@
   border-color: var(--xs-c-bad-fg); color: var(--xs-c-bad-fg);
   animation: xs-pick-pulse var(--xs-loop-sweep) var(--xs-ease-standard) infinite alternate;
 }
-@keyframes xs-pick-pulse { from { opacity: 1; } to { opacity: .55; } }
+/* the pulse is a soft ring, never a fade: faded text would fall below 4.5:1 (axe color-contrast) */
+@keyframes xs-pick-pulse { from { box-shadow: 0 0 0 0 var(--xs-c-bad-bg); } to { box-shadow: 0 0 0 3px var(--xs-c-bad-bg); } }
 @media (pointer: coarse) { .xs-pick-trigger { min-height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .xs-pick-trigger[aria-invalid="true"]:not([data-swatch]) { animation: none; } }
 

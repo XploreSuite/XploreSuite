@@ -112,6 +112,33 @@ describe('TagPicker', () => {
     expect(within(container).getByText('tag_no_matches')).toBeInTheDocument();
   });
 
+  // axe aria-required-children: a menu owns only its items. The rows are the menu; the filter, the
+  // new tag's name and the "no matches" note never sit in it as non-items.
+  it('keeps the filter outside the menu of rows, and its note an item that cannot be picked', () => {
+    useSettingsStore.setState({ emailKeywords: MANY_TAGS });
+    render(<TagPicker selectedIds={[]} onToggle={() => {}} />);
+    const menu = screen.getByRole('menu', { name: 'tag' });
+    const filter = screen.getByLabelText('tag_filter_placeholder');
+    expect(menu.contains(filter)).toBe(false);
+    expect(menu.contains(screen.getByRole('menuitemcheckbox', { name: /Invoices/ }))).toBe(true);
+    expect(menu.contains(screen.getByTestId('tag-picker-new'))).toBe(true);
+
+    fireEvent.change(filter, { target: { value: 'zzz' } });
+    const note = within(menu).getByText('tag_no_matches');
+    expect(note).toHaveAttribute('role', 'menuitem');
+    expect(note).toHaveAttribute('aria-disabled', 'true');
+    const allowed = new Set(['menuitem', 'menuitemcheckbox', 'menuitemradio', 'group', 'separator', 'none', 'presentation']);
+    expect(Array.from(menu.querySelectorAll('[role]')).filter((el) => !allowed.has(el.getAttribute('role')!))).toEqual([]);
+  });
+
+  it('puts the new tag\'s name field outside the menu', () => {
+    useSettingsStore.setState({ emailKeywords: [] } as never);
+    render(<TagPicker selectedIds={[]} onToggle={() => {}} />);
+    fireEvent.click(screen.getByTestId('tag-picker-new'));
+    const field = screen.getByRole('textbox', { name: 'new_tag_placeholder' });
+    expect(screen.getByRole('menu', { name: 'tag' }).contains(field)).toBe(false);
+  });
+
   it('matches the full path, so a child is reachable by its parent name', () => {
     useSettingsStore.setState({ emailKeywords: [...TAGS, ...MANY_TAGS] });
     const { container } = render(<TagPicker selectedIds={[]} onToggle={() => {}} />);

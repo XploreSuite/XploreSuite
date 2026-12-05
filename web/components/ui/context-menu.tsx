@@ -68,6 +68,13 @@ interface ContextMenuProps {
    * dialog's own header uses it to stand above the plugin dialog layer.
    */
   zIndex?: number;
+  /**
+   * It holds a field (a filter, a name to type) as well as rows: the panel is a
+   * group named by `label`, and the rows go in a ContextMenuItems inside it, since
+   * a menu may own only its items. The keys work as in any menu; ↑ and ↓ from the
+   * field go to the rows.
+   */
+  hostsFields?: boolean;
 }
 
 const VIEWPORT_MARGIN = 10;
@@ -142,10 +149,33 @@ function isUsable(level: HTMLElement, el: HTMLElement): boolean {
   return true;
 }
 
+/**
+ * One level of a menu: the menu itself or one of its submenu panels. Marked rather than found by
+ * role, because a level that holds a field (a tag picker's filter) is a group around an inner
+ * role="menu" of its rows (ContextMenuItems), and that inner menu belongs to the same level.
+ */
+const LEVEL_SELECTOR = "[data-menu-level]";
+
+/**
+ * A level's register for the ContextMenuItems inside it: while one is there, the level holds a
+ * field as well as rows and draws itself as a group (a menu may own only its items).
+ */
+const FieldHostContext = createContext<(() => () => void) | null>(null);
+
+/** The register a level hands its ContextMenuItems, and whether one is in it now. */
+function useFieldHost(): [boolean, () => () => void] {
+  const [count, setCount] = useState(0);
+  const register = useCallback(() => {
+    setCount((n) => n + 1);
+    return () => setCount((n) => n - 1);
+  }, []);
+  return [count > 0, register];
+}
+
 /** The controls of one menu level, in order: not those of a submenu inside it. */
 export function menuLevelItems(level: HTMLElement): HTMLElement[] {
   const all = Array.from(level.querySelectorAll<HTMLElement>(ITEM_SELECTOR)).filter(
-    (el) => el.closest('[role="menu"]') === level
+    (el) => el.closest(LEVEL_SELECTOR) === level
   );
   // A control inside a menu item (a plugin entry's button) is not a stop of its own.
   return all.filter((el) => !all.some((other) => other !== el && other.contains(el)) && isUsable(level, el));
@@ -203,7 +233,7 @@ function revealInMenu(el: HTMLElement) {
   const list = el.closest<HTMLElement>(`[${SCROLL_ATTRIBUTE}]`);
   if (!list || list.scrollHeight <= list.clientHeight) return;
   // The first and last rows bring the list's padding along.
-  const level = el.closest<HTMLElement>('[role="menu"]');
+  const level = el.closest<HTMLElement>(LEVEL_SELECTOR);
   const rows = level ? menuLevelItems(level) : [];
   if (rows[0] === el) {
     list.scrollTop = 0;
@@ -334,7 +364,9 @@ function useMenuLevel(recentTouch: () => boolean): MenuLevel {
  * reach the app's shortcut handlers.
  */
 export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
-  ({ isOpen, position, onClose, children, label, overDialog, zIndex }, ref) => {
+  ({ isOpen, position, onClose, children, label, overDialog, zIndex, hostsFields: hostsFieldsProp = false }, ref) => {
+    const [itemsInside, registerItems] = useFieldHost();
+    const hostsFields = hostsFieldsProp || itemsInside;
     const inDialog = useContext(InDialogContext);
     const aboveDialog = overDialog ?? inDialog;
     // In the browser after hydration: a portal needs document.body. True from
@@ -470,7 +502,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
         if (!root) return;
         const active = ownerDoc.activeElement;
         const inside = isElement(active) && root.contains(active);
-        const current = ((inside ? active.closest('[role="menu"]') : null) as HTMLElement | null) ?? root;
+        const current = ((inside ? active.closest(LEVEL_SELECTOR) : null) as HTMLElement | null) ?? root;
         const consume = (preventDefault = true) => {
           e.stopImmediatePropagation();
           if (preventDefault) e.preventDefault();
@@ -608,6 +640,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
 
     return createPortal(
       <MenuLevelContext.Provider value={level}>
+        <FieldHostContext.Provider value={registerItems}>
         <div
           ref={setRefs}
           // w-max: before the first clamp the menu sits where it opened,
@@ -626,9 +659,10 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
             visibility: isPositioned ? "visible" : "hidden",
             zIndex,
           }}
-          role="menu"
+          role={hostsFields ? "group" : "menu"}
           aria-label={label}
-          aria-orientation="vertical"
+          aria-orientation={hostsFields ? undefined : "vertical"}
+          data-menu-level=""
           data-state="open"
           tabIndex={-1}
           data-pointer-unarmed={pointerArmed ? undefined : ""}
@@ -645,6 +679,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
             {children}
           </div>
         </div>
+        </FieldHostContext.Provider>
       </MenuLevelContext.Provider>,
       ownerDoc.body
     );
@@ -652,6 +687,22 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
 );
 
 ContextMenu.displayName = "ContextMenu";
+
+/**
+ * The rows of a menu level that also holds a field (a tag picker's filter, a new tag's name): the
+ * role="menu" that owns them, with the field outside it. Inside a ContextMenu or a submenu it turns
+ * that level into a group around it (as hostsFields does); it is not a level of its own: the keys
+ * treat its rows as the rows of the panel it is in. Outside a menu (a sheet) it is the menu.
+ */
+export function ContextMenuItems({ label, className, children }: { label?: string; className?: string; children: React.ReactNode }) {
+  const register = useContext(FieldHostContext);
+  useLayoutEffect(() => (register ? register() : undefined), [register]);
+  return (
+    <div role="menu" aria-label={label} aria-orientation="vertical" data-menu-items="" className={className}>
+      {children}
+    </div>
+  );
+}
 
 // ─── Items ─────────────────────────────────────────────────────
 
@@ -849,6 +900,8 @@ interface ContextMenuSubMenuProps {
   title?: string;
   /** A second line under the label, e.g. why the entry is disabled. */
   hint?: string;
+  /** Its panel holds a field as well as rows (see ContextMenu's hostsFields). */
+  hostsFields?: boolean;
 }
 
 /**
@@ -864,7 +917,10 @@ export function ContextMenuSubMenu({
   disabled = false,
   title,
   hint,
+  hostsFields: hostsFieldsProp = false,
 }: ContextMenuSubMenuProps) {
+  const [itemsInside, registerItems] = useFieldHost();
+  const hostsFields = hostsFieldsProp || itemsInside;
   const parent = useContext(MenuLevelContext);
   const id = useId();
   // Outside a ContextMenu (a host's own panel) it keeps its own state.
@@ -960,6 +1016,7 @@ export function ContextMenuSubMenu({
 
       {isOpen && !disabled && (
         <MenuLevelContext.Provider value={ownLevel}>
+          <FieldHostContext.Provider value={registerItems}>
           <SubMenuPanel
             ref={panelRef}
             data-submenu-panel=""
@@ -967,10 +1024,12 @@ export function ContextMenuSubMenu({
             onPlaced={onPanelPlaced}
             className={CONTEXT_MENU_PANEL_CLASS}
             style={{ maxWidth: MENU_MAX_WIDTH }}
-            role="menu"
+            role={hostsFields ? "group" : "menu"}
+            data-menu-level=""
           >
             {children}
           </SubMenuPanel>
+          </FieldHostContext.Provider>
         </MenuLevelContext.Provider>
       )}
     </div>
@@ -1043,7 +1102,7 @@ export const SubMenuPanel = forwardRef<HTMLDivElement, SubMenuPanelProps>(functi
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(subEl);
     // The parent menu moves when it changes size (it's placed again).
-    const parentMenu = itemEl.closest<HTMLElement>('[role="menu"]');
+    const parentMenu = itemEl.closest<HTMLElement>(LEVEL_SELECTOR);
     if (parentMenu) observer?.observe(parentMenu);
     return () => {
       ownerWin.removeEventListener("resize", place);

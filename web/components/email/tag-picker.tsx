@@ -3,6 +3,7 @@
 import { useContext, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@/components/icons";
+import { ContextMenuItems } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
 import { PickerRow } from "@/components/ui/picker-row";
 import { SearchField } from "@/components/ui/search-field";
@@ -211,12 +212,16 @@ export function TagPicker({
         </div>
       )}
 
+      {/* The rows are the menu; the filter above and the new tag's name below are fields beside it
+          (a menu may own only its items), and the panel around them is a group. */}
+      <ContextMenuItems label={t("tag")}>
       <div className="max-h-[min(20rem,60vh)] overflow-y-auto">
         {trimmedQuery ? (
           matches.length > 0 ? (
             matches.map((id) => renderRow(id, tagName(id)))
           ) : (
-            <Text as="p" tone="muted" className="px-3 py-2">{t("tag_no_matches")}</Text>
+            // A row that can't be picked, so the menu is never empty of items.
+            <Text as="div" role="menuitem" aria-disabled="true" tone="muted" className="px-3 py-2">{t("tag_no_matches")}</Text>
           )
         ) : (
           <>
@@ -230,8 +235,17 @@ export function TagPicker({
           </>
         )}
       </div>
-      {mayCreate && <Separator className="my-1" />}
-      {!mayCreate ? null : creating ? (
+      {mayCreate && !creating && (
+        <>
+          <Separator className="my-1" />
+          <PickerRow muted size={rowSize} icon={<Plus className="xs-ic" />} onClick={() => setCreating(true)} data-testid="tag-picker-new">
+            {t("new_tag")}
+          </PickerRow>
+        </>
+      )}
+      </ContextMenuItems>
+      {mayCreate && creating && <Separator className="my-1" />}
+      {mayCreate && creating && (
         <div className={cn(touch ? "px-3 pb-2" : "px-2 pb-1")}>
           <Input
             type="text"
@@ -250,10 +264,6 @@ export function TagPicker({
           />
           {newError && <Text as="p" role="alert" size="xs" tone="bad" className="mt-1">{newError}</Text>}
         </div>
-      ) : (
-        <PickerRow muted size={rowSize} icon={<Plus className="xs-ic" />} onClick={() => setCreating(true)} data-testid="tag-picker-new">
-          {t("new_tag")}
-        </PickerRow>
       )}
     </>
   );

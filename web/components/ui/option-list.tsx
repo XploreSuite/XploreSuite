@@ -156,14 +156,36 @@ const OptionRow = React.forwardRef<HTMLButtonElement, OptionRowProps>(function O
   );
 });
 
-/** A group's name inside an OptionList ("Recent", an account). */
+/** A group's name drawn inside an OptionList ("Recent", an account); OptionGroup names its group with it. */
 function OptionGroupLabel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div role="presentation" data-slot="option-group-label" className={cn("xs-listbox-label", className)} {...props} />;
 }
 
-/** A rule between groups of an OptionList. */
-function OptionSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div role="separator" data-slot="option-separator" className={cn("xs-listbox-sep", className)} {...props} />;
+export interface OptionGroupProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The group's name, drawn above its rows and read as the group's name. */
+  label: React.ReactNode;
+  /** Props for the drawn name (dir, title). */
+  labelProps?: React.HTMLAttributes<HTMLDivElement>;
 }
 
-export { OptionList, OptionRow, OptionGroupLabel, OptionSeparator };
+/**
+ * Rows of an OptionList under a name ("Recent", another login's folders): role="group" named by its
+ * label, so a listbox owns only groups and options (axe aria-required-children) and a screen reader
+ * says which group a row is in.
+ */
+function OptionGroup({ label, labelProps, className, children, ...props }: OptionGroupProps) {
+  const id = React.useId();
+  return (
+    <div role="group" aria-labelledby={id} data-slot="option-group" className={className} {...props}>
+      <OptionGroupLabel id={id} {...labelProps}>{label}</OptionGroupLabel>
+      {children}
+    </div>
+  );
+}
+
+/** A rule between groups of an OptionList: drawn only (a listbox may not own a separator), so hidden from assistive tech. */
+function OptionSeparator({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div aria-hidden="true" data-slot="option-separator" className={cn("xs-listbox-sep", className)} {...props} />;
+}
+
+export { OptionList, OptionRow, OptionGroup, OptionGroupLabel, OptionSeparator };

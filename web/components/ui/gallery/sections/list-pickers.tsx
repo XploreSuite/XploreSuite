@@ -18,7 +18,8 @@ import {
   Send as IconSend,
 } from "@/components/icons";
 import { MenuPanel } from "../../dropdown-menu";
-import { OptionGroupLabel, OptionList, OptionRow, OptionSeparator } from "../../option-list";
+import { ContextMenuItems } from "../../context-menu";
+import { OptionGroup, OptionList, OptionRow, OptionSeparator } from "../../option-list";
 import { PickerRow, PickerStaticRow } from "../../picker-row";
 import { PickerTrigger } from "../../picker-trigger";
 import { PopoverPanel } from "../../popover";
@@ -47,24 +48,27 @@ function TagPickerDemo() {
   return (
     <Specimens>
       <Specimen label="Tag picker: on, on for some, off, filter, new tag">
-        <MenuPanel label="Tags" style={{ width: 260 }}>
+        {/* A menu owns only its rows: the filter sits in the panel (a group) above the menu, not in it. */}
+        <MenuPanel role="group" aria-orientation={undefined} label="Tags" style={{ width: 260 }}>
           <div className="px-1 pb-1">
             <SearchField size="sm" value={query} onValueChange={setQuery} placeholder="Find a tag" aria-label="Find a tag" />
           </div>
-          {TAGS.map((tag) => (
-            <PickerRow
-              key={tag.id}
-              role="menuitemcheckbox"
-              aria-checked={tag.state === "on" ? true : tag.state === "some" ? "mixed" : false}
-              data-selected={tag.state === "on" ? "true" : undefined}
-              icon={<SwatchDot color={tag.color} />}
-              mark={tag.state === "on" ? "check" : tag.state === "some" ? "mixed" : null}
-            >
-              {tag.name}
-            </PickerRow>
-          ))}
-          <Separator className="my-1" />
-          <PickerRow muted icon={<IconPlus {...ic} />}>New tag</PickerRow>
+          <ContextMenuItems label="Tags">
+            {TAGS.map((tag) => (
+              <PickerRow
+                key={tag.id}
+                role="menuitemcheckbox"
+                aria-checked={tag.state === "on" ? true : tag.state === "some" ? "mixed" : false}
+                data-selected={tag.state === "on" ? "true" : undefined}
+                icon={<SwatchDot color={tag.color} />}
+                mark={tag.state === "on" ? "check" : tag.state === "some" ? "mixed" : null}
+              >
+                {tag.name}
+              </PickerRow>
+            ))}
+            <Separator className="my-1" />
+            <PickerRow muted icon={<IconPlus {...ic} />}>New tag</PickerRow>
+          </ContextMenuItems>
         </MenuPanel>
       </Specimen>
       <Specimen label="Touch rows (the phone sheet)">
@@ -116,17 +120,19 @@ function MoveListDemo() {
             <SearchField size="sm" placeholder="Find a folder" aria-label="Find a folder" />
           </div>
           <OptionList label="Move to">
-            <OptionGroupLabel>Recent</OptionGroupLabel>
-            <OptionRow icon={<IconFolder {...ic} />}>Suppliers / Malabar Estates</OptionRow>
-            <OptionSeparator />
+            <OptionGroup label="Recent">
+              <OptionRow icon={<IconFolder {...ic} />}>Suppliers / Malabar Estates</OptionRow>
+              <OptionSeparator />
+            </OptionGroup>
             <OptionRow icon={<IconInbox {...ic} />} disabled title="Already in Inbox">Inbox</OptionRow>
             <OptionRow icon={<IconSend {...ic} />}>Sent</OptionRow>
             <OptionRow icon={<IconArchive {...ic} />}>Archive</OptionRow>
             <div className="ps-4">
               <OptionRow icon={<IconFolder {...ic} />}>GST 2026</OptionRow>
             </div>
-            <OptionGroupLabel>accounts@kovalamspice.example</OptionGroupLabel>
-            <OptionRow icon={<IconFolder {...ic} />}>Payroll</OptionRow>
+            <OptionGroup label="accounts@kovalamspice.example">
+              <OptionRow icon={<IconFolder {...ic} />}>Payroll</OptionRow>
+            </OptionGroup>
           </OptionList>
         </Pane>
       </Specimen>

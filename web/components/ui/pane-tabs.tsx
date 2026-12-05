@@ -49,43 +49,54 @@ export interface PaneTabProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
 }
 
 /**
- * One tab (role tab). Clicks and keys are the screen's (onClick, onKeyDown pass through); the close
- * button stops its click from activating the tab and is reachable by Tab on the selected tab only.
+ * One tab (role tab). Clicks and keys are the screen's (onClick, onKeyDown pass through). A closable
+ * tab closes with Delete (aria-keyshortcuts says so) or a click on its close mark; the mark is for the
+ * mouse only (aria-hidden, not focusable), so the tab holds nothing interactive (the APG tabs pattern).
  */
 const PaneTab = React.forwardRef<HTMLDivElement, PaneTabProps>(
-  ({ label, icon, selected = false, focused = false, drop, onClose, closeLabel = "Close", className, tabIndex, ...props }, ref) => (
-    <div
-      ref={ref}
-      role="tab"
-      aria-selected={selected}
-      tabIndex={tabIndex ?? (selected ? 0 : -1)}
-      data-slot="pane-tab"
-      data-focused={selected && focused ? "" : undefined}
-      data-drop={drop ?? undefined}
-      className={cn("xs-panetab", className)}
-      {...props}
-    >
-      {icon}
-      <span className="xs-panetab-label" title={label}>
-        {label}
-      </span>
-      {onClose ? (
-        <button
-          type="button"
-          className="xs-panetab-close"
-          aria-label={closeLabel}
-          title={closeLabel}
-          tabIndex={selected ? 0 : -1}
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-        >
-          <X className="xs-ic" aria-hidden="true" />
-        </button>
-      ) : null}
-    </div>
-  ),
+  ({ label, icon, selected = false, focused = false, drop, onClose, closeLabel = "Close", className, tabIndex, onKeyDown, ...props }, ref) => {
+    const shortcuts = [props["aria-keyshortcuts"], onClose ? "Delete" : undefined].filter(Boolean).join(" ") || undefined;
+    return (
+      <div
+        ref={ref}
+        role="tab"
+        aria-selected={selected}
+        tabIndex={tabIndex ?? (selected ? 0 : -1)}
+        data-slot="pane-tab"
+        data-focused={selected && focused ? "" : undefined}
+        data-drop={drop ?? undefined}
+        className={cn("xs-panetab", className)}
+        {...props}
+        aria-keyshortcuts={shortcuts}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (e.defaultPrevented || !onClose || e.target !== e.currentTarget) return;
+          if (e.key !== "Delete" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          onClose();
+        }}
+      >
+        {icon}
+        <span className="xs-panetab-label" title={label}>
+          {label}
+        </span>
+        {onClose ? (
+          <span
+            className="xs-panetab-close"
+            aria-hidden="true"
+            title={closeLabel}
+            data-pane-tab-close=""
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+          >
+            <X className="xs-ic" aria-hidden="true" />
+          </span>
+        ) : null}
+      </div>
+    );
+  },
 );
 PaneTab.displayName = "PaneTab";
 
