@@ -6877,6 +6877,7 @@
       "install_uploads_off": "L'administrador no permet instal·lar connectors.",
       "install_managed_id": "L'administrador ja proporciona un connector amb aquest nom, així que no es pot substituir.",
       "install_invalid": "Aquest fitxer no és un connector que es pugui instal·lar: {details}",
+      "install_permission_removed": "Aquest connector no es pot instal·lar: el permís ''{permission}'' ja no és compatible.",
       "toast_installed": "S'ha instal·lat el connector. Activeu-lo a continuació.",
       "toast_installed_pending": "S'ha instal·lat el connector i s'ha enviat a l'administrador perquè l'aprovi.",
       "toast_enabled": "{name} està activat",

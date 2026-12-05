@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Din administrator tillader ikke, at du installerer plugins.",
       "install_managed_id": "Din administrator leverer allerede et plugin med dette navn, så det kan ikke erstattes.",
       "install_invalid": "Filen er ikke et plugin, der kan installeres: {details}",
+      "install_permission_removed": "Dette plugin kan ikke installeres: tilladelsen ''{permission}'' understøttes ikke længere.",
       "toast_installed": "Plugin installeret. Slå det til herunder.",
       "toast_installed_pending": "Plugin installeret og sendt til din administrator til godkendelse.",
       "toast_enabled": "{name} er slået til",

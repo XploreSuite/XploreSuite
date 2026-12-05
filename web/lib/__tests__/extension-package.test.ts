@@ -42,6 +42,22 @@ describe('checkPluginManifest', () => {
       .toMatch(/Unknown permissions: root:all/);
   });
 
+  // item 7 took the desktop app's keystore away: a plugin that needs it is told so plainly.
+  it('refuses a required "keystore" permission with exactly that reason', () => {
+    const { manifest, errors } = checkPluginManifest({ ...BASE, tier: 'privileged', permissions: ['email:read', 'crypto:full', 'keystore'] });
+
+    expect(manifest).toBeNull();
+    expect(errors).toEqual(["permission 'keystore' is no longer supported"]);
+  });
+
+  it('installs a plugin whose "keystore" permission is optional, without it', () => {
+    const { manifest, errors } = checkPluginManifest({ ...BASE, optionalPermissions: ['keystore', 'files:read'] });
+
+    expect(errors).toEqual([]);
+    expect(manifest!.permissions).toEqual(['email:read', 'files:read']);
+    expect(manifest!.permissions).not.toContain('keystore');
+  });
+
   it('grants the optional permissions it knows and leaves out the others, with a warning', () => {
     const { manifest, errors, warnings } = checkPluginManifest({ ...BASE, optionalPermissions: ['files:read', 'settings:fly', 'email:read'] });
 
@@ -106,6 +122,20 @@ describe('readPluginPackage', () => {
 
     expect(pkg.code).toBe('module.exports = {}');
     expect(pkg.manifest.id).toBe('demo-plugin');
+  });
+
+  it('refuses a package that requires "keystore", saying why', async () => {
+    const data = await zipOf({ 'manifest.json': JSON.stringify({ ...BASE, permissions: ['keystore'] }), 'index.js': '' });
+
+    await expect(readPluginPackage(data)).rejects.toThrow(/^permission 'keystore' is no longer supported$/);
+  });
+
+  it('installs a package that lists "keystore" as optional, without it', async () => {
+    const data = await zipOf({ 'manifest.json': JSON.stringify({ ...BASE, optionalPermissions: ['keystore'] }), 'index.js': '' });
+
+    const pkg = await readPluginPackage(data);
+
+    expect(pkg.manifest.permissions).toEqual(['email:read']);
   });
 
   it('stops inflating a file that unpacks past the limit (ZIP bomb)', async () => {

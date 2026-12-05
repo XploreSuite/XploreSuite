@@ -13,6 +13,8 @@ import {
   ALLOWED_PLUGIN_FILES,
   DEPRECATED_PERMISSIONS,
   MAX_PLUGIN_SIZE,
+  REMOVED_PERMISSIONS,
+  removedPermissionError,
   MAX_THEME_SIZE,
   type PluginManifest,
   type PluginTier,
@@ -439,7 +441,8 @@ export function checkPluginManifest(m: Record<string, unknown>, opts: { appVersi
         warnings.push(`Ignored permissions that no longer grant anything: ${deprecated.join(', ')}`);
         permissions = permissions.filter((p) => !DEPRECATED_PERMISSIONS.includes(p));
       }
-      const unknown = permissions.filter((p) => !KNOWN_PERMISSIONS.has(p));
+      for (const p of permissions.filter((p) => REMOVED_PERMISSIONS.includes(p))) errors.push(removedPermissionError(p));
+      const unknown = permissions.filter((p) => !KNOWN_PERMISSIONS.has(p) && !REMOVED_PERMISSIONS.includes(p));
       if (unknown.length > 0) errors.push(`Unknown permissions: ${unknown.join(', ')} (this version of ${XS_PRODUCT} does not offer them)`);
     }
   }

@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Tu administrador no permite instalar complementos.",
       "install_managed_id": "Tu administrador ya ofrece un complemento con este nombre, así que no se puede reemplazar.",
       "install_invalid": "Este archivo no es un complemento que se pueda instalar: {details}",
+      "install_permission_removed": "Este complemento no se puede instalar: el permiso ''{permission}'' ya no es compatible.",
       "toast_installed": "Complemento instalado. Actívalo abajo.",
       "toast_installed_pending": "Complemento instalado y enviado a tu administrador para su aprobación.",
       "toast_enabled": "{name} está activado",

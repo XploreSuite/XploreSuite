@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Sinu administraator ei luba pistikprogramme paigaldada.",
       "install_managed_id": "Sinu administraator pakub juba selle nimega pistikprogrammi, seega ei saa seda asendada.",
       "install_invalid": "See fail ei ole paigaldatav pistikprogramm: {details}",
+      "install_permission_removed": "Seda pistikprogrammi ei saa paigaldada: õigust ''{permission}'' enam ei toetata.",
       "toast_installed": "Pistikprogramm paigaldatud. Lülita see allpool sisse.",
       "toast_installed_pending": "Pistikprogramm paigaldatud ja saadetud administraatorile heakskiitmiseks.",
       "toast_enabled": "{name} on sees",

@@ -6878,6 +6878,7 @@
       "install_uploads_off": "מנהל המערכת אינו מאפשר התקנת תוספים.",
       "install_managed_id": "מנהל המערכת כבר מספק תוסף בשם הזה, ולכן אי אפשר להחליף אותו.",
       "install_invalid": "הקובץ הזה אינו תוסף שניתן להתקין: {details}",
+      "install_permission_removed": "לא ניתן להתקין את התוסף הזה: ההרשאה ''{permission}'' אינה נתמכת עוד.",
       "toast_installed": "התוסף הותקן. הפעילו אותו למטה.",
       "toast_installed_pending": "התוסף הותקן ונשלח לאישור מנהל המערכת.",
       "toast_enabled": "{name} פועל",

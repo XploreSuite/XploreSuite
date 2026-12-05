@@ -6885,6 +6885,7 @@
       "install_uploads_off": "Administratoren din tillèt ikkje å installere programtillegg.",
       "install_managed_id": "Administratoren din tilbyr allereie eit programtillegg med dette namnet, så det kan ikkje erstattast.",
       "install_invalid": "Denne fila er ikkje eit programtillegg som kan installerast: {details}",
+      "install_permission_removed": "Dette programtillegget kan ikkje installerast: løyvet ''{permission}'' er ikkje lenger støtta.",
       "toast_installed": "Programtillegget er installert. Slå det på nedanfor.",
       "toast_installed_pending": "Programtillegget er installert og sendt til administratoren din for godkjenning.",
       "toast_enabled": "{name} er på",

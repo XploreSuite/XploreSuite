@@ -454,6 +454,31 @@ describe('plugins the user installs', () => {
     expect(result).toMatchObject({ success: false, reason: 'uploads-disabled' });
   });
 
+  it('names a permission that is no longer offered, so Settings can say so translated', async () => {
+    await setFeatures({ pluginsUploadEnabled: true });
+    const { extractPlugin } = await import('@/lib/plugin-validator');
+    vi.mocked(extractPlugin).mockResolvedValue({
+      valid: false, errors: ["permission 'keystore' is no longer supported"], warnings: [], preview: null, code: '', manifest: null,
+    });
+
+    const result = await usePluginStore.getState().installPlugin(new File(['x'], 'p.zip'));
+
+    expect(result).toMatchObject({ success: false, reason: 'removed-permission', permission: 'keystore' });
+    expect(usePluginStore.getState().plugins).toHaveLength(0);
+  });
+
+  it('with other problems too, it is an ordinary invalid package that lists them all', async () => {
+    await setFeatures({ pluginsUploadEnabled: true });
+    const { extractPlugin } = await import('@/lib/plugin-validator');
+    vi.mocked(extractPlugin).mockResolvedValue({
+      valid: false, errors: ["permission 'keystore' is no longer supported", 'Missing or invalid "name"'], warnings: [], preview: null, code: '', manifest: null,
+    });
+
+    const result = await usePluginStore.getState().installPlugin(new File(['x'], 'p.zip'));
+
+    expect(result).toMatchObject({ success: false, reason: 'invalid', error: "permission 'keystore' is no longer supported; Missing or invalid \"name\"" });
+  });
+
   it('refuses a package that reuses the id of an admin plugin', async () => {
     await setFeatures({ pluginsUploadEnabled: true, requirePluginApproval: false });
     await mockExtract();

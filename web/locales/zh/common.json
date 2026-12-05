@@ -6877,6 +6877,7 @@
       "install_uploads_off": "管理员不允许安装插件。",
       "install_managed_id": "管理员已提供同名插件，因此无法替换。",
       "install_invalid": "此文件不是可安装的插件：{details}",
+      "install_permission_removed": "无法安装此插件：权限 ''{permission}'' 已不再受支持。",
       "toast_installed": "插件已安装。请在下方开启。",
       "toast_installed_pending": "插件已安装，并已提交给管理员审批。",
       "toast_enabled": "{name} 已开启",

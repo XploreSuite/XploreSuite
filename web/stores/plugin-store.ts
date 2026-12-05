@@ -23,7 +23,7 @@ import { coerceSetting, effectiveSettings } from '@/lib/plugin-settings';
 import { usePolicyStore } from '@/stores/policy-store';
 import { apiFetch } from '@/lib/browser-navigation';
 import { fetchServerPluginList } from '@/lib/server-plugin-list';
-import { IMPLICIT_PERMISSIONS } from '@/lib/plugin-types';
+import { IMPLICIT_PERMISSIONS, REMOVED_PERMISSIONS, removedPermissionError } from '@/lib/plugin-types';
 import type * as PluginRuntimeModule from '@/lib/plugin-runtime';
 import type { Permission } from '@/lib/plugin-types';
 import { IS_LITE } from '@/lib/lite';
@@ -44,8 +44,10 @@ let regionalSubscribed = false;
  */
 export interface InstallResult {
   success: boolean;
-  reason?: 'invalid' | 'uploads-disabled' | 'managed-id';
+  reason?: 'invalid' | 'uploads-disabled' | 'managed-id' | 'removed-permission';
   error?: string;
+  /** With 'removed-permission': the permission the package needs that this webmail no longer offers. */
+  permission?: string;
   warnings?: string[];
   approvalStatus?: InstalledPlugin['approvalStatus'];
 }
@@ -197,7 +199,11 @@ export const usePluginStore = create<PluginStoreState>()(
         const { extractPlugin } = await import('@/lib/plugin-validator');
         const result = await extractPlugin(file);
         if (!result.valid || !result.manifest) {
-          return { success: false, reason: 'invalid', error: result.errors.join('; '), warnings: result.warnings };
+          const error = result.errors.join('; ');
+          // Only that problem: said plainly, in the user's language.
+          const removed = REMOVED_PERMISSIONS.find((p) => result.errors.length > 0 && result.errors.every((e) => e === removedPermissionError(p)));
+          if (removed) return { success: false, reason: 'removed-permission', permission: removed, error, warnings: result.warnings };
+          return { success: false, reason: 'invalid', error, warnings: result.warnings };
         }
 
         const { manifest, code } = result;

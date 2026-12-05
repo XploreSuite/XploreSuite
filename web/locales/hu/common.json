@@ -6877,6 +6877,7 @@
       "install_uploads_off": "A rendszergazda nem engedélyezi bővítmények telepítését.",
       "install_managed_id": "A rendszergazda már biztosít egy ilyen nevű bővítményt, ezért nem cserélhető le.",
       "install_invalid": "Ez a fájl nem telepíthető bővítmény: {details}",
+      "install_permission_removed": "Ez a bővítmény nem telepíthető: a(z) ''{permission}'' engedély már nem támogatott.",
       "toast_installed": "Bővítmény telepítve. Lent kapcsolhatod be.",
       "toast_installed_pending": "Bővítmény telepítve, és jóváhagyásra elküldve a rendszergazdának.",
       "toast_enabled": "Bővítmény bekapcsolva: {name}",

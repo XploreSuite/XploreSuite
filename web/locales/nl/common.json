@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Je beheerder staat het installeren van plug-ins niet toe.",
       "install_managed_id": "Je beheerder biedt al een plug-in met deze naam aan, dus die kan niet worden vervangen.",
       "install_invalid": "Dit bestand is geen plug-in die kan worden geïnstalleerd: {details}",
+      "install_permission_removed": "Deze plug-in kan niet worden geïnstalleerd: de machtiging ''{permission}'' wordt niet meer ondersteund.",
       "toast_installed": "Plug-in geïnstalleerd. Zet hem hieronder aan.",
       "toast_installed_pending": "Plug-in geïnstalleerd en ter goedkeuring naar je beheerder gestuurd.",
       "toast_enabled": "{name} staat aan",

@@ -6877,6 +6877,7 @@
       "install_uploads_off": "لا يسمح المسؤول بتثبيت الإضافات.",
       "install_managed_id": "يوفّر المسؤول بالفعل إضافة بهذا الاسم، لذا لا يمكن استبدالها.",
       "install_invalid": "هذا الملف ليس إضافة قابلة للتثبيت: {details}",
+      "install_permission_removed": "لا يمكن تثبيت هذه الإضافة: الإذن ''{permission}'' لم يعد مدعومًا.",
       "toast_installed": "تم تثبيت الإضافة. فعّلها أدناه.",
       "toast_installed_pending": "تم تثبيت الإضافة وإرسالها إلى المسؤول للموافقة عليها.",
       "toast_enabled": "تم تفعيل {name}",

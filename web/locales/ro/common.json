@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Administratorul dvs. nu permite instalarea pluginurilor.",
       "install_managed_id": "Administratorul dvs. oferă deja un plugin cu acest nume, așa că nu poate fi înlocuit.",
       "install_invalid": "Acest fișier nu este un plugin care poate fi instalat: {details}",
+      "install_permission_removed": "Acest plugin nu poate fi instalat: permisiunea ''{permission}'' nu mai este acceptată.",
       "toast_installed": "Pluginul a fost instalat. Activați-l mai jos.",
       "toast_installed_pending": "Pluginul a fost instalat și trimis administratorului spre aprobare.",
       "toast_enabled": "{name} este activat",

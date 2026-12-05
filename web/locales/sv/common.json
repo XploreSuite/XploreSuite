@@ -6892,6 +6892,7 @@
       "install_uploads_off": "Din administratör tillåter inte att du installerar insticksprogram.",
       "install_managed_id": "Din administratör tillhandahåller redan ett insticksprogram med det här namnet, så det kan inte ersättas.",
       "install_invalid": "Den här filen är inte ett insticksprogram som kan installeras: {details}",
+      "install_permission_removed": "Det här insticksprogrammet kan inte installeras: behörigheten ''{permission}'' stöds inte längre.",
       "toast_installed": "Insticksprogrammet har installerats. Slå på det nedan.",
       "toast_installed_pending": "Insticksprogrammet har installerats och skickats till din administratör för godkännande.",
       "toast_enabled": "{name} är på",

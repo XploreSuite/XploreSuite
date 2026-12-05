@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Jūsu administrators neļauj instalēt spraudņus.",
       "install_managed_id": "Jūsu administrators jau nodrošina spraudni ar šādu nosaukumu, tāpēc to nevar aizstāt.",
       "install_invalid": "Šis fails nav instalējams spraudnis: {details}",
+      "install_permission_removed": "Šo spraudni nevar instalēt: atļauja ''{permission}'' vairs netiek atbalstīta.",
       "toast_installed": "Spraudnis instalēts. Ieslēdziet to zemāk.",
       "toast_installed_pending": "Spraudnis instalēts un nosūtīts jūsu administratoram apstiprināšanai.",
       "toast_enabled": "Spraudnis {name} ir ieslēgts",

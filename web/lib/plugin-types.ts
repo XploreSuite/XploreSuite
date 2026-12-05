@@ -1765,6 +1765,20 @@ export type Permission = (typeof ALL_PERMISSIONS)[number];
  */
 export const DEPRECATED_PERMISSIONS: readonly string[] = ['smime:read'];
 
+/**
+ * Permissions this webmail offered once and took away with what they reached:
+ * `keystore` was the upstream desktop app's OS certificate store and smart cards,
+ * gone with that app. Asked for in `permissions`, the install is refused with
+ * removedPermissionError, which says so plainly; in `optionalPermissions` it is
+ * left out, as any optional permission this version doesn't offer.
+ */
+export const REMOVED_PERMISSIONS: readonly string[] = ['keystore'];
+
+/** The install error for a required permission in REMOVED_PERMISSIONS. Settings shows it translated (plugins.settings.install_permission_removed). */
+export function removedPermissionError(permission: string): string {
+  return `permission '${permission}' is no longer supported`;
+}
+
 /** Permissions always granted regardless of manifest */
 export const IMPLICIT_PERMISSIONS: Permission[] = ['ui:observe', 'app:lifecycle'];
 

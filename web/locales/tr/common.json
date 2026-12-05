@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Yöneticiniz eklenti yüklemeye izin vermiyor.",
       "install_managed_id": "Yöneticiniz bu adda bir eklentiyi zaten sağlıyor, bu yüzden değiştirilemez.",
       "install_invalid": "Bu dosya yüklenebilir bir eklenti değil: {details}",
+      "install_permission_removed": "Bu eklenti yüklenemiyor: ''{permission}'' izni artık desteklenmiyor.",
       "toast_installed": "Eklenti yüklendi. Aşağıdan açabilirsiniz.",
       "toast_installed_pending": "Eklenti yüklendi ve onay için yöneticinize gönderildi.",
       "toast_enabled": "{name} eklentisi açıldı",

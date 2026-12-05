@@ -6877,6 +6877,7 @@
       "install_uploads_off": "管理者がプラグインのインストールを許可していません。",
       "install_managed_id": "同じ名前のプラグインが管理者から提供されているため、置き換えられません。",
       "install_invalid": "このファイルはインストールできるプラグインではありません: {details}",
+      "install_permission_removed": "このプラグインはインストールできません: 権限 ''{permission}'' はサポートされなくなりました。",
       "toast_installed": "プラグインをインストールしました。下でオンにしてください。",
       "toast_installed_pending": "プラグインをインストールし、管理者に承認を依頼しました。",
       "toast_enabled": "{name} をオンにしました",

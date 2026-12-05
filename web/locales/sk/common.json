@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Váš správca nepovoľuje inštaláciu doplnkov.",
       "install_managed_id": "Váš správca už poskytuje doplnok s týmto názvom, preto ho nemožno nahradiť.",
       "install_invalid": "Tento súbor nie je doplnok, ktorý možno nainštalovať: {details}",
+      "install_permission_removed": "Tento doplnok nie je možné nainštalovať: povolenie ''{permission}'' už nie je podporované.",
       "toast_installed": "Doplnok je nainštalovaný. Zapnite ho nižšie.",
       "toast_installed_pending": "Doplnok je nainštalovaný a odoslaný správcovi na schválenie.",
       "toast_enabled": "Doplnok {name} je zapnutý",

@@ -6877,6 +6877,7 @@
       "install_uploads_off": "管理員不允許安裝外掛程式。",
       "install_managed_id": "管理員已提供同名的外掛程式，因此無法取代。",
       "install_invalid": "此檔案不是可安裝的外掛程式：{details}",
+      "install_permission_removed": "無法安裝此外掛程式：權限 ''{permission}'' 已不再支援。",
       "toast_installed": "外掛程式已安裝。請在下方開啟。",
       "toast_installed_pending": "外掛程式已安裝，並已送交管理員核准。",
       "toast_enabled": "{name} 已開啟",

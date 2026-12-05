@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Il tuo amministratore non consente di installare plugin.",
       "install_managed_id": "Il tuo amministratore fornisce già un plugin con questo nome, quindi non può essere sostituito.",
       "install_invalid": "Questo file non è un plugin installabile: {details}",
+      "install_permission_removed": "Questo plugin non può essere installato: l'autorizzazione ''{permission}'' non è più supportata.",
       "toast_installed": "Plugin installato. Attivalo qui sotto.",
       "toast_installed_pending": "Plugin installato e inviato al tuo amministratore per l'approvazione.",
       "toast_enabled": "{name} è attivo",

@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Administrator nie pozwala na instalowanie wtyczek.",
       "install_managed_id": "Administrator udostępnia już wtyczkę o tej nazwie, więc nie można jej zastąpić.",
       "install_invalid": "Tego pliku nie można zainstalować jako wtyczki: {details}",
+      "install_permission_removed": "Nie można zainstalować tej wtyczki: uprawnienie ''{permission}'' nie jest już obsługiwane.",
       "toast_installed": "Wtyczka zainstalowana. Włącz ją poniżej.",
       "toast_installed_pending": "Wtyczka zainstalowana i wysłana do zatwierdzenia przez administratora.",
       "toast_enabled": "Wtyczka {name} jest włączona",

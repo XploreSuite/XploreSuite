@@ -6877,6 +6877,7 @@
       "install_uploads_off": "관리자가 플러그인 설치를 허용하지 않아요.",
       "install_managed_id": "관리자가 같은 이름의 플러그인을 이미 제공하고 있어 바꿀 수 없어요.",
       "install_invalid": "이 파일은 설치할 수 있는 플러그인이 아니에요: {details}",
+      "install_permission_removed": "이 플러그인은 설치할 수 없어요: ''{permission}'' 권한은 더 이상 지원되지 않아요.",
       "toast_installed": "플러그인을 설치했어요. 아래에서 켜세요.",
       "toast_installed_pending": "플러그인을 설치하고 관리자에게 승인을 요청했어요.",
       "toast_enabled": "{name} 켜짐",

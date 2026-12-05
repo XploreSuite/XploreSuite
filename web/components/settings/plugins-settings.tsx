@@ -99,6 +99,7 @@ export function PluginsSettings() {
         setInstallError(
           result.reason === 'uploads-disabled' ? t('install_uploads_off')
             : result.reason === 'managed-id' ? t('install_managed_id')
+            : result.reason === 'removed-permission' ? t('install_permission_removed', { permission: result.permission ?? '' })
             : t('install_invalid', { details: result.error ?? '' }),
         );
         return;

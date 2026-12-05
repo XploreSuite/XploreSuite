@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Administratoren din tillater ikke at du installerer tillegg.",
       "install_managed_id": "Administratoren din tilbyr allerede et tillegg med dette navnet, så det kan ikke erstattes.",
       "install_invalid": "Denne filen er ikke et tillegg som kan installeres: {details}",
+      "install_permission_removed": "Dette tillegget kan ikke installeres: tillatelsen ''{permission}'' støttes ikke lenger.",
       "toast_installed": "Tillegget er installert. Slå det på nedenfor.",
       "toast_installed_pending": "Tillegget er installert og sendt til administratoren din for godkjenning.",
       "toast_enabled": "{name} er på",

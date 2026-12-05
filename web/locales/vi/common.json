@@ -6889,6 +6889,7 @@
       "install_uploads_off": "Quản trị viên của bạn không cho phép cài đặt plugin.",
       "install_managed_id": "Quản trị viên của bạn đã cung cấp plugin có tên này nên không thể thay thế nó.",
       "install_invalid": "Tệp này không phải là plugin có thể cài đặt được: {details}",
+      "install_permission_removed": "Không thể cài đặt plugin này: quyền ''{permission}'' không còn được hỗ trợ.",
       "toast_installed": "Đã cài đặt plugin. Bật nó lên bên dưới.",
       "toast_installed_pending": "Plugin đã được cài đặt và gửi đến quản trị viên của bạn để phê duyệt.",
       "toast_enabled": "{name} đang bật",

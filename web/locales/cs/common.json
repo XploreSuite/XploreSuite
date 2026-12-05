@@ -6877,6 +6877,7 @@
       "install_uploads_off": "Váš správce nepovoluje instalaci pluginů.",
       "install_managed_id": "Váš správce už poskytuje plugin s tímto názvem, proto ho nelze nahradit.",
       "install_invalid": "Tento soubor není plugin, který lze nainstalovat: {details}",
+      "install_permission_removed": "Tento plugin nelze nainstalovat: oprávnění ''{permission}'' už není podporováno.",
       "toast_installed": "Plugin nainstalován. Zapněte ho níže.",
       "toast_installed_pending": "Plugin nainstalován a odeslán správci ke schválení.",
       "toast_enabled": "Plugin {name} je zapnutý",
