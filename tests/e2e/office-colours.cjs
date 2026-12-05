@@ -357,7 +357,8 @@ async function pickMode(ctx, base, creds, value) {
         const live = async (label, t0, id, mode) => {
           const { rows: got, elapsed, onPage, seen } = await untilMatch(page, frameEl, frame, kind, tokensOf(id, mode), t0);
           const when = `page ${onPage} ms, editor drawn ${elapsed} ms, screenshot ${seen ?? '-'} ms`;
-          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${when})`, ...r, ok: r.ok && elapsed <= LIVE_MS });
+          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${when})`, ...r, ok: r.ok && elapsed <= LIVE_MS,
+            timing: { pageMs: onPage, editorDrawnMs: elapsed, editorShareMs: typeof onPage === 'number' ? elapsed - onPage : null, screenshotMs: seen ?? null } });
           await page.screenshot({ path: path.join(OUT, `${kind}-live-${label.replace(/\W+/g, '-')}.png`) });
         };
         // (a) the top bar's light/dark toggle (the web app's, or the shared shell's, which steps through its modes): pressed until the
